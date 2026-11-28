@@ -15320,6 +15320,7 @@ export interface components {
             bmi?: number;
             /** Format: int32 */
             painScore?: number;
+            sourceDevice?: string;
             notes?: string;
             /** Format: date-time */
             createdAt?: string;
@@ -38964,4 +38965,4 @@ export interface operations {
         };
     };
 }
-// openapi snapshot sha256: 5bfa6a4ad75e29938e0a36b170c443fef0514f8d15be4e55859145721cf54a9c
+// openapi snapshot sha256: 370a73966d4055b8e5c7bd3eb29bf9e17b592fa84339bd93258b64e07cfd2e11

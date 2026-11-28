@@ -1,6 +1,7 @@
 package com.squamed.core.interop.api
 
 import com.squamed.core.common.api.ApiResponse
+import com.squamed.core.common.tenant.TenantResolver
 import com.squamed.core.identity.security.RequiresPermission
 import com.squamed.core.identity.security.SquamedPrincipal
 import com.squamed.core.interop.analyzer.AnalyzerIntakeService
@@ -108,6 +109,7 @@ data class Hl7ParseRequest(
 @RequestMapping("/api/v1/hl7")
 class Hl7Controller(
   private val hl7Service: Hl7Service,
+  private val tenantResolver: TenantResolver,
 ) {
   @PostMapping("/parse")
   @RequiresPermission("integration:read:integration")
@@ -120,7 +122,8 @@ class Hl7Controller(
   @Transactional
   fun receive(
     @RequestBody req: Hl7ReceiveRequest,
-  ): ApiResponse<Map<String, Any?>> = ApiResponse.ok(hl7Service.receive(req.raw, "REST"))
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<Map<String, Any?>> = ApiResponse.ok(hl7Service.receive(req.raw, "REST", tenantResolver.pinOrDefault(principal, null)))
 
   @GetMapping("/messages")
   @RequiresPermission("integration:read:integration")

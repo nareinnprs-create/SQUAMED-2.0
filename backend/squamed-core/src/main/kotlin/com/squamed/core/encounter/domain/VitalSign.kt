@@ -39,6 +39,9 @@ class VitalSign(
   var bmi: BigDecimal? = null,
   @Column(name = "pain_score")
   var painScore: Int? = null,
+  // 04.04: the sending application of a device-originated observation (null = entered by staff).
+  @Column(name = "source_device", length = 80)
+  var sourceDevice: String? = null,
   @Column(name = "notes")
   var notes: String? = null,
 ) : BaseEntity()

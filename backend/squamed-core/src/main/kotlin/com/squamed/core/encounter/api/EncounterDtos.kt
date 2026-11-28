@@ -185,6 +185,7 @@ data class VitalSignView(
   val weightKg: BigDecimal?,
   val bmi: BigDecimal?,
   val painScore: Int?,
+  val sourceDevice: String?,
   val notes: String?,
   val createdAt: Instant?,
 ) {
@@ -206,6 +207,7 @@ data class VitalSignView(
         weightKg = entity.weightKg,
         bmi = entity.bmi,
         painScore = entity.painScore,
+        sourceDevice = entity.sourceDevice,
         notes = entity.notes,
         createdAt = entity.createdAt,
       )

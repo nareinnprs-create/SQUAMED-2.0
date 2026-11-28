@@ -12,6 +12,12 @@ interface IntegrationConnectionRepository : JpaRepository<IntegrationConnection,
 
 interface Hl7MessageLogRepository : JpaRepository<Hl7MessageLog, UUID> {
   fun findAllByOrderByCreatedAtDesc(): List<Hl7MessageLog>
+
+  // 04.04: a device retry carries the same MSH-10 control id.
+  fun existsByControlIdAndDirection(
+    controlId: String?,
+    direction: String,
+  ): Boolean
 }
 
 interface AnalyzerMessageLogRepository : JpaRepository<AnalyzerMessageLog, UUID> {

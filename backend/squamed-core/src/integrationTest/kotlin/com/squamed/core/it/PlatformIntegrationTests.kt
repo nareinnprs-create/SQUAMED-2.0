@@ -2918,7 +2918,10 @@ class PlatformIntegrationTests {
       val oru = "MSH|^~\\&|E2E|HOSP|SQUAMED|MIR|20260906120000||ORU^R01^ORU_R01|ORU-$s|P|2.5\rOBX|1|NM|LOINC^WBC||5.0|10^9/L|4-10|||F"
       val oruResp = api(HttpMethod.POST, "/api/v1/hl7/messages", json("raw" to oru), token)
       assert2xx(oruResp, "receive non-adt oru")
-      assertEquals("AA", `data`(oruResp)["ackCode"].asText())
+      // 04.04: an ORU without a PID cannot be charted. It used to be ACKed AA and dropped; that was
+      // the silent drop 02.01 forbids, so the gateway now refuses it with a reason.
+      assertEquals("AE", `data`(oruResp)["ackCode"].asText())
+      assertTrue(`data`(oruResp)["importError"].asText().contains("ORU_PATIENT_MRN_MISSING"), "oru reason code")
 
       val unnamed = "MSH|^~\\&|E2E|HOSP|SQUAMED|MIR|20260906120000||ADT^A04^ADT_A04|NM-$s|P|2.5\rEVN|A04|20260906120000\rPID|1||MRN-NM-$s||||19800101|M\r"
       val unnamedResp = api(HttpMethod.POST, "/api/v1/hl7/messages", json("raw" to unnamed), token)
@@ -20524,6 +20527,126 @@ class PlatformIntegrationTests {
         api(HttpMethod.GET, "/api/v1/claims/$claimId", token = sysB).status in 400..404,
         "cross-tenant claim denied",
       )
+    }
+  }
+
+  // 04.04: a monitor/ventilator ORU^R01 becomes a vital sign, traceable to the sending device.
+  @Nested
+  inner class DeviceGatewayTests {
+    @Test
+    fun deviceGatewayCoverage() {
+      val admin = adminToken()
+      val s = suffix()
+
+      fun hospital(): String =
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/hospital-config/hospitals",
+            json("name" to "Dev $s", "code" to "DV-$s", "country" to "Qatar"),
+            admin,
+          ),
+        )["id"].asText()
+
+      val hospitalId = hospital()
+      val email = "dev.$s@squamed.local"
+      assert2xx(
+        api(
+          HttpMethod.POST,
+          "/api/v1/auth/register",
+          json(
+            "email" to email,
+            "password" to "Passw0rd!123",
+            "firstName" to "Dev",
+            "lastName" to "Admin$s",
+            "roles" to listOf("SYSTEM_ADMIN"),
+            "hospitalId" to hospitalId,
+          ),
+        ),
+        "register device admin",
+      )
+      val sys =
+        `data`(api(HttpMethod.POST, "/api/v1/auth/login", json("username" to email, "password" to "Passw0rd!123")))[
+          "accessToken",
+        ].asText()
+
+      val patient =
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/patients",
+            json(
+              "firstName" to "Dev$s",
+              "lastName" to "Patient",
+              "gender" to "male",
+              "dateOfBirth" to "1966-06-06",
+              "phone" to "75$s".take(11),
+              "qid" to "DV$s".take(11),
+              "nationality" to "QA",
+              "city" to "Doha",
+              "hospitalId" to hospitalId,
+            ),
+            sys,
+          ),
+        )["patient"]
+      val patientId = patient["id"].asText()
+      val mrn = patient["mrn"].asText()
+      val encounterId =
+        `data`(api(HttpMethod.POST, "/api/v1/encounters", json("patientId" to patientId), sys))["id"].asText()
+
+      fun oru(
+        controlId: String,
+        observations: List<String>,
+      ): String =
+        (
+          listOf(
+            "MSH|^~\\&|PHILIPS_MX800|ICU|SQUAMED|HOSP|20261129090000||ORU^R01|$controlId|P|2.5",
+            "PID|1||$mrn||Doe^John",
+          ) + observations
+        ).joinToString("\r")
+
+      val controlId = "MSG-$s"
+      val raw =
+        oru(
+          controlId,
+          listOf(
+            "OBX|1|NM|8867-4^Heart rate||88|/min|||||F",
+            "OBX|2|NM|2708-6^SpO2||97|%|||||F",
+            "OBX|3|NM|8310-5^Body temperature||37.2|Cel|||||F",
+          ),
+        )
+
+      // 1. The gateway records the observations as one vital sign, tagged with the sending device.
+      val receivedResp = api(HttpMethod.POST, "/api/v1/hl7/messages", json("raw" to raw), sys)
+      assertEquals(200, receivedResp.status, "hl7 receive: ${receivedResp.body.take(400)}")
+      val received = `data`(receivedResp)
+      assertEquals("AA", received["ackCode"].asText(), "ORU accepted: $received")
+      assertTrue(encounterId.isNotBlank(), "encounter created")
+      val detailResp = api(HttpMethod.GET, "/api/v1/encounters/$encounterId", token = sys)
+      assertEquals(200, detailResp.status, "encounter detail: ${detailResp.body.take(300)}")
+      val detail = `data`(detailResp)
+      val vitals = detail["latestVitals"]
+      assertEquals(88, vitals["heartRate"].asInt(), "heart rate from OBX")
+      assertEquals(97, vitals["spo2Percent"].asInt(), "SpO2 from OBX")
+      assertEquals(37.2, vitals["temperatureC"].asDouble(), "temperature from OBX")
+      assertEquals("PHILIPS_MX800", vitals["sourceDevice"].asText(), "source device kept")
+      val vitalsId = vitals["id"].asText()
+
+      // 2. A device retry carries the same MSH-10 and must not double-chart the patient.
+      val retried = `data`(api(HttpMethod.POST, "/api/v1/hl7/messages", json("raw" to raw), sys))
+      assertEquals("AA", retried["ackCode"].asText(), "retry accepted")
+      val afterRetry = `data`(api(HttpMethod.GET, "/api/v1/encounters/$encounterId", token = sys))
+      assertEquals(vitalsId, afterRetry["latestVitals"]["id"].asText(), "no duplicate vital sign")
+
+      // 3. An ORU with no recognised vital code is an error, not a silent drop.
+      val unknown =
+        oru(
+          "MSG-UNK-$s",
+          listOf("OBX|1|NM|9999-9^Unknown analyte||5|mg|||||F"),
+        )
+      val rejected = `data`(api(HttpMethod.POST, "/api/v1/hl7/messages", json("raw" to unknown), sys))
+      assertEquals("AE", rejected["ackCode"].asText(), "unrecognised ORU rejected")
+      assertTrue(rejected["importError"].asText().contains("ORU_NO_RECOGNISED_VITALS"), "reason code: ${rejected["importError"]}")
     }
   }
 }

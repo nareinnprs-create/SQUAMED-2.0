@@ -3,7 +3,7 @@
 ## 1. Scope
 Chunk-4 exit per `chunk-04-inpatient-surgery-critical.md` EXIT CRITERIA (L57), TESTS (L50-54), SAFETY (L42-48), ROLLOUT/ROLLBACK (L59-60) and `03-BUILD-PROTOCOL.md` §7: the ER-to-bed-board inpatient day live, the chunk's named test evidence, ward rollout prep, this report, and the sign-off block. **04.09 carries zero feature code by design.**
 
-**Honest chunk state at exit:** 7 of 8 buildable sections COMPLETE (04.01, 04.02, 04.03, 04.05, 04.06, 04.07, 04.08). **04.04 Device integration v1 remains PLANNED - externally gated** on the monitor vendor/gateway specs (`exp:E7`), so the exit demo charts monitor rows manually instead of through a device stream. **04.09 lands at SECTION REVIEW, never COMPLETE**: the ward shadow runs are deployment activities and go-live (B2) is a human gate.
+**Honest chunk state at exit:** 7 of 8 buildable sections COMPLETE (04.01, 04.02, 04.03, 04.05, 04.06, 04.07, 04.08). **04.04 Device integration v1 landed SECTION REVIEW 2026-11-29** (ORU^R01 monitor/ventilator gateway built; per-vendor code maps and the hardware soak remain gated on the monitor vendor/gateway specs (`exp:E7`), the 04.09 demo still charts monitor rows manually rather than through a device stream. **04.09 lands at SECTION REVIEW, never COMPLETE**: the ward shadow runs are deployment activities and go-live (B2) is a human gate.
 
 ## 2. Built (this docs batch)
 - `scripts/demo-04.09-chunk4-exit.ps1` - 47-check exit demo (full L57 scenario).
@@ -16,7 +16,7 @@ Chunk-4 exit per `chunk-04-inpatient-surgery-critical.md` EXIT CRITERIA (L57), T
 | 04.01 Admission + bed management | COMPLETE (PR #91) | `reports/chunk-04/section-04.01.md` |
 | 04.02 eMAR + nursing core | COMPLETE (PR #92) | `reports/chunk-04/section-04.02.md` |
 | 04.03 Assessments + care plans + risks | COMPLETE (PR #94) | `reports/chunk-04/section-04.03.md` |
-| 04.04 Device integration v1 | **PLANNED - externally gated `exp:E7`** | - |
+| 04.04 Device integration v1 | **SECTION REVIEW** (standards-based gateway built 2026-11-29; per-vendor maps + soak owed `exp:E7`) | `reports/chunk-04/section-04.04.md` |
 | 04.05 ICU charting | COMPLETE (PR #96) | `reports/chunk-04/section-04.05.md` |
 | 04.06 OT + anaesthesia | COMPLETE (PR #97) | `reports/chunk-04/section-04.06.md` |
 | 04.07 Blood bank | COMPLETE (PR #99) | `reports/chunk-04/section-04.07.md` |
@@ -30,7 +30,7 @@ Chunk-4 exit per `chunk-04-inpatient-surgery-critical.md` EXIT CRITERIA (L57), T
 | Contract test | Evidence |
 |---|---|
 | eMAR 200-dose ward day incl. late/omitted/high-alert | `emarNursingCoreCoverage` (04.02) covers barcode blocks, high-alert double-check, PRN reason, omission codes; a 200-dose simulated day is a pilot activity on the runbook loop |
-| Device sim 24 h / 8 beds, exactly-once charting, alert latency < 10 s | **Owed to 04.04** (`exp:E7` device specs); 04.05 proves the flowsheet read-model (hourly buckets, latest-per-hour, carried infusions) |
+| Device sim 24 h / 8 beds, exactly-once charting, alert latency < 10 s | **Owed** (`exp:E7` device specs) - the ORU^R01 gateway is built; the hardware soak is not |
 | Blood bank donor -> crossmatch -> issue -> reaction trace from the event log | `bloodBankSafetyCoverage` (04.07): trace round-trip + 3 cataloged events |
 | Discharge E2E incl. final bill accuracy vs manual rate-card calc | 04.09 demo: 500 + 1200 = 1700 asserted against the rate card + package version |
 
@@ -53,7 +53,7 @@ Chunk-4 exit per `chunk-04-inpatient-surgery-critical.md` EXIT CRITERIA (L57), T
 | Chunk-4 go-live sign-off | Owner (B2) | Human gate |
 
 ## 8. Gate 12 disposition
-Chunk-4 GATE-12: **PASS (partial)** - all 7 buildable sections carry CI evidence on merged main; 04.04 is externally gated and tracked; 04.09 itself is docs + demo (47/47 live). Chunk-5 (AI intelligence) consumes the clinical context and event fabric proven here.
+Chunk-4 GATE-12: **PASS (partial)** - all 7 buildable sections carry CI evidence on merged main; 04.04 gateway built (vendor maps + hardware soak externally gated); 04.09 itself is docs + demo (47/47 live).
 
 ## 9. Sign-off
 | Role | Name | Date | Verdict |

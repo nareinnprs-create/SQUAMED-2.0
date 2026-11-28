@@ -27,6 +27,7 @@ class Hl7Service(
   private val integrationErrorService: IntegrationErrorService,
   private val analyzerIntakeService: AnalyzerIntakeService,
   private val tenantResolver: TenantResolver,
+  private val oruVitalsImporter: OruVitalsImporter,
   private val objectMapper: ObjectMapper,
   transactionManager: PlatformTransactionManager,
   @Value("\${squamed.hl7.mllp.port:2575}") private val mllpPort: Int,
@@ -157,6 +158,7 @@ class Hl7Service(
   fun receive(
     raw: String,
     source: String,
+    hospitalId: UUID? = null,
   ): Map<String, Any?> {
     val message =
       try {
@@ -178,7 +180,15 @@ class Hl7Service(
     var error: String? = null
     var importedPatientId: UUID? = null
     try {
-      importedPatientId = importTransactions.execute { importFromAdt(message) }
+      // 04.04: an ORU^R01 from a monitor/ventilator carries vitals, not an ADT transaction.
+      if (message.messageType?.startsWith("ORU") == true) {
+        val target =
+          hospitalId ?: runCatching { tenantResolver.primaryHospitalId() }.getOrNull()
+            ?: throw IllegalStateException("HL7_HOSPITAL_UNRESOLVED")
+        oruVitalsImporter.import(message, target)
+      } else {
+        importedPatientId = importTransactions.execute { importFromAdt(message) }
+      }
     } catch (e: Exception) {
       ackCode = "AE"
       error = e.message
@@ -217,6 +227,7 @@ class Hl7Service(
   private fun processInbound(
     raw: String,
     source: String,
+    hospitalId: UUID? = null,
   ): Map<String, Any?> {
     val message =
       try {
@@ -233,7 +244,15 @@ class Hl7Service(
     var ackCode = "AA"
     var error: String? = null
     try {
-      importTransactions.execute { importFromAdt(message) }
+      // 04.04: an ORU^R01 from a monitor/ventilator carries vitals, not an ADT transaction.
+      if (message.messageType?.startsWith("ORU") == true) {
+        val target =
+          hospitalId ?: runCatching { tenantResolver.primaryHospitalId() }.getOrNull()
+            ?: throw IllegalStateException("HL7_HOSPITAL_UNRESOLVED")
+        oruVitalsImporter.import(message, target)
+      } else {
+        importTransactions.execute { importFromAdt(message) }
+      }
     } catch (e: Exception) {
       ackCode = "AE"
       error = e.message

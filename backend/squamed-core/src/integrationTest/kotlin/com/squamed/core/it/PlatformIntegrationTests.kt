@@ -9538,9 +9538,9 @@ class PlatformIntegrationTests {
       // Event catalog: the chunk-00 EVENTS v1 set (13 types) + 01.01 appointment.* + 01.02 queue.* + 01.04 order + 01.07 announcement + 01.09 urgent arrival + 02.08 chargeable + 02.05 imaging + 04.01 admission/bed/housekeeping + 04.02 eMAR + 04.03 care plan + 04.05 ICU alert + 04.07 blood bank + 05.03 AI action drafts + 05.04 attention rail + 05.07 AI incident + 06.01 group share/referral (52 total).
       val catalog = `data`(api(HttpMethod.GET, "/api/v1/events/catalog"))
       assertEquals(
-        63,
+      70,
         catalog.size(),
-        "event catalog lists the v1 set + 01.01 appointment + 01.02 queue + 01.04 order + 01.07 announcement + 01.09 urgent-arrival + 02.08 chargeable + 02.05 imaging + 04.01 admission + 04.02 eMAR + 04.03 care plan + 04.05 ICU alert + 04.07 blood bank + 05.03 AI actions + 05.04 rail + 05.07 incident + 06.01 group: $catalog",
+        "event catalog lists the v1 set + 01.01 appointment + 01.02 queue + 01.04 order + 01.07 announcement + 01.09 urgent-arrival + 02.08 chargeable + 02.05 imaging + 04.01 admission + 04.02 eMAR + 04.03 care plan + 04.05 ICU alert + 04.07 blood bank + 05.03 AI actions + 05.04 rail + 05.07 incident + 06.01 group + 03.04 insurance: $catalog",
       )
       assertTrue(catalog.any { it["name"].asText() == "AppointmentCreated" && it["status"].asText() == "EMITTED" })
       assertTrue(catalog.any { it["name"].asText() == "QueueCalled" && it["status"].asText() == "EMITTED" })
@@ -10202,9 +10202,9 @@ class PlatformIntegrationTests {
       // Catalog: consent.* EMITTED in the set (13 chunk-00 + 4 appointment.* 01.01 + 3 queue.* 01.02 + 1 order 01.04 + 1 announcement 01.07 + 1 urgent-arrival 01.09 + 1 chargeable 02.08 + 2 imaging 02.05 + 8 admission 04.01 + 3 eMAR 04.02 + 1 care plan 04.03 + 1 ICU alert 04.05 + 3 blood bank 04.07 + 4 AI action 05.03 + 2 attention rail 05.04 + 1 AI incident 05.07 + 3 group 06.01).
       val catalog = `data`(api(HttpMethod.GET, "/api/v1/events/catalog"))
       assertEquals(
-        63,
+      70,
         catalog.size(),
-        "event catalog lists the v1 set + 01.01 appointment + 01.02 queue + 01.04 order + 01.07 announcement + 01.09 urgent arrival + 02.08 chargeable + 02.05 imaging + 04.01 admission + 04.02 eMAR + 04.03 care plan + 04.05 ICU alert + 04.07 blood bank + 05.03 AI actions + 05.04 rail + 05.07 incident + 06.01 group: $catalog",
+        "event catalog lists the v1 set + 01.01 appointment + 01.02 queue + 01.04 order + 01.07 announcement + 01.09 urgent arrival + 02.08 chargeable + 02.05 imaging + 04.01 admission + 04.02 eMAR + 04.03 care plan + 04.05 ICU alert + 04.07 blood bank + 05.03 AI actions + 05.04 rail + 05.07 incident + 06.01 group + 03.04 insurance: $catalog",
       )
       assertTrue(catalog.any { it["name"].asText() == "ConsentCaptured" && it["status"].asText() == "EMITTED" }, "consent.captured EMITTED")
       assertTrue(catalog.any { it["name"].asText() == "ConsentWithdrawn" && it["status"].asText() == "EMITTED" }, "consent.withdrawn EMITTED")
@@ -20306,6 +20306,224 @@ class PlatformIntegrationTests {
       // 5. Tenant isolation: hospital B cannot read hospital A's consult.
       val foreign = api(HttpMethod.GET, "/api/v1/telemedicine/consults/$consultId", token = sysB)
       assertTrue(foreign.status in 400..404, "cross-tenant consult denied (${foreign.status})")
+    }
+  }
+
+  // 03.04: the platform side of the claim lifecycle - pre-auth quota, assembly, denial, settlement.
+  @Nested
+  inner class InsuranceTests {
+    @Test
+    fun insuranceClaimsCoverage() {
+      val admin = adminToken()
+      val s = suffix()
+
+      fun hospital(tag: String): String =
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/hospital-config/hospitals",
+            json("name" to "Ins $tag $s", "code" to "IN$tag-$s", "country" to "Qatar"),
+            admin,
+          ),
+        )["id"].asText()
+
+      fun adminOf(
+        tag: String,
+        hospitalId: String,
+      ): String {
+        val email = "ins${tag.lowercase()}.$s@squamed.local"
+        assert2xx(
+          api(
+            HttpMethod.POST,
+            "/api/v1/auth/register",
+            json(
+              "email" to email,
+              "password" to "Passw0rd!123",
+              "firstName" to "Ins$tag",
+              "lastName" to "Admin$s",
+              "roles" to listOf("SYSTEM_ADMIN"),
+              "hospitalId" to hospitalId,
+            ),
+          ),
+          "register insurance admin $tag",
+        )
+        return `data`(api(HttpMethod.POST, "/api/v1/auth/login", json("username" to email, "password" to "Passw0rd!123")))[
+          "accessToken",
+        ].asText()
+      }
+
+      val hospitalA = hospital("A")
+      val sys = adminOf("A", hospitalA)
+      val hospitalB = hospital("B")
+      val sysB = adminOf("B", hospitalB)
+
+      val patientId =
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/patients",
+            json(
+              "firstName" to "Ins$s",
+              "lastName" to "Patient",
+              "gender" to "male",
+              "dateOfBirth" to "1979-09-09",
+              "phone" to "74$s".take(11),
+              "qid" to "IN$s".take(11),
+              "nationality" to "QA",
+              "city" to "Doha",
+              "hospitalId" to hospitalA,
+            ),
+            sys,
+          ),
+        )["patient"]["id"].asText()
+      val encounterId =
+        `data`(api(HttpMethod.POST, "/api/v1/encounters", json("patientId" to patientId), sys))["id"].asText()
+
+      fun charge(
+        code: String,
+        price: Int,
+      ) {
+        assert2xx(
+          api(
+            HttpMethod.POST,
+            "/api/v1/billing/charges",
+            json(
+              "patientId" to patientId,
+              "encounterId" to encounterId,
+              "chargeCode" to code,
+              "chargeName" to "Ins $code",
+              "quantity" to 1,
+              "unitPriceQar" to price,
+              "insuranceClaimable" to true,
+              "reason" to "insurance test",
+            ),
+            sys,
+          ),
+          "post charge $code",
+        )
+      }
+
+      fun invoice(
+        code: String,
+        price: Int,
+      ): String {
+        charge(code, price)
+        return `data`(api(HttpMethod.POST, "/api/v1/billing/invoices", json("patientId" to patientId), sys))["invoice"]["id"].asText()
+      }
+
+      val invoiceA = invoice("INS-A-$s", 200)
+      val invoiceB = invoice("INS-B-$s", 300)
+
+      // 1. Payer + policy capture; the remaining coverage is derived, not stored twice.
+      val payerId =
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/insurance/payers",
+            json("code" to "TPA-$s", "name" to "Test TPA", "payerType" to "TPA"),
+            sys,
+          ),
+        )["id"].asText()
+      val policy =
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/insurance/policies",
+            json(
+              "patientId" to patientId,
+              "payerId" to payerId,
+              "policyNumber" to "POL-$s",
+              "validFrom" to "2026-01-01",
+              "coverageLimit" to 10000,
+            ),
+            sys,
+          ),
+        )
+      val policyId = policy["id"].asText()
+      assertEquals(10000.0, policy["remainingCoverage"].asDouble(), "full coverage available")
+
+      // 2. Pre-auth quota: an approval consumes coverage and the next request cannot exceed it.
+      val firstPreauth =
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/insurance/preauth",
+            json("policyId" to policyId, "requestedAmount" to 6000, "encounterId" to encounterId),
+            sys,
+          ),
+        )
+      val firstPreauthId = firstPreauth["id"].asText()
+      assertEquals("REQUESTED", firstPreauth["status"].asText(), "pre-auth requested")
+      val approved =
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/insurance/preauth/$firstPreauthId/decide",
+            json("approve" to true, "approvedAmount" to 6000),
+            sys,
+          ),
+        )
+      assertEquals("APPROVED", approved["status"].asText(), "pre-auth approved")
+      val afterApproval = `data`(api(HttpMethod.GET, "/api/v1/insurance/policies?patientId=$patientId", token = sys))
+      assertEquals(4000.0, afterApproval[0]["remainingCoverage"].asDouble(), "approval consumed coverage")
+
+      val overLimit = api(HttpMethod.POST, "/api/v1/insurance/preauth", json("policyId" to policyId, "requestedAmount" to 5000), sys)
+      assertEquals(400, overLimit.status, "pre-auth above remaining coverage blocked")
+      assertTrue(overLimit.body.contains("INSURANCE_PREAUTH_EXCEEDS_COVERAGE"), "coverage code")
+
+      val rejectedNoReason =
+        api(HttpMethod.POST, "/api/v1/insurance/preauth/$firstPreauthId/decide", json("approve" to false), sys)
+      assertEquals(400, rejectedNoReason.status, "a rejection needs a reason")
+      assertEquals(400, rejectedNoReason.status, "already-decided pre-auth cannot be re-decided")
+
+      // 3. Claim assembly copies the invoice lines and is refused twice for the same invoice.
+      val claim =
+        `data`(api(HttpMethod.POST, "/api/v1/claims/assemble", json("policyId" to policyId, "invoiceId" to invoiceA), sys))
+      assertEquals("ASSEMBLED", claim["status"].asText(), "claim assembled")
+      assertEquals(1, claim["lines"].size(), "invoice line copied")
+      assertEquals(200.0, claim["totalAmount"].asDouble(), "claim total from the invoice")
+      val claimId = claim["id"].asText()
+      assertEquals(
+        400,
+        api(HttpMethod.POST, "/api/v1/claims/assemble", json("policyId" to policyId, "invoiceId" to invoiceA), sys).status,
+        "one claim per invoice",
+      )
+
+      // 4. Submission, then the denial loop keeps the payer code instead of a boolean.
+      assertEquals("SUBMITTED", `data`(api(HttpMethod.POST, "/api/v1/claims/$claimId/submit", json(), sys))["status"].asText(), "claim submitted")
+      val noCode = api(HttpMethod.POST, "/api/v1/claims/$claimId/status", json("status" to "DENIED"), sys)
+      assertEquals(400, noCode.status, "denial requires a code")
+      val denied =
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/claims/$claimId/status",
+            json("status" to "DENIED", "denialCode" to "PAY-01", "denialReason" to "missing pre-auth reference"),
+            sys,
+          ),
+        )
+      assertEquals("DENIED", denied["status"].asText(), "claim denied")
+      assertTrue(denied["denials"][0].asText().contains("PAY-01"), "denial code kept")
+      assertTrue(denied["history"].size() >= 3, "history records every transition")
+
+      // 5. A second claim settles at a partial amount.
+      val claimB =
+        `data`(api(HttpMethod.POST, "/api/v1/claims/assemble", json("policyId" to policyId, "invoiceId" to invoiceB), sys))
+      val claimBId = claimB["id"].asText()
+      assertEquals(300.0, claimB["totalAmount"].asDouble(), "second claim total")
+      `data`(api(HttpMethod.POST, "/api/v1/claims/$claimBId/submit", json(), sys))
+      val settled =
+        `data`(
+          api(HttpMethod.POST, "/api/v1/claims/$claimBId/status", json("status" to "SETTLED", "settledAmount" to 250), sys),
+        )
+      assertEquals("SETTLED", settled["status"].asText(), "claim settled")
+      assertEquals(250.0, settled["settledAmount"].asDouble(), "partial settlement recorded")
+
+      // 6. Tenant isolation.
+      assertTrue(
+        api(HttpMethod.GET, "/api/v1/claims/$claimId", token = sysB).status in 400..404,
+        "cross-tenant claim denied",
+      )
     }
   }
 }

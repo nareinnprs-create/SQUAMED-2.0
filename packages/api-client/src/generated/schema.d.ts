@@ -3668,6 +3668,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/insurance/preauth": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["preauths"];
+        put?: never;
+        post: operations["requestPreauth"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/insurance/preauth/{id}/decide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["decidePreauth"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/insurance/policies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["policies"];
+        put?: never;
+        post: operations["capturePolicy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/insurance/payers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["payers"];
+        put?: never;
+        post: operations["createPayer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/icu/vitals": {
         parameters: {
             query?: never;
@@ -4171,7 +4235,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["policies"];
+        get: operations["policies_1"];
         put?: never;
         post: operations["upsertPolicy"];
         delete?: never;
@@ -4974,6 +5038,54 @@ export interface paths {
         get: operations["listMembers"];
         put?: never;
         post: operations["addMember"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/claims/{id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["submit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/claims/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["recordStatus"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/claims/assemble": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["assemble"];
         delete?: never;
         options?: never;
         head?: never;
@@ -9316,6 +9428,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/claims": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["claims"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/claims/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["claim"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/blood-bank/traceability": {
         parameters: {
             query?: never;
@@ -9755,7 +9899,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["policies_1"];
+        get: operations["policies_2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -14108,6 +14252,99 @@ export interface components {
             resolvedAt?: string;
             resolution?: string;
         };
+        PreauthCreateRequest: {
+            /** Format: uuid */
+            policyId: string;
+            /** Format: uuid */
+            encounterId?: string;
+            requestedAmount: number;
+        };
+        ApiResponsePreauthView: {
+            data?: components["schemas"]["PreauthView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        PreauthView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            policyId: string;
+            /** Format: uuid */
+            patientId: string;
+            /** Format: uuid */
+            encounterId?: string;
+            requestedAmount: number;
+            approvedAmount?: number;
+            status: string;
+            reason?: string;
+            /** Format: date-time */
+            requestedAt: string;
+            /** Format: date-time */
+            decidedAt?: string;
+        };
+        PreauthDecisionRequest: {
+            approve: boolean;
+            approvedAmount?: number;
+            reason?: string;
+        };
+        PolicyCreateRequest: {
+            /** Format: uuid */
+            patientId: string;
+            /** Format: uuid */
+            payerId: string;
+            policyNumber: string;
+            /** Format: date */
+            validFrom: string;
+            /** Format: date */
+            validTo?: string;
+            coverageLimit: number;
+        };
+        ApiResponsePolicyView: {
+            data?: components["schemas"]["PolicyView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        PolicyView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            patientId: string;
+            /** Format: uuid */
+            payerId: string;
+            policyNumber: string;
+            /** Format: date */
+            validFrom: string;
+            /** Format: date */
+            validTo?: string;
+            coverageLimit: number;
+            status: string;
+            approvedPreauthTotal: number;
+            remainingCoverage: number;
+        };
+        PayerCreateRequest: {
+            code: string;
+            name: string;
+            payerType: string;
+        };
+        ApiResponsePayerView: {
+            data?: components["schemas"]["PayerView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        PayerView: {
+            /** Format: uuid */
+            id?: string;
+            code: string;
+            name: string;
+            payerType: string;
+            active: boolean;
+        };
         IcuVitalsCreateDto: {
             /** Format: uuid */
             hospitalId?: string;
@@ -15593,6 +15830,54 @@ export interface components {
             /** Format: date-time */
             mutedUntil?: string;
             notificationsEnabled: boolean;
+        };
+        ApiResponseClaimView: {
+            data?: components["schemas"]["ClaimView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ClaimLineView: {
+            description: string;
+            /** Format: int32 */
+            quantity: number;
+            unitPrice: number;
+            totalAmount: number;
+        };
+        ClaimView: {
+            /** Format: uuid */
+            id?: string;
+            claimNumber: string;
+            /** Format: uuid */
+            patientId: string;
+            /** Format: uuid */
+            payerId: string;
+            /** Format: uuid */
+            invoiceId: string;
+            totalAmount: number;
+            settledAmount?: number;
+            status: string;
+            /** Format: date-time */
+            submittedAt?: string;
+            /** Format: date-time */
+            settledAt?: string;
+            lines: components["schemas"]["ClaimLineView"][];
+            history: string[];
+            denials: string[];
+        };
+        ClaimStatusRequest: {
+            status: string;
+            note?: string;
+            denialCode?: string;
+            denialReason?: string;
+            settledAmount?: number;
+        };
+        ClaimAssembleRequest: {
+            /** Format: uuid */
+            policyId: string;
+            /** Format: uuid */
+            invoiceId: string;
         };
         UnitCreateDto: {
             /** Format: uuid */
@@ -18477,6 +18762,27 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        ApiResponseListPreauthView: {
+            data?: components["schemas"]["PreauthView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListPolicyView: {
+            data?: components["schemas"]["PolicyView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListPayerView: {
+            data?: components["schemas"]["PayerView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
         ApiResponseListRoleView: {
             data?: components["schemas"]["RoleView"][];
             success: boolean;
@@ -19055,6 +19361,13 @@ export interface components {
         };
         ApiResponseListChannelMemberView: {
             data?: components["schemas"]["ChannelMemberView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListClaimView: {
+            data?: components["schemas"]["ClaimView"][];
             success: boolean;
             meta: {
                 [key: string]: unknown;
@@ -27427,6 +27740,166 @@ export interface operations {
             };
         };
     };
+    preauths: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListPreauthView"];
+                };
+            };
+        };
+    };
+    requestPreauth: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreauthCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponsePreauthView"];
+                };
+            };
+        };
+    };
+    decidePreauth: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreauthDecisionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponsePreauthView"];
+                };
+            };
+        };
+    };
+    policies: {
+        parameters: {
+            query?: {
+                patientId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListPolicyView"];
+                };
+            };
+        };
+    };
+    capturePolicy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PolicyCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponsePolicyView"];
+                };
+            };
+        };
+    };
+    payers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListPayerView"];
+                };
+            };
+        };
+    };
+    createPayer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayerCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponsePayerView"];
+                };
+            };
+        };
+    };
     listVitals_1: {
         parameters: {
             query?: {
@@ -28602,7 +29075,7 @@ export interface operations {
             };
         };
     };
-    policies: {
+    policies_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -30302,6 +30775,78 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseChannelMemberView"];
+                };
+            };
+        };
+    };
+    submit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseClaimView"];
+                };
+            };
+        };
+    };
+    recordStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClaimStatusRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseClaimView"];
+                };
+            };
+        };
+    };
+    assemble: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClaimAssembleRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseClaimView"];
                 };
             };
         };
@@ -37359,6 +37904,48 @@ export interface operations {
             };
         };
     };
+    claims: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListClaimView"];
+                };
+            };
+        };
+    };
+    claim: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseClaimView"];
+                };
+            };
+        };
+    };
     traceability_1: {
         parameters: {
             query: {
@@ -37929,7 +38516,7 @@ export interface operations {
             };
         };
     };
-    policies_1: {
+    policies_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -38377,4 +38964,4 @@ export interface operations {
         };
     };
 }
-// openapi snapshot sha256: d927f08c50a209c333a53955c4999bf2a31945f98db9bc3fc68dff7b890d2567
+// openapi snapshot sha256: 5bfa6a4ad75e29938e0a36b170c443fef0514f8d15be4e55859145721cf54a9c

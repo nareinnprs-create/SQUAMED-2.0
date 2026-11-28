@@ -1,0 +1,444 @@
+package com.squamed.core.insurance.service
+
+import com.squamed.core.billing.repository.InvoiceLineRepository
+import com.squamed.core.billing.repository.InvoiceRepository
+import com.squamed.core.events.DomainEvent
+import com.squamed.core.events.DomainEventPublisher
+import com.squamed.core.insurance.domain.Claim
+import com.squamed.core.insurance.domain.ClaimDenial
+import com.squamed.core.insurance.domain.ClaimLine
+import com.squamed.core.insurance.domain.ClaimStatusHistory
+import com.squamed.core.insurance.domain.InsurancePolicy
+import com.squamed.core.insurance.domain.Payer
+import com.squamed.core.insurance.domain.Preauth
+import com.squamed.core.insurance.repository.ClaimDenialRepository
+import com.squamed.core.insurance.repository.ClaimLineRepository
+import com.squamed.core.insurance.repository.ClaimRepository
+import com.squamed.core.insurance.repository.ClaimStatusHistoryRepository
+import com.squamed.core.insurance.repository.InsurancePolicyRepository
+import com.squamed.core.insurance.repository.PayerRepository
+import com.squamed.core.insurance.repository.PreauthRepository
+import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
+import java.math.BigDecimal
+import java.time.Instant
+import java.time.LocalDate
+import java.util.UUID
+
+data class PayerView(
+  val id: UUID?,
+  val code: String,
+  val name: String,
+  val payerType: String,
+  val active: Boolean,
+)
+
+data class PolicyView(
+  val id: UUID?,
+  val patientId: UUID,
+  val payerId: UUID,
+  val policyNumber: String,
+  val validFrom: LocalDate,
+  val validTo: LocalDate?,
+  val coverageLimit: BigDecimal,
+  val status: String,
+  val approvedPreauthTotal: BigDecimal,
+  val remainingCoverage: BigDecimal,
+)
+
+data class PreauthView(
+  val id: UUID?,
+  val policyId: UUID,
+  val patientId: UUID,
+  val encounterId: UUID?,
+  val requestedAmount: BigDecimal,
+  val approvedAmount: BigDecimal?,
+  val status: String,
+  val reason: String?,
+  val requestedAt: Instant,
+  val decidedAt: Instant?,
+)
+
+data class ClaimLineView(
+  val description: String,
+  val quantity: Int,
+  val unitPrice: BigDecimal,
+  val totalAmount: BigDecimal,
+)
+
+data class ClaimView(
+  val id: UUID?,
+  val claimNumber: String,
+  val patientId: UUID,
+  val payerId: UUID,
+  val invoiceId: UUID,
+  val totalAmount: BigDecimal,
+  val settledAmount: BigDecimal?,
+  val status: String,
+  val submittedAt: Instant?,
+  val settledAt: Instant?,
+  val lines: List<ClaimLineView>,
+  val history: List<String>,
+  val denials: List<String>,
+)
+
+// 03.04: pre-auth, claim assembly, submission and the denial loop. The payer adapter (TPA / PM-JAY /
+// CGHS byte-stable files) and the bank-recon statement format are external; this service owns the
+// lifecycle those adapters will consume and feed.
+@Service
+class InsuranceService(
+  private val payerRepository: PayerRepository,
+  private val policyRepository: InsurancePolicyRepository,
+  private val preauthRepository: PreauthRepository,
+  private val claimRepository: ClaimRepository,
+  private val claimLineRepository: ClaimLineRepository,
+  private val historyRepository: ClaimStatusHistoryRepository,
+  private val denialRepository: ClaimDenialRepository,
+  private val invoiceRepository: InvoiceRepository,
+  private val invoiceLineRepository: InvoiceLineRepository,
+  private val eventPublisher: DomainEventPublisher,
+) {
+  companion object {
+    private val PAYER_TYPES = setOf("TPA", "PMJAY", "CGHS", "CORPORATE", "GOVERNMENT")
+    private val CLAIM_STATUSES = setOf("SUBMITTED", "QUERIED", "DENIED", "SETTLED")
+  }
+
+  fun payers(hospitalId: UUID): List<PayerView> = payerRepository.findByHospitalIdOrderByCodeAsc(hospitalId).map(::view)
+
+  @Transactional
+  fun createPayer(
+    hospitalId: UUID,
+    code: String,
+    name: String,
+    payerType: String,
+    actorId: UUID?,
+  ): PayerView {
+    val type = payerType.uppercase()
+    require(type in PAYER_TYPES) { "INSURANCE_PAYER_TYPE_INVALID" }
+    require(code.isNotBlank() && name.isNotBlank()) { "INSURANCE_PAYER_INCOMPLETE" }
+    require(payerRepository.findByHospitalIdAndCode(hospitalId, code) == null) { "INSURANCE_PAYER_EXISTS" }
+    return view(payerRepository.save(Payer(hospitalId, code, name, type).also { it.createdBy = actorId }))
+  }
+
+  fun policies(hospitalId: UUID): List<PolicyView> = policyRepository.findByHospitalIdOrderByCreatedAtDesc(hospitalId).map(::view)
+
+  fun policiesFor(
+    hospitalId: UUID,
+    patientId: UUID,
+  ): List<PolicyView> = policyRepository.findByHospitalIdAndPatientIdOrderByCreatedAtDesc(hospitalId, patientId).map(::view)
+
+  @Transactional
+  fun capturePolicy(
+    hospitalId: UUID,
+    patientId: UUID,
+    payerId: UUID,
+    policyNumber: String,
+    validFrom: LocalDate,
+    validTo: LocalDate?,
+    coverageLimit: BigDecimal,
+    actorId: UUID?,
+  ): PolicyView {
+    require(coverageLimit.signum() > 0) { "INSURANCE_COVERAGE_INVALID" }
+    require(validTo == null || !validTo.isBefore(validFrom)) { "INSURANCE_POLICY_DATES_INVALID" }
+    require(policyRepository.findByHospitalIdAndPolicyNumber(hospitalId, policyNumber) == null) { "INSURANCE_POLICY_EXISTS" }
+    val payer = payerRepository.findById(payerId).orElseThrow { IllegalArgumentException("INSURANCE_PAYER_NOT_FOUND") }
+    require(payer.hospitalId == hospitalId) { "INSURANCE_PAYER_NOT_FOUND" }
+    val policy =
+      policyRepository.save(
+        InsurancePolicy(
+          hospitalId = hospitalId,
+          patientId = patientId,
+          payerId = payerId,
+          policyNumber = policyNumber,
+          validFrom = validFrom,
+          validTo = validTo,
+          coverageLimit = coverageLimit,
+        ).also { it.createdBy = actorId },
+      )
+    return view(policy)
+  }
+
+  fun preauths(hospitalId: UUID): List<PreauthView> = preauthRepository.findByHospitalIdOrderByRequestedAtDesc(hospitalId).map(::view)
+
+  @Transactional
+  fun requestPreauth(
+    hospitalId: UUID,
+    policyId: UUID,
+    encounterId: UUID?,
+    requestedAmount: BigDecimal,
+    actorId: UUID?,
+  ): PreauthView {
+    require(requestedAmount.signum() > 0) { "INSURANCE_PREAUTH_AMOUNT_INVALID" }
+    val policy = policyRepository.findByIdAndHospitalId(policyId, hospitalId) ?: throw IllegalArgumentException("INSURANCE_POLICY_NOT_FOUND")
+    require(isCovered(policy)) { "INSURANCE_POLICY_NOT_ACTIVE" }
+    val remaining = remainingCoverage(policy)
+    require(requestedAmount <= remaining) { "INSURANCE_PREAUTH_EXCEEDS_COVERAGE" }
+    val preauth =
+      preauthRepository.save(
+        Preauth(
+          hospitalId = hospitalId,
+          policyId = policyId,
+          patientId = policy.patientId,
+          encounterId = encounterId,
+          requestedAmount = requestedAmount,
+        ).also { it.createdBy = actorId },
+      )
+    publish("insurance.preauth_requested", hospitalId, "Preauth", preauth.id, actorId, mapOf("requestedAmount" to requestedAmount))
+    return view(preauth)
+  }
+
+  @Transactional
+  fun decidePreauth(
+    hospitalId: UUID,
+    preauthId: UUID,
+    approve: Boolean,
+    approvedAmount: BigDecimal?,
+    reason: String?,
+    actorId: UUID?,
+  ): PreauthView {
+    val preauth = preauthRepository.findByIdAndHospitalId(preauthId, hospitalId) ?: throw IllegalArgumentException("INSURANCE_PREAUTH_NOT_FOUND")
+    require(preauth.status == "REQUESTED") { "INSURANCE_PREAUTH_ALREADY_DECIDED" }
+    val policy = policyRepository.findByIdAndHospitalId(preauth.policyId, hospitalId) ?: throw IllegalArgumentException("INSURANCE_POLICY_NOT_FOUND")
+    if (!approve) {
+      require(!reason.isNullOrBlank()) { "INSURANCE_PREAUTH_REASON_REQUIRED" }
+      preauth.status = "REJECTED"
+      preauth.reason = reason!!.take(400)
+      preauth.decidedAt = Instant.now()
+      publish("insurance.preauth_rejected", hospitalId, "Preauth", preauth.id, actorId, mapOf("reason" to reason))
+      return view(preauthRepository.save(preauth))
+    }
+    val amount = approvedAmount ?: preauth.requestedAmount
+    require(amount.signum() > 0 && amount <= preauth.requestedAmount) { "INSURANCE_PREAUTH_AMOUNT_INVALID" }
+    // Quota: the sum of approved pre-auths may never exceed the policy's coverage limit.
+    require(approvedTotal(policy.id!!) + amount <= policy.coverageLimit) { "INSURANCE_PREAUTH_EXCEEDS_COVERAGE" }
+    preauth.status = "APPROVED"
+    preauth.approvedAmount = amount
+    preauth.decidedAt = Instant.now()
+    publish("insurance.preauth_approved", hospitalId, "Preauth", preauth.id, actorId, mapOf("approvedAmount" to amount))
+    return view(preauthRepository.save(preauth))
+  }
+
+  fun claims(hospitalId: UUID): List<ClaimView> = claimRepository.findByHospitalIdOrderByCreatedAtDesc(hospitalId).map(::detail)
+
+  fun claim(
+    hospitalId: UUID,
+    claimId: UUID,
+  ): ClaimView = detail(find(claimId, hospitalId))
+
+  // Claim lines are copied from the invoice at assembly time: a later invoice edit must not silently
+  // change a claim that was already submitted.
+  @Transactional
+  fun assemble(
+    hospitalId: UUID,
+    policyId: UUID,
+    invoiceId: UUID,
+    actorId: UUID?,
+  ): ClaimView {
+    val policy = policyRepository.findByIdAndHospitalId(policyId, hospitalId) ?: throw IllegalArgumentException("INSURANCE_POLICY_NOT_FOUND")
+    require(isCovered(policy)) { "INSURANCE_POLICY_NOT_ACTIVE" }
+    val invoice = invoiceRepository.findById(invoiceId).orElseThrow { IllegalArgumentException("INSURANCE_INVOICE_NOT_FOUND") }
+    require(invoice.hospitalId == hospitalId) { "INSURANCE_INVOICE_NOT_FOUND" }
+    require(invoice.patientId == policy.patientId) { "INSURANCE_INVOICE_PATIENT_MISMATCH" }
+    require(claimRepository.findByInvoiceId(invoiceId) == null) { "INSURANCE_CLAIM_ALREADY_EXISTS" }
+    val lines = invoiceLineRepository.findByInvoiceId(invoiceId)
+    require(lines.isNotEmpty()) { "INSURANCE_INVOICE_EMPTY" }
+    val total = lines.fold(BigDecimal.ZERO) { acc, line -> acc + line.totalQar }
+    val claim =
+      claimRepository.save(
+        Claim(
+          hospitalId = hospitalId,
+          policyId = policyId,
+          patientId = policy.patientId,
+          payerId = policy.payerId,
+          invoiceId = invoiceId,
+          claimNumber =
+            "CLM-" +
+              UUID
+                .randomUUID()
+                .toString()
+                .take(8)
+                .uppercase(),
+          totalAmount = total,
+        ).also { it.createdBy = actorId },
+      )
+    claimLineRepository.saveAll(
+      lines.mapIndexed { index, line ->
+        ClaimLine(
+          claimId = claim.id!!,
+          ordinal = index,
+          description = line.description,
+          quantity = line.quantity,
+          unitPrice = line.unitPriceQar,
+          totalAmount = line.totalQar,
+        ).also { it.createdBy = actorId }
+      },
+    )
+    history(claim, "ASSEMBLED", "assembled from invoice ${invoice.invoiceNumber}", actorId)
+    return detail(claim)
+  }
+
+  @Transactional
+  fun submit(
+    hospitalId: UUID,
+    claimId: UUID,
+    actorId: UUID?,
+  ): ClaimView {
+    val claim = find(claimId, hospitalId)
+    require(claim.status == "ASSEMBLED") { "INSURANCE_CLAIM_NOT_ASSEMBLED" }
+    claim.status = "SUBMITTED"
+    claim.submittedAt = Instant.now()
+    claimRepository.save(claim)
+    history(claim, "SUBMITTED", null, actorId)
+    publish("insurance.claim_submitted", hospitalId, "Claim", claim.id, actorId, mapOf("claimNumber" to claim.claimNumber, "totalAmount" to claim.totalAmount))
+    return detail(claim)
+  }
+
+  // The payer adapter reports the outcome back here; a denial keeps its code and reason so the
+  // reason-code analysis has data instead of a boolean.
+  @Transactional
+  fun recordStatus(
+    hospitalId: UUID,
+    claimId: UUID,
+    status: String,
+    note: String?,
+    denialCode: String?,
+    denialReason: String?,
+    settledAmount: BigDecimal?,
+    actorId: UUID?,
+  ): ClaimView {
+    val next = status.uppercase()
+    require(next in CLAIM_STATUSES) { "INSURANCE_CLAIM_STATUS_INVALID" }
+    val claim = find(claimId, hospitalId)
+    require(claim.status == "SUBMITTED" || claim.status == "QUERIED") { "INSURANCE_CLAIM_NOT_SUBMITTED" }
+    when (next) {
+      "DENIED" -> {
+        require(!denialCode.isNullOrBlank() && !denialReason.isNullOrBlank()) { "INSURANCE_DENIAL_CODE_REQUIRED" }
+        denialRepository.save(
+          ClaimDenial(claimId = claim.id!!, code = denialCode!!.take(40), reason = denialReason!!.take(400)).also {
+            it.createdBy = actorId
+          },
+        )
+        publish("insurance.claim_denied", hospitalId, "Claim", claim.id, actorId, mapOf("code" to denialCode))
+      }
+
+      "SETTLED" -> {
+        val amount = settledAmount ?: claim.totalAmount
+        require(amount.signum() >= 0 && amount <= claim.totalAmount) { "INSURANCE_SETTLEMENT_AMOUNT_INVALID" }
+        claim.settledAmount = amount
+        claim.settledAt = Instant.now()
+        publish("insurance.claim_settled", hospitalId, "Claim", claim.id, actorId, mapOf("settledAmount" to amount))
+      }
+
+      else -> {
+        publish("insurance.claim_queried", hospitalId, "Claim", claim.id, actorId, mapOf("note" to note))
+      }
+    }
+    claim.status = next
+    claimRepository.save(claim)
+    history(claim, next, note ?: denialReason, actorId)
+    return detail(claim)
+  }
+
+  private fun find(
+    claimId: UUID,
+    hospitalId: UUID,
+  ): Claim = claimRepository.findByIdAndHospitalId(claimId, hospitalId) ?: throw IllegalArgumentException("INSURANCE_CLAIM_NOT_FOUND")
+
+  private fun isCovered(policy: InsurancePolicy): Boolean {
+    if (policy.status != "ACTIVE") return false
+    val today = LocalDate.now()
+    if (today.isBefore(policy.validFrom)) return false
+    return policy.validTo == null || !today.isAfter(policy.validTo)
+  }
+
+  private fun approvedTotal(policyId: UUID): BigDecimal =
+    preauthRepository.findByPolicyIdAndStatus(policyId, "APPROVED").fold(BigDecimal.ZERO) { acc, preauth ->
+      acc + (preauth.approvedAmount ?: BigDecimal.ZERO)
+    }
+
+  private fun remainingCoverage(policy: InsurancePolicy): BigDecimal = policy.coverageLimit - approvedTotal(policy.id!!)
+
+  private fun history(
+    claim: Claim,
+    status: String,
+    note: String?,
+    actorId: UUID?,
+  ) {
+    historyRepository.save(ClaimStatusHistory(claimId = claim.id!!, status = status, note = note?.take(400)).also { it.createdBy = actorId })
+  }
+
+  private fun publish(
+    type: String,
+    hospitalId: UUID,
+    entityType: String,
+    entityId: UUID?,
+    actorId: UUID?,
+    payload: Map<String, Any?>,
+  ) {
+    eventPublisher.publish(
+      DomainEvent(
+        eventId = UUID.randomUUID(),
+        eventType = type,
+        occurredAt = Instant.now(),
+        source = "insurance-service",
+        entityType = entityType,
+        entityId = entityId,
+        hospitalId = hospitalId,
+        payload = payload,
+        actorId = actorId,
+      ),
+    )
+  }
+
+  private fun view(payer: Payer): PayerView = PayerView(payer.id, payer.code, payer.name, payer.payerType, payer.active)
+
+  private fun view(policy: InsurancePolicy): PolicyView {
+    val approved = approvedTotal(policy.id!!)
+    return PolicyView(
+      id = policy.id,
+      patientId = policy.patientId,
+      payerId = policy.payerId,
+      policyNumber = policy.policyNumber,
+      validFrom = policy.validFrom,
+      validTo = policy.validTo,
+      coverageLimit = policy.coverageLimit,
+      status = policy.status,
+      approvedPreauthTotal = approved,
+      remainingCoverage = policy.coverageLimit - approved,
+    )
+  }
+
+  private fun view(preauth: Preauth): PreauthView =
+    PreauthView(
+      id = preauth.id,
+      policyId = preauth.policyId,
+      patientId = preauth.patientId,
+      encounterId = preauth.encounterId,
+      requestedAmount = preauth.requestedAmount,
+      approvedAmount = preauth.approvedAmount,
+      status = preauth.status,
+      reason = preauth.reason,
+      requestedAt = preauth.requestedAt,
+      decidedAt = preauth.decidedAt,
+    )
+
+  private fun detail(claim: Claim): ClaimView =
+    ClaimView(
+      id = claim.id,
+      claimNumber = claim.claimNumber,
+      patientId = claim.patientId,
+      payerId = claim.payerId,
+      invoiceId = claim.invoiceId,
+      totalAmount = claim.totalAmount,
+      settledAmount = claim.settledAmount,
+      status = claim.status,
+      submittedAt = claim.submittedAt,
+      settledAt = claim.settledAt,
+      lines =
+        claimLineRepository.findByClaimIdOrderByOrdinalAsc(claim.id!!).map {
+          ClaimLineView(it.description, it.quantity, it.unitPrice, it.totalAmount)
+        },
+      history = historyRepository.findByClaimIdOrderByChangedAtAsc(claim.id!!).map { "${it.status}${it.note?.let { note -> ": $note" } ?: ""}" },
+      denials = denialRepository.findByClaimIdOrderByCreatedAtDesc(claim.id!!).map { "${it.code} - ${it.reason}" },
+    )
+}

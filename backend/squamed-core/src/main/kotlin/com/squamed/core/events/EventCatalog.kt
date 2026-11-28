@@ -120,6 +120,13 @@ object EventCatalog {
       Entry("ErasureCompleted", "governance.erasure_completed", Status.EMITTED, "Non-clinical data erased under a retention policy (06.08)."),
       Entry("TraumaTeamActivated", "ops.trauma_team_activated", Status.EMITTED, "ED trauma team activated for an encounter (07.05)."),
       Entry("MassCasualtyDeclared", "ops.mass_casualty_declared", Status.EMITTED, "Mass-casualty mode declared by the ED (07.05)."),
+      Entry("PreauthRequested", "insurance.preauth_requested", Status.EMITTED, "Cashless pre-authorisation requested (03.04)."),
+      Entry("PreauthApproved", "insurance.preauth_approved", Status.EMITTED, "Pre-authorisation approved with an amount (03.04)."),
+      Entry("PreauthRejected", "insurance.preauth_rejected", Status.EMITTED, "Pre-authorisation rejected with a reason (03.04)."),
+      Entry("ClaimSubmitted", "insurance.claim_submitted", Status.EMITTED, "Claim submitted to the payer adapter (03.04)."),
+      Entry("ClaimQueried", "insurance.claim_queried", Status.EMITTED, "Payer raised a query on a claim (03.04)."),
+      Entry("ClaimDenied", "insurance.claim_denied", Status.EMITTED, "Claim denied with a payer reason code (03.04)."),
+      Entry("ClaimSettled", "insurance.claim_settled", Status.EMITTED, "Claim settled with an amount (03.04)."),
     )
 
   fun all(): List<Entry> = entries

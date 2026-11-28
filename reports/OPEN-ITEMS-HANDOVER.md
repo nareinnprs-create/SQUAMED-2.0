@@ -1,6 +1,6 @@
 # Open items — what is blocked, on what, and how to close it
 
-Status as of 2026-11-28. Ledger totals: **66 COMPLETE / 1 IN PROGRESS / 13 SECTION REVIEW / 10 PLANNED** (90 sections).
+Status as of 2026-11-29. Ledger totals: **66 COMPLETE / 1 IN PROGRESS / 15 SECTION REVIEW / 8 PLANNED** (90 sections).
 
 Every open item below needs something this repository cannot produce by itself. Each entry states the
 blocker, what the platform already provides, and the acceptance check to run when the input arrives.
@@ -89,7 +89,7 @@ Three sections that were PLANNED are now **SECTION REVIEW** because their intern
 | 01.10 Entitlement | plans, subscriptions, module gates, brand payload | per-tenant DLT/WABA sender (`exp:E2`), eSign certs (`exp:E5`) |
 | 06.02 Telemedicine | RMP licence gate, first-consult-video, encounter documentation, support escape | video SDK (`exp:E9`), payment link (`exp:E4`) |
 
-What remains genuinely unbuilt: **03.04** (payer claim formats, `exp:E4`/D6), **04.04** (device specs, `exp:E7`), and **chunk 8** (08.01-08.08), which the plan gates behind chunk-7 exit and whose own exit requires a third-party developer to ship an agent into a live marketplace.
+What remains genuinely unbuilt: **chunk 8 only** (08.01-08.08). Since this list was first written, 03.04 and 04.04 were also built to SECTION REVIEW - the insurance claim lifecycle and an ORU^R01 device gateway, each with its vendor-facing artefact named as owed.
 
 Fixed while running the gates: `POST /api/v1/audit/verify` used to re-hash every chained audit row for every tenant in one request — at 209,905 rows across 2,364 chain heads it exceeded a 30 s client timeout, and it returned other tenants' chain keys to any `audit:read:audit` holder. It is now scoped to the caller's chain; the platform sweep is `?all=true` from a platform admin (or the nightly job). Still open for very large installations: make the full sweep incremental from each chain head's last verified sequence.
 ---
@@ -107,3 +107,20 @@ These are SECTION REVIEW for the same reason as everything above: the build is d
 | 05.08 chunk-5 exit | 200 recorded consults across 5 specialties (`exp:E8`); provider contracts; recording hardware/mic standard; 2-week per-doctor pilot before general enable. The adversarial permission-leak suite and the 500-sim agent rate are no longer owed — 05.02 built them | Clinical + product, procurement, operations |
 
 **Acceptance check for each:** run that chunk's exit demo against the deployed hospital and attach the sign-off to the section report. The demos are `scripts/demo-01.12-chunk1-exit.ps1` (41 checks), `demo-02.09-chunk2-exit.ps1` (41), `demo-03.07-chunk3-exit.ps1` (28), `demo-04.09-chunk4-exit.ps1` (47), `demo-05.08-chunk5-exit.ps1` (24), `demo-06.09-chunk6-exit.ps1` (28) and `demo-07.11-chunk7-exit.ps1` (32). **All seven were re-run green on merged main on 2026-11-28** (01.12 41/41, 02.09 41/41, 03.07 28/28, 04.09 47/47, 05.08 24/24, 06.09 28/28, 07.11 32/32) — what is missing is the human activity around them, not the walk.
+---
+
+## 7. Chunk 8 (08.01-08.08) - not started, on purpose
+
+`21-CHUNK8-SECTIONS.md` line 2 says the product must be complete before this wave starts. Chunk 7 is not complete: its exit (07.11) waits on the prescriptive-CDS counsel opinion above. Starting chunk 8 before that would break the plan's own gate.
+
+When the gate lifts, three inputs are needed before any of it can be finished:
+
+| Item | What it is | Owner |
+|---|---|---|
+| B7 | Marketplace commercial model - rev-share %, listing fees | Owner |
+| B8 / D14 | Market #2 selection | Owner |
+| Third-party pilot | A developer outside this repository ships an agent + connector, gets certified, lists it, and a test hospital installs it | Partner + product |
+
+08.04 (deployment modes) also needs the sovereign/on-prem drill, which is the same second-region class of work as the 06.09 DR drill.
+
+**Acceptance check for the chunk:** 08.08's exit is that third-party pilot running end to end with a full audit trail, plus the on-prem sovereign drill passing without cloud dependency. Neither can be produced from this repository alone.

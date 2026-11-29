@@ -2516,6 +2516,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/oauth/token": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["token"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/nursing/vitals": {
         parameters: {
             query?: never;
@@ -5182,6 +5198,22 @@ export interface paths {
         get: operations["webhooks"];
         put?: never;
         post: operations["registerWebhook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/developer/apps/{appId}/oauth-clients": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["oauthClients"];
+        put?: never;
+        post: operations["registerOAuthClient"];
         delete?: never;
         options?: never;
         head?: never;
@@ -13853,6 +13885,24 @@ export interface components {
         CycleCompleteDto: {
             result: string;
         };
+        TokenRequest: {
+            grantType: string;
+            clientId: string;
+            clientSecret: string;
+        };
+        ApiResponseTokenResponse: {
+            data?: components["schemas"]["TokenResponse"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        TokenResponse: {
+            accessToken: string;
+            tokenType: string;
+            /** Format: int64 */
+            expiresIn: number;
+        };
         VitalsCreateDto: {
             /** Format: uuid */
             hospitalId?: string;
@@ -16745,6 +16795,30 @@ export interface components {
             appId: string;
             url: string;
             eventTypes: string[];
+            status: string;
+        };
+        OAuthClientRequest: {
+            redirectUris: string[];
+        };
+        ApiResponseOAuthClientRegistration: {
+            data?: components["schemas"]["OAuthClientRegistration"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        OAuthClientRegistration: {
+            client: components["schemas"]["OAuthClientView"];
+            clientSecret: string;
+        };
+        OAuthClientView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            appId: string;
+            clientId: string;
+            redirectUris: string[];
+            grantTypes: string[];
             status: string;
         };
         CredentialCreateRequest: {
@@ -20707,6 +20781,13 @@ export interface components {
         };
         ApiResponseListWebhookView: {
             data?: components["schemas"]["WebhookView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListOAuthClientView: {
+            data?: components["schemas"]["OAuthClientView"][];
             success: boolean;
             meta: {
                 [key: string]: unknown;
@@ -26818,6 +26899,30 @@ export interface operations {
             };
         };
     };
+    token: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TokenRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseTokenResponse"];
+                };
+            };
+        };
+    };
     listVitals: {
         parameters: {
             query?: {
@@ -32605,6 +32710,54 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseWebhookRegistration"];
+                };
+            };
+        };
+    };
+    oauthClients: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                appId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListOAuthClientView"];
+                };
+            };
+        };
+    };
+    registerOAuthClient: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                appId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OAuthClientRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseOAuthClientRegistration"];
                 };
             };
         };
@@ -41860,4 +42013,4 @@ export interface operations {
         };
     };
 }
-// openapi snapshot sha256: 0a802c5066fea88dea431ad8a91ba5633ec9ec938f72b1aabd0d37591d2ca829
+// openapi snapshot sha256: 97207a67dd9bdb9bd68d73207b60568f5882bb49d2199b24f3b9d5febb76c0fd

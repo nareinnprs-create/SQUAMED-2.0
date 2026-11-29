@@ -6772,6 +6772,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/agent-sdk/agents/{code}/memory": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["memory"];
+        put?: never;
+        post: operations["appendMemory"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/agent-sdk/agents/{code}/invoke": {
         parameters: {
             query?: never;
@@ -6798,6 +6814,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["suspend"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agent-sdk/agents/{agentId}/knowledge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["knowledge"];
+        put?: never;
+        post: operations["putKnowledge"];
         delete?: never;
         options?: never;
         head?: never;
@@ -18597,6 +18629,24 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        MemoryRequest: {
+            sessionKey: string;
+            role: string;
+            content: string;
+        };
+        ApiResponseMemoryView: {
+            data?: components["schemas"]["MemoryView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        MemoryView: {
+            role: string;
+            content: string;
+            /** Format: date-time */
+            at?: string;
+        };
         AgentInvokeRequest: {
             tool: string;
             payload: {
@@ -18619,6 +18669,21 @@ export interface components {
         };
         AgentSuspendRequest: {
             reason: string;
+        };
+        KnowledgeRequest: {
+            key: string;
+            content: string;
+        };
+        ApiResponseKnowledgeView: {
+            data?: components["schemas"]["KnowledgeView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        KnowledgeView: {
+            key: string;
+            content: string;
         };
         AdmissionCreateDto: {
             /** Format: uuid */
@@ -21366,6 +21431,20 @@ export interface components {
         };
         ApiResponseListAgentView: {
             data?: components["schemas"]["AgentView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListMemoryView: {
+            data?: components["schemas"]["MemoryView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListKnowledgeView: {
+            data?: components["schemas"]["KnowledgeView"][];
             success: boolean;
             meta: {
                 [key: string]: unknown;
@@ -35858,6 +35937,56 @@ export interface operations {
             };
         };
     };
+    memory: {
+        parameters: {
+            query: {
+                sessionKey: string;
+            };
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListMemoryView"];
+                };
+            };
+        };
+    };
+    appendMemory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MemoryRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseMemoryView"];
+                };
+            };
+        };
+    };
     invoke: {
         parameters: {
             query?: never;
@@ -35906,6 +36035,54 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseAgentView"];
+                };
+            };
+        };
+    };
+    knowledge: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListKnowledgeView"];
+                };
+            };
+        };
+    };
+    putKnowledge: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KnowledgeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseKnowledgeView"];
                 };
             };
         };
@@ -41683,4 +41860,4 @@ export interface operations {
         };
     };
 }
-// openapi snapshot sha256: 3d5a5b423d7491e2ed84123b99323b385c37fec87df8e1334f6042ad77b5cbe6
+// openapi snapshot sha256: 0a802c5066fea88dea431ad8a91ba5633ec9ec938f72b1aabd0d37591d2ca829

@@ -71,3 +71,18 @@ Named PIT **`agentSdkCoverage`** (full chain: 123 PIT + 57 unit, 0 failures; JaC
 
 - **The cap is a flat per-call cost.** Estimating provider spend before the call is guesswork; charging a fixed rate is predictable and honest, and the field is named `costUsd` rather than pretending to be a measured bill.
 - **`agent` added to the governance capabilities.** Recording an agent eval was impossible because the registry only knew chat/command/scribe/report. Extending it keeps one eval registry instead of a second one for third parties.
+
+## 8. Second slice: knowledge and memory
+
+Both were contract lines with no implementation. They are now built and bounded (`V129`).
+
+- **Knowledge** — `POST /api/v1/agent-sdk/agents/{id}/knowledge {key, content}` stores grounded material, keyed so a document can be replaced by name rather than duplicated. Bounded at **20 000 characters per entry** and **200 entries per agent**; a `DRAFT` agent cannot be given knowledge because it is not running.
+- **Memory** — `POST /api/v1/agent-sdk/agents/{code}/memory {sessionKey, role, content}` appends a turn; the window is trimmed to the **newest 50 turns per session** on write, and `role` is restricted to `user` / `assistant` / `system`.
+
+Both bounds are the point: an agent that can grow either store without limit is a storage and privacy problem with a friendly name.
+
+**PIT `agentKnowledgeMemoryCoverage`:** a draft agent is refused; the same key replaces rather than duplicates; 20 001 characters is refused; 55 memory turns leave exactly 50 with the newest kept and the oldest dropped; an invalid role is refused.
+
+**Event subscriptions:** declared and validated against the catalog (slice 1), and delivery now exists — the **app's webhook** (08.01) is the transport. The platform does not auto-create a webhook from an agent's declaration; the app owner subscribes explicitly, which keeps "what leaves the building" a decision rather than a side effect.
+
+**Still owed:** process-level sandboxing of tool execution, the dual security review the section graph requires, generated client libraries, and real provider cost accounting.

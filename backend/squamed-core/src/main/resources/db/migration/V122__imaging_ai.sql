@@ -4,6 +4,8 @@
 -- reports the result. Squamed builds no imaging models and moves no pixels itself.
 -- Rollback note: additive only - drop the two tables; delete the two permissions.
 
+CREATE SCHEMA IF NOT EXISTS imaging;
+
 CREATE TABLE IF NOT EXISTS imaging.ai_route (
     id                UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     hospital_id       UUID NOT NULL,

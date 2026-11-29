@@ -54,6 +54,7 @@ class AiService(
   private val redactor: PromptRedactor,
   private val permissionEvaluator: SquamedPermissionEvaluator,
   private val actionService: AiActionService,
+  private val deploymentService: com.squamed.core.platform.service.DeploymentService,
 ) {
   @Transactional(readOnly = true)
   fun models(): List<ModelConfig> = modelRepository.findAllByOrderByCreatedAtAsc()
@@ -181,6 +182,8 @@ class AiService(
       ?.firstOrNull { !permissionEvaluator.check(principal, it) }
       ?.let { throw AccessDeniedException("AI_SCOPE_DENIED: $it") }
     val model = resolveModel(agent.modelId)
+    // 08.04: in sovereign mode an external model endpoint is refused at dispatch, not just audited.
+    deploymentService.assertProviderAllowed(model)
     val provider = router.providerFor(model.provider)
     // 05.01: direct identifiers never reach the provider; the redacted text is what we log too.
     val redaction = redactor.redact(userMessage)

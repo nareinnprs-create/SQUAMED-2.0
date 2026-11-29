@@ -21323,4 +21323,79 @@ class PlatformIntegrationTests {
       )
     }
   }
+
+  // 08.05: India as the second country - GST split, slabs as data, ABHA format.
+  @Nested
+  inner class CountryPackTests {
+    @Test
+    fun countryPackIndiaCoverage() {
+      val admin = adminToken()
+
+      // 1. Two countries exist, so the model is proven rather than asserted for one.
+      val profiles = `data`(api(HttpMethod.GET, "/api/v1/country/profiles", token = admin))
+      assertEquals(2, profiles.size(), "two country profiles")
+      val india = profiles.first { it["code"].asText() == "IN" }
+      assertEquals("INR", india["currency"].asText(), "India currency")
+      assertEquals("GST", india["taxModel"].asText(), "India tax model")
+      assertEquals("ABHA_14", india["idScheme"].asText(), "India id scheme")
+
+      // 2. Slabs are data, not a hard-coded list.
+      val slabs = `data`(api(HttpMethod.GET, "/api/v1/country/india/gst-slabs", token = admin))
+      assertTrue(slabs.any { it["slabCode"].asText() == "GST_18" && it["ratePercent"].asDouble() == 18.0 }, "18% slab present")
+
+      // 3. Intra-state: CGST + SGST at half each, no IGST.
+      val intra =
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/country/india/gst-quote",
+            json("slabCode" to "GST_18", "taxableAmount" to 1000, "supplierState" to "KA", "placeOfSupply" to "KA"),
+            admin,
+          ),
+        )
+      assertEquals(true, intra["intraState"].asBoolean(), "same state is intra-state")
+      assertEquals(90.0, intra["cgst"].asDouble(), "CGST is half the slab")
+      assertEquals(90.0, intra["sgst"].asDouble(), "SGST is half the slab")
+      assertEquals(0.0, intra["igst"].asDouble(), "no IGST intra-state")
+      assertEquals(180.0, intra["totalTax"].asDouble(), "total tax is the slab rate")
+      assertEquals(1180.0, intra["totalAmount"].asDouble(), "taxable plus tax")
+
+      // 4. Inter-state: full rate as IGST, no CGST/SGST.
+      val inter =
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/country/india/gst-quote",
+            json("slabCode" to "GST_18", "taxableAmount" to 1000, "supplierState" to "KA", "placeOfSupply" to "MH"),
+            admin,
+          ),
+        )
+      assertEquals(false, inter["intraState"].asBoolean(), "different state is inter-state")
+      assertEquals(180.0, inter["igst"].asDouble(), "IGST carries the full rate")
+      assertEquals(0.0, inter["cgst"].asDouble(), "no CGST inter-state")
+      assertEquals(180.0, inter["totalTax"].asDouble(), "same tax, different split")
+
+      // 5. An unknown slab is an error, not a silent 0%.
+      val badSlab =
+        api(
+          HttpMethod.POST,
+          "/api/v1/country/india/gst-quote",
+          json("slabCode" to "GST_99", "taxableAmount" to 100, "supplierState" to "KA", "placeOfSupply" to "KA"),
+          admin,
+        )
+      assertEquals(400, badSlab.status, "unknown slab refused")
+
+      // 6. ABHA is format-checked; the registry itself is external.
+      assertEquals(
+        true,
+        `data`(api(HttpMethod.POST, "/api/v1/country/india/validate-abha", json("abha" to "12-3456-7890-1234"), admin))["valid"].asBoolean(),
+        "valid ABHA",
+      )
+      assertEquals(
+        false,
+        `data`(api(HttpMethod.POST, "/api/v1/country/india/validate-abha", json("abha" to "12345"), admin))["valid"].asBoolean(),
+        "short ABHA rejected",
+      )
+    }
+  }
 }

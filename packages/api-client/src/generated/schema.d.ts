@@ -52,6 +52,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/deployment/mode": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["mode"];
+        put: operations["setMode"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/pharmacy/stock/{id}": {
         parameters: {
             query?: never;
@@ -1742,6 +1758,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["linkAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/license": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["license"];
+        put?: never;
+        post: operations["recordLicense"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8212,6 +8244,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/deployment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["deployment"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/deployment/egress-audit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["egressAudit"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/pharmacy/stock/ledger": {
         parameters: {
             query?: never;
@@ -10832,6 +10896,20 @@ export interface components {
             /** Format: date-time */
             createdAt?: string;
         };
+        ModeRequest: {
+            mode: string;
+        };
+        ApiResponseModeView: {
+            data?: components["schemas"]["ModeView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ModeView: {
+            mode: string;
+            modes: string[];
+        };
         StockUpdateDto: {
             /** Format: uuid */
             drugId?: string;
@@ -12836,6 +12914,30 @@ export interface components {
             name: string;
             abhaNumber?: string;
             abhaAddress?: string;
+        };
+        LicenseRequest: {
+            tenantName: string;
+            /** Format: int32 */
+            maxHospitals: number;
+            /** Format: date-time */
+            expiresAt: string;
+        };
+        ApiResponseLicenseView: {
+            data?: components["schemas"]["LicenseView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        LicenseView: {
+            tenantName?: string;
+            /** Format: int32 */
+            maxHospitals?: number;
+            /** Format: int32 */
+            hospitalsUsed: number;
+            /** Format: date-time */
+            expiresAt?: string;
+            status: string;
         };
         StockRequestDto: {
             /** Format: uuid */
@@ -18922,6 +19024,38 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        ApiResponseDeploymentReport: {
+            data?: components["schemas"]["DeploymentReport"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        DeploymentReport: {
+            mode: string;
+            sovereignEnforced: boolean;
+            egress: components["schemas"]["EgressAudit"];
+            license: components["schemas"]["LicenseView"];
+        };
+        EgressAudit: {
+            mode: string;
+            findings: components["schemas"]["EgressFinding"][];
+            verdict: string;
+            detail: string;
+        };
+        EgressFinding: {
+            modelName: string;
+            provider: string;
+            endpoint: string;
+            external: boolean;
+        };
+        ApiResponseEgressAudit: {
+            data?: components["schemas"]["EgressAudit"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
         ApiResponseListPharmacyStockView: {
             data?: components["schemas"]["PharmacyStockView"][];
             success: boolean;
@@ -21113,6 +21247,50 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseRadiologyReportView"];
+                };
+            };
+        };
+    };
+    mode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseModeView"];
+                };
+            };
+        };
+    };
+    setMode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseModeView"];
                 };
             };
         };
@@ -24595,6 +24773,50 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponsePortalMeView"];
+                };
+            };
+        };
+    };
+    license: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseLicenseView"];
+                };
+            };
+        };
+    };
+    recordLicense: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LicenseRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseLicenseView"];
                 };
             };
         };
@@ -37478,6 +37700,46 @@ export interface operations {
             };
         };
     };
+    deployment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseDeploymentReport"];
+                };
+            };
+        };
+    };
+    egressAudit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseEgressAudit"];
+                };
+            };
+        };
+    };
     listLedger: {
         parameters: {
             query?: {
@@ -40812,4 +41074,4 @@ export interface operations {
         };
     };
 }
-// openapi snapshot sha256: 5cd447a61ff3c6cbd482e311135ba45977695d63cf4b257be01ab6d0f53aec18
+// openapi snapshot sha256: 9283b0c62471851bf324db0511c62fa35a4e7e226a8db632348a58b248e1d6d4

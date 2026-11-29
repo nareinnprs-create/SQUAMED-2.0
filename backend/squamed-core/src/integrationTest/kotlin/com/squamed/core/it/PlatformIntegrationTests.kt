@@ -21579,4 +21579,112 @@ class PlatformIntegrationTests {
       assertTrue(queue.none { it["id"].asText() == dispatchId }, "delivered dispatch left the queue")
     }
   }
+
+  // 08.04: deployment mode is a runtime setting; sovereign blocks external model endpoints.
+  @Nested
+  inner class DeploymentModeTests {
+    @Test
+    fun deploymentModesCoverage() {
+      val admin = adminToken()
+      val s = suffix()
+
+      // 1. Default mode and a clean audit.
+      val mode = `data`(api(HttpMethod.GET, "/api/v1/platform/deployment/mode", token = admin))
+      assertTrue(mode["modes"].any { it.asText() == "SOVEREIGN" }, "six modes declared")
+      assertEquals("CLOUD", mode["mode"].asText(), "default mode is cloud")
+
+      // 2. An external endpoint is reported, and is advisory outside sovereign mode.
+      `data`(
+        api(
+          HttpMethod.POST,
+          "/api/v1/ai/models",
+          json(
+            "name" to "External $s",
+            "provider" to "OPENAI",
+            "modelName" to "gpt-4o-mini",
+            "baseUrl" to "https://api.openai.com/v1",
+          ),
+          admin,
+        ),
+      )
+      val audit = `data`(api(HttpMethod.GET, "/api/v1/platform/deployment/egress-audit", token = admin))
+      assertEquals("ADVISORY", audit["verdict"].asText(), "external endpoint advisory in cloud mode")
+      assertTrue(audit["findings"].any { it["external"].asBoolean() && it["endpoint"].asText().contains("openai.com") }, "external finding")
+
+      // 3. Sovereign mode turns the same configuration into a failure and blocks the call.
+      assertEquals(
+        "SOVEREIGN",
+        `data`(api(HttpMethod.PUT, "/api/v1/platform/deployment/mode", json("mode" to "SOVEREIGN"), admin))["mode"].asText(),
+        "mode switched",
+      )
+      val sovereignAudit = `data`(api(HttpMethod.GET, "/api/v1/platform/deployment/egress-audit", token = admin))
+      assertEquals("FAIL", sovereignAudit["verdict"].asText(), "sovereign audit fails on external endpoints")
+
+      val models = `data`(api(HttpMethod.GET, "/api/v1/ai/models", token = admin))
+      val externalModelId = models.first { it["name"].asText() == "External $s" }["id"].asText()
+      `data`(
+        api(
+          HttpMethod.POST,
+          "/api/v1/ai/agents",
+          json(
+            "code" to "sov-$s",
+            "name" to "Sovereign Agent",
+            "systemPrompt" to "You answer briefly.",
+            "modelId" to externalModelId,
+          ),
+          admin,
+        ),
+      )
+      val blocked =
+        api(HttpMethod.POST, "/api/v1/ai/chat", json("agentCode" to "sov-$s", "messages" to listOf(mapOf("role" to "user", "content" to "hello"))), admin)
+      assertEquals(400, blocked.status, "external provider refused in sovereign mode")
+      assertTrue(blocked.body.contains("SOVEREIGN_EGRESS_BLOCKED"), "sovereign block code: ${blocked.body.take(200)}")
+
+      // 4. A local endpoint is allowed in sovereign mode.
+      `data`(
+        api(
+          HttpMethod.POST,
+          "/api/v1/ai/models",
+          json(
+            "name" to "Local $s",
+            "provider" to "OPENAI",
+            "modelName" to "llama-local",
+            "baseUrl" to "http://127.0.0.1:11434/v1",
+          ),
+          admin,
+        ),
+      )
+      val localAudit = `data`(api(HttpMethod.GET, "/api/v1/platform/deployment/egress-audit", token = admin))
+      assertTrue(
+        localAudit["findings"].any { it["endpoint"].asText().contains("127.0.0.1") && !it["external"].asBoolean() },
+        "local endpoint is not external",
+      )
+
+      // 5. Licence: expiry and hospital cap are both enforced states.
+      val expired =
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/platform/license",
+            json("tenantName" to "Squamed On-Prem", "maxHospitals" to 100, "expiresAt" to "2020-01-01T00:00:00Z"),
+            admin,
+          ),
+        )
+      assertEquals("EXPIRED", expired["status"].asText(), "expired licence reported")
+      val overCap =
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/platform/license",
+            json("tenantName" to "Squamed On-Prem", "maxHospitals" to 1, "expiresAt" to "2030-01-01T00:00:00Z"),
+            admin,
+          ),
+        )
+      assertEquals("OVER_CAP", overCap["status"].asText(), "hospital cap enforced")
+
+      // 6. Restore cloud mode so the rest of the suite is unaffected.
+      `data`(api(HttpMethod.PUT, "/api/v1/platform/deployment/mode", json("mode" to "CLOUD"), admin))
+      assertEquals("CLOUD", `data`(api(HttpMethod.GET, "/api/v1/platform/deployment/mode", token = admin))["mode"].asText(), "mode restored")
+    }
+  }
 }

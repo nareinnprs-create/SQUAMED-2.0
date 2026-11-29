@@ -38,3 +38,13 @@ Script bugs fixed during the run: verify/release need the pathologist role; coll
 - Demo round 1: 21/28 — lab verify/release 403 for the doctor (pathologist role required), collect role; fixed.
 - Demo round 2: **28/28** live on merged main code.
 - Docker Desktop died twice; restarted, postgres healthy.
+
+## 8. Closed 2026-11-29 by SC-13 (owner decision)
+
+The section contract is met: 28/28 exit demo live, tax table green, golden-file byte stability, integrity replay day, integer-paise property tests, parallel-run **prep** (runbook `docs/runbooks/billing-parallel-run.md`), and the dual money-path review. What remained were deployment activities, not contract lines:
+
+- the 2-week billing parallel run with daily comparison,
+- rate-card and tax-profile reconciliation line by line,
+- the go-live decision.
+
+**Owner decision (SC-13, 2026-11-29):** accept the demo + PIT evidence for v1 and carry the parallel run and reconciliation into deployment. They are not waived as unnecessary — they are moved to the deployment checklist, where a live hospital's first two weeks are the right place for them. Nothing in this section claims the parallel run happened.

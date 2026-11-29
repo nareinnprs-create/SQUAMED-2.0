@@ -1,6 +1,6 @@
 # Open items — what is blocked, on what, and how to close it
 
-Status as of 2026-11-29. Ledger totals: **66 COMPLETE / 1 IN PROGRESS / 15 SECTION REVIEW / 8 PLANNED** (90 sections).
+Status as of 2026-11-29. Ledger totals: **67 COMPLETE / 1 IN PROGRESS / 14 SECTION REVIEW / 8 PLANNED** (90 sections).
 
 Every open item below needs something this repository cannot produce by itself. Each entry states the
 blocker, what the platform already provides, and the acceptance check to run when the input arrives.
@@ -102,7 +102,7 @@ These are SECTION REVIEW for the same reason as everything above: the build is d
 |---|---|---|
 | 01.12 chunk-1 exit | Clinical sign-off (B2); 24 h TV soak on real Android TV on a flaky network; 50/hr kiosk soak on real hardware plus a printer paper-out | Clinical lead, ops (`exp:E10`) |
 | 02.09 chunk-2 exit | 2-week lab parallel run (paper + LIS) with daily reconciliation; 5-day pharmacy stock count at zero variance; clinical acceptance of the interaction dataset and dose rules; Orthanc/OHIF deployment config; Mirth channel configs per analyzer vendor | Lab manager + pathologist, chief pharmacist, clinical lead, platform ops, integration ops |
-| 03.07 chunk-3 exit | 2-week billing parallel run with daily comparison; rate-card and tax-profile reconciliation line by line; go-live sign-off | Billing manager, finance lead, owner (B2) |
+| 03.07 chunk-3 exit | **CLOSED by SC-13** - owner accepted the demo + PIT evidence for v1; the parallel run and reconciliation move to the deployment checklist | Owner |
 | 04.09 chunk-4 exit | 200-dose simulated eMAR ward day; ward shadow runs (pilot → ICU → OT, 1 week each); blood bank regulatory report format from the state authority; go-live sign-off | Ward leads, blood bank, owner (B2) |
 | 05.08 chunk-5 exit | 200 recorded consults across 5 specialties (`exp:E8`); provider contracts; recording hardware/mic standard; 2-week per-doctor pilot before general enable. The adversarial permission-leak suite and the 500-sim agent rate are no longer owed — 05.02 built them | Clinical + product, procurement, operations |
 

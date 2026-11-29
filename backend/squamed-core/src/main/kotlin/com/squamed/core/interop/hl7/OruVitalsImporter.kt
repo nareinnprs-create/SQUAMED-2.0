@@ -26,15 +26,16 @@ class OruVitalsImporter(
   private val encounterRepository: EncounterRepository,
   private val vitalSignRepository: VitalSignRepository,
   private val messageLogRepository: Hl7MessageLogRepository,
+  private val codeMapService: com.squamed.core.imaging.service.DeviceCodeMapService,
 ) {
   companion object {
     // LOINC observation identifiers first, then the mnemonics device vendors commonly emit.
-    private val HEART_RATE = setOf("8867-4", "HR", "HEART RATE", "PULSE")
-    private val SYSTOLIC = setOf("8480-6", "NIBPSYS", "SYS", "SBP")
-    private val DIASTOLIC = setOf("8462-4", "NIBPDIA", "DIA", "DBP")
+    private val HEART_RATE = setOf("8867-4", "HR", "HEART RATE", "PULSE", "HEART_RATE")
+    private val SYSTOLIC = setOf("8480-6", "NIBPSYS", "SYS", "SBP", "SYSTOLIC")
+    private val DIASTOLIC = setOf("8462-4", "NIBPDIA", "DIA", "DBP", "DIASTOLIC")
     private val SPO2 = setOf("2708-6", "SPO2", "SAO2")
-    private val RESP_RATE = setOf("9279-1", "RR", "RESP")
-    private val TEMPERATURE = setOf("8310-5", "TEMP", "T1")
+    private val RESP_RATE = setOf("9279-1", "RR", "RESP", "RESP_RATE")
+    private val TEMPERATURE = setOf("8310-5", "TEMP", "T1", "TEMPERATURE")
     private val ETCO2 = setOf("19880-6", "ETCO2")
   }
 
@@ -87,7 +88,7 @@ class OruVitalsImporter(
           .orEmpty()
       val value = obx.field(5)?.trim().orEmpty()
       if (code.isEmpty() || value.isEmpty()) return@forEach
-      reading.accept(code, value)
+      reading.accept(codeMapService.resolve(hospitalId, code) ?: code, value)
     }
     require(reading.any()) { "ORU_NO_RECOGNISED_VITALS" }
     vitalSignRepository.save(
@@ -121,6 +122,7 @@ class OruVitalsImporter(
     fun any(): Boolean = count > 0
 
     fun accept(
+      // The field name is already canonical here: a hospital map or the built-in table resolved it.
       code: String,
       value: String,
     ) {

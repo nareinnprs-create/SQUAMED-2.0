@@ -3892,6 +3892,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/imaging/device-code-maps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["maps"];
+        put?: never;
+        post: operations["upsert"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/imaging/ai/routes": {
         parameters: {
             query?: never;
@@ -15118,6 +15134,21 @@ export interface components {
             payerType: string;
             active: boolean;
         };
+        CodeMapRequest: {
+            vendorCode: string;
+            vitalField: string;
+        };
+        ApiResponseCodeMapView: {
+            data?: components["schemas"]["CodeMapView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        CodeMapView: {
+            vendorCode: string;
+            vitalField: string;
+        };
         RouteConfigureRequest: {
             /** Format: uuid */
             listingId: string;
@@ -19935,6 +19966,13 @@ export interface components {
         };
         ApiResponseListPayerView: {
             data?: components["schemas"]["PayerView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListCodeMapView: {
+            data?: components["schemas"]["CodeMapView"][];
             success: boolean;
             meta: {
                 [key: string]: unknown;
@@ -29547,6 +29585,50 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponsePayerView"];
+                };
+            };
+        };
+    };
+    maps: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListCodeMapView"];
+                };
+            };
+        };
+    };
+    upsert: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CodeMapRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseCodeMapView"];
                 };
             };
         };
@@ -41510,4 +41592,4 @@ export interface operations {
         };
     };
 }
-// openapi snapshot sha256: abc6bd1791fca0e24d017cecf0b19ea86164cd6cbdb7b09cbc08b341de5e75da
+// openapi snapshot sha256: 4d4216ce676d71480ce9d84704c7307913bb9232fb2aaf5131cf7625b8eac023

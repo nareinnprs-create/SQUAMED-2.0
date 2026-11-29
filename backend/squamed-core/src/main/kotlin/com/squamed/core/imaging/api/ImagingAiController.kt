@@ -119,3 +119,29 @@ class ImagingAiController(
       ),
     )
 }
+
+data class CodeMapRequest(
+  val vendorCode: String,
+  val vitalField: String,
+)
+
+@RestController
+@RequestMapping("/api/v1/imaging/device-code-maps")
+class DeviceCodeMapController(
+  private val codeMapService: com.squamed.core.imaging.service.DeviceCodeMapService,
+  private val tenantResolver: TenantResolver,
+) {
+  @GetMapping
+  @RequiresPermission("imaging:read:ai")
+  fun maps(
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<List<com.squamed.core.imaging.service.CodeMapView>> = ApiResponse.ok(codeMapService.maps(tenantResolver.pinOrDefault(principal, null)))
+
+  @PostMapping
+  @RequiresPermission("imaging:manage:ai")
+  fun upsert(
+    @RequestBody req: CodeMapRequest,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<com.squamed.core.imaging.service.CodeMapView> =
+    ApiResponse.ok(codeMapService.upsert(tenantResolver.pinOrDefault(principal, null), req.vendorCode, req.vitalField, principal.userId))
+}

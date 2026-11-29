@@ -22065,4 +22065,116 @@ class PlatformIntegrationTests {
       assertTrue(dangling.body.contains("MAP_IMPORT_EDGE_NODE_UNKNOWN"), "dangling edge code")
     }
   }
+
+  // 04.04 second slice: a vendor mnemonic becomes data, not a release.
+  @Nested
+  inner class DeviceCodeMapTests {
+    @Test
+    fun deviceCodeMapCoverage() {
+      val admin = adminToken()
+      val s = suffix()
+
+      fun hospital(): String =
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/hospital-config/hospitals",
+            json("name" to "Code $s", "code" to "CD-$s", "country" to "Qatar"),
+            admin,
+          ),
+        )["id"].asText()
+
+      val hospitalId = hospital()
+      val email = "code.$s@squamed.local"
+      assert2xx(
+        api(
+          HttpMethod.POST,
+          "/api/v1/auth/register",
+          json(
+            "email" to email,
+            "password" to "Passw0rd!123",
+            "firstName" to "Code",
+            "lastName" to "Admin$s",
+            "roles" to listOf("SYSTEM_ADMIN"),
+            "hospitalId" to hospitalId,
+          ),
+        ),
+        "register code-map admin",
+      )
+      val sys =
+        `data`(api(HttpMethod.POST, "/api/v1/auth/login", json("username" to email, "password" to "Passw0rd!123")))[
+          "accessToken",
+        ].asText()
+
+      val patient =
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/patients",
+            json(
+              "firstName" to "Code$s",
+              "lastName" to "Patient",
+              "gender" to "male",
+              "dateOfBirth" to "1968-08-08",
+              "phone" to "79$s".take(11),
+              "qid" to "CD$s".take(11),
+              "nationality" to "QA",
+              "city" to "Doha",
+              "hospitalId" to hospitalId,
+            ),
+            sys,
+          ),
+        )["patient"]
+      val patientId = patient["id"].asText()
+      val mrn = patient["mrn"].asText()
+      val encounterId =
+        `data`(api(HttpMethod.POST, "/api/v1/encounters", json("patientId" to patientId), sys))["id"].asText()
+
+      fun oru(
+        controlId: String,
+        code: String,
+      ): String =
+        listOf(
+          "MSH|^~\\&|ACME_MONITOR|ICU|SQUAMED|HOSP|20261129090000||ORU^R01|$controlId|P|2.5",
+          "PID|1||$mrn||Doe^John",
+          "OBX|1|NM|$code^Vendor vital||77|/min|||||F",
+        ).joinToString("\r")
+
+      // 1. Without a map the vendor's mnemonic is not recognised.
+      val unmapped = `data`(api(HttpMethod.POST, "/api/v1/hl7/messages", json("raw" to oru("MSG-U-$s", "ACME_HR")), sys))
+      assertEquals("AE", unmapped["ackCode"].asText(), "unknown vendor code rejected")
+      assertTrue(unmapped["importError"].asText().contains("ORU_NO_RECOGNISED_VITALS"), "reason code")
+
+      // 2. Map it once, and the same message charts.
+      val mapped =
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/imaging/device-code-maps",
+            json("vendorCode" to "ACME_HR", "vitalField" to "HEART_RATE"),
+            sys,
+          ),
+        )
+      assertEquals("HEART_RATE", mapped["vitalField"].asText(), "map stored")
+      val received = `data`(api(HttpMethod.POST, "/api/v1/hl7/messages", json("raw" to oru("MSG-M-$s", "ACME_HR")), sys))
+      assertEquals("AA", received["ackCode"].asText(), "mapped code accepted: $received")
+      val vitals = `data`(api(HttpMethod.GET, "/api/v1/encounters/$encounterId", token = sys))["latestVitals"]
+      assertEquals(77, vitals["heartRate"].asInt(), "vendor code charted as heart rate")
+      assertEquals("ACME_MONITOR", vitals["sourceDevice"].asText(), "device still traced")
+
+      // 3. A field outside the canonical set is refused.
+      val badField =
+        api(
+          HttpMethod.POST,
+          "/api/v1/imaging/device-code-maps",
+          json("vendorCode" to "ACME_X", "vitalField" to "BLOOD_PRESSURE_AVERAGE"),
+          sys,
+        )
+      assertEquals(400, badField.status, "unknown vital field refused")
+
+      // 4. The map is listed for the hospital.
+      val maps = `data`(api(HttpMethod.GET, "/api/v1/imaging/device-code-maps", token = sys))
+      assertTrue(maps.any { it["vendorCode"].asText() == "ACME_HR" && it["vitalField"].asText() == "HEART_RATE" }, "map listed")
+    }
+  }
 }

@@ -1,0 +1,67 @@
+# Section 08.06 - Group finance consolidation + FX (chunk 8)
+
+**Verdict: SECTION REVIEW — consolidation, FX conversion and intercompany elimination are built and green; group procurement/billing at scale, the international desk, revaluation postings and AP/AR consolidation remain.**
+
+## 1. Scope
+
+Per `21-CHUNK8-SECTIONS.md` 08.06: *"Multi-entity GL consolidation, inter-hospital transactions, group procurement/billing at scale, multi-currency + FX (international desk + market #2)."*
+
+This slice builds the consolidation engine and the FX rate book — the parts a group CFO actually reads. Procurement at scale and the international desk are workflows on top of them.
+
+## 2. Key artifacts
+
+**Migration `V119`**: `finance.fx_rate` (one rate per pair per day), `finance.intercompany_transaction` (group-scoped), `finance:read|manage:consolidation`.
+
+**Backend**
+- `finance/domain/GroupFinanceEntities.kt`, `repository/GroupFinanceRepositories.kt`.
+- `finance/service/GroupFinanceService.kt` — rate book, conversion, intercompany, consolidation.
+- `finance/api/GroupFinanceController.kt` — 5 endpoints under `/api/v1/finance` and `/api/v1/group/{id}`.
+
+## 3. Gap closure
+
+- **Multi-entity consolidation** — each hospital's journal lines are summed by account family (revenue `4*`, expense `5*`) for the period, converted to the reporting currency, and reported per hospital with the rate that was used.
+- **Multi-currency + FX** — a rate book keyed by (base, quote, day). Conversion uses the latest rate on or before the date, falls back to the inverse pair, and **fails with `FX_RATE_NOT_FOUND`** rather than assuming 1:1.
+- **Intercompany elimination** — an intercompany transaction is eliminated on **both sides**: the seller's revenue and the buyer's expense. The response reports the eliminated amount per hospital and in total, so the reader can see what was removed.
+- **Balance check** — every hospital reports `balanced` (debits = credits for the period), so a consolidation cannot silently include a broken ledger.
+- **Group membership enforced** — an intercompany transaction requires both hospitals to belong to the group it is recorded against.
+
+## 4. Gates 1-12
+
+| Gate | Result | Evidence |
+|---|---|---|
+| 1 Functional completeness | PASS (partial) | `groupFinanceFxCoverage` green; procurement at scale, international desk, revaluation owed |
+| 2 Zero-stub | PASS | no stubs |
+| 3 Types | PASS | `compileKotlin` + `compileIntegrationTestKotlin` |
+| 4 Lint + format | PASS | `ktlintCheck` clean |
+| 5 Tests | PASS (local) | `integrationTest` BUILD SUCCESSFUL 15m36s - 124 PIT, 0 failures; `test jacocoTestReport jacocoTestCoverageVerification` BUILD SUCCESSFUL - 57 unit, 0 failures; JaCoCo instruction 84.91% (>=0.80) |
+| 6 Accessibility | PASS | no UI |
+| 7 Design system | PASS | no UI |
+| 8 Contracts | PASS | OpenAPI regenerated; client stamped `16e058e1…` |
+| 9 Data | PASS | `V119` additive; unique rate per pair per day |
+| 10 Audit | PASS | rate changes and intercompany postings record the actor |
+| 11 Docs | PASS | this report; LEDGER row |
+| 12 Exit item | PASS (partial) | 08.08's group-finance slice |
+
+## 5. Tests
+
+Named PIT **`groupFinanceFxCoverage`** (full chain: 124 PIT + 57 unit, 0 failures; JaCoCo 84.91%):
+
+1. Two hospitals in a group post a revenue journal (A) and an expense journal (B).
+2. An FX rate QAR→USD is recorded; a rate is never assumed.
+3. An intercompany transaction A→B is recorded and eliminated on both sides.
+4. Consolidated in the hospitals' own currency: revenue 700, expenses 200, net 500, elimination 600 (300 revenue + 300 expense), both hospitals balanced.
+5. Consolidated in QAR: the recorded rate is applied (2548.2 / 728.1 within 1.0).
+6. A currency with no recorded rate is refused with `FX_RATE_NOT_FOUND`.
+
+## 6. What is still owed
+
+- **Group procurement/billing at scale** — shared catalogues, group-level contracts and consolidated purchasing are workflows, not tables.
+- **International desk** — treasury operations (hedging, forward cover) are outside this slice.
+- **FX revaluation and translation reserve** — closing-rate revaluation of monetary balances and the CTA posting are not implemented; only transaction-date conversion is.
+- **AP/AR consolidation** — the engine consolidates revenue and expense accounts. Balance-sheet consolidation (intercompany receivables/payables netting) needs the matching/confirmation workflow.
+- **Intercompany matching** — a transaction is recorded once and eliminated symmetrically; real groups reconcile two independently booked entries.
+
+## 7. Deviations
+
+- **Elimination is side-specific.** The first implementation subtracted the intercompany amount from *both* revenue and expense at *every* hospital, which would have produced a negative expense for the seller. It now removes revenue from the seller and expense from the buyer — the only reading that makes the group total mean "what the group earned outside itself".
+- **`fxRate` is reported per hospital.** A consolidation that only shows converted totals hides the rate it used; the row carries it so a CFO can check the arithmetic.

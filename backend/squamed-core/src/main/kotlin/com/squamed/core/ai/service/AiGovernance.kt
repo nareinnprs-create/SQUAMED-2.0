@@ -152,7 +152,8 @@ class AiGovernanceService(
   @Value("\${squamed.ai.daily-token-cap:200000}") private val defaultDailyTokenCap: Int = 200_000,
 ) {
   companion object {
-    val CAPABILITIES = listOf("chat", "command", "scribe", "report")
+    // 08.02: third-party agent evals are recorded in the same registry as the platform capabilities.
+    val CAPABILITIES = listOf("chat", "command", "scribe", "report", "agent")
   }
 
   @Transactional

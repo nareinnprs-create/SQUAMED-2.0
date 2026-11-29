@@ -6404,6 +6404,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/agent-sdk/agents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["agents_1"];
+        put?: never;
+        post: operations["register_2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agent-sdk/agents/{code}/invoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["invoke"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agent-sdk/agents/{agentId}/suspend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["suspend"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agent-sdk/agents/{agentId}/activate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["activate_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admissions": {
         parameters: {
             query?: never;
@@ -10028,6 +10092,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["actions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agent-sdk/agents/{agentId}/invocations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["invocations"];
         put?: never;
         post?: never;
         delete?: never;
@@ -17582,6 +17662,60 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        AgentRegisterRequest: {
+            /** Format: uuid */
+            appId: string;
+            code: string;
+            name: string;
+            description?: string;
+            tools: string[];
+            events: string[];
+            dailyCostCapUsd: number;
+        };
+        AgentView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            appId: string;
+            code: string;
+            name: string;
+            description?: string;
+            status: string;
+            tools: string[];
+            events: string[];
+            dailyCostCapUsd: number;
+            suspendedReason?: string;
+        };
+        ApiResponseAgentView: {
+            data?: components["schemas"]["AgentView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        AgentInvokeRequest: {
+            tool: string;
+            payload: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseInvocationResult: {
+            data?: components["schemas"]["InvocationResult"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        InvocationResult: {
+            agentCode: string;
+            tool: string;
+            status: string;
+            detail?: string;
+            spentTodayUsd: number;
+        };
+        AgentSuspendRequest: {
+            reason: string;
+        };
         AdmissionCreateDto: {
             /** Format: uuid */
             hospitalId?: string;
@@ -20144,6 +20278,30 @@ export interface components {
             meta: {
                 [key: string]: unknown;
             };
+        };
+        ApiResponseListAgentView: {
+            data?: components["schemas"]["AgentView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListInvocationView: {
+            data?: components["schemas"]["InvocationView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        InvocationView: {
+            /** Format: uuid */
+            id?: string;
+            tool: string;
+            status: string;
+            detail?: string;
+            costUsd: number;
+            /** Format: date-time */
+            at?: string;
         };
         ApiResponseListAdmissionView: {
             data?: components["schemas"]["AdmissionView"][];
@@ -33789,6 +33947,126 @@ export interface operations {
             };
         };
     };
+    agents_1: {
+        parameters: {
+            query?: {
+                appId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListAgentView"];
+                };
+            };
+        };
+    };
+    register_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgentRegisterRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseAgentView"];
+                };
+            };
+        };
+    };
+    invoke: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgentInvokeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseInvocationResult"];
+                };
+            };
+        };
+    };
+    suspend: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgentSuspendRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseAgentView"];
+                };
+            };
+        };
+    };
+    activate_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseAgentView"];
+                };
+            };
+        };
+    };
     listAdmissions: {
         parameters: {
             query?: {
@@ -38962,6 +39240,28 @@ export interface operations {
             };
         };
     };
+    invocations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListInvocationView"];
+                };
+            };
+        };
+    };
     getAdmission: {
         parameters: {
             query?: never;
@@ -39323,4 +39623,4 @@ export interface operations {
         };
     };
 }
-// openapi snapshot sha256: 996251d16635c377b5a1e35b520f41fbfd13b2132417898b4d480fb8632fb86c
+// openapi snapshot sha256: 7d2c91930a96c73e2473cfcf8d7df26850f18ac990e6460cb178ce24b4b4eea1

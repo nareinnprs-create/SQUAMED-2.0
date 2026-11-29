@@ -14589,13 +14589,14 @@ class PlatformIntegrationTests {
 
       // Usage/cost dashboard.
       val usage = `data`(api(HttpMethod.GET, "/api/v1/ai/governance/usage", token = govAdmin))
-      assertEquals(4, usage.size(), "four capabilities tracked")
+      // 08.02 added "agent" to the capability set, so the usage dashboard tracks five.
+      assertEquals(5, usage.size(), "five capabilities tracked")
       val chatUsage = usage.first { it["capability"].asText() == "chat" }
       assertTrue(chatUsage["tokensToday"].asLong() > 0, "today's tokens counted")
       assertEquals(200000, chatUsage["dailyTokenCap"].asInt(), "cap reported")
       assertTrue(chatUsage["enabled"].asBoolean(), "capability enabled")
       val policies = `data`(api(HttpMethod.GET, "/api/v1/ai/governance/policies", token = govAdmin))
-      assertEquals(4, policies.size(), "policies listed")
+      assertEquals(5, policies.size(), "policies listed")
 
       // Cost trace from a priced model, pinned to the ops agent then restored.
       val ops = `data`(api(HttpMethod.GET, "/api/v1/ai/agents", token = govAdmin)).first { it["code"].asText() == "ops" }
@@ -20819,6 +20820,181 @@ class PlatformIntegrationTests {
       val secondId = UUID.fromString(second["credential"]["id"].asText())
       repeat(budget) { assertTrue(developerService.allowRequest(secondId), "request ${it + 1} within budget") }
       assertTrue(!developerService.allowRequest(secondId), "request ${budget + 1} is refused")
+    }
+  }
+
+  // 08.02: a third-party agent is governed by the platform - eval gate, allow-list, cap, kill switch.
+  @Nested
+  inner class AgentSdkTests {
+    @Test
+    fun agentSdkCoverage() {
+      val admin = adminToken()
+      val s = suffix()
+
+      fun hospital(): String =
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/hospital-config/hospitals",
+            json("name" to "Sdk $s", "code" to "SDK-$s", "country" to "Qatar"),
+            admin,
+          ),
+        )["id"].asText()
+
+      val hospitalId = hospital()
+      val email = "sdk.$s@squamed.local"
+      assert2xx(
+        api(
+          HttpMethod.POST,
+          "/api/v1/auth/register",
+          json(
+            "email" to email,
+            "password" to "Passw0rd!123",
+            "firstName" to "Sdk",
+            "lastName" to "Admin$s",
+            "roles" to listOf("SYSTEM_ADMIN"),
+            "hospitalId" to hospitalId,
+          ),
+        ),
+        "register sdk admin",
+      )
+      val sys =
+        `data`(api(HttpMethod.POST, "/api/v1/auth/login", json("username" to email, "password" to "Passw0rd!123")))[
+          "accessToken",
+        ].asText()
+
+      // 1. An app with the agent scope, and an API key for it.
+      val developerId =
+        `data`(
+          api(HttpMethod.POST, "/api/v1/developer/accounts", json("name" to "Acme $s", "email" to "sdk.$s@dev.example"), sys),
+        )["id"].asText()
+      val appId =
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/developer/apps",
+            json(
+              "developerId" to developerId,
+              "hospitalId" to hospitalId,
+              "name" to "Acme Agent $s",
+              "scopes" to listOf("agent-sdk:manage:agent", "task:manage:task"),
+            ),
+            sys,
+          ),
+        )["id"].asText()
+      val key = `data`(api(HttpMethod.POST, "/api/v1/developer/apps/$appId/credentials", json(), sys))["secret"].asText()
+      val headers = mapOf("X-Api-Key" to key)
+
+      // 2. Registration validates tools against the platform registry and events against the catalog.
+      val code = "acme-$s"
+      val agent =
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/agent-sdk/agents",
+            json(
+              "appId" to appId,
+              "code" to code,
+              "name" to "Acme Agent",
+              "tools" to listOf("ping", "create_task"),
+              "events" to listOf("task.created"),
+              "dailyCostCapUsd" to 0.02,
+            ),
+            sys,
+          ),
+        )
+      val agentId = agent["id"].asText()
+      assertEquals("DRAFT", agent["status"].asText(), "agent starts DRAFT")
+      val badTool =
+        api(
+          HttpMethod.POST,
+          "/api/v1/agent-sdk/agents",
+          json("appId" to appId, "code" to "bad-$s", "name" to "Bad", "tools" to listOf("delete_everything")),
+          sys,
+        )
+      assertEquals(400, badTool.status, "unknown tool refused")
+
+      // 3. A DRAFT agent cannot run, and activation without an eval run is refused.
+      assertEquals(
+        400,
+        api(HttpMethod.POST, "/api/v1/agent-sdk/agents/$code/invoke", json("tool" to "ping"), null, headers).status,
+        "draft agent cannot invoke",
+      )
+      val noEval = api(HttpMethod.POST, "/api/v1/agent-sdk/agents/$agentId/activate", json(), sys)
+      assertEquals(400, noEval.status, "activation requires an eval run")
+      assertTrue(noEval.body.contains("AGENT_EVAL_REQUIRED"), "eval gate code")
+
+      // 4. A passing eval run unlocks activation.
+      `data`(
+        api(
+          HttpMethod.POST,
+          "/api/v1/ai/governance/evals",
+          json(
+            "capability" to "agent",
+            "subject" to "agent:$code",
+            "suiteName" to "third_party_agent",
+            "casesPassed" to 10,
+            "casesTotal" to 10,
+            "notes" to "sdk eval",
+          ),
+          sys,
+        ),
+      )
+      assertEquals(
+        "ACTIVE",
+        `data`(api(HttpMethod.POST, "/api/v1/agent-sdk/agents/$agentId/activate", json(), sys))["status"].asText(),
+        "agent activated after a passing eval",
+      )
+
+      // 5. The allow-list is enforced even for an active agent.
+      val notAllowed =
+        api(HttpMethod.POST, "/api/v1/agent-sdk/agents/$code/invoke", json("tool" to "delete_patient"), null, headers)
+      assertEquals(400, notAllowed.status, "tool outside the allow-list refused")
+
+      // 6. Two successful calls consume the 0.02 cap at 0.01 each; the third is refused below.
+      assertEquals(
+        "OK",
+        `data`(api(HttpMethod.POST, "/api/v1/agent-sdk/agents/$code/invoke", json("tool" to "ping"), null, headers))["status"].asText(),
+        "first governed call",
+      )
+
+      // 7. A real tool call creates a real task.
+      val created =
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/agent-sdk/agents/$code/invoke",
+            json("tool" to "create_task", "payload" to mapOf("title" to "Agent task $s")),
+            null,
+            headers,
+          ),
+        )
+      assertEquals("OK", created["status"].asText(), "invocation succeeded")
+      assertTrue(created["detail"].asText().startsWith("task "), "task created: ${created["detail"]}")
+      val tasks = `data`(api(HttpMethod.GET, "/api/v1/tasks", token = sys))
+      assertTrue(tasks.any { it["title"].asText() == "Agent task $s" }, "task visible in the task engine")
+
+      // 8. The daily cost cap stops the third call (cap 0.02, 0.01 per call).
+      val capped =
+        api(HttpMethod.POST, "/api/v1/agent-sdk/agents/$code/invoke", json("tool" to "ping"), null, headers)
+      assertEquals(400, capped.status, "cost cap enforced")
+      assertTrue(capped.body.contains("AGENT_COST_CAP_REACHED"), "cost cap code")
+
+      // 9. Kill switch: effective on the very next call.
+      assertEquals(
+        "SUSPENDED",
+        `data`(
+          api(HttpMethod.POST, "/api/v1/agent-sdk/agents/$agentId/suspend", json("reason" to "security review"), sys),
+        )["status"].asText(),
+        "agent suspended",
+      )
+      val afterKill = api(HttpMethod.POST, "/api/v1/agent-sdk/agents/$code/invoke", json("tool" to "ping"), null, headers)
+      assertEquals(400, afterKill.status, "suspended agent cannot invoke")
+      assertTrue(afterKill.body.contains("AGENT_NOT_ACTIVE"), "kill switch code")
+
+      // 10. Every attempt that reached the platform is recorded.
+      val invocations = `data`(api(HttpMethod.GET, "/api/v1/agent-sdk/agents/$agentId/invocations", token = sys))
+      assertTrue(invocations.size() >= 2, "invocations recorded: ${invocations.size()}")
     }
   }
 }

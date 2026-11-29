@@ -205,6 +205,9 @@ class AgentSdkService(
       InvocationView(it.id, it.tool, it.status, it.detail, it.costUsd, it.createdAt)
     }
 
+  /** Used by the marketplace: a listing points at an agent by code, not by internal id. */
+  fun agentByCode(code: String): ThirdPartyAgent? = agentRepository.findByCode(code)
+
   private fun find(agentId: UUID): ThirdPartyAgent = agentRepository.findById(agentId).orElseThrow { IllegalArgumentException("AGENT_NOT_FOUND") }
 
   private fun toolsOf(agent: ThirdPartyAgent): List<String> =

@@ -1,0 +1,11 @@
+# 08.04: the two dependencies an on-prem install cannot start without, as plain StatefulSets.
+#
+# Kafka, OpenSearch, MinIO, ClickHouse and HAPI are deliberately NOT bundled here. Running those
+# without their operators (Strimzi, the OpenSearch operator, the MinIO operator, Altinity, and a HAPI
+# chart) is how an on-prem deployment acquires a data-loss story nobody tested. The README points at
+# the operator for each; the dev compose stack remains the reference for a single box.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+resources:
+  - postgres.yaml
+  - redis.yaml

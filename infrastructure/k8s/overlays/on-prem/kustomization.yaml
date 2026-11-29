@@ -4,6 +4,8 @@ kind: Kustomization
 namespace: squamed
 resources:
   - ../../base
+components:
+  - ../../components/onprem-data
 replicas:
   - name: squamed-core
     count: 1

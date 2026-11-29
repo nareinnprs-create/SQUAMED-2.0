@@ -40,4 +40,24 @@ class ImagingAiDispatch(
   var status: String = "QUEUED",
   @Column(name = "detail", length = 400)
   var detail: String? = null,
+  @Column(name = "priority", nullable = false, length = 10)
+  var priority: String = "routine",
+) : BaseEntity()
+
+// 08.07: what the connector reported back. The platform stores it; it does not interpret the image.
+@Entity
+@Table(name = "ai_finding", schema = "imaging")
+class ImagingAiFinding(
+  @Column(name = "hospital_id", nullable = false)
+  var hospitalId: UUID,
+  @Column(name = "dispatch_id", nullable = false)
+  var dispatchId: UUID,
+  @Column(name = "rad_order_id", nullable = false)
+  var radOrderId: UUID,
+  @Column(name = "summary", nullable = false, length = 2000)
+  var summary: String,
+  @Column(name = "confidence", precision = 5, scale = 4)
+  var confidence: java.math.BigDecimal? = null,
+  @Column(name = "critical", nullable = false)
+  var critical: Boolean = false,
 ) : BaseEntity()

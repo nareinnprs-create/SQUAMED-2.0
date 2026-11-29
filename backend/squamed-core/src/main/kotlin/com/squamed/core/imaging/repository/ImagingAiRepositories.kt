@@ -24,3 +24,9 @@ interface ImagingAiDispatchRepository : JpaRepository<ImagingAiDispatch, UUID> {
 
   fun findByHospitalIdOrderByCreatedAtDesc(hospitalId: UUID): List<ImagingAiDispatch>
 }
+
+interface ImagingAiFindingRepository : JpaRepository<com.squamed.core.imaging.domain.ImagingAiFinding, UUID> {
+  fun findByDispatchIdOrderByCreatedAtDesc(dispatchId: UUID): List<com.squamed.core.imaging.domain.ImagingAiFinding>
+
+  fun findByHospitalIdOrderByCreatedAtDesc(hospitalId: UUID): List<com.squamed.core.imaging.domain.ImagingAiFinding>
+}

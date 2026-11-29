@@ -36,7 +36,7 @@ The sentence in brackets is the design constraint: the platform decides **which 
 | 2 Zero-stub | PASS | no stubs |
 | 3 Types | PASS | `compileKotlin` + `compileIntegrationTestKotlin` |
 | 4 Lint + format | PASS | `ktlintCheck` clean |
-| 5 Tests | PASS (local) | `integrationTest` BUILD SUCCESSFUL 13m44s - 127 PIT, 0 failures; `test jacocoTestReport jacocoTestCoverageVerification` BUILD SUCCESSFUL - 57 unit, 0 failures; JaCoCo instruction 84.85% (>=0.80) |
+| 5 Tests | PASS (local) | `integrationTest` BUILD SUCCESSFUL 11m39s (second slice) - 130 PIT, 0 failures; `test jacocoTestReport jacocoTestCoverageVerification` BUILD SUCCESSFUL - 57 unit, 0 failures; JaCoCo instruction 84.85% (>=0.80) |
 | 6 Accessibility | PASS | no UI |
 | 7 Design system | PASS | no UI |
 | 8 Contracts | PASS | OpenAPI regenerated; client stamped `5cd447a6…` |
@@ -68,3 +68,16 @@ Named PIT **`imagingAiRoutingCoverage`** (full chain: 127 PIT + 57 unit, 0 failu
 
 - **A queued dispatch, not an inline call.** Calling the vendor synchronously inside the study-completion request would put a network hop to a third party in the clinician's path and lose the work on timeout. The queue plus connector report is the only shape where "sent" means sent.
 - **The install is the entitlement check.** A published listing is not permission to receive this hospital's studies; the install is.
+
+## 8. Second slice: priority and result ingestion
+
+Two more owed items are built (`V126`).
+
+- **Priority** — a dispatch carries the radiology order's priority, and the queue is ordered **STAT first**, then by age. A `STAT` study no longer waits behind routine work.
+- **Result ingestion** — `POST /api/v1/imaging/ai/dispatches/{id}/findings {summary, confidence, critical}` stores what the connector's model reported. A finding is refused before the connector has reported delivery (`IMAGING_AI_FINDING_BEFORE_DELIVERY`), and confidence outside 0..1 is refused. `imaging.ai_finding_recorded` was added to the catalog (71 → 72; both exact-count guards updated).
+
+The platform still does not interpret the image: summary + confidence + critical flag is the minimum a radiologist needs to triage, and it is stored as the connector wrote it.
+
+**PIT additions:** a finding before delivery is refused; after the connector reports `SENT`, a finding is stored with its confidence and listed against the dispatch.
+
+**Still owed:** the DICOM transfer itself (connector-side, with a per-vendor conformance statement), StudyInstanceUID matching, and DICOMweb/WADO viewer hand-off (02.05).

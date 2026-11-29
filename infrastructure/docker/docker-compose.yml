@@ -4,6 +4,17 @@ services:
   postgres:
     image: postgres:16-alpine
     container_name: squamed-postgres
+    # Dev stability: a per-service cap stops one hungry service from taking the WSL VM
+    # (and every other container) down with it.
+    deploy:
+      resources:
+        limits:
+          memory: 768m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     restart: unless-stopped
     environment:
       POSTGRES_DB: squamed
@@ -25,6 +36,17 @@ services:
   redis:
     image: redis:7-alpine
     container_name: squamed-redis
+    # Dev stability: a per-service cap stops one hungry service from taking the WSL VM
+    # (and every other container) down with it.
+    deploy:
+      resources:
+        limits:
+          memory: 256m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     restart: unless-stopped
     command: redis-server --appendonly yes
     ports:
@@ -40,6 +62,17 @@ services:
   kafka:
     image: apache/kafka:3.7.1
     container_name: squamed-kafka
+    # Dev stability: a per-service cap stops one hungry service from taking the WSL VM
+    # (and every other container) down with it.
+    deploy:
+      resources:
+        limits:
+          memory: 1g
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     restart: unless-stopped
     environment:
       - KAFKA_NODE_ID=1
@@ -55,6 +88,8 @@ services:
       - KAFKA_TRANSACTION_STATE_LOG_MIN_ISR=1
       - KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS=0
       - KAFKA_AUTO_CREATE_TOPICS_ENABLE=true
+      # Heap cap: the default JVM sizing inside a 1g cgroup was the biggest single source of VM pressure.
+      - KAFKA_HEAP_OPTS=-Xms256m -Xmx768m
     ports:
       - "9092:9092"
     volumes:
@@ -69,6 +104,17 @@ services:
   opensearch:
     image: opensearchproject/opensearch:2.14.0
     container_name: squamed-opensearch
+    # Dev stability: a per-service cap stops one hungry service from taking the WSL VM
+    # (and every other container) down with it.
+    deploy:
+      resources:
+        limits:
+          memory: 1536m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     restart: unless-stopped
     environment:
       - discovery.type=single-node
@@ -88,13 +134,24 @@ services:
       interval: 15s
       timeout: 10s
       retries: 5
-      start_period: 30s
+      start_period: 90s
 
   minio:
     # minio/minio images were deleted from Docker Hub and quay.io by MinIO (2025-2026); pgsty/silo
     # is the maintained AGPL MinIO fork that honors the same MINIO_* env and S3 API.
     image: pgsty/silo:RELEASE.2026-11-12T00-00-00Z
     container_name: squamed-minio
+    # Dev stability: a per-service cap stops one hungry service from taking the WSL VM
+    # (and every other container) down with it.
+    deploy:
+      resources:
+        limits:
+          memory: 384m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     restart: unless-stopped
     command: server /data --console-address ":9001"
     environment:
@@ -114,6 +171,17 @@ services:
   temporal:
     image: temporalio/auto-setup:1.24.2
     container_name: squamed-temporal
+    # Dev stability: a per-service cap stops one hungry service from taking the WSL VM
+    # (and every other container) down with it.
+    deploy:
+      resources:
+        limits:
+          memory: 512m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     depends_on:
       - postgres
     environment:
@@ -131,6 +199,17 @@ services:
   temporal-ui:
     image: temporalio/ui:2.29.0
     container_name: squamed-temporal-ui
+    # Dev stability: a per-service cap stops one hungry service from taking the WSL VM
+    # (and every other container) down with it.
+    deploy:
+      resources:
+        limits:
+          memory: 256m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     depends_on:
       - temporal
     environment:
@@ -142,6 +221,17 @@ services:
   prometheus:
     image: prom/prometheus:v2.53.0
     container_name: squamed-prometheus
+    # Dev stability: a per-service cap stops one hungry service from taking the WSL VM
+    # (and every other container) down with it.
+    deploy:
+      resources:
+        limits:
+          memory: 512m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     ports:
       - "9090:9090"
     volumes:
@@ -160,6 +250,17 @@ services:
   grafana:
     image: grafana/grafana:11.2.0
     container_name: squamed-grafana
+    # Dev stability: a per-service cap stops one hungry service from taking the WSL VM
+    # (and every other container) down with it.
+    deploy:
+      resources:
+        limits:
+          memory: 384m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     environment:
       - GF_SECURITY_ADMIN_USER=squamed
       - GF_SECURITY_ADMIN_PASSWORD=squamed_dev_password
@@ -185,6 +286,17 @@ services:
   otel-collector:
     image: otel/opentelemetry-collector-contrib:0.118.0
     container_name: squamed-otel-collector
+    # Dev stability: a per-service cap stops one hungry service from taking the WSL VM
+    # (and every other container) down with it.
+    deploy:
+      resources:
+        limits:
+          memory: 256m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     volumes:
       - ../observability/otel-collector.yml:/etc/otel/config.yaml
     command: ['--config=/etc/otel/config.yaml']
@@ -196,6 +308,17 @@ services:
   alertmanager:
     image: prom/alertmanager:v0.27.0
     container_name: squamed-alertmanager
+    # Dev stability: a per-service cap stops one hungry service from taking the WSL VM
+    # (and every other container) down with it.
+    deploy:
+      resources:
+        limits:
+          memory: 128m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     volumes:
       - ./config/alertmanager.yml:/etc/alertmanager/alertmanager.yml
     command: ['--config.file=/etc/alertmanager/alertmanager.yml']
@@ -208,6 +331,17 @@ services:
   hapi:
     image: hapiproject/hapi:v7.2.0
     container_name: squamed-hapi
+    # Dev stability: a per-service cap stops one hungry service from taking the WSL VM
+    # (and every other container) down with it.
+    deploy:
+      resources:
+        limits:
+          memory: 1g
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     restart: unless-stopped
     environment:
       JAVA_TOOL_OPTIONS: "-Xms256m -Xmx768m"
@@ -217,6 +351,17 @@ services:
   clickhouse:
     image: clickhouse/clickhouse-server:24.8-alpine
     container_name: squamed-clickhouse
+    # Dev stability: a per-service cap stops one hungry service from taking the WSL VM
+    # (and every other container) down with it.
+    deploy:
+      resources:
+        limits:
+          memory: 768m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     restart: unless-stopped
     environment:
       CLICKHOUSE_SKIP_USER_SETUP: "1"

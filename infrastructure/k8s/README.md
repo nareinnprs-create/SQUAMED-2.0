@@ -36,3 +36,21 @@ call, not packets captured off the wire. A wire-level proof needs the sovereign 
   covers them today; the k8s equivalents are not written.
 - **DR-tested topologies** — the same second region that 06.09 waits on.
 - **Image digest pinning** — the base uses a tag; production should pin a digest.
+
+## Bundled on-prem data (part of it)
+
+`overlays/on-prem` includes `components/onprem-data`, which deploys **PostgreSQL** (20 Gi PVC, single
+primary) and **Redis** (2 Gi PVC, append-only). Both read credentials from the same Secret the app
+does.
+
+**Kafka, OpenSearch, MinIO, ClickHouse and HAPI are deliberately not bundled.** Running those as plain
+StatefulSets without their operators is how an on-prem deployment acquires a data-loss story nobody
+tested. Use the operator for each — Strimzi for Kafka, the OpenSearch operator, the MinIO operator,
+Altinity for ClickHouse, and a HAPI chart — or the compose stack on a single box. The component's own
+comment says the same thing so the decision travels with the file.
+
+**Not HA.** One Postgres primary, one Redis. A hospital that wants failover is buying a database
+cluster, not a YAML file.
+
+**Digest pinning is still owed.** The base uses a tag; a release must set an image digest, and I will
+not invent one.

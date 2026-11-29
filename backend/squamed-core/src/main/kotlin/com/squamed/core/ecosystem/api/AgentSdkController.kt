@@ -32,6 +32,17 @@ data class AgentSuspendRequest(
   val reason: String,
 )
 
+data class KnowledgeRequest(
+  val key: String,
+  val content: String,
+)
+
+data class MemoryRequest(
+  val sessionKey: String,
+  val role: String,
+  val content: String,
+)
+
 data class AgentInvokeRequest(
   val tool: String,
   val payload: Map<String, Any?> = emptyMap(),
@@ -41,6 +52,7 @@ data class AgentInvokeRequest(
 @RequestMapping("/api/v1/agent-sdk")
 class AgentSdkController(
   private val agentSdkService: AgentSdkService,
+  private val agentContextService: com.squamed.core.ecosystem.service.AgentContextService,
 ) {
   @GetMapping("/agents")
   @RequiresPermission("agent-sdk:read:agent")
@@ -96,4 +108,36 @@ class AgentSdkController(
     @RequestBody req: AgentInvokeRequest,
     @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ApiResponse<InvocationResult> = ApiResponse.ok(agentSdkService.invoke(code, req.tool, req.payload, principal.userId))
+
+  // 08.02: knowledge and memory, both bounded by the platform.
+  @GetMapping("/agents/{agentId}/knowledge")
+  @RequiresPermission("agent-sdk:read:agent")
+  fun knowledge(
+    @PathVariable agentId: UUID,
+  ): ApiResponse<List<com.squamed.core.ecosystem.service.KnowledgeView>> = ApiResponse.ok(agentContextService.knowledge(agentId))
+
+  @PostMapping("/agents/{agentId}/knowledge")
+  @RequiresPermission("agent-sdk:manage:agent")
+  fun putKnowledge(
+    @PathVariable agentId: UUID,
+    @RequestBody req: KnowledgeRequest,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<com.squamed.core.ecosystem.service.KnowledgeView> =
+    ApiResponse.ok(agentContextService.putKnowledge(agentId, req.key, req.content, principal.userId))
+
+  @GetMapping("/agents/{code}/memory")
+  @RequiresPermission("agent-sdk:read:agent")
+  fun memory(
+    @PathVariable code: String,
+    @RequestParam(name = "sessionKey") sessionKey: String,
+  ): ApiResponse<List<com.squamed.core.ecosystem.service.MemoryView>> = ApiResponse.ok(agentContextService.memory(code, sessionKey))
+
+  @PostMapping("/agents/{code}/memory")
+  @RequiresPermission("agent-sdk:manage:agent")
+  fun appendMemory(
+    @PathVariable code: String,
+    @RequestBody req: MemoryRequest,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<com.squamed.core.ecosystem.service.MemoryView> =
+    ApiResponse.ok(agentContextService.appendMemory(code, req.sessionKey, req.role, req.content, principal.userId))
 }

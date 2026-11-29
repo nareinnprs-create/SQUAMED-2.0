@@ -22331,4 +22331,147 @@ class PlatformIntegrationTests {
       assertTrue(v2Publish.body.contains("LISTING_CERTIFICATION_REQUIRED"), "per-version gate")
     }
   }
+
+  // 08.02 second slice: knowledge and memory, both bounded by the platform.
+  @Nested
+  inner class AgentContextTests {
+    @Test
+    fun agentKnowledgeMemoryCoverage() {
+      val admin = adminToken()
+      val s = suffix()
+
+      fun hospital(): String =
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/hospital-config/hospitals",
+            json("name" to "Ctx $s", "code" to "CX-$s", "country" to "Qatar"),
+            admin,
+          ),
+        )["id"].asText()
+
+      val hospitalId = hospital()
+      val email = "ctx.$s@squamed.local"
+      assert2xx(
+        api(
+          HttpMethod.POST,
+          "/api/v1/auth/register",
+          json(
+            "email" to email,
+            "password" to "Passw0rd!123",
+            "firstName" to "Ctx",
+            "lastName" to "Admin$s",
+            "roles" to listOf("SYSTEM_ADMIN"),
+            "hospitalId" to hospitalId,
+          ),
+        ),
+        "register context admin",
+      )
+      val sys =
+        `data`(api(HttpMethod.POST, "/api/v1/auth/login", json("username" to email, "password" to "Passw0rd!123")))[
+          "accessToken",
+        ].asText()
+      val developerId =
+        `data`(api(HttpMethod.POST, "/api/v1/developer/accounts", json("name" to "Ctx $s", "email" to "cx.$s@dev.example"), sys))["id"].asText()
+      val appId =
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/developer/apps",
+            json("developerId" to developerId, "hospitalId" to hospitalId, "name" to "Ctx App $s", "scopes" to listOf("agent-sdk:manage:agent")),
+            sys,
+          ),
+        )["id"].asText()
+      val code = "ctx-$s"
+      val agentId =
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/agent-sdk/agents",
+            json("appId" to appId, "code" to code, "name" to "Context Agent", "tools" to listOf("ping"), "dailyCostCapUsd" to 1.0),
+            sys,
+          ),
+        )["id"].asText()
+
+      // 1. A DRAFT agent has no knowledge: it is not running, so it cannot be given material.
+      val draft =
+        api(
+          HttpMethod.POST,
+          "/api/v1/agent-sdk/agents/$agentId/knowledge",
+          json("key" to "protocol", "content" to "Sepsis protocol v3"),
+          sys,
+        )
+      assertEquals(400, draft.status, "draft agent cannot be given knowledge")
+
+      // 2. Activate, then knowledge upserts by key and is bounded.
+      `data`(
+        api(
+          HttpMethod.POST,
+          "/api/v1/ai/governance/evals",
+          json("capability" to "agent", "subject" to "agent:$code", "suiteName" to "ctx", "casesPassed" to 5, "casesTotal" to 5),
+          sys,
+        ),
+      )
+      `data`(api(HttpMethod.POST, "/api/v1/agent-sdk/agents/$agentId/activate", json(), sys))
+      val stored =
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/agent-sdk/agents/$agentId/knowledge",
+            json("key" to "protocol", "content" to "Sepsis protocol v3"),
+            sys,
+          ),
+        )
+      assertEquals("protocol", stored["key"].asText(), "knowledge stored")
+      `data`(
+        api(
+          HttpMethod.POST,
+          "/api/v1/agent-sdk/agents/$agentId/knowledge",
+          json("key" to "protocol", "content" to "Sepsis protocol v4"),
+          sys,
+        ),
+      )
+      val knowledge = `data`(api(HttpMethod.GET, "/api/v1/agent-sdk/agents/$agentId/knowledge", token = sys))
+      assertEquals(1, knowledge.size(), "same key replaces rather than duplicates")
+      assertEquals("Sepsis protocol v4", knowledge[0]["content"].asText(), "content updated")
+
+      // 3. Oversized knowledge is refused.
+      val tooLarge =
+        api(
+          HttpMethod.POST,
+          "/api/v1/agent-sdk/agents/$agentId/knowledge",
+          json("key" to "huge", "content" to "x".repeat(20001)),
+          sys,
+        )
+      assertEquals(400, tooLarge.status, "knowledge size cap enforced")
+      assertTrue(tooLarge.body.contains("AGENT_KNOWLEDGE_TOO_LARGE"), "size code")
+
+      // 4. Memory keeps only the newest 50 turns per session.
+      val session = "sess-$s"
+      repeat(55) { index ->
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/agent-sdk/agents/$code/memory",
+            json("sessionKey" to session, "role" to if (index % 2 == 0) "user" else "assistant", "content" to "turn $index"),
+            sys,
+          ),
+        )
+      }
+      val memory = `data`(api(HttpMethod.GET, "/api/v1/agent-sdk/agents/$code/memory?sessionKey=$session", token = sys))
+      assertEquals(50, memory.size(), "memory window bounded at 50")
+      assertEquals("turn 54", memory.last()["content"].asText(), "newest turn kept")
+      assertEquals("turn 5", memory.first()["content"].asText(), "oldest turns dropped")
+
+      // 5. An invalid role is refused.
+      val badRole =
+        api(
+          HttpMethod.POST,
+          "/api/v1/agent-sdk/agents/$code/memory",
+          json("sessionKey" to session, "role" to "root", "content" to "nope"),
+          sys,
+        )
+      assertEquals(400, badRole.status, "invalid role refused")
+    }
+  }
 }

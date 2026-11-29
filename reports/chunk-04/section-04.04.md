@@ -35,7 +35,7 @@ The protocol is a published standard — MLLP, ORU^R01, OBX — so the gateway c
 | 2 Zero-stub | PASS | no stubs |
 | 3 Types | PASS | `compileKotlin` + `compileIntegrationTestKotlin` |
 | 4 Lint + format | PASS | `ktlintCheck` clean |
-| 5 Tests | PASS (local) | `integrationTest` BUILD SUCCESSFUL 10m31s - 121 PIT, 0 failures; `test jacocoTestReport jacocoTestCoverageVerification` BUILD SUCCESSFUL - 57 unit, 0 failures; JaCoCo instruction 84.85% (>=0.80) |
+| 5 Tests | PASS (local) | `integrationTest` BUILD SUCCESSFUL 29m23s (second slice, cold stack) - 132 PIT, 0 failures; `test jacocoTestReport jacocoTestCoverageVerification` BUILD SUCCESSFUL - 57 unit, 0 failures; JaCoCo instruction 84.85% (>=0.80) |
 | 6 Accessibility | PASS | no UI change |
 | 7 Design system | PASS | no UI change |
 | 8 Contracts | PASS | OpenAPI regenerated; api-client stamped `370a7396…` |
@@ -63,3 +63,15 @@ Named PIT **`deviceGatewayCoverage`** (full chain: 121 PIT + 57 unit, 0 failures
 
 - **A rejected ORU imports in its own transaction** (`REQUIRES_NEW`). Without it, the failure marked the receive transaction rollback-only and the message log — the record that the device message arrived at all — could not be written. The eval harness hit the same trap; this is the second place it mattered.
 - **Unrecognised ORU content is an error, not a no-op.** ACKing a message the platform did not chart would be the silent drop 02.01 forbids.
+
+## 8. Second slice: per-vendor code maps are data
+
+The section's remaining code-level gap was "each vendor's own mnemonic codes". Those are now rows, not a release (`V127`).
+
+- `imaging.device_code_map` maps one vendor code to one canonical field (`HEART_RATE`, `SYSTOLIC`, `DIASTOLIC`, `SPO2`, `RESP_RATE`, `TEMPERATURE`, `ETCO2`), per hospital.
+- `POST /api/v1/imaging/device-code-maps {vendorCode, vitalField}` upserts; a field outside the canonical set is a 400.
+- The gateway asks the hospital's map **first** and falls back to the built-in LOINC/mnemonic table, so an unmapped vendor code is still refused rather than guessed.
+
+**PIT `deviceCodeMapCoverage`:** an ORU with `ACME_HR` is refused (`AE`, `ORU_NO_RECOGNISED_VITALS`) until the hospital maps `ACME_HR → HEART_RATE`; the same message then charts 77 as a heart rate with `sourceDevice = ACME_MONITOR`; an unknown target field is refused; the map is listed.
+
+**Still owed:** the vendor's actual code list (`exp:E7` content), the 24 h / 8-bed hardware soak, and per-tenant MLLP routing (the listener still resolves the primary hospital).

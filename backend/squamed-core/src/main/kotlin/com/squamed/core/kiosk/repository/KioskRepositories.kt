@@ -49,4 +49,11 @@ interface KioskMapNodeRepository : JpaRepository<KioskMapNode, UUID> {
 
 interface KioskMapEdgeRepository : JpaRepository<KioskMapEdge, UUID> {
   fun findByCampusIdOrderByIdAsc(campusId: UUID): List<KioskMapEdge>
+
+  // 07.06: an import is idempotent by (from, to) within a campus.
+  fun findByCampusIdAndFromNodeIdAndToNodeId(
+    campusId: UUID,
+    fromNodeId: UUID,
+    toNodeId: UUID,
+  ): KioskMapEdge?
 }

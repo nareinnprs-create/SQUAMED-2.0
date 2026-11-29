@@ -3732,6 +3732,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/kiosk/map/campuses/{id}/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["importMap"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/kiosk/map/campuses/{id}/edges": {
         parameters: {
             query?: never;
@@ -14883,6 +14899,42 @@ export interface components {
             floor?: string;
             x?: number;
             y?: number;
+        };
+        MapEdgeInput: {
+            from: string;
+            to: string;
+            distanceM: number;
+            accessible?: boolean;
+            bidirectional?: boolean;
+        };
+        MapImportRequest: {
+            nodes: components["schemas"]["MapNodeInput"][];
+            edges: components["schemas"]["MapEdgeInput"][];
+        };
+        MapNodeInput: {
+            code: string;
+            name: string;
+            nodeType?: string;
+            floor?: string;
+            x?: number;
+            y?: number;
+        };
+        ApiResponseMapImportResult: {
+            data?: components["schemas"]["MapImportResult"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        MapImportResult: {
+            /** Format: int32 */
+            nodesCreated: number;
+            /** Format: int32 */
+            nodesUpdated: number;
+            /** Format: int32 */
+            edgesCreated: number;
+            /** Format: int32 */
+            edgesUpdated: number;
         };
         KioskEdgeRequest: {
             fromCode: string;
@@ -29171,6 +29223,32 @@ export interface operations {
             };
         };
     };
+    importMap: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MapImportRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseMapImportResult"];
+                };
+            };
+        };
+    };
     addEdge: {
         parameters: {
             query?: never;
@@ -41432,4 +41510,4 @@ export interface operations {
         };
     };
 }
-// openapi snapshot sha256: 583f57967cdd13535154c469a7c53fb416ae995919c0be32f8840647a7cdb5f2
+// openapi snapshot sha256: abc6bd1791fca0e24d017cecf0b19ea86164cd6cbdb7b09cbc08b341de5e75da

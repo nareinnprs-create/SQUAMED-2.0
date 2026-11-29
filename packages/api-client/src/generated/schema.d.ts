@@ -4836,6 +4836,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/developer/credentials/{credentialId}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["revokeCredential"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/developer/apps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["apps"];
+        put?: never;
+        post: operations["registerApp"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/developer/apps/{appId}/credentials": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["credentials_1"];
+        put?: never;
+        post: operations["issueCredential"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/developer/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["accounts_1"];
+        put?: never;
+        post: operations["registerAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/cx/intl-cases": {
         parameters: {
             query?: never;
@@ -9356,6 +9420,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["getRegistration"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/developer/apps/{appId}/analytics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["analytics"];
         put?: never;
         post?: never;
         delete?: never;
@@ -15659,6 +15739,70 @@ export interface components {
             tokens: components["schemas"]["QueueEntryView"][];
             visits: components["schemas"]["VisitDto"][];
         };
+        AppCreateRequest: {
+            /** Format: uuid */
+            developerId: string;
+            /** Format: uuid */
+            hospitalId?: string;
+            name: string;
+            description?: string;
+            scopes: string[];
+            redirectUris?: string[];
+        };
+        ApiResponseAppView: {
+            data?: components["schemas"]["AppView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        AppView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            developerId: string;
+            /** Format: uuid */
+            hospitalId?: string;
+            name: string;
+            description?: string;
+            scopes: string[];
+            status: string;
+        };
+        CredentialCreateRequest: {
+            /** Format: date-time */
+            expiresAt?: string;
+        };
+        ApiResponseIssuedCredential: {
+            data?: components["schemas"]["IssuedCredential"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        IssuedCredential: {
+            credential: components["schemas"]["CredentialView"];
+            secret: string;
+        };
+        DeveloperCreateRequest: {
+            name: string;
+            email: string;
+            organization?: string;
+        };
+        ApiResponseDeveloperView: {
+            data?: components["schemas"]["DeveloperView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        DeveloperView: {
+            /** Format: uuid */
+            id?: string;
+            name: string;
+            email: string;
+            organization?: string;
+            status: string;
+        };
         IntlCaseRequest: {
             /** Format: uuid */
             patientId: string;
@@ -19307,6 +19451,38 @@ export interface components {
         };
         ApiResponseListDowntimeLogView: {
             data?: components["schemas"]["DowntimeLogView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListAppView: {
+            data?: components["schemas"]["AppView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseAppAnalytics: {
+            data?: components["schemas"]["AppAnalytics"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        AppAnalytics: {
+            /** Format: uuid */
+            appId: string;
+            day: string;
+            /** Format: int64 */
+            requests: number;
+            /** Format: int64 */
+            errors: number;
+            /** Format: int32 */
+            rateLimitPerMinute: number;
+        };
+        ApiResponseListDeveloperView: {
+            data?: components["schemas"]["DeveloperView"][];
             success: boolean;
             meta: {
                 [key: string]: unknown;
@@ -30311,6 +30487,166 @@ export interface operations {
             };
         };
     };
+    revokeCredential: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                credentialId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseCredentialView"];
+                };
+            };
+        };
+    };
+    apps: {
+        parameters: {
+            query?: {
+                developerId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListAppView"];
+                };
+            };
+        };
+    };
+    registerApp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseAppView"];
+                };
+            };
+        };
+    };
+    credentials_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                appId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListCredentialView"];
+                };
+            };
+        };
+    };
+    issueCredential: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                appId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CredentialCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseIssuedCredential"];
+                };
+            };
+        };
+    };
+    accounts_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListDeveloperView"];
+                };
+            };
+        };
+    };
+    registerAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeveloperCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseDeveloperView"];
+                };
+            };
+        };
+    };
     intlCases: {
         parameters: {
             query?: never;
@@ -37821,6 +38157,28 @@ export interface operations {
             };
         };
     };
+    analytics: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                appId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseAppAnalytics"];
+                };
+            };
+        };
+    };
     feedbackSummary: {
         parameters: {
             query?: never;
@@ -38965,4 +39323,4 @@ export interface operations {
         };
     };
 }
-// openapi snapshot sha256: 370a73966d4055b8e5c7bd3eb29bf9e17b592fa84339bd93258b64e07cfd2e11
+// openapi snapshot sha256: 996251d16635c377b5a1e35b520f41fbfd13b2132417898b4d480fb8632fb86c

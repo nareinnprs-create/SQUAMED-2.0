@@ -5,6 +5,7 @@ import io.github.oshai.kotlinlogging.KotlinLogging
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.data.redis.core.StringRedisTemplate
 import org.springframework.security.core.Authentication
+import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.stereotype.Service
 import org.springframework.transaction.support.TransactionTemplate
 import java.time.Duration
@@ -34,6 +35,10 @@ class SquamedPermissionEvaluator(
     required: String?,
   ): Boolean {
     if (required == null) return true
+    // 08.01: an API key authenticates an app, and its scopes are authorities. Checked first so an
+    // app credential is bounded by its scopes and never inherits a user role set.
+    val authorities = SecurityContextHolder.getContext().authentication?.authorities
+    if (authorities?.any { it.authority == "PERM_$required" } == true) return true
     val permissions = loadPermissions(principal.userId)
     val granted = permissions.any { matchPermission(it, required) }
     if (!granted) {

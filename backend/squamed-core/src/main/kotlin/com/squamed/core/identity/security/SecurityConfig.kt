@@ -21,6 +21,7 @@ import com.squamed.core.identity.security.JwtAuthenticationFilter as JwtFilter
 @EnableMethodSecurity
 class SecurityConfig(
   private val jwtFilter: JwtFilter,
+  private val apiKeyFilter: com.squamed.core.ecosystem.api.ApiKeyAuthenticationFilter,
   private val objectMapper: ObjectMapper,
 ) {
   @Bean
@@ -63,7 +64,8 @@ class SecurityConfig(
             "You do not have permission to perform this action",
           )
         }
-      }.addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter::class.java)
+      }.addFilterBefore(apiKeyFilter, UsernamePasswordAuthenticationFilter::class.java)
+      .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter::class.java)
     return http.build()
   }
 

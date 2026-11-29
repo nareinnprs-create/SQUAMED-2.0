@@ -20649,4 +20649,176 @@ class PlatformIntegrationTests {
       assertTrue(rejected["importError"].asText().contains("ORU_NO_RECOGNISED_VITALS"), "reason code: ${rejected["importError"]}")
     }
   }
+
+  // 08.01: a developer app authenticates with an API key, bounded by the scopes it was issued.
+  @Nested
+  inner class DeveloperPlatformTests {
+    @org.springframework.beans.factory.annotation.Autowired
+    private lateinit var developerService: com.squamed.core.ecosystem.service.DeveloperService
+
+    @Test
+    fun developerPlatformCoverage() {
+      val admin = adminToken()
+      val s = suffix()
+
+      fun hospital(tag: String): String =
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/hospital-config/hospitals",
+            json("name" to "Dev$tag $s", "code" to "DVP$tag-$s", "country" to "Qatar"),
+            admin,
+          ),
+        )["id"].asText()
+
+      fun adminOf(
+        tag: String,
+        hospitalId: String,
+      ): String {
+        val email = "devp${tag.lowercase()}.$s@squamed.local"
+        assert2xx(
+          api(
+            HttpMethod.POST,
+            "/api/v1/auth/register",
+            json(
+              "email" to email,
+              "password" to "Passw0rd!123",
+              "firstName" to "Dev$tag",
+              "lastName" to "Admin$s",
+              "roles" to listOf("SYSTEM_ADMIN"),
+              "hospitalId" to hospitalId,
+            ),
+          ),
+          "register developer-platform admin $tag",
+        )
+        return `data`(api(HttpMethod.POST, "/api/v1/auth/login", json("username" to email, "password" to "Passw0rd!123")))[
+          "accessToken",
+        ].asText()
+      }
+
+      val hospitalA = hospital("A")
+      val sys = adminOf("A", hospitalA)
+      val hospitalB = hospital("B")
+      val sysB = adminOf("B", hospitalB)
+
+      // A patient in each hospital: the app is bound to A and must never see B's.
+      fun patient(
+        token: String,
+        hospitalId: String,
+        last: String,
+      ): String =
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/patients",
+            json(
+              "firstName" to "Devp$s",
+              "lastName" to last,
+              "gender" to "female",
+              "dateOfBirth" to "1992-02-02",
+              "phone" to "76$s".take(11),
+              "qid" to "DP$s".take(11),
+              "nationality" to "QA",
+              "city" to "Doha",
+              "hospitalId" to hospitalId,
+            ),
+            token,
+          ),
+        )["patient"]["id"].asText()
+
+      patient(sys, hospitalA, "Local$s")
+      val foreignPatient = patient(sysB, hospitalB, "Foreign$s")
+
+      // 1. Register the developer and an app bound to hospital A.
+      val developer =
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/developer/accounts",
+            json("name" to "Acme $s", "email" to "acme.$s@dev.example", "organization" to "Acme Health"),
+            sys,
+          ),
+        )
+      val developerId = developer["id"].asText()
+      assertEquals("ACTIVE", developer["status"].asText(), "developer active")
+
+      val app =
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/developer/apps",
+            json(
+              "developerId" to developerId,
+              "hospitalId" to hospitalA,
+              "name" to "Acme Reader $s",
+              "scopes" to listOf("patient:read:patient", "laboratory:read:lab"),
+            ),
+            sys,
+          ),
+        )
+      val appId = app["id"].asText()
+      assertEquals(2, app["scopes"].size(), "two scopes recorded")
+
+      // 2. An invalid scope is refused at registration, not silently stored.
+      val badScope =
+        api(
+          HttpMethod.POST,
+          "/api/v1/developer/apps",
+          json("developerId" to developerId, "name" to "Bad $s", "scopes" to listOf("not a scope")),
+          sys,
+        )
+      assertEquals(400, badScope.status, "invalid scope refused")
+
+      // 3. The secret is shown once and authenticates as the app.
+      val issued = `data`(api(HttpMethod.POST, "/api/v1/developer/apps/$appId/credentials", json(), sys))
+      val secret = issued["secret"].asText()
+      assertTrue(secret.startsWith("sq_") && secret.contains('.'), "credential shape: ${secret.take(6)}")
+      val credentialId = issued["credential"]["id"].asText()
+
+      val allowed = api(HttpMethod.GET, "/api/v1/patients", null, null, mapOf("X-Api-Key" to secret))
+      assertEquals(200, allowed.status, "in-scope read with the API key: ${allowed.body.take(200)}")
+      assertTrue(allowed.body.contains("Devp$s"), "the app sees its own tenant's patient")
+      assertTrue(!allowed.body.contains(foreignPatient), "and not the other tenant's")
+
+      // 4. A scope the app does not hold is refused, even though the key is valid.
+      val writeAttempt =
+        api(
+          HttpMethod.POST,
+          "/api/v1/patients",
+          json("firstName" to "Nope", "lastName" to "Nope", "gender" to "male", "dateOfBirth" to "1990-01-01", "hospitalId" to hospitalA),
+          null,
+          mapOf("X-Api-Key" to secret),
+        )
+      assertEquals(403, writeAttempt.status, "out-of-scope write refused")
+
+      // 5. An unknown key is rejected outright.
+      val bogus = api(HttpMethod.GET, "/api/v1/patients", null, null, mapOf("X-Api-Key" to "sq_nope.nope"))
+      assertEquals(401, bogus.status, "unknown key rejected")
+
+      // 6. Analytics counted the authenticated calls.
+      val analytics = `data`(api(HttpMethod.GET, "/api/v1/developer/apps/$appId/analytics", token = sys))
+      assertTrue(analytics["requests"].asInt() >= 2, "analytics counted requests: $analytics")
+      assertTrue(analytics["errors"].asInt() >= 1, "analytics counted the 403")
+
+      // 7. Revocation takes effect immediately.
+      assertEquals(
+        "REVOKED",
+        `data`(api(HttpMethod.POST, "/api/v1/developer/credentials/$credentialId/revoke", json(), sys))["status"].asText(),
+        "credential revoked",
+      )
+      assertEquals(
+        401,
+        api(HttpMethod.GET, "/api/v1/patients", null, null, mapOf("X-Api-Key" to secret)).status,
+        "revoked key rejected",
+      )
+
+      // 8. The per-minute budget is enforced at its boundary.
+      val budget = analytics["rateLimitPerMinute"].asInt()
+      assertTrue(budget > 0, "rate limit configured")
+      val second = `data`(api(HttpMethod.POST, "/api/v1/developer/apps/$appId/credentials", json(), sys))
+      val secondId = UUID.fromString(second["credential"]["id"].asText())
+      repeat(budget) { assertTrue(developerService.allowRequest(secondId), "request ${it + 1} within budget") }
+      assertTrue(!developerService.allowRequest(secondId), "request ${budget + 1} is refused")
+    }
+  }
 }

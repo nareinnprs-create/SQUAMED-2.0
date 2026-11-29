@@ -80,3 +80,8 @@ Three of the owed items are now built (`V125`).
 **PIT `marketplaceVersionsCoverage`:** search matches both versions by code; v1 installs and upgrades to v2 with the version recorded; downgrading is refused with the version guard; an India country module is refused at a Qatar hospital with the country guard.
 
 **Still owed here:** human content review, invoicing the fee (`exp:E4`), and the portal UI.
+## 9. Certification is now a checklist, not a single gate
+
+The section asked for a "review + certification pipeline". `publish` now requires a `PASSED` certification record for the listing's version (see 08.01 §9 for the mechanics), on top of the security gate and the eval gate for AI agents. A v2 does not inherit v1's certificate.
+
+**Still owed here:** human content review (the platform records the decision, it does not make it), invoicing the fee (`exp:E4`), and the portal UI.

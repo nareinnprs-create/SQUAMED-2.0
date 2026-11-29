@@ -3140,6 +3140,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/marketplace/listings/{id}/certification": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["certification"];
+        put?: never;
+        post: operations["certify_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/marketplace/installs/{id}/upgrade": {
         parameters: {
             query?: never;
@@ -14496,6 +14512,31 @@ export interface components {
             installedVersion?: string;
             /** Format: date-time */
             revokedAt?: string;
+        };
+        CertificationRequest: {
+            results: {
+                [key: string]: boolean;
+            };
+            notes?: string;
+        };
+        ApiResponseCertificationView: {
+            data?: components["schemas"]["CertificationView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        CertificationView: {
+            /** Format: uuid */
+            listingId: string;
+            listingVersion: string;
+            results: {
+                [key: string]: boolean;
+            };
+            status: string;
+            notes?: string;
+            /** Format: date-time */
+            certifiedAt?: string;
         };
         ListingUpgradeRequest: {
             /** Format: uuid */
@@ -28166,6 +28207,56 @@ export interface operations {
             };
         };
     };
+    certification: {
+        parameters: {
+            query?: {
+                version?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseCertificationView"];
+                };
+            };
+        };
+    };
+    certify_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CertificationRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseCertificationView"];
+                };
+            };
+        };
+    };
     upgrade: {
         parameters: {
             query?: never;
@@ -41592,4 +41683,4 @@ export interface operations {
         };
     };
 }
-// openapi snapshot sha256: 4d4216ce676d71480ce9d84704c7307913bb9232fb2aaf5131cf7625b8eac023
+// openapi snapshot sha256: 3d5a5b423d7491e2ed84123b99323b385c37fec87df8e1334f6042ad77b5cbe6

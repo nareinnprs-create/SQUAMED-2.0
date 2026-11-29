@@ -88,3 +88,15 @@ Two of the five owed items are now built.
 `integrationTest` **BUILD SUCCESSFUL 14m08s — 129 PIT, 0 failures**; `test` + JaCoCo **57 unit, 0 failures, instruction 84.85%**.
 
 **A defect this slice introduced and fixed:** the first version ran the retry pass as `@Scheduled`, and Spring's default scheduler pool is one thread. The retry blocks on a third-party HTTP call, so it starved the audit-chain batcher (250 ms cadence) and the realtime bridge — three unrelated tests failed together (`dlqDepthAndAuditBreachGaugesFlip` saw no chain-linked audit row within 10 s, `redAndBusinessMetricsCoverage` saw no WS frame, `chargeCaptureLedgerCoverage` saw no charge from a lab release). The retry now owns a dedicated daemon thread with a bounded batch, so blocking I/O can never sit in the shared scheduler. All four tests pass together; the full suite is green.
+## 9. Third slice: the certification pipeline
+
+`publish` no longer rests on a security gate alone. A listing needs a **certification record** covering the checklist the marketplace promises (`V128`):
+
+- Four criteria — `security_review`, `eval_passed`, `docs_complete`, `support_contact` — recorded as a map; `PASSED` only when every one is true.
+- An unknown criterion is `CERTIFICATION_CRITERION_UNKNOWN`, so a typo cannot silently certify nothing.
+- The record is **per listing version**: a v2 needs its own certificate, because inheriting v1's approval is exactly how a regression ships under an old signature.
+- `publish` refuses a listing without a `PASSED` certificate for the version being published (`LISTING_CERTIFICATION_REQUIRED`).
+
+**PIT `certificationPipelineCoverage`:** publish without a certificate → 400; a failed criterion → `FAILED` and still blocked; an unknown criterion → 400; all four pass → `PASSED` and publish succeeds; a v2 without its own certificate → blocked.
+
+**Still owed from 08.01:** SDK generation, the portal UI, and OAuth authorization-code clients.

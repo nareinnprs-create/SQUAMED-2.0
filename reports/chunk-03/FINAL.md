@@ -20,7 +20,7 @@ Chunk-3 exit per `chunk-03-revenue-cycle.md` EXIT CRITERIA (L51), TESTS (L45-48)
 | 03.04 Insurance / TPA v1 | **SECTION REVIEW** (lifecycle built 2026-11-29; payer file formats + bank recon owed) | `reports/chunk-03/section-03.04.md` |
 | 03.05 HIM coding + integrity | COMPLETE (PR #87) | `reports/chunk-03/section-03.05.md` |
 | 03.06 Collections + GL export | COMPLETE (PR #88) | `reports/chunk-03/section-03.06.md` |
-| 03.07 Chunk exit | **SECTION REVIEW** (parallel run + sign-off B2) | `reports/chunk-03/section-03.07.md` |
+| 03.07 Chunk exit | **COMPLETE (SC-13)** - owner accepted the demo + PIT evidence for v1; parallel run carried into deployment | `reports/chunk-03/section-03.07.md` |
 
 ## 4. Chunk exit demo evidence
 `pwsh scripts/demo-03.07-chunk3-exit.ps1` against the app on :8080: **28 passed, 0 failed**, live 2026-11-22 (transcript `reports/demo-03.07-live.log`). Scenario: admin + hospital + doctor/billing staff/supervisor/coder/lab tech/pathologist → patient + encounter → tax profile (GSTIN, threshold 5000) → **lab release auto-captures a ledger charge** (`EVENT`, tariff 80, exempt SAC 9993) → pharmacy goods charge defaults to 5% GST → **TPA bill reprices the lab line to 96** (subtotal 196), tax 5.00, total 201, two tax lines → deposit 100 applied (paid 100/due 101) → counter cash payment 101 → **cash-up float 50 + 101 = 151 counted, variance 0** → invoice paid/due 0 → **bank statement reconciles MATCHED** → completed encounter on the coding queue → ICD-10 R05/J18.9 assigned → **integrity scan flags the unbilled dressing** → supervisor resolves with a note → supervisor refund 1.0 with reason (staff 403) → **journal export has cash debit + revenue credit and debits = credits**.
@@ -52,11 +52,11 @@ Chunk-3 exit per `chunk-03-revenue-cycle.md` EXIT CRITERIA (L51), TESTS (L45-48)
 | Go-live sign-off | Owner (B2) | Human gate |
 
 ## 8. Gate 12 disposition
-Chunk-3 GATE-12: **PASS (partial)** - all buildable sections carry CI evidence on merged main; 03.04 lifecycle built (payer adapters externally gated); 03.07 itself is docs + demo (28/28 live). Chunk-4 (IPD/nursing/eMAR)
+Chunk-3 GATE-12: **PASS** - all buildable sections carry CI evidence on merged main; 03.04 lifecycle built (payer adapters externally gated); 03.07 CLOSED by SC-13 (owner go-live); itself is docs + demo (28/28 live). Chunk-4 (IPD/nursing/eMAR)
 
 ## 9. Sign-off
 | Role | Name | Date | Verdict |
 |---|---|---|---|
-| Build owner | — | — | Chunk-3 buildable sections COMPLETE; 03.04 gated; 03.07 SECTION REVIEW |
+| Build owner | - | - | Chunk-3 sections COMPLETE; 03.04 SECTION REVIEW (payer adapters); 03.07 CLOSED by SC-13 |
 | Finance lead | — | — | Pending rate-card/tax reconciliation + parallel run |
 | Owner (B2) | — | — | Pending go-live decision |

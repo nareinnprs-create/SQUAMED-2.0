@@ -4116,6 +4116,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/group/{groupId}/intercompany": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["intercompany"];
+        put?: never;
+        post: operations["recordIntercompany"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/group/shares/{id}/revoke": {
         parameters: {
             query?: never;
@@ -4350,6 +4366,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["postOperations"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/fx-rates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["rates"];
+        put?: never;
+        post: operations["setRate"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8748,6 +8780,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["listAssignments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/group/{groupId}/consolidation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["consolidation"];
         put?: never;
         post?: never;
         delete?: never;
@@ -15106,6 +15154,36 @@ export interface components {
             /** Format: date-time */
             codedAt: string;
         };
+        IntercompanyRequest: {
+            /** Format: uuid */
+            fromHospitalId: string;
+            /** Format: uuid */
+            toHospitalId: string;
+            amount: number;
+            currency: string;
+            description?: string;
+        };
+        ApiResponseIntercompanyView: {
+            data?: components["schemas"]["IntercompanyView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        IntercompanyView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            groupId: string;
+            /** Format: uuid */
+            fromHospitalId: string;
+            /** Format: uuid */
+            toHospitalId: string;
+            amount: number;
+            currency: string;
+            description?: string;
+            status: string;
+        };
         ApiResponseShareView: {
             data?: components["schemas"]["ShareView"];
             success: boolean;
@@ -15297,6 +15375,29 @@ export interface components {
         };
         PeriodRequest: {
             period: string;
+        };
+        FxRateRequest: {
+            baseCurrency: string;
+            quoteCurrency: string;
+            rate: number;
+            /** Format: date */
+            asOf: string;
+            source?: string;
+        };
+        ApiResponseFxRateView: {
+            data?: components["schemas"]["FxRateView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        FxRateView: {
+            baseCurrency: string;
+            quoteCurrency: string;
+            rate: number;
+            /** Format: date */
+            asOf: string;
+            source?: string;
         };
         CostCentreRequest: {
             code: string;
@@ -19383,6 +19484,46 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        ApiResponseListIntercompanyView: {
+            data?: components["schemas"]["IntercompanyView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseConsolidationView: {
+            data?: components["schemas"]["ConsolidationView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ConsolidationView: {
+            /** Format: uuid */
+            groupId: string;
+            reportingCurrency: string;
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            hospitals: components["schemas"]["HospitalConsolidation"][];
+            totalRevenue: number;
+            totalExpenses: number;
+            totalIntercompanyEliminated: number;
+            totalNet: number;
+        };
+        HospitalConsolidation: {
+            /** Format: uuid */
+            hospitalId: string;
+            hospitalName: string;
+            currency: string;
+            fxRate: number;
+            revenue: number;
+            expenses: number;
+            intercompanyEliminated: number;
+            net: number;
+            balanced: boolean;
+        };
         ApiResponseListReferralView: {
             data?: components["schemas"]["ReferralView"][];
             success: boolean;
@@ -19458,6 +19599,13 @@ export interface components {
         };
         ApiResponseListErasureView: {
             data?: components["schemas"]["ErasureView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListFxRateView: {
+            data?: components["schemas"]["FxRateView"][];
             success: boolean;
             meta: {
                 [key: string]: unknown;
@@ -29200,6 +29348,54 @@ export interface operations {
             };
         };
     };
+    intercompany: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListIntercompanyView"];
+                };
+            };
+        };
+    };
+    recordIntercompany: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IntercompanyRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseIntercompanyView"];
+                };
+            };
+        };
+    };
     revoke: {
         parameters: {
             query?: never;
@@ -29632,6 +29828,50 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
+    rates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListFxRateView"];
+                };
+            };
+        };
+    };
+    setRate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FxRateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseFxRateView"];
                 };
             };
         };
@@ -37441,6 +37681,32 @@ export interface operations {
             };
         };
     };
+    consolidation: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+                currency?: string;
+            };
+            header?: never;
+            path: {
+                groupId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseConsolidationView"];
+                };
+            };
+        };
+    };
     shareCandidates: {
         parameters: {
             query: {
@@ -39623,4 +39889,4 @@ export interface operations {
         };
     };
 }
-// openapi snapshot sha256: 7d2c91930a96c73e2473cfcf8d7df26850f18ac990e6460cb178ce24b4b4eea1
+// openapi snapshot sha256: 16e058e1888ddb34a02f5909c4280e011ba847e87ee9e3f1bf6e7bf6adf121ae

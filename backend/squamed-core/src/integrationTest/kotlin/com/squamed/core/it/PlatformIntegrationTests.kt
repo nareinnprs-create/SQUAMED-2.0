@@ -20997,4 +20997,157 @@ class PlatformIntegrationTests {
       assertTrue(invocations.size() >= 2, "invocations recorded: ${invocations.size()}")
     }
   }
+
+  // 08.06: group consolidation converts each hospital's ledger and eliminates intercompany trade.
+  @Nested
+  inner class GroupFinanceTests {
+    @Test
+    fun groupFinanceFxCoverage() {
+      val admin = adminToken()
+      val s = suffix()
+
+      fun hospital(
+        tag: String,
+        groupId: String,
+      ): String =
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/hospital-config/hospitals",
+            json("name" to "Grp$tag $s", "code" to "GR$tag-$s", "country" to "Qatar"),
+            admin,
+          ),
+        )["id"].asText()
+
+      fun adminOf(
+        tag: String,
+        hospitalId: String,
+      ): String {
+        val email = "grp${tag.lowercase()}.$s@squamed.local"
+        assert2xx(
+          api(
+            HttpMethod.POST,
+            "/api/v1/auth/register",
+            json(
+              "email" to email,
+              "password" to "Passw0rd!123",
+              "firstName" to "Grp$tag",
+              "lastName" to "Admin$s",
+              "roles" to listOf("SYSTEM_ADMIN"),
+              "hospitalId" to hospitalId,
+            ),
+          ),
+          "register group admin $tag",
+        )
+        return `data`(api(HttpMethod.POST, "/api/v1/auth/login", json("username" to email, "password" to "Passw0rd!123")))[
+          "accessToken",
+        ].asText()
+      }
+
+      val groupId =
+        `data`(api(HttpMethod.POST, "/api/v1/group/groups", json("code" to "GRP-$s", "name" to "Group $s"), admin))["id"].asText()
+      val hospitalA = hospital("A", groupId)
+      val hospitalB = hospital("B", groupId)
+      assert2xx(api(HttpMethod.POST, "/api/v1/group/groups/$groupId/hospitals/$hospitalA", json(), admin), "attach A")
+      assert2xx(api(HttpMethod.POST, "/api/v1/group/groups/$groupId/hospitals/$hospitalB", json(), admin), "attach B")
+      val sysA = adminOf("A", hospitalA)
+      val sysB = adminOf("B", hospitalB)
+
+      // A: cash debit / revenue credit. B: expense debit / cash credit.
+      assert2xx(
+        api(
+          HttpMethod.POST,
+          "/api/v1/finance/journals",
+          json(
+            "entryDate" to "2026-11-01",
+            "description" to "revenue A $s",
+            "lines" to
+              listOf(
+                mapOf("accountCode" to "1100", "debitQar" to 1000),
+                mapOf("accountCode" to "4000", "creditQar" to 1000),
+              ),
+          ),
+          sysA,
+        ),
+        "post A journal",
+      )
+      assert2xx(
+        api(
+          HttpMethod.POST,
+          "/api/v1/finance/journals",
+          json(
+            "entryDate" to "2026-11-01",
+            "description" to "expense B $s",
+            "lines" to
+              listOf(
+                mapOf("accountCode" to "5000", "debitQar" to 500),
+                mapOf("accountCode" to "1100", "creditQar" to 500),
+              ),
+          ),
+          sysB,
+        ),
+        "post B journal",
+      )
+
+      // FX: one rate for the period, set explicitly rather than assumed.
+      assert2xx(
+        api(
+          HttpMethod.POST,
+          "/api/v1/finance/fx-rates",
+          json("baseCurrency" to "QAR", "quoteCurrency" to "USD", "rate" to 0.2747, "asOf" to "2026-11-01"),
+          admin,
+        ),
+        "set fx rate",
+      )
+
+      // Intercompany: A bills B 300 QAR, eliminated on both sides.
+      `data`(
+        api(
+          HttpMethod.POST,
+          "/api/v1/group/$groupId/intercompany",
+          json("fromHospitalId" to hospitalA, "toHospitalId" to hospitalB, "amount" to 300, "currency" to "USD"),
+          admin,
+        ),
+      )
+
+      // The hospitals' own currency is USD, so the group total needs no conversion here.
+      val consolidated =
+        `data`(
+          api(
+            HttpMethod.GET,
+            "/api/v1/group/$groupId/consolidation?from=2026-11-01&to=2026-11-30&currency=USD",
+            token = admin,
+          ),
+        )
+      assertEquals(2, consolidated["hospitals"].size(), "both hospitals consolidated")
+      assertEquals(700.0, consolidated["totalRevenue"].asDouble(), "intercompany removed from revenue")
+      assertEquals(200.0, consolidated["totalExpenses"].asDouble(), "intercompany removed from expense")
+      assertEquals(500.0, consolidated["totalNet"].asDouble(), "net after elimination")
+      // Both sides of the same 300 transaction: 300 revenue out of A and 300 expense out of B.
+      assertEquals(600.0, consolidated["totalIntercompanyEliminated"].asDouble(), "both sides eliminated")
+      assertTrue(consolidated["hospitals"].all { it["balanced"].asBoolean() }, "each hospital balances")
+
+      // The same period in QAR: the recorded rate is applied, not assumed.
+      val inQar =
+        `data`(
+          api(
+            HttpMethod.GET,
+            "/api/v1/group/$groupId/consolidation?from=2026-11-01&to=2026-11-30&currency=QAR",
+            token = admin,
+          ),
+        )
+      assertEquals(2548.2, inQar["totalRevenue"].asDouble(), 1.0, "revenue converted at the recorded rate")
+      assertEquals(728.1, inQar["totalExpenses"].asDouble(), 1.0, "expense converted at the recorded rate")
+
+      // A missing pair is an error, not a silent 1:1.
+      val missing =
+        api(
+          HttpMethod.GET,
+          "/api/v1/group/$groupId/consolidation?from=2026-11-01&to=2026-11-30&currency=EUR",
+          token = admin,
+        )
+      assertEquals(400, missing.status, "missing FX rate refused")
+      assertTrue(missing.body.contains("FX_RATE_NOT_FOUND"), "fx error code")
+    }
+  }
 }

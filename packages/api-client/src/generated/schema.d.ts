@@ -3140,6 +3140,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/marketplace/installs/{id}/upgrade": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["upgrade"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/lab/reports/{reportId}/deliver": {
         parameters: {
             query?: never;
@@ -14372,6 +14388,7 @@ export interface components {
             version: string;
             linkedAgentCode?: string;
             listingFee: number;
+            countryCode?: string;
             feeCurrency: string;
         };
         ApiResponseListingView: {
@@ -14428,8 +14445,13 @@ export interface components {
             status: string;
             feeCharged: number;
             feeCurrency: string;
+            installedVersion?: string;
             /** Format: date-time */
             revokedAt?: string;
+        };
+        ListingUpgradeRequest: {
+            /** Format: uuid */
+            listingId: string;
         };
         DeliverReportDto: {
             via: string;
@@ -27840,6 +27862,7 @@ export interface operations {
             query?: {
                 status?: string;
                 type?: string;
+                q?: string;
             };
             header?: never;
             path?: never;
@@ -28000,6 +28023,32 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseListingView"];
+                };
+            };
+        };
+    };
+    upgrade: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ListingUpgradeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseInstallView"];
                 };
             };
         };
@@ -41286,4 +41335,4 @@ export interface operations {
         };
     };
 }
-// openapi snapshot sha256: d77ecc68a4c8f812a372a45e614b26552bb590ad31e779da53ceaa8ac2667069
+// openapi snapshot sha256: b809b709fa665163e9c11ebb5a0b2f764e3575b04d627ae172640d2e6d21be27

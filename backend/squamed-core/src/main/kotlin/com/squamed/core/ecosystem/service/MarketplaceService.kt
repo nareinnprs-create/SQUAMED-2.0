@@ -37,6 +37,7 @@ data class InstallView(
   val status: String,
   val feeCharged: BigDecimal,
   val feeCurrency: String,
+  val installedVersion: String?,
   val revokedAt: Instant?,
 )
 
@@ -56,6 +57,7 @@ class MarketplaceService(
   private val appRepository: AppRegistrationRepository,
   private val evalRunRepository: EvalRunRepository,
   private val agentSdkService: AgentSdkService,
+  private val hospitalRepository: com.squamed.core.hospitalconfig.repository.HospitalRepository,
 ) {
   companion object {
     private val TYPES = setOf("AI_AGENT", "SPECIALTY_PACK", "DEVICE_CONNECTOR", "PAYMENT_INTEGRATION", "ANALYTICS_PACK", "COUNTRY_MODULE", "IMAGING_AI")
@@ -64,9 +66,18 @@ class MarketplaceService(
   fun listings(
     status: String?,
     listingType: String?,
+    query: String?,
   ): List<ListingView> {
     val all = status?.let { listingRepository.findByStatusOrderByCreatedAtDesc(it.uppercase()) } ?: listingRepository.findAllByOrderByCreatedAtDesc()
-    return all.filter { listingType == null || it.listingType == listingType.uppercase() }.map(::view)
+    val needle = query?.trim()?.lowercase()?.takeIf { it.isNotEmpty() }
+    return all
+      .filter { listingType == null || it.listingType == listingType.uppercase() }
+      .filter {
+        needle == null ||
+          it.name.lowercase().contains(needle) ||
+          it.code.lowercase().contains(needle) ||
+          (it.description?.lowercase()?.contains(needle) == true)
+      }.map(::view)
   }
 
   fun listing(id: UUID): ListingView = view(find(id))
@@ -81,6 +92,7 @@ class MarketplaceService(
     version: String,
     linkedAgentCode: String?,
     listingFee: BigDecimal,
+    countryCode: String? = null,
     feeCurrency: String,
     actorId: UUID?,
   ): ListingView {
@@ -103,6 +115,7 @@ class MarketplaceService(
           status = "IN_REVIEW",
           linkedAgentCode = linkedAgentCode,
           listingFee = listingFee,
+          countryCode = countryCode?.uppercase(),
           feeCurrency = feeCurrency.uppercase(),
         ).also { it.createdBy = actorId },
       )
@@ -167,6 +180,11 @@ class MarketplaceService(
   ): InstallView {
     val listing = find(listingId)
     require(listing.status == "PUBLISHED") { "LISTING_NOT_PUBLISHED" }
+    if (listing.listingType == "COUNTRY_MODULE") {
+      val wanted = listing.countryCode ?: throw IllegalStateException("LISTING_COUNTRY_REQUIRED")
+      val hospital = hospitalRepository.findById(hospitalId).orElseThrow { IllegalArgumentException("HOSPITAL_NOT_FOUND") }
+      require(hospital.country.equals(wanted, ignoreCase = true)) { "LISTING_COUNTRY_MISMATCH: $wanted" }
+    }
     val existing = installRepository.findByListingIdAndHospitalId(listingId, hospitalId)
     if (existing != null && existing.status == "ACTIVE") return view(existing)
     val install =
@@ -175,6 +193,7 @@ class MarketplaceService(
     install.revokedAt = null
     // Flat fee, charged once per install; 0% revenue share, so there is no commission row.
     install.feeCharged = listing.listingFee
+    install.installedVersion = listing.listingVersion
     install.feeCurrency = listing.feeCurrency
     install.updatedBy = actorId
     return view(installRepository.save(install))
@@ -216,6 +235,43 @@ class MarketplaceService(
     return view(listingRepository.save(listing))
   }
 
+  /** Upgrading is deliberate: same code, higher version, published. The old install keeps its row. */
+  @Transactional
+  fun upgrade(
+    installId: UUID,
+    listingId: UUID,
+    hospitalId: UUID,
+    actorId: UUID?,
+  ): InstallView {
+    val install = installRepository.findById(installId).orElseThrow { IllegalArgumentException("INSTALL_NOT_FOUND") }
+    require(install.hospitalId == hospitalId) { "INSTALL_NOT_FOUND" }
+    require(install.status == "ACTIVE") { "INSTALL_NOT_ACTIVE" }
+    val current = find(install.listingId)
+    val target = find(listingId)
+    require(target.code == current.code) { "INSTALL_UPGRADE_CODE_MISMATCH" }
+    require(target.status == "PUBLISHED") { "LISTING_NOT_PUBLISHED" }
+    require(compareVersions(target.listingVersion, install.installedVersion ?: current.listingVersion) > 0) { "INSTALL_UPGRADE_NOT_NEWER" }
+    install.listingId = target.id!!
+    install.installedVersion = target.listingVersion
+    install.feeCharged = target.listingFee
+    install.feeCurrency = target.feeCurrency
+    install.updatedBy = actorId
+    return view(installRepository.save(install))
+  }
+
+  private fun compareVersions(
+    left: String,
+    right: String,
+  ): Int {
+    val a = left.split(".").map { it.toIntOrNull() ?: 0 }
+    val b = right.split(".").map { it.toIntOrNull() ?: 0 }
+    for (index in 0 until maxOf(a.size, b.size)) {
+      val diff = (a.getOrNull(index) ?: 0) - (b.getOrNull(index) ?: 0)
+      if (diff != 0) return diff
+    }
+    return 0
+  }
+
   private fun find(id: UUID): MarketplaceListing = listingRepository.findById(id).orElseThrow { IllegalArgumentException("LISTING_NOT_FOUND") }
 
   private fun view(listing: MarketplaceListing): ListingView =
@@ -244,6 +300,7 @@ class MarketplaceService(
       status = install.status,
       feeCharged = install.feeCharged,
       feeCurrency = install.feeCurrency,
+      installedVersion = install.installedVersion,
       revokedAt = install.revokedAt,
     )
 }

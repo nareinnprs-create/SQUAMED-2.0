@@ -35,7 +35,7 @@ The section was externally gated on the commercial model. **Owner decision, 2026
 | 2 Zero-stub | PASS | no stubs |
 | 3 Types | PASS | `compileKotlin` + `compileIntegrationTestKotlin` |
 | 4 Lint + format | PASS | `ktlintCheck` clean |
-| 5 Tests | PASS (local) | `integrationTest` BUILD SUCCESSFUL 16m10s - 125 PIT, 0 failures; `test jacocoTestReport jacocoTestCoverageVerification` BUILD SUCCESSFUL - 57 unit, 0 failures; JaCoCo instruction 84.86% (>=0.80) |
+| 5 Tests | PASS (local) | `integrationTest` BUILD SUCCESSFUL 12m41s (second slice) - 130 PIT, 0 failures; `test jacocoTestReport jacocoTestCoverageVerification` BUILD SUCCESSFUL - 57 unit, 0 failures; JaCoCo instruction 84.86% (>=0.80) |
 | 6 Accessibility | PASS | no UI |
 | 7 Design system | PASS | no UI |
 | 8 Contracts | PASS | OpenAPI regenerated; client stamped `b6841a98…` |
@@ -68,3 +68,15 @@ Named PIT **`marketplaceCoverage`** (full chain: 125 PIT + 57 unit, 0 failures; 
 
 - **Revocation suspends the agent rather than only flipping a flag.** Flipping the install row alone would leave a running agent untouched; the section's "<1 h" is only meaningful if the agent actually stops. It now goes through the same kill switch a human would use.
 - **The commercial model is a recorded decision, not a config knob.** SC-14 records the owner's choice; encoding it as configuration would invite a silent change to what a partner was promised.
+
+## 8. Second slice: search, version upgrade, country gating
+
+Three of the owed items are now built (`V125`).
+
+- **Search** — `GET /api/v1/marketplace/listings?q=&type=&status=` filters by name, code or description, case-insensitively, on top of the existing type/status filters.
+- **Version upgrade** — an install now records `installedVersion`. `POST /api/v1/marketplace/installs/{id}/upgrade {listingId}` moves it to a newer **published** listing with the same code; a downgrade or a cross-code swap is refused (`INSTALL_UPGRADE_NOT_NEWER`, `INSTALL_UPGRADE_CODE_MISMATCH`). The old listing row is untouched, so the audit trail of what was installed when survives.
+- **Country-module gating** — a `COUNTRY_MODULE` listing declares `countryCode`, and install requires the hospital's country to match (`LISTING_COUNTRY_MISMATCH`). A missing country is `LISTING_COUNTRY_REQUIRED`, not a silent global module.
+
+**PIT `marketplaceVersionsCoverage`:** search matches both versions by code; v1 installs and upgrades to v2 with the version recorded; downgrading is refused with the version guard; an India country module is refused at a Qatar hospital with the country guard.
+
+**Still owed here:** human content review, invoicing the fee (`exp:E4`), and the portal UI.

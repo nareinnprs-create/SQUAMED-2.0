@@ -39,6 +39,8 @@ class MarketplaceListing(
   var revokedReason: String? = null,
   @Column(name = "linked_agent_code", length = 80)
   var linkedAgentCode: String? = null,
+  @Column(name = "country_code", length = 10)
+  var countryCode: String? = null,
   @Column(name = "listing_fee", nullable = false, precision = 10, scale = 2)
   var listingFee: BigDecimal = BigDecimal.ZERO,
   @Column(name = "fee_currency", nullable = false, length = 10)
@@ -58,6 +60,8 @@ class ListingInstall(
   var feeCharged: BigDecimal = BigDecimal.ZERO,
   @Column(name = "fee_currency", nullable = false, length = 10)
   var feeCurrency: String = "USD",
+  @Column(name = "installed_version", length = 20)
+  var installedVersion: String? = null,
   @Column(name = "revoked_at")
   var revokedAt: Instant? = null,
 ) : BaseEntity()

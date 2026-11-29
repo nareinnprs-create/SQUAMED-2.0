@@ -1,0 +1,15 @@
+# Non-secret configuration. Every value that is a credential lives in the Secret the overlay
+# references, so this file can be reviewed in the open.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: squamed-config
+data:
+  SPRING_PROFILES_ACTIVE: "prod"
+  REDIS_PORT: "6379"
+  REDIS_HOST: "redis"
+  KAFKA_BOOTSTRAP_SERVERS: "kafka:9092"
+  MINIO_ENDPOINT: "http://minio:9000"
+  CLICKHOUSE_URL: "jdbc:clickhouse://clickhouse:8123/squamed"
+  HAPI_FHIR_BASE_URL: "http://hapi:8080/fhir"
+  SQUAMED_DEPLOYMENT_MODE: "CLOUD"

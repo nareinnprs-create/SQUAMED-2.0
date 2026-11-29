@@ -1,0 +1,15 @@
+# 08.04: the base every deployment mode patches. Nothing here is mode-specific - an overlay changes
+# the mode env, the replica count and the endpoints it points at.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: squamed
+resources:
+  - namespace.yaml
+  - configmap.yaml
+  - deployment.yaml
+  - service.yaml
+labels:
+  - pairs:
+      app.kubernetes.io/name: squamed-core
+      app.kubernetes.io/part-of: squamed
+    includeSelectors: true

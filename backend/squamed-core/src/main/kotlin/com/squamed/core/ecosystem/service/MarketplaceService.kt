@@ -58,7 +58,7 @@ class MarketplaceService(
   private val agentSdkService: AgentSdkService,
 ) {
   companion object {
-    private val TYPES = setOf("AI_AGENT", "SPECIALTY_PACK", "DEVICE_CONNECTOR", "PAYMENT_INTEGRATION", "ANALYTICS_PACK", "COUNTRY_MODULE")
+    private val TYPES = setOf("AI_AGENT", "SPECIALTY_PACK", "DEVICE_CONNECTOR", "PAYMENT_INTEGRATION", "ANALYTICS_PACK", "COUNTRY_MODULE", "IMAGING_AI")
   }
 
   fun listings(

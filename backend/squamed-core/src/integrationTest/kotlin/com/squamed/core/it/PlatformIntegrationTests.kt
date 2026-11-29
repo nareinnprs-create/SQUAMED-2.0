@@ -9541,9 +9541,9 @@ class PlatformIntegrationTests {
       // Event catalog: the chunk-00 EVENTS v1 set (13 types) + 01.01 appointment.* + 01.02 queue.* + 01.04 order + 01.07 announcement + 01.09 urgent arrival + 02.08 chargeable + 02.05 imaging + 04.01 admission/bed/housekeeping + 04.02 eMAR + 04.03 care plan + 04.05 ICU alert + 04.07 blood bank + 05.03 AI action drafts + 05.04 attention rail + 05.07 AI incident + 06.01 group share/referral (52 total).
       val catalog = `data`(api(HttpMethod.GET, "/api/v1/events/catalog"))
       assertEquals(
-        70,
+        71,
         catalog.size(),
-        "event catalog lists the v1 set + 01.01 appointment + 01.02 queue + 01.04 order + 01.07 announcement + 01.09 urgent-arrival + 02.08 chargeable + 02.05 imaging + 04.01 admission + 04.02 eMAR + 04.03 care plan + 04.05 ICU alert + 04.07 blood bank + 05.03 AI actions + 05.04 rail + 05.07 incident + 06.01 group + 03.04 insurance: $catalog",
+        "event catalog lists the v1 set + 01.01 appointment + 01.02 queue + 01.04 order + 01.07 announcement + 01.09 urgent-arrival + 02.08 chargeable + 02.05 imaging + 04.01 admission + 04.02 eMAR + 04.03 care plan + 04.05 ICU alert + 04.07 blood bank + 05.03 AI actions + 05.04 rail + 05.07 incident + 06.01 group + 03.04 insurance + 08.07 imaging AI: $catalog",
       )
       assertTrue(catalog.any { it["name"].asText() == "AppointmentCreated" && it["status"].asText() == "EMITTED" })
       assertTrue(catalog.any { it["name"].asText() == "QueueCalled" && it["status"].asText() == "EMITTED" })
@@ -10205,9 +10205,9 @@ class PlatformIntegrationTests {
       // Catalog: consent.* EMITTED in the set (13 chunk-00 + 4 appointment.* 01.01 + 3 queue.* 01.02 + 1 order 01.04 + 1 announcement 01.07 + 1 urgent-arrival 01.09 + 1 chargeable 02.08 + 2 imaging 02.05 + 8 admission 04.01 + 3 eMAR 04.02 + 1 care plan 04.03 + 1 ICU alert 04.05 + 3 blood bank 04.07 + 4 AI action 05.03 + 2 attention rail 05.04 + 1 AI incident 05.07 + 3 group 06.01).
       val catalog = `data`(api(HttpMethod.GET, "/api/v1/events/catalog"))
       assertEquals(
-        70,
+        71,
         catalog.size(),
-        "event catalog lists the v1 set + 01.01 appointment + 01.02 queue + 01.04 order + 01.07 announcement + 01.09 urgent arrival + 02.08 chargeable + 02.05 imaging + 04.01 admission + 04.02 eMAR + 04.03 care plan + 04.05 ICU alert + 04.07 blood bank + 05.03 AI actions + 05.04 rail + 05.07 incident + 06.01 group + 03.04 insurance: $catalog",
+        "event catalog lists the v1 set + 01.01 appointment + 01.02 queue + 01.04 order + 01.07 announcement + 01.09 urgent arrival + 02.08 chargeable + 02.05 imaging + 04.01 admission + 04.02 eMAR + 04.03 care plan + 04.05 ICU alert + 04.07 blood bank + 05.03 AI actions + 05.04 rail + 05.07 incident + 06.01 group + 03.04 insurance + 08.07 imaging AI: $catalog",
       )
       assertTrue(catalog.any { it["name"].asText() == "ConsentCaptured" && it["status"].asText() == "EMITTED" }, "consent.captured EMITTED")
       assertTrue(catalog.any { it["name"].asText() == "ConsentWithdrawn" && it["status"].asText() == "EMITTED" }, "consent.withdrawn EMITTED")
@@ -21396,6 +21396,187 @@ class PlatformIntegrationTests {
         `data`(api(HttpMethod.POST, "/api/v1/country/india/validate-abha", json("abha" to "12345"), admin))["valid"].asBoolean(),
         "short ABHA rejected",
       )
+    }
+  }
+
+  // 08.07: an installed imaging-AI connector receives a queued study, and reports the outcome.
+  @Nested
+  inner class ImagingAiTests {
+    @Test
+    fun imagingAiRoutingCoverage() {
+      val admin = adminToken()
+      val s = suffix()
+
+      fun hospital(): String =
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/hospital-config/hospitals",
+            json("name" to "Img $s", "code" to "IMG-$s", "country" to "Qatar"),
+            admin,
+          ),
+        )["id"].asText()
+
+      val hospitalId = hospital()
+      val email = "img.$s@squamed.local"
+      assert2xx(
+        api(
+          HttpMethod.POST,
+          "/api/v1/auth/register",
+          json(
+            "email" to email,
+            "password" to "Passw0rd!123",
+            "firstName" to "Img",
+            "lastName" to "Admin$s",
+            "roles" to listOf("SYSTEM_ADMIN"),
+            "hospitalId" to hospitalId,
+          ),
+        ),
+        "register imaging admin",
+      )
+      val sys =
+        `data`(api(HttpMethod.POST, "/api/v1/auth/login", json("username" to email, "password" to "Passw0rd!123")))[
+          "accessToken",
+        ].asText()
+
+      // 1. A published and installed IMAGING_AI listing.
+      val developerId =
+        `data`(api(HttpMethod.POST, "/api/v1/developer/accounts", json("name" to "Vision $s", "email" to "v.$s@img.example"), sys))["id"].asText()
+      val listingId =
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/marketplace/listings",
+            json(
+              "code" to "vision-$s",
+              "name" to "Vision AI $s",
+              "listingType" to "IMAGING_AI",
+              "developerId" to developerId,
+              "listingFee" to 0,
+            ),
+            sys,
+          ),
+        )["id"].asText()
+      `data`(
+        api(
+          HttpMethod.POST,
+          "/api/v1/marketplace/listings/$listingId/security-gate",
+          json("passed" to true, "notes" to "dicom peer reviewed"),
+          sys,
+        ),
+      )
+      `data`(api(HttpMethod.POST, "/api/v1/marketplace/listings/$listingId/certify", json(), sys))
+      `data`(api(HttpMethod.POST, "/api/v1/marketplace/listings/$listingId/publish", json(), sys))
+
+      // 2. A route to a listing that is not installed is refused: no contract, no study.
+      val notInstalled =
+        api(
+          HttpMethod.POST,
+          "/api/v1/imaging/ai/routes",
+          json(
+            "listingId" to listingId,
+            "modality" to "CT",
+            "destinationAe" to "VISION_AI",
+            "destinationHost" to "10.0.0.50",
+            "destinationPort" to 11112,
+          ),
+          sys,
+        )
+      assertEquals(400, notInstalled.status, "route requires an installed listing")
+      assertTrue(notInstalled.body.contains("LISTING_NOT_INSTALLED"), "install gate code")
+
+      `data`(api(HttpMethod.POST, "/api/v1/marketplace/listings/$listingId/install", json("hospitalId" to hospitalId), sys))
+      val route =
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/imaging/ai/routes",
+            json(
+              "listingId" to listingId,
+              "modality" to "CT",
+              "destinationAe" to "VISION_AI",
+              "destinationHost" to "10.0.0.50",
+              "destinationPort" to 11112,
+            ),
+            sys,
+          ),
+        )
+      assertEquals("CT", route["modality"].asText(), "route configured")
+
+      // 3. A completed CT study queues exactly one dispatch.
+      val patientId =
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/patients",
+            json(
+              "firstName" to "Img$s",
+              "lastName" to "Patient",
+              "gender" to "male",
+              "dateOfBirth" to "1970-07-07",
+              "phone" to "77$s".take(11),
+              "qid" to "IM$s".take(11),
+              "nationality" to "QA",
+              "city" to "Doha",
+              "hospitalId" to hospitalId,
+            ),
+            sys,
+          ),
+        )["patient"]["id"].asText()
+      val orderId =
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/radiology/orders",
+            json(
+              "patientId" to patientId,
+              "modality" to "CT",
+              "bodyPart" to "Chest",
+              "priority" to "routine",
+            ),
+            sys,
+          ),
+        )["id"].asText()
+
+      val dispatch = `data`(api(HttpMethod.POST, "/api/v1/imaging/ai/dispatches", json("radOrderId" to orderId), sys))
+      assertEquals("QUEUED", dispatch["status"].asText(), "dispatch queued")
+      assertEquals("VISION_AI", dispatch["destinationAe"].asText(), "destination carried")
+      val dispatchId = dispatch["id"].asText()
+
+      // 4. Dispatching the same order twice does not send the study twice.
+      assertEquals(
+        dispatchId,
+        `data`(api(HttpMethod.POST, "/api/v1/imaging/ai/dispatches", json("radOrderId" to orderId), sys))["id"].asText(),
+        "dispatch is idempotent per order",
+      )
+
+      // 5. A modality with no route is an error, not a silent drop.
+      val mrOrderId =
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/radiology/orders",
+            json("patientId" to patientId, "modality" to "MR", "bodyPart" to "Brain", "priority" to "routine"),
+            sys,
+          ),
+        )["id"].asText()
+      val noRoute = api(HttpMethod.POST, "/api/v1/imaging/ai/dispatches", json("radOrderId" to mrOrderId), sys)
+      assertEquals(400, noRoute.status, "unrouted modality refused")
+      assertTrue(noRoute.body.contains("IMAGING_AI_NO_ROUTE"), "no-route code")
+
+      // 6. The connector reports the outcome; the platform does not assume delivery.
+      val sent =
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/imaging/ai/dispatches/$dispatchId/result",
+            json("status" to "SENT", "detail" to "C-STORE accepted by VISION_AI"),
+            sys,
+          ),
+        )
+      assertEquals("SENT", sent["status"].asText(), "connector reported delivery")
+      val queue = `data`(api(HttpMethod.GET, "/api/v1/imaging/ai/dispatches?status=QUEUED", token = sys))
+      assertTrue(queue.none { it["id"].asText() == dispatchId }, "delivered dispatch left the queue")
     }
   }
 }

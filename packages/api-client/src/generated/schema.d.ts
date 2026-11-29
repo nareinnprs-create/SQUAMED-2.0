@@ -3828,6 +3828,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/imaging/ai/routes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["routes"];
+        put?: never;
+        post: operations["configureRoute"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/imaging/ai/dispatches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["dispatches"];
+        put?: never;
+        post: operations["dispatch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/imaging/ai/dispatches/{id}/result": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["recordResult"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/icu/vitals": {
         parameters: {
             query?: never;
@@ -14830,6 +14878,64 @@ export interface components {
             payerType: string;
             active: boolean;
         };
+        RouteConfigureRequest: {
+            /** Format: uuid */
+            listingId: string;
+            modality: string;
+            destinationAe: string;
+            destinationHost: string;
+            /** Format: int32 */
+            destinationPort: number;
+        };
+        ApiResponseRouteView: {
+            data?: components["schemas"]["RouteView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        RouteView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId: string;
+            /** Format: uuid */
+            listingId: string;
+            modality: string;
+            destinationAe: string;
+            destinationHost: string;
+            /** Format: int32 */
+            destinationPort: number;
+            active: boolean;
+        };
+        DispatchRequest: {
+            /** Format: uuid */
+            radOrderId: string;
+        };
+        ApiResponseDispatchView: {
+            data?: components["schemas"]["DispatchView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        DispatchView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId: string;
+            /** Format: uuid */
+            radOrderId: string;
+            /** Format: uuid */
+            routeId: string;
+            status: string;
+            detail?: string;
+            destinationAe?: string;
+        };
+        DispatchResultRequest: {
+            status: string;
+            detail?: string;
+        };
         IcuVitalsCreateDto: {
             /** Format: uuid */
             hospitalId?: string;
@@ -19486,6 +19592,20 @@ export interface components {
         };
         ApiResponseListPayerView: {
             data?: components["schemas"]["PayerView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListRouteView: {
+            data?: components["schemas"]["RouteView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListDispatchView: {
+            data?: components["schemas"]["DispatchView"][];
             success: boolean;
             meta: {
                 [key: string]: unknown;
@@ -28911,6 +29031,122 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponsePayerView"];
+                };
+            };
+        };
+    };
+    routes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListRouteView"];
+                };
+            };
+        };
+    };
+    configureRoute: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RouteConfigureRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseRouteView"];
+                };
+            };
+        };
+    };
+    dispatches: {
+        parameters: {
+            query?: {
+                status?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListDispatchView"];
+                };
+            };
+        };
+    };
+    dispatch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DispatchRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseDispatchView"];
+                };
+            };
+        };
+    };
+    recordResult: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DispatchResultRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseDispatchView"];
                 };
             };
         };
@@ -40576,4 +40812,4 @@ export interface operations {
         };
     };
 }
-// openapi snapshot sha256: aabe6572ac83c4ad377eaec4f48c3a83953d79ce7bbc6085a437664676f90bc0
+// openapi snapshot sha256: 5cd447a61ff3c6cbd482e311135ba45977695d63cf4b257be01ab6d0f53aec18

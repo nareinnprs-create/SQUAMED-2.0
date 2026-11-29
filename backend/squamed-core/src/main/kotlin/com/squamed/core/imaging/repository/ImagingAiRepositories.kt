@@ -1,0 +1,26 @@
+package com.squamed.core.imaging.repository
+
+import com.squamed.core.imaging.domain.ImagingAiDispatch
+import com.squamed.core.imaging.domain.ImagingAiRoute
+import org.springframework.data.jpa.repository.JpaRepository
+import java.util.UUID
+
+interface ImagingAiRouteRepository : JpaRepository<ImagingAiRoute, UUID> {
+  fun findByHospitalIdAndModalityAndActiveTrue(
+    hospitalId: UUID,
+    modality: String,
+  ): List<ImagingAiRoute>
+
+  fun findByHospitalIdOrderByCreatedAtDesc(hospitalId: UUID): List<ImagingAiRoute>
+}
+
+interface ImagingAiDispatchRepository : JpaRepository<ImagingAiDispatch, UUID> {
+  fun findByRadOrderId(radOrderId: UUID): ImagingAiDispatch?
+
+  fun findByHospitalIdAndStatusOrderByCreatedAtAsc(
+    hospitalId: UUID,
+    status: String,
+  ): List<ImagingAiDispatch>
+
+  fun findByHospitalIdOrderByCreatedAtDesc(hospitalId: UUID): List<ImagingAiDispatch>
+}

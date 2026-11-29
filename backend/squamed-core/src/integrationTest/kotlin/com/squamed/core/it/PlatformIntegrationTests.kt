@@ -21150,4 +21150,177 @@ class PlatformIntegrationTests {
       assertTrue(missing.body.contains("FX_RATE_NOT_FOUND"), "fx error code")
     }
   }
+
+  // 08.03: a listing is certified before it can be installed, and revocation is immediate.
+  @Nested
+  inner class MarketplaceTests {
+    @Test
+    fun marketplaceCoverage() {
+      val admin = adminToken()
+      val s = suffix()
+
+      fun hospital(): String =
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/hospital-config/hospitals",
+            json("name" to "Mkt $s", "code" to "MKT-$s", "country" to "Qatar"),
+            admin,
+          ),
+        )["id"].asText()
+
+      val hospitalId = hospital()
+      val email = "mkt.$s@squamed.local"
+      assert2xx(
+        api(
+          HttpMethod.POST,
+          "/api/v1/auth/register",
+          json(
+            "email" to email,
+            "password" to "Passw0rd!123",
+            "firstName" to "Mkt",
+            "lastName" to "Admin$s",
+            "roles" to listOf("SYSTEM_ADMIN"),
+            "hospitalId" to hospitalId,
+          ),
+        ),
+        "register marketplace admin",
+      )
+      val sys =
+        `data`(api(HttpMethod.POST, "/api/v1/auth/login", json("username" to email, "password" to "Passw0rd!123")))[
+          "accessToken",
+        ].asText()
+
+      // 1. Developer + app + a governed agent to list.
+      val developerId =
+        `data`(api(HttpMethod.POST, "/api/v1/developer/accounts", json("name" to "Vendor $s", "email" to "v.$s@dev.example"), sys))["id"].asText()
+      val appId =
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/developer/apps",
+            json(
+              "developerId" to developerId,
+              "hospitalId" to hospitalId,
+              "name" to "Vendor Agent $s",
+              "scopes" to listOf("agent-sdk:manage:agent"),
+            ),
+            sys,
+          ),
+        )["id"].asText()
+      val key = `data`(api(HttpMethod.POST, "/api/v1/developer/apps/$appId/credentials", json(), sys))["secret"].asText()
+      val agentCode = "mkt-agent-$s"
+      val agentId =
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/agent-sdk/agents",
+            json(
+              "appId" to appId,
+              "code" to agentCode,
+              "name" to "Listed Agent",
+              "tools" to listOf("ping"),
+              "dailyCostCapUsd" to 1.00,
+            ),
+            sys,
+          ),
+        )["id"].asText()
+      `data`(
+        api(
+          HttpMethod.POST,
+          "/api/v1/ai/governance/evals",
+          json(
+            "capability" to "agent",
+            "subject" to "agent:$agentCode",
+            "suiteName" to "marketplace",
+            "casesPassed" to 5,
+            "casesTotal" to 5,
+          ),
+          sys,
+        ),
+      )
+      assertEquals(
+        "ACTIVE",
+        `data`(api(HttpMethod.POST, "/api/v1/agent-sdk/agents/$agentId/activate", json(), sys))["status"].asText(),
+        "agent active before listing",
+      )
+
+      // 2. Submit the listing; certification needs a security result and (for an agent) an eval.
+      val listing =
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/marketplace/listings",
+            json(
+              "code" to "mkt-$s",
+              "name" to "Listed Agent $s",
+              "listingType" to "AI_AGENT",
+              "developerId" to developerId,
+              "linkedAgentCode" to agentCode,
+              "listingFee" to 500,
+              "feeCurrency" to "USD",
+            ),
+            sys,
+          ),
+        )
+      val listingId = listing["id"].asText()
+      assertEquals("IN_REVIEW", listing["status"].asText(), "listing in review")
+      val noGate = api(HttpMethod.POST, "/api/v1/marketplace/listings/$listingId/certify", json(), sys)
+      assertEquals(400, noGate.status, "certification requires the security gate")
+      assertTrue(noGate.body.contains("LISTING_SECURITY_GATE_REQUIRED"), "security gate code")
+
+      assertEquals(
+        "PASSED",
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/marketplace/listings/$listingId/security-gate",
+            json("passed" to true, "notes" to "reviewed by security"),
+            sys,
+          ),
+        )["securityGate"].asText(),
+        "security gate recorded",
+      )
+      assertEquals(
+        "CERTIFIED",
+        `data`(api(HttpMethod.POST, "/api/v1/marketplace/listings/$listingId/certify", json(), sys))["status"].asText(),
+        "listing certified",
+      )
+      assertEquals(
+        "PUBLISHED",
+        `data`(api(HttpMethod.POST, "/api/v1/marketplace/listings/$listingId/publish", json(), sys))["status"].asText(),
+        "listing published",
+      )
+
+      // 3. Install charges the flat fee; there is no revenue share to compute.
+      val install =
+        `data`(api(HttpMethod.POST, "/api/v1/marketplace/listings/$listingId/install", json("hospitalId" to hospitalId), sys))
+      assertEquals("ACTIVE", install["status"].asText(), "installed")
+      assertEquals(500.0, install["feeCharged"].asDouble(), "flat listing fee charged")
+      val live = api(HttpMethod.POST, "/api/v1/agent-sdk/agents/$agentCode/invoke", json("tool" to "ping"), null, mapOf("X-Api-Key" to key))
+      assertEquals(200, live.status, "installed agent runs")
+
+      // 4. Revocation: listing, installs and the agent's kill switch, in one call.
+      assertEquals(
+        "REVOKED",
+        `data`(
+          api(HttpMethod.POST, "/api/v1/marketplace/listings/$listingId/revoke", json("reason" to "security advisory"), sys),
+        )["status"].asText(),
+        "listing revoked",
+      )
+      val installs = `data`(api(HttpMethod.GET, "/api/v1/marketplace/installs?listingId=$listingId", token = sys))
+      assertTrue(installs.all { it["status"].asText() == "REVOKED" }, "installs revoked with the listing")
+      val afterRevoke =
+        api(HttpMethod.POST, "/api/v1/agent-sdk/agents/$agentCode/invoke", json("tool" to "ping"), null, mapOf("X-Api-Key" to key))
+      assertEquals(400, afterRevoke.status, "revocation reaches the running agent immediately")
+      assertTrue(afterRevoke.body.contains("AGENT_NOT_ACTIVE"), "agent suspended by revocation")
+
+      // 5. A revoked listing cannot be installed anywhere.
+      assertEquals(
+        400,
+        api(HttpMethod.POST, "/api/v1/marketplace/listings/$listingId/install", json("hospitalId" to hospitalId), sys).status,
+        "revoked listing cannot be installed",
+      )
+    }
+  }
 }

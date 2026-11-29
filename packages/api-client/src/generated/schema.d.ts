@@ -3012,6 +3012,102 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/marketplace/listings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listings"];
+        put?: never;
+        post: operations["submit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/marketplace/listings/{id}/security-gate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["securityGate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/marketplace/listings/{id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["revoke"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/marketplace/listings/{id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["publish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/marketplace/listings/{id}/install": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["install_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/marketplace/listings/{id}/certify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["certify"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/lab/reports/{reportId}/deliver": {
         parameters: {
             query?: never;
@@ -4141,7 +4237,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["revoke"];
+        post: operations["revoke_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5149,7 +5245,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["submit"];
+        post: operations["submit_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8332,6 +8428,38 @@ export interface paths {
             cookie?: never;
         };
         get: operations["overrideKpis"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/marketplace/listings/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listing"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/marketplace/installs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["installs_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -13956,6 +14084,75 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        ListingSubmitRequest: {
+            code: string;
+            name: string;
+            listingType: string;
+            /** Format: uuid */
+            developerId: string;
+            description?: string;
+            version: string;
+            linkedAgentCode?: string;
+            listingFee: number;
+            feeCurrency: string;
+        };
+        ApiResponseListingView: {
+            data?: components["schemas"]["ListingView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ListingView: {
+            /** Format: uuid */
+            id?: string;
+            code: string;
+            name: string;
+            listingType: string;
+            version: string;
+            status: string;
+            securityGate: string;
+            securityNotes?: string;
+            /** Format: date-time */
+            certifiedAt?: string;
+            /** Format: date-time */
+            publishedAt?: string;
+            revokedReason?: string;
+            linkedAgentCode?: string;
+            listingFee: number;
+            feeCurrency: string;
+        };
+        SecurityGateRequest: {
+            passed: boolean;
+            notes?: string;
+        };
+        ListingRevokeRequest: {
+            reason: string;
+        };
+        ListingInstallRequest: {
+            /** Format: uuid */
+            hospitalId: string;
+        };
+        ApiResponseInstallView: {
+            data?: components["schemas"]["InstallView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        InstallView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            listingId: string;
+            /** Format: uuid */
+            hospitalId: string;
+            status: string;
+            feeCharged: number;
+            feeCurrency: string;
+            /** Format: date-time */
+            revokedAt?: string;
+        };
         DeliverReportDto: {
             via: string;
             /** Format: uuid */
@@ -19037,6 +19234,20 @@ export interface components {
         };
         ApiResponseListChargeItemDto: {
             data?: components["schemas"]["ChargeItemDto"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListListingView: {
+            data?: components["schemas"]["ListingView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListInstallView: {
+            data?: components["schemas"]["InstallView"][];
             success: boolean;
             meta: {
                 [key: string]: unknown;
@@ -27012,6 +27223,175 @@ export interface operations {
             };
         };
     };
+    listings: {
+        parameters: {
+            query?: {
+                status?: string;
+                type?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListListingView"];
+                };
+            };
+        };
+    };
+    submit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ListingSubmitRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListingView"];
+                };
+            };
+        };
+    };
+    securityGate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SecurityGateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListingView"];
+                };
+            };
+        };
+    };
+    revoke: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ListingRevokeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListingView"];
+                };
+            };
+        };
+    };
+    publish: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListingView"];
+                };
+            };
+        };
+    };
+    install_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ListingInstallRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseInstallView"];
+                };
+            };
+        };
+    };
+    certify: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListingView"];
+                };
+            };
+        };
+    };
     deliverReport: {
         parameters: {
             query?: never;
@@ -29396,7 +29776,7 @@ export interface operations {
             };
         };
     };
-    revoke: {
+    revoke_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -31514,7 +31894,7 @@ export interface operations {
             };
         };
     };
-    submit: {
+    submit_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -37066,6 +37446,51 @@ export interface operations {
             };
         };
     };
+    listing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListingView"];
+                };
+            };
+        };
+    };
+    installs_1: {
+        parameters: {
+            query?: {
+                listingId?: string;
+                hospitalId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListInstallView"];
+                };
+            };
+        };
+    };
     tatAnalytics: {
         parameters: {
             query?: {
@@ -39889,4 +40314,4 @@ export interface operations {
         };
     };
 }
-// openapi snapshot sha256: 16e058e1888ddb34a02f5909c4280e011ba847e87ee9e3f1bf6e7bf6adf121ae
+// openapi snapshot sha256: b6841a98a6bf7e3498647f2bb6f03dfb17db0070fe0e9cac30578bcf117d2f80

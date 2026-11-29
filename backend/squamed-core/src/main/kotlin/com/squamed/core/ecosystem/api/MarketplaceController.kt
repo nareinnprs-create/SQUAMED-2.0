@@ -1,0 +1,128 @@
+package com.squamed.core.ecosystem.api
+
+import com.squamed.core.common.api.ApiResponse
+import com.squamed.core.ecosystem.service.InstallView
+import com.squamed.core.ecosystem.service.ListingView
+import com.squamed.core.ecosystem.service.MarketplaceService
+import com.squamed.core.identity.security.RequiresPermission
+import com.squamed.core.identity.security.SquamedPrincipal
+import org.springframework.security.core.annotation.AuthenticationPrincipal
+import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.PathVariable
+import org.springframework.web.bind.annotation.PostMapping
+import org.springframework.web.bind.annotation.RequestBody
+import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.RequestParam
+import org.springframework.web.bind.annotation.RestController
+import java.math.BigDecimal
+import java.util.UUID
+
+data class ListingSubmitRequest(
+  val code: String,
+  val name: String,
+  val listingType: String,
+  val developerId: UUID,
+  val description: String? = null,
+  val version: String = "1.0.0",
+  val linkedAgentCode: String? = null,
+  val listingFee: BigDecimal = BigDecimal.ZERO,
+  val feeCurrency: String = "USD",
+)
+
+data class SecurityGateRequest(
+  val passed: Boolean,
+  val notes: String? = null,
+)
+
+data class ListingInstallRequest(
+  val hospitalId: UUID,
+)
+
+data class ListingRevokeRequest(
+  val reason: String,
+)
+
+@RestController
+@RequestMapping("/api/v1/marketplace")
+class MarketplaceController(
+  private val marketplaceService: MarketplaceService,
+) {
+  @GetMapping("/listings")
+  @RequiresPermission("marketplace:read:listing")
+  fun listings(
+    @RequestParam(name = "status", required = false) status: String?,
+    @RequestParam(name = "type", required = false) listingType: String?,
+  ): ApiResponse<List<ListingView>> = ApiResponse.ok(marketplaceService.listings(status, listingType))
+
+  @GetMapping("/listings/{id}")
+  @RequiresPermission("marketplace:read:listing")
+  fun listing(
+    @PathVariable id: UUID,
+  ): ApiResponse<ListingView> = ApiResponse.ok(marketplaceService.listing(id))
+
+  @PostMapping("/listings")
+  @RequiresPermission("marketplace:manage:listing")
+  fun submit(
+    @RequestBody req: ListingSubmitRequest,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<ListingView> =
+    ApiResponse.ok(
+      marketplaceService.submit(
+        req.code,
+        req.name,
+        req.listingType,
+        req.developerId,
+        req.description,
+        req.version,
+        req.linkedAgentCode,
+        req.listingFee,
+        req.feeCurrency,
+        principal.userId,
+      ),
+    )
+
+  @PostMapping("/listings/{id}/security-gate")
+  @RequiresPermission("marketplace:manage:listing")
+  fun securityGate(
+    @PathVariable id: UUID,
+    @RequestBody req: SecurityGateRequest,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<ListingView> = ApiResponse.ok(marketplaceService.recordSecurityGate(id, req.passed, req.notes, principal.userId))
+
+  @PostMapping("/listings/{id}/certify")
+  @RequiresPermission("marketplace:manage:listing")
+  fun certify(
+    @PathVariable id: UUID,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<ListingView> = ApiResponse.ok(marketplaceService.certify(id, principal.userId))
+
+  @PostMapping("/listings/{id}/publish")
+  @RequiresPermission("marketplace:manage:listing")
+  fun publish(
+    @PathVariable id: UUID,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<ListingView> = ApiResponse.ok(marketplaceService.publish(id, principal.userId))
+
+  @PostMapping("/listings/{id}/install")
+  @RequiresPermission("marketplace:manage:listing")
+  fun install(
+    @PathVariable id: UUID,
+    @RequestBody req: ListingInstallRequest,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<InstallView> = ApiResponse.ok(marketplaceService.install(id, req.hospitalId, principal.userId))
+
+  @GetMapping("/installs")
+  @RequiresPermission("marketplace:read:listing")
+  fun installs(
+    @RequestParam(name = "listingId", required = false) listingId: UUID?,
+    @RequestParam(name = "hospitalId", required = false) hospitalId: UUID?,
+  ): ApiResponse<List<InstallView>> = ApiResponse.ok(marketplaceService.installs(listingId, hospitalId))
+
+  @PostMapping("/listings/{id}/revoke")
+  @RequiresPermission("marketplace:manage:listing")
+  fun revoke(
+    @PathVariable id: UUID,
+    @RequestBody req: ListingRevokeRequest,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<ListingView> = ApiResponse.ok(marketplaceService.revoke(id, req.reason, principal.userId))
+}

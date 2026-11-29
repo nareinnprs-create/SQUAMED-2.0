@@ -54,7 +54,7 @@ Chunk-2 exit per `chunk-02-diagnostics-pharmacy.md` EXIT CRITERIA (L53), TESTS (
 | Lab parallel run (2 weeks paper + LIS) | Lab manager + pathologist | Deployment activity; runbook + daily reconciliation |
 | Pharmacy parallel stock count (5-day zero-variance exit) | Chief pharmacist | Physical count |
 | Clinical acceptance of interaction dataset + dose rules | Clinical lead (B2) | Human review of rule content |
-| Orthanc/OHIF deployment config (MWL channel, viewer auth) | Platform ops | Containers + auth wiring live outside CI compose |
+| Orthanc/OHIF deployment config (MWL channel, viewer auth) | Platform ops | **Partly done 2026-11-30**: Orthanc + OHIF are in the dev compose with authenticated DICOMweb and a viewer config; the MWL channel (a plugin/Lua mapping from our rad orders) is still owed |
 | Mirth channel production configs per analyzer vendor | Integration ops | Vendor interface specs (chunk-2 OPEN DECISIONS) |
 | Hardware/analyzer soak on real instruments | Ops | exp:E10-class hardware evidence |
 

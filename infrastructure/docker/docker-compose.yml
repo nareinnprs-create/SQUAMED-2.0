@@ -380,6 +380,56 @@ services:
       timeout: 5s
       retries: 5
 
+  # 02.09: the imaging archive and viewer the chunk-2 exit owes. Orthanc owns the studies and speaks
+  # DICOMweb; OHIF is the viewer. Viewer access is authenticated at Orthanc (registered user), not
+  # left open - an unauthenticated archive on a hospital LAN is a data leak with a web page.
+  # Still owed: the MWL channel (a plugin/Lua mapping from our rad orders) - see section-02.09.
+  orthanc:
+    image: orthancteam/orthanc:24.11.0
+    container_name: squamed-orthanc
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 512m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    environment:
+      ORTHANC__AUTHENTICATION_ENABLED: "true"
+      ORTHANC__REGISTERED_USERS: '{"squamed":"squamed_dev_password"}'
+      ORTHANC__DICOM_WEB__ENABLE: "true"
+      ORTHANC__REMOTE_ACCESS_ALLOWED: "true"
+      ORTHANC__DICOM_ALWAYS_TRANSCODE: "false"
+    # No healthcheck: the image ships neither curl nor wget, and a failing check on a healthy
+    # service is worse than none. Readiness is the endpoint itself (same pattern as HAPI).
+    ports:
+      - "4242:4242"
+      - "8042:8042"
+    volumes:
+      - orthanc_data:/var/lib/orthanc/db
+
+  ohif:
+    image: ohif/app:v3.9.2
+    container_name: squamed-ohif
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 128m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    depends_on:
+      - orthanc
+    ports:
+      - "3006:80"
+    volumes:
+      - ./config/ohif/app-config.js:/usr/share/nginx/html/app-config.js:ro
 volumes:
   postgres_data:
   redis_data:
@@ -390,3 +440,4 @@ volumes:
   prometheus_data:
   grafana_data:
   clickhouse_data:
+  orthanc_data:

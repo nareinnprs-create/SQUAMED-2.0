@@ -1,0 +1,17 @@
+# Deployment mode: EDGE. Store-and-forward site: expects an intermittent link to the parent hospital.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: squamed
+resources:
+  - ../../base
+replicas:
+  - name: squamed-core
+    count: 1
+patches:
+  - target:
+      kind: ConfigMap
+      name: squamed-config
+    patch: |-
+      - op: replace
+        path: /data/SQUAMED_DEPLOYMENT_MODE
+        value: EDGE

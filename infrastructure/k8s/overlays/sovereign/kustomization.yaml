@@ -1,0 +1,26 @@
+# Deployment mode: SOVEREIGN. No external model endpoint: OPENAI_BASE_URL must point at a local inference server.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: squamed
+resources:
+  - ../../base
+replicas:
+  - name: squamed-core
+    count: 1
+patches:
+  - target:
+      kind: ConfigMap
+      name: squamed-config
+    patch: |-
+      - op: replace
+        path: /data/SQUAMED_DEPLOYMENT_MODE
+        value: SOVEREIGN
+  # Sovereign: the model endpoint must be local. An external value is refused at dispatch by
+  # DeploymentService.assertProviderAllowed, and the egress audit reports FAIL.
+  - target:
+      kind: ConfigMap
+      name: squamed-config
+    patch: |-
+      - op: add
+        path: /data/OPENAI_BASE_URL
+        value: http://local-inference:11434/v1

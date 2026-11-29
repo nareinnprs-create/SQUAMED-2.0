@@ -1,0 +1,17 @@
+# Deployment mode: PRIVATE_CLOUD. Single-tenant cloud: same topology as cloud, dedicated account and network.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: squamed
+resources:
+  - ../../base
+replicas:
+  - name: squamed-core
+    count: 2
+patches:
+  - target:
+      kind: ConfigMap
+      name: squamed-config
+    patch: |-
+      - op: replace
+        path: /data/SQUAMED_DEPLOYMENT_MODE
+        value: PRIVATE_CLOUD

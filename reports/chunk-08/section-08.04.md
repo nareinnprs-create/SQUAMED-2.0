@@ -66,3 +66,14 @@ Named PIT **`deploymentModesCoverage`** (full chain: 128 PIT + 57 unit, 0 failur
 
 - **The "network egress audit" is a configuration audit.** It reports every model endpoint the platform is configured to call, not packets captured off the wire. A packet-level proof needs the sovereign drill with an egress monitor; calling this one "network egress" would overstate it.
 - **Sovereign is enforced at the provider boundary, not at the network.** The platform refuses to dispatch to an external endpoint; a host firewall is still the operator's control, and the two are complementary.
+
+## 8. Packaging landed: six kustomize overlays
+
+`infrastructure/k8s/` now carries the packaging the section asked for.
+
+- `base/` — namespace, configmap, deployment with readiness/liveness probes, service, and a **secret template** (a real secret is created out of band; nothing sensitive is committed).
+- `overlays/{cloud,private-cloud,hybrid,on-prem,sovereign,edge}` — each changes exactly three things: `SQUAMED_DEPLOYMENT_MODE`, the replica count, and the endpoints. `sovereign` additionally pins `OPENAI_BASE_URL` to a local inference server.
+
+**Validated, not assumed:** all six overlays render with `kubectl kustomize` (client v1.36.1 / kustomize v5.8.1), and the rendered output was checked for the mode value and replica count per overlay. `sovereign` renders `SQUAMED_DEPLOYMENT_MODE: SOVEREIGN` with `OPENAI_BASE_URL: http://local-inference:11434/v1`.
+
+**Still owed here:** bundled on-prem dependencies as statefulsets (`infrastructure/docker/docker-compose.yml` covers them today), DR-tested topologies, and image digest pinning.

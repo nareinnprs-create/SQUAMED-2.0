@@ -26,6 +26,7 @@ data class ListingSubmitRequest(
   val version: String = "1.0.0",
   val linkedAgentCode: String? = null,
   val listingFee: BigDecimal = BigDecimal.ZERO,
+  val countryCode: String? = null,
   val feeCurrency: String = "USD",
 )
 
@@ -42,17 +43,23 @@ data class ListingRevokeRequest(
   val reason: String,
 )
 
+data class ListingUpgradeRequest(
+  val listingId: UUID,
+)
+
 @RestController
 @RequestMapping("/api/v1/marketplace")
 class MarketplaceController(
   private val marketplaceService: MarketplaceService,
+  private val tenantResolver: com.squamed.core.common.tenant.TenantResolver,
 ) {
   @GetMapping("/listings")
   @RequiresPermission("marketplace:read:listing")
   fun listings(
     @RequestParam(name = "status", required = false) status: String?,
     @RequestParam(name = "type", required = false) listingType: String?,
-  ): ApiResponse<List<ListingView>> = ApiResponse.ok(marketplaceService.listings(status, listingType))
+    @RequestParam(name = "q", required = false) query: String?,
+  ): ApiResponse<List<ListingView>> = ApiResponse.ok(marketplaceService.listings(status, listingType, query))
 
   @GetMapping("/listings/{id}")
   @RequiresPermission("marketplace:read:listing")
@@ -76,6 +83,7 @@ class MarketplaceController(
         req.version,
         req.linkedAgentCode,
         req.listingFee,
+        req.countryCode,
         req.feeCurrency,
         principal.userId,
       ),
@@ -117,6 +125,14 @@ class MarketplaceController(
     @RequestParam(name = "listingId", required = false) listingId: UUID?,
     @RequestParam(name = "hospitalId", required = false) hospitalId: UUID?,
   ): ApiResponse<List<InstallView>> = ApiResponse.ok(marketplaceService.installs(listingId, hospitalId))
+
+  @PostMapping("/installs/{id}/upgrade")
+  @RequiresPermission("marketplace:manage:listing")
+  fun upgrade(
+    @PathVariable id: UUID,
+    @RequestBody req: ListingUpgradeRequest,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<InstallView> = ApiResponse.ok(marketplaceService.upgrade(id, req.listingId, tenantResolver.pinOrDefault(principal, null), principal.userId))
 
   @PostMapping("/listings/{id}/revoke")
   @RequiresPermission("marketplace:manage:listing")

@@ -21829,4 +21829,122 @@ class PlatformIntegrationTests {
       }
     }
   }
+
+  // 08.03 second slice: search, version upgrade, and country-module gating.
+  @Nested
+  inner class MarketplaceVersionsTests {
+    @Test
+    fun marketplaceVersionsCoverage() {
+      val admin = adminToken()
+      val s = suffix()
+
+      fun hospital(
+        tag: String,
+        country: String,
+      ): String =
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/hospital-config/hospitals",
+            json("name" to "Mkv$tag $s", "code" to "MKV$tag-$s", "country" to country),
+            admin,
+          ),
+        )["id"].asText()
+
+      val qatar = hospital("Q", "Qatar")
+      val email = "mkv.$s@squamed.local"
+      assert2xx(
+        api(
+          HttpMethod.POST,
+          "/api/v1/auth/register",
+          json(
+            "email" to email,
+            "password" to "Passw0rd!123",
+            "firstName" to "Mkv",
+            "lastName" to "Admin$s",
+            "roles" to listOf("SYSTEM_ADMIN"),
+            "hospitalId" to qatar,
+          ),
+        ),
+        "register marketplace v2 admin",
+      )
+      val sys =
+        `data`(api(HttpMethod.POST, "/api/v1/auth/login", json("username" to email, "password" to "Passw0rd!123")))[
+          "accessToken",
+        ].asText()
+      val developerId =
+        `data`(api(HttpMethod.POST, "/api/v1/developer/accounts", json("name" to "Vendor $s", "email" to "mv.$s@dev.example"), sys))["id"].asText()
+
+      fun publish(
+        code: String,
+        version: String,
+        type: String = "SPECIALTY_PACK",
+        country: String? = null,
+        name: String = "Pack $s",
+      ): String {
+        val id =
+          `data`(
+            api(
+              HttpMethod.POST,
+              "/api/v1/marketplace/listings",
+              json(
+                "code" to code,
+                "name" to name,
+                "listingType" to type,
+                "developerId" to developerId,
+                "version" to version,
+                "listingFee" to 0,
+                "countryCode" to country,
+              ),
+              sys,
+            ),
+          )["id"].asText()
+        `data`(api(HttpMethod.POST, "/api/v1/marketplace/listings/$id/security-gate", json("passed" to true), sys))
+        `data`(api(HttpMethod.POST, "/api/v1/marketplace/listings/$id/certify", json(), sys))
+        `data`(api(HttpMethod.POST, "/api/v1/marketplace/listings/$id/publish", json(), sys))
+        return id
+      }
+
+      // 1. Search finds a listing by a name fragment.
+      val v1 = publish("pack-$s", "1.0.0", name = "Cardio Pack $s")
+      val v2 = publish("pack-$s", "2.0.0", name = "Cardio Pack $s")
+      // Search by code: a space in the query would be re-encoded by the HTTP client.
+      val found = `data`(api(HttpMethod.GET, "/api/v1/marketplace/listings?q=pack-$s", token = sys))
+      assertEquals(2, found.size(), "search matched both versions of the code")
+
+      // 2. Install v1, then upgrade to v2 deliberately.
+      val install =
+        `data`(api(HttpMethod.POST, "/api/v1/marketplace/listings/$v1/install", json("hospitalId" to qatar), sys))
+      assertEquals("1.0.0", install["installedVersion"].asText(), "installed v1")
+      val upgraded =
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/marketplace/installs/${install["id"].asText()}/upgrade",
+            json("listingId" to v2),
+            sys,
+          ),
+        )
+      assertEquals(v2, upgraded["listingId"].asText(), "install now points at v2")
+      assertEquals("2.0.0", upgraded["installedVersion"].asText(), "install records the new version")
+
+      // 3. Downgrading is refused: an upgrade must be newer.
+      val downgrade =
+        api(
+          HttpMethod.POST,
+          "/api/v1/marketplace/installs/${install["id"].asText()}/upgrade",
+          json("listingId" to v1),
+          sys,
+        )
+      assertEquals(400, downgrade.status, "downgrade refused")
+      assertTrue(downgrade.body.contains("INSTALL_UPGRADE_NOT_NEWER"), "version guard code")
+
+      // 4. A country module only installs in its own country.
+      val indiaModule = publish("in-pack-$s", "1.0.0", type = "COUNTRY_MODULE", country = "IN", name = "India Module $s")
+      val wrongCountry =
+        api(HttpMethod.POST, "/api/v1/marketplace/listings/$indiaModule/install", json("hospitalId" to qatar), sys)
+      assertEquals(400, wrongCountry.status, "country module refused outside its country")
+      assertTrue(wrongCountry.body.contains("LISTING_COUNTRY_MISMATCH"), "country gate code")
+    }
+  }
 }

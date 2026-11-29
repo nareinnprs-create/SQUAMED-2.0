@@ -39,10 +39,23 @@ data class CredentialCreateRequest(
   val expiresAt: Instant? = null,
 )
 
+data class WebhookRegisterRequest(
+  val url: String,
+  val eventTypes: List<String>,
+)
+
+data class SandboxRequest(
+  val developerName: String,
+  val name: String? = null,
+  val patients: Int = 3,
+)
+
 @RestController
 @RequestMapping("/api/v1/developer")
 class DeveloperController(
   private val developerService: DeveloperService,
+  private val webhookService: com.squamed.core.ecosystem.service.WebhookService,
+  private val sandboxService: com.squamed.core.ecosystem.service.SandboxProvisioningService,
 ) {
   @GetMapping("/accounts")
   @RequiresPermission("developer:read:app")
@@ -105,4 +118,34 @@ class DeveloperController(
   fun analytics(
     @PathVariable appId: UUID,
   ): ApiResponse<AppAnalytics> = ApiResponse.ok(developerService.analytics(appId))
+
+  // 08.01 second slice: webhooks and a self-service sandbox.
+  @GetMapping("/apps/{appId}/webhooks")
+  @RequiresPermission("developer:read:app")
+  fun webhooks(
+    @PathVariable appId: UUID,
+  ): ApiResponse<List<com.squamed.core.ecosystem.service.WebhookView>> = ApiResponse.ok(webhookService.endpoints(appId))
+
+  @PostMapping("/apps/{appId}/webhooks")
+  @RequiresPermission("developer:manage:app")
+  fun registerWebhook(
+    @PathVariable appId: UUID,
+    @RequestBody req: com.squamed.core.ecosystem.api.WebhookRegisterRequest,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<com.squamed.core.ecosystem.service.WebhookRegistration> =
+    ApiResponse.ok(webhookService.register(appId, req.url, req.eventTypes, principal.userId))
+
+  @GetMapping("/webhooks/{endpointId}/deliveries")
+  @RequiresPermission("developer:read:app")
+  fun deliveries(
+    @PathVariable endpointId: UUID,
+  ): ApiResponse<List<com.squamed.core.ecosystem.service.DeliveryView>> = ApiResponse.ok(webhookService.deliveries(endpointId))
+
+  @PostMapping("/sandbox")
+  @RequiresPermission("developer:manage:app")
+  fun provisionSandbox(
+    @RequestBody req: SandboxRequest,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<com.squamed.core.ecosystem.service.SandboxView> =
+    ApiResponse.ok(sandboxService.provision(req.developerName, req.name, req.patients, principal.userId))
 }

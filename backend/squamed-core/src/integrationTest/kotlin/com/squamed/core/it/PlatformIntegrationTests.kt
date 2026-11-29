@@ -21687,4 +21687,146 @@ class PlatformIntegrationTests {
       assertEquals("CLOUD", `data`(api(HttpMethod.GET, "/api/v1/platform/deployment/mode", token = admin))["mode"].asText(), "mode restored")
     }
   }
+
+  // 08.01 second slice: signed webhooks delivered from the event fabric, and a seeded sandbox.
+  @Nested
+  inner class WebhookSandboxTests {
+    @Test
+    fun webhooksAndSandboxCoverage() {
+      val admin = adminToken()
+      val s = suffix()
+
+      fun hospital(): String =
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/hospital-config/hospitals",
+            json("name" to "Hook $s", "code" to "HK-$s", "country" to "Qatar"),
+            admin,
+          ),
+        )["id"].asText()
+
+      val hospitalId = hospital()
+      val email = "hook.$s@squamed.local"
+      assert2xx(
+        api(
+          HttpMethod.POST,
+          "/api/v1/auth/register",
+          json(
+            "email" to email,
+            "password" to "Passw0rd!123",
+            "firstName" to "Hook",
+            "lastName" to "Admin$s",
+            "roles" to listOf("SYSTEM_ADMIN"),
+            "hospitalId" to hospitalId,
+          ),
+        ),
+        "register webhook admin",
+      )
+      val sys =
+        `data`(api(HttpMethod.POST, "/api/v1/auth/login", json("username" to email, "password" to "Passw0rd!123")))[
+          "accessToken",
+        ].asText()
+
+      val developerId =
+        `data`(api(HttpMethod.POST, "/api/v1/developer/accounts", json("name" to "Hook $s", "email" to "h.$s@dev.example"), sys))["id"].asText()
+      val appId =
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/developer/apps",
+            json("developerId" to developerId, "hospitalId" to hospitalId, "name" to "Hook App $s", "scopes" to listOf("patient:read:patient")),
+            sys,
+          ),
+        )["id"].asText()
+
+      // 1. An event type that is not in the catalog is refused.
+      val badEvent =
+        api(
+          HttpMethod.POST,
+          "/api/v1/developer/apps/$appId/webhooks",
+          json("url" to "http://127.0.0.1:1/hook", "eventTypes" to listOf("not.an.event")),
+          sys,
+        )
+      assertEquals(400, badEvent.status, "unknown event type refused")
+
+      // 2. A local receiver stands in for the developer's endpoint, so the signature can be checked.
+      val receiver =
+        java.util.concurrent.atomic
+          .AtomicReference<Pair<String, String?>>()
+      val server =
+        com.sun.net.httpserver.HttpServer
+          .create(java.net.InetSocketAddress("127.0.0.1", 0), 0)
+      server.createContext("/hook") { exchange ->
+        val body = exchange.requestBody.readBytes().toString(Charsets.UTF_8)
+        receiver.set(body to exchange.requestHeaders.getFirst("X-Squamed-Signature"))
+        exchange.sendResponseHeaders(200, -1)
+        exchange.close()
+      }
+      server.start()
+      try {
+        val registered =
+          `data`(
+            api(
+              HttpMethod.POST,
+              "/api/v1/developer/apps/$appId/webhooks",
+              json("url" to "http://127.0.0.1:${server.address.port}/hook", "eventTypes" to listOf("patient.created")),
+              sys,
+            ),
+          )
+        val secret = registered["signingSecret"].asText()
+        assertTrue(secret.startsWith("whsec_"), "signing secret issued once")
+        val endpointId = registered["endpoint"]["id"].asText()
+
+        // 3. A patient registration emits patient.created; the bridge delivers it.
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/patients",
+            json(
+              "firstName" to "Hook$s",
+              "lastName" to "Patient",
+              "gender" to "female",
+              "dateOfBirth" to "1993-03-03",
+              "phone" to "78$s".take(11),
+              "qid" to "HK$s".take(11),
+              "nationality" to "QA",
+              "city" to "Doha",
+              "hospitalId" to hospitalId,
+            ),
+            sys,
+          ),
+        )
+        var sent = false
+        val deadline = System.currentTimeMillis() + 25_000
+        while (!sent && System.currentTimeMillis() < deadline) {
+          val deliveries = `data`(api(HttpMethod.GET, "/api/v1/developer/webhooks/$endpointId/deliveries", token = sys))
+          sent = deliveries.any { it["eventType"].asText() == "patient.created" && it["status"].asText() == "SENT" }
+          if (!sent) Thread.sleep(500)
+        }
+        assertTrue(sent, "patient.created delivered to the endpoint within 25s")
+        val captured = receiver.get()
+        assertNotNull(captured, "receiver saw the delivery")
+        val mac = javax.crypto.Mac.getInstance("HmacSHA256")
+        mac.init(javax.crypto.spec.SecretKeySpec(secret.toByteArray(), "HmacSHA256"))
+        val expected =
+          "sha256=" +
+            java.util.Base64
+              .getEncoder()
+              .encodeToString(mac.doFinal(captured!!.first.toByteArray()))
+        assertEquals(expected, captured.second, "HMAC signature matches the body")
+
+        // 4. The sandbox is a real hospital, seeded with synthetic patients by 06.08.
+        val sandbox =
+          `data`(
+            api(HttpMethod.POST, "/api/v1/developer/sandbox", json("developerName" to "Hook $s", "patients" to 3), sys),
+          )
+        assertEquals(3, sandbox["seededPatients"].asInt(), "sandbox seeded")
+        assertTrue(sandbox["sampleMrn"].asText().startsWith("SBX-"), "sample MRN from the sandbox sequence: ${sandbox["sampleMrn"]}")
+        assertTrue(sandbox["hospitalId"].asText().isNotEmpty(), "sandbox hospital created")
+      } finally {
+        server.stop(0)
+      }
+    }
+  }
 }

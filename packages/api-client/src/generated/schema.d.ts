@@ -5140,6 +5140,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/country/india/validate-abha": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["validateAbha"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/country/india/gst-quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["gstQuote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/consents": {
         parameters: {
             query?: never;
@@ -9692,6 +9724,54 @@ export interface paths {
             cookie?: never;
         };
         get: operations["feedbackSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/country/profiles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["profiles"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/country/profiles/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["profile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/country/india/gst-slabs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["gstSlabs"];
         put?: never;
         post?: never;
         delete?: never;
@@ -16211,6 +16291,43 @@ export interface components {
             category: string;
             comment?: string;
         };
+        AbhaValidateRequest: {
+            abha: string;
+        };
+        AbhaValidateResponse: {
+            valid: boolean;
+        };
+        ApiResponseAbhaValidateResponse: {
+            data?: components["schemas"]["AbhaValidateResponse"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        GstQuoteRequest: {
+            slabCode: string;
+            taxableAmount: number;
+            supplierState: string;
+            placeOfSupply: string;
+        };
+        ApiResponseGstQuote: {
+            data?: components["schemas"]["GstQuote"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        GstQuote: {
+            slabCode: string;
+            ratePercent: number;
+            taxableAmount: number;
+            intraState: boolean;
+            cgst: number;
+            sgst: number;
+            igst: number;
+            totalTax: number;
+            totalAmount: number;
+        };
         ChannelOptInDto: {
             channel?: string;
             optedIn?: boolean;
@@ -19980,6 +20097,41 @@ export interface components {
             meta: {
                 [key: string]: unknown;
             };
+        };
+        ApiResponseListCountryView: {
+            data?: components["schemas"]["CountryView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        CountryView: {
+            code: string;
+            name: string;
+            currency: string;
+            idScheme: string;
+            taxModel: string;
+            phonePattern?: string;
+            locale: string;
+        };
+        ApiResponseCountryView: {
+            data?: components["schemas"]["CountryView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListGstSlabView: {
+            data?: components["schemas"]["GstSlabView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        GstSlabView: {
+            slabCode: string;
+            ratePercent: number;
+            description?: string;
         };
         ApiResponseListConsentView: {
             data?: components["schemas"]["ConsentView"][];
@@ -31653,6 +31805,54 @@ export interface operations {
             };
         };
     };
+    validateAbha: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AbhaValidateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseAbhaValidateResponse"];
+                };
+            };
+        };
+    };
+    gstQuote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GstQuoteRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseGstQuote"];
+                };
+            };
+        };
+    };
     listForPatient: {
         parameters: {
             query: {
@@ -39168,6 +39368,68 @@ export interface operations {
             };
         };
     };
+    profiles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListCountryView"];
+                };
+            };
+        };
+    };
+    profile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseCountryView"];
+                };
+            };
+        };
+    };
+    gstSlabs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListGstSlabView"];
+                };
+            };
+        };
+    };
     getConsent: {
         parameters: {
             query?: never;
@@ -40314,4 +40576,4 @@ export interface operations {
         };
     };
 }
-// openapi snapshot sha256: b6841a98a6bf7e3498647f2bb6f03dfb17db0070fe0e9cac30578bcf117d2f80
+// openapi snapshot sha256: aabe6572ac83c4ad377eaec4f48c3a83953d79ce7bbc6085a437664676f90bc0

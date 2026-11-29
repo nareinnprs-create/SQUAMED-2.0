@@ -14,6 +14,16 @@ import org.springframework.transaction.annotation.Transactional
 import java.time.Instant
 import java.util.UUID
 
+data class FindingView(
+  val id: UUID?,
+  val dispatchId: UUID,
+  val radOrderId: UUID,
+  val summary: String,
+  val confidence: java.math.BigDecimal?,
+  val critical: Boolean,
+  val recordedAt: Instant?,
+)
+
 data class RouteView(
   val id: UUID?,
   val hospitalId: UUID,
@@ -31,6 +41,7 @@ data class DispatchView(
   val radOrderId: UUID,
   val routeId: UUID,
   val status: String,
+  val priority: String?,
   val detail: String?,
   val destinationAe: String?,
 )
@@ -44,6 +55,7 @@ data class DispatchView(
 class ImagingAiService(
   private val routeRepository: ImagingAiRouteRepository,
   private val dispatchRepository: ImagingAiDispatchRepository,
+  private val findingRepository: com.squamed.core.imaging.repository.ImagingAiFindingRepository,
   private val radOrderRepository: RadOrderRepository,
   private val listingRepository: MarketplaceListingRepository,
   private val installRepository: ListingInstallRepository,
@@ -96,7 +108,7 @@ class ImagingAiService(
     (
       status?.let { dispatchRepository.findByHospitalIdAndStatusOrderByCreatedAtAsc(hospitalId, it.uppercase()) }
         ?: dispatchRepository.findByHospitalIdOrderByCreatedAtDesc(hospitalId)
-    ).map(::view)
+    ).sortedWith(compareBy({ if (it.priority == "stat") 0 else 1 }, { it.createdAt })).map(::view)
 
   /** Called when a study completes: queue the hand-off, once per order. */
   @Transactional
@@ -113,7 +125,12 @@ class ImagingAiService(
         ?: throw IllegalArgumentException("IMAGING_AI_NO_ROUTE: ${order.modality}")
     val dispatch =
       dispatchRepository.save(
-        ImagingAiDispatch(hospitalId = hospitalId, radOrderId = radOrderId, routeId = route.id!!).also {
+        ImagingAiDispatch(
+          hospitalId = hospitalId,
+          radOrderId = radOrderId,
+          routeId = route.id!!,
+          priority = order.priority,
+        ).also {
           it.createdBy = actorId
         },
       )
@@ -154,6 +171,57 @@ class ImagingAiService(
     return view(dispatchRepository.save(dispatch))
   }
 
+  /** The connector reports what its model found; the platform stores it, unaltered. */
+  @Transactional
+  fun recordFinding(
+    dispatchId: UUID,
+    hospitalId: UUID,
+    summary: String,
+    confidence: java.math.BigDecimal?,
+    critical: Boolean,
+    actorId: UUID?,
+  ): FindingView {
+    require(summary.isNotBlank()) { "IMAGING_AI_FINDING_SUMMARY_REQUIRED" }
+    require(confidence == null || (confidence >= java.math.BigDecimal.ZERO && confidence <= java.math.BigDecimal.ONE)) {
+      "IMAGING_AI_FINDING_CONFIDENCE_INVALID"
+    }
+    val dispatch =
+      dispatchRepository.findById(dispatchId).orElseThrow { IllegalArgumentException("IMAGING_AI_DISPATCH_NOT_FOUND") }
+    require(dispatch.hospitalId == hospitalId) { "IMAGING_AI_DISPATCH_NOT_FOUND" }
+    require(dispatch.status == "SENT") { "IMAGING_AI_FINDING_BEFORE_DELIVERY" }
+    val finding =
+      findingRepository.save(
+        com.squamed.core.imaging.domain
+          .ImagingAiFinding(
+            hospitalId = hospitalId,
+            dispatchId = dispatchId,
+            radOrderId = dispatch.radOrderId,
+            summary = summary.take(2000),
+            confidence = confidence,
+            critical = critical,
+          ).also { it.createdBy = actorId },
+      )
+    eventPublisher.publish(
+      DomainEvent(
+        eventId = UUID.randomUUID(),
+        eventType = "imaging.ai_finding_recorded",
+        occurredAt = Instant.now(),
+        source = "imaging-ai",
+        entityType = "ImagingAiFinding",
+        entityId = finding.id,
+        hospitalId = hospitalId,
+        payload = mapOf("radOrderId" to dispatch.radOrderId, "critical" to critical),
+        actorId = actorId,
+      ),
+    )
+    return view(finding)
+  }
+
+  fun findings(dispatchId: UUID): List<FindingView> = findingRepository.findByDispatchIdOrderByCreatedAtDesc(dispatchId).map(::view)
+
+  private fun view(finding: com.squamed.core.imaging.domain.ImagingAiFinding): FindingView =
+    FindingView(finding.id, finding.dispatchId, finding.radOrderId, finding.summary, finding.confidence, finding.critical, finding.createdAt)
+
   private fun view(route: ImagingAiRoute): RouteView =
     RouteView(
       id = route.id,
@@ -174,6 +242,7 @@ class ImagingAiService(
       radOrderId = dispatch.radOrderId,
       routeId = dispatch.routeId,
       status = dispatch.status,
+      priority = dispatch.priority,
       detail = dispatch.detail,
       destinationAe = ae,
     )

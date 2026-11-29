@@ -3924,6 +3924,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/imaging/ai/dispatches/{id}/findings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["findings"];
+        put?: never;
+        post: operations["recordFinding"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/icu/vitals": {
         parameters: {
             query?: never;
@@ -15101,12 +15117,38 @@ export interface components {
             /** Format: uuid */
             routeId: string;
             status: string;
+            priority?: string;
             detail?: string;
             destinationAe?: string;
         };
         DispatchResultRequest: {
             status: string;
             detail?: string;
+        };
+        FindingRequest: {
+            summary: string;
+            confidence?: number;
+            critical: boolean;
+        };
+        ApiResponseFindingView: {
+            data?: components["schemas"]["FindingView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        FindingView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            dispatchId: string;
+            /** Format: uuid */
+            radOrderId: string;
+            summary: string;
+            confidence?: number;
+            critical: boolean;
+            /** Format: date-time */
+            recordedAt?: string;
         };
         IcuVitalsCreateDto: {
             /** Format: uuid */
@@ -19855,6 +19897,13 @@ export interface components {
         };
         ApiResponseListDispatchView: {
             data?: components["schemas"]["DispatchView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListFindingView: {
+            data?: components["schemas"]["FindingView"][];
             success: boolean;
             meta: {
                 [key: string]: unknown;
@@ -29536,6 +29585,54 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseDispatchView"];
+                };
+            };
+        };
+    };
+    findings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListFindingView"];
+                };
+            };
+        };
+    };
+    recordFinding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FindingRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseFindingView"];
                 };
             };
         };
@@ -41335,4 +41432,4 @@ export interface operations {
         };
     };
 }
-// openapi snapshot sha256: b809b709fa665163e9c11ebb5a0b2f764e3575b04d627ae172640d2e6d21be27
+// openapi snapshot sha256: 583f57967cdd13535154c469a7c53fb416ae995919c0be32f8840647a7cdb5f2

@@ -128,6 +128,7 @@ object EventCatalog {
       Entry("ClaimDenied", "insurance.claim_denied", Status.EMITTED, "Claim denied with a payer reason code (03.04)."),
       Entry("ClaimSettled", "insurance.claim_settled", Status.EMITTED, "Claim settled with an amount (03.04)."),
       Entry("ImagingAiDispatchQueued", "imaging.ai_dispatch_queued", Status.EMITTED, "Study handed to an installed imaging-AI connector (08.07)."),
+      Entry("ImagingAiFindingRecorded", "imaging.ai_finding_recorded", Status.EMITTED, "Imaging-AI connector reported a finding (08.07)."),
     )
 
   fun all(): List<Entry> = entries

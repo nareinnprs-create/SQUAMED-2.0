@@ -9541,9 +9541,9 @@ class PlatformIntegrationTests {
       // Event catalog: the chunk-00 EVENTS v1 set (13 types) + 01.01 appointment.* + 01.02 queue.* + 01.04 order + 01.07 announcement + 01.09 urgent arrival + 02.08 chargeable + 02.05 imaging + 04.01 admission/bed/housekeeping + 04.02 eMAR + 04.03 care plan + 04.05 ICU alert + 04.07 blood bank + 05.03 AI action drafts + 05.04 attention rail + 05.07 AI incident + 06.01 group share/referral (52 total).
       val catalog = `data`(api(HttpMethod.GET, "/api/v1/events/catalog"))
       assertEquals(
-        71,
+        72,
         catalog.size(),
-        "event catalog lists the v1 set + 01.01 appointment + 01.02 queue + 01.04 order + 01.07 announcement + 01.09 urgent-arrival + 02.08 chargeable + 02.05 imaging + 04.01 admission + 04.02 eMAR + 04.03 care plan + 04.05 ICU alert + 04.07 blood bank + 05.03 AI actions + 05.04 rail + 05.07 incident + 06.01 group + 03.04 insurance + 08.07 imaging AI: $catalog",
+        "event catalog lists the v1 set + 01.01 appointment + 01.02 queue + 01.04 order + 01.07 announcement + 01.09 urgent-arrival + 02.08 chargeable + 02.05 imaging + 04.01 admission + 04.02 eMAR + 04.03 care plan + 04.05 ICU alert + 04.07 blood bank + 05.03 AI actions + 05.04 rail + 05.07 incident + 06.01 group + 03.04 insurance + 08.07 imaging AI (dispatch + finding): $catalog",
       )
       assertTrue(catalog.any { it["name"].asText() == "AppointmentCreated" && it["status"].asText() == "EMITTED" })
       assertTrue(catalog.any { it["name"].asText() == "QueueCalled" && it["status"].asText() == "EMITTED" })
@@ -10205,9 +10205,9 @@ class PlatformIntegrationTests {
       // Catalog: consent.* EMITTED in the set (13 chunk-00 + 4 appointment.* 01.01 + 3 queue.* 01.02 + 1 order 01.04 + 1 announcement 01.07 + 1 urgent-arrival 01.09 + 1 chargeable 02.08 + 2 imaging 02.05 + 8 admission 04.01 + 3 eMAR 04.02 + 1 care plan 04.03 + 1 ICU alert 04.05 + 3 blood bank 04.07 + 4 AI action 05.03 + 2 attention rail 05.04 + 1 AI incident 05.07 + 3 group 06.01).
       val catalog = `data`(api(HttpMethod.GET, "/api/v1/events/catalog"))
       assertEquals(
-        71,
+        72,
         catalog.size(),
-        "event catalog lists the v1 set + 01.01 appointment + 01.02 queue + 01.04 order + 01.07 announcement + 01.09 urgent arrival + 02.08 chargeable + 02.05 imaging + 04.01 admission + 04.02 eMAR + 04.03 care plan + 04.05 ICU alert + 04.07 blood bank + 05.03 AI actions + 05.04 rail + 05.07 incident + 06.01 group + 03.04 insurance + 08.07 imaging AI: $catalog",
+        "event catalog lists the v1 set + 01.01 appointment + 01.02 queue + 01.04 order + 01.07 announcement + 01.09 urgent arrival + 02.08 chargeable + 02.05 imaging + 04.01 admission + 04.02 eMAR + 04.03 care plan + 04.05 ICU alert + 04.07 blood bank + 05.03 AI actions + 05.04 rail + 05.07 incident + 06.01 group + 03.04 insurance + 08.07 imaging AI (dispatch + finding): $catalog",
       )
       assertTrue(catalog.any { it["name"].asText() == "ConsentCaptured" && it["status"].asText() == "EMITTED" }, "consent.captured EMITTED")
       assertTrue(catalog.any { it["name"].asText() == "ConsentWithdrawn" && it["status"].asText() == "EMITTED" }, "consent.withdrawn EMITTED")
@@ -21564,7 +21564,17 @@ class PlatformIntegrationTests {
       assertEquals(400, noRoute.status, "unrouted modality refused")
       assertTrue(noRoute.body.contains("IMAGING_AI_NO_ROUTE"), "no-route code")
 
-      // 6. The connector reports the outcome; the platform does not assume delivery.
+      // 6. A finding cannot be recorded before the connector reports delivery.
+      val early =
+        api(
+          HttpMethod.POST,
+          "/api/v1/imaging/ai/dispatches/$dispatchId/findings",
+          json("summary" to "too early", "confidence" to 0.9),
+          sys,
+        )
+      assertEquals(400, early.status, "finding before delivery refused")
+
+      // 7. The connector reports the outcome; the platform does not assume delivery.
       val sent =
         `data`(
           api(
@@ -21577,6 +21587,21 @@ class PlatformIntegrationTests {
       assertEquals("SENT", sent["status"].asText(), "connector reported delivery")
       val queue = `data`(api(HttpMethod.GET, "/api/v1/imaging/ai/dispatches?status=QUEUED", token = sys))
       assertTrue(queue.none { it["id"].asText() == dispatchId }, "delivered dispatch left the queue")
+
+      // 8. The connector reports a finding; the platform stores it unaltered.
+      val finding =
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/imaging/ai/dispatches/$dispatchId/findings",
+            json("summary" to "No acute intracranial abnormality.", "confidence" to 0.93, "critical" to false),
+            sys,
+          ),
+        )
+      assertEquals("No acute intracranial abnormality.", finding["summary"].asText(), "finding stored")
+      assertEquals(0.93, finding["confidence"].asDouble(), "confidence stored")
+      val findings = `data`(api(HttpMethod.GET, "/api/v1/imaging/ai/dispatches/$dispatchId/findings", token = sys))
+      assertEquals(1, findings.size(), "finding listed against the dispatch")
     }
   }
 

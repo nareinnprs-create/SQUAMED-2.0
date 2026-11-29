@@ -29,6 +29,12 @@ data class DispatchRequest(
   val radOrderId: UUID,
 )
 
+data class FindingRequest(
+  val summary: String,
+  val confidence: java.math.BigDecimal? = null,
+  val critical: Boolean = false,
+)
+
 data class DispatchResultRequest(
   val status: String,
   val detail: String? = null,
@@ -87,5 +93,29 @@ class ImagingAiController(
   ): ApiResponse<DispatchView> =
     ApiResponse.ok(
       imagingAiService.recordResult(id, tenantResolver.pinOrDefault(principal, null), req.status, req.detail, principal.userId),
+    )
+
+  @GetMapping("/dispatches/{id}/findings")
+  @RequiresPermission("imaging:read:ai")
+  fun findings(
+    @PathVariable id: UUID,
+  ): ApiResponse<List<com.squamed.core.imaging.service.FindingView>> = ApiResponse.ok(imagingAiService.findings(id))
+
+  @PostMapping("/dispatches/{id}/findings")
+  @RequiresPermission("imaging:manage:ai")
+  fun recordFinding(
+    @PathVariable id: UUID,
+    @RequestBody req: FindingRequest,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<com.squamed.core.imaging.service.FindingView> =
+    ApiResponse.ok(
+      imagingAiService.recordFinding(
+        id,
+        tenantResolver.pinOrDefault(principal, null),
+        req.summary,
+        req.confidence,
+        req.critical,
+        principal.userId,
+      ),
     )
 }

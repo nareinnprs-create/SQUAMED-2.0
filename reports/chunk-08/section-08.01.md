@@ -70,3 +70,21 @@ Named PIT **`developerPlatformCoverage`** (full chain: 122 PIT + 57 unit, 0 fail
 
 - **A platform-level developer, a hospital-bound app.** Developers are not hospital staff, so the account is platform-level; the *app* carries the tenant. That keeps one key from spanning hospitals, which is the failure mode that matters.
 - **Analytics in Redis, not a table.** One row per API request would dwarf the clinical data on a busy integration. Counters per app per day answer "is my integration healthy" without a write per call.
+
+## 8. Second slice landed: webhooks and a self-service sandbox
+
+Two of the five owed items are now built.
+
+- **Webhooks** — `ecosystem.webhook_endpoint` + `webhook_delivery` (`V124`). An app subscribes to catalog event types; every delivery is **HMAC-SHA256 signed over the exact body** (`X-Squamed-Signature: sha256=…`), recorded per attempt, and retried up to three times. The bridge is its own Kafka consumer group (`…-webhook`) with its own cursor, so it sees every event independently of the notification bridge.
+- **Sandbox** — `POST /api/v1/developer/sandbox` creates a real hospital flagged `sandbox` and seeds it through 06.08's `SandboxService`, so a sandbox cannot drift into something production does not run. It returns the hospital, the seeded count and a sample MRN.
+
+**PIT `webhooksAndSandboxCoverage`** stands up a local HTTP receiver, registers it, creates a patient, waits for the `patient.created` delivery and then **recomputes the HMAC from the received body** and asserts it matches the header. A webhook that is delivered but not verifiable is not a webhook.
+
+**Still owed from this section:** SDK generation, the portal UI, OAuth authorization-code clients, and the certification pipeline (which needs 08.03's marketplace — now built, so it is the next slice).
+
+**Deviation:** the signing secret must be readable to compute the HMAC, so it is stored as issued rather than hashed. At-rest encryption via a KMS is owed and recorded here rather than implied by a `secret` column name.
+### Full-chain evidence for the second slice
+
+`integrationTest` **BUILD SUCCESSFUL 14m08s — 129 PIT, 0 failures**; `test` + JaCoCo **57 unit, 0 failures, instruction 84.85%**.
+
+**A defect this slice introduced and fixed:** the first version ran the retry pass as `@Scheduled`, and Spring's default scheduler pool is one thread. The retry blocks on a third-party HTTP call, so it starved the audit-chain batcher (250 ms cadence) and the realtime bridge — three unrelated tests failed together (`dlqDepthAndAuditBreachGaugesFlip` saw no chain-linked audit row within 10 s, `redAndBusinessMetricsCoverage` saw no WS frame, `chargeCaptureLedgerCoverage` saw no charge from a lab release). The retry now owns a dedicated daemon thread with a bounded batch, so blocking I/O can never sit in the shared scheduler. All four tests pass together; the full suite is green.

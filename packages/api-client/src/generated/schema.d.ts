@@ -5044,6 +5044,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/developer/sandbox": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["provisionSandbox"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/developer/credentials/{credentialId}/revoke": {
         parameters: {
             query?: never;
@@ -5070,6 +5086,22 @@ export interface paths {
         get: operations["apps"];
         put?: never;
         post: operations["registerApp"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/developer/apps/{appId}/webhooks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["webhooks"];
+        put?: never;
+        post: operations["registerWebhook"];
         delete?: never;
         options?: never;
         head?: never;
@@ -9804,6 +9836,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["getRegistration"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/developer/webhooks/{endpointId}/deliveries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["deliveries"];
         put?: never;
         post?: never;
         delete?: never;
@@ -16405,6 +16453,27 @@ export interface components {
             tokens: components["schemas"]["QueueEntryView"][];
             visits: components["schemas"]["VisitDto"][];
         };
+        SandboxRequest: {
+            developerName: string;
+            name?: string;
+            /** Format: int32 */
+            patients: number;
+        };
+        ApiResponseSandboxView: {
+            data?: components["schemas"]["SandboxView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        SandboxView: {
+            /** Format: uuid */
+            hospitalId: string;
+            hospitalName: string;
+            /** Format: int32 */
+            seededPatients: number;
+            sampleMrn?: string;
+        };
         AppCreateRequest: {
             /** Format: uuid */
             developerId: string;
@@ -16432,6 +16501,30 @@ export interface components {
             name: string;
             description?: string;
             scopes: string[];
+            status: string;
+        };
+        WebhookRegisterRequest: {
+            url: string;
+            eventTypes: string[];
+        };
+        ApiResponseWebhookRegistration: {
+            data?: components["schemas"]["WebhookRegistration"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        WebhookRegistration: {
+            endpoint: components["schemas"]["WebhookView"];
+            signingSecret: string;
+        };
+        WebhookView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            appId: string;
+            url: string;
+            eventTypes: string[];
             status: string;
         };
         CredentialCreateRequest: {
@@ -20320,8 +20413,33 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        ApiResponseListDeliveryView: {
+            data?: components["schemas"]["DeliveryView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        DeliveryView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            eventId: string;
+            eventType: string;
+            status: string;
+            /** Format: int32 */
+            attempts: number;
+            lastError?: string;
+        };
         ApiResponseListAppView: {
             data?: components["schemas"]["AppView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListWebhookView: {
+            data?: components["schemas"]["WebhookView"][];
             success: boolean;
             meta: {
                 [key: string]: unknown;
@@ -31875,6 +31993,30 @@ export interface operations {
             };
         };
     };
+    provisionSandbox: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SandboxRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseSandboxView"];
+                };
+            };
+        };
+    };
     revokeCredential: {
         parameters: {
             query?: never;
@@ -31939,6 +32081,54 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseAppView"];
+                };
+            };
+        };
+    };
+    webhooks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                appId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListWebhookView"];
+                };
+            };
+        };
+    };
+    registerWebhook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                appId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WebhookRegisterRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseWebhookRegistration"];
                 };
             };
         };
@@ -39824,6 +40014,28 @@ export interface operations {
             };
         };
     };
+    deliveries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                endpointId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListDeliveryView"];
+                };
+            };
+        };
+    };
     analytics: {
         parameters: {
             query?: never;
@@ -41074,4 +41286,4 @@ export interface operations {
         };
     };
 }
-// openapi snapshot sha256: 9283b0c62471851bf324db0511c62fa35a4e7e226a8db632348a58b248e1d6d4
+// openapi snapshot sha256: d77ecc68a4c8f812a372a45e614b26552bb590ad31e779da53ceaa8ac2667069

@@ -1,6 +1,6 @@
 # Open items — what is blocked, on what, and how to close it
 
-Status as of 2026-11-29. Ledger totals: **67 COMPLETE / 1 IN PROGRESS / 14 SECTION REVIEW / 8 PLANNED** (90 sections).
+Status as of 2026-11-29 (evening). Ledger totals: **67 COMPLETE / 1 IN PROGRESS / 21 SECTION REVIEW / 1 PLANNED** (90 sections).
 
 Every open item below needs something this repository cannot produce by itself. Each entry states the
 blocker, what the platform already provides, and the acceptance check to run when the input arrives.
@@ -89,7 +89,7 @@ Three sections that were PLANNED are now **SECTION REVIEW** because their intern
 | 01.10 Entitlement | plans, subscriptions, module gates, brand payload | per-tenant DLT/WABA sender (`exp:E2`), eSign certs (`exp:E5`) |
 | 06.02 Telemedicine | RMP licence gate, first-consult-video, encounter documentation, support escape | video SDK (`exp:E9`), payment link (`exp:E4`) |
 
-What remains genuinely unbuilt: **chunk 8 only** (08.01-08.08). Since this list was first written, 03.04 and 04.04 were also built to SECTION REVIEW - the insurance claim lifecycle and an ORU^R01 device gateway, each with its vendor-facing artefact named as owed.
+What remains genuinely unbuilt: **08.08 only**, and its acceptance criterion is a third-party developer's pilot. Since this list was first written, 03.04 and 04.04 were built, and the whole of chunk 8 except its exit was built: 08.01 developer platform, 08.02 agent SDK, 08.03 marketplace, 08.04 deployment modes, 08.05 India pack, 08.06 group finance + FX and 08.07 imaging AI are all SECTION REVIEW with their remaining artefact named.
 
 Fixed while running the gates: `POST /api/v1/audit/verify` used to re-hash every chained audit row for every tenant in one request — at 209,905 rows across 2,364 chain heads it exceeded a 30 s client timeout, and it returned other tenants' chain keys to any `audit:read:audit` holder. It is now scoped to the caller's chain; the platform sweep is `?all=true` from a platform admin (or the nightly job). Still open for very large installations: make the full sweep incremental from each chain head's last verified sequence.
 ---
@@ -109,9 +109,13 @@ These are SECTION REVIEW for the same reason as everything above: the build is d
 **Acceptance check for each:** run that chunk's exit demo against the deployed hospital and attach the sign-off to the section report. The demos are `scripts/demo-01.12-chunk1-exit.ps1` (41 checks), `demo-02.09-chunk2-exit.ps1` (41), `demo-03.07-chunk3-exit.ps1` (28), `demo-04.09-chunk4-exit.ps1` (47), `demo-05.08-chunk5-exit.ps1` (24), `demo-06.09-chunk6-exit.ps1` (28) and `demo-07.11-chunk7-exit.ps1` (32). **All seven were re-run green on merged main on 2026-11-28** (01.12 41/41, 02.09 41/41, 03.07 28/28, 04.09 47/47, 05.08 24/24, 06.09 28/28, 07.11 32/32) — what is missing is the human activity around them, not the walk.
 ---
 
-## 7. Chunk 8 (08.01-08.08) - not started, on purpose
+## 7. Chunk 8 (08.01-08.08) - seven sections built, the exit waits on a third party
 
-`21-CHUNK8-SECTIONS.md` line 2 says the product must be complete before this wave starts. Chunk 7 is not complete: its exit (07.11) waits on the prescriptive-CDS counsel opinion above. Starting chunk 8 before that would break the plan's own gate.
+`21-CHUNK8-SECTIONS.md` line 2 says the product must be complete before this wave starts. Chunk 7's exit (07.11) still waits on the prescriptive-CDS counsel opinion, so the gate the plan sets has not formally lifted - the seven buildable sections were built anyway, at the owner's direction, and each is honest about what it still needs.
+
+**Built (SECTION REVIEW):** 08.01 developer platform, 08.02 agent SDK, 08.03 marketplace (SC-14: flat fee, 0% rev-share), 08.04 deployment modes, 08.05 India country pack, 08.06 group finance + FX, 08.07 imaging AI.
+
+**Not built: 08.08 chunk exit.** Its acceptance criterion is a third-party developer shipping an agent + connector through certification into a test hospital, plus the sovereign/on-prem drill. Neither can be produced from this repository.
 
 When the gate lifts, three inputs are needed before any of it can be finished:
 

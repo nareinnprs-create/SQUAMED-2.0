@@ -48,6 +48,9 @@ class SecurityConfig(
           ).permitAll()
           .requestMatchers("/ws", "/realtime")
           .permitAll()
+          // 08.01: OAuth token endpoint is public by definition - the client authenticates with its own secret.
+          .requestMatchers("/api/v1/oauth/token")
+          .permitAll()
           .requestMatchers("/api/v1/events/catalog")
           .permitAll()
           .anyRequest()

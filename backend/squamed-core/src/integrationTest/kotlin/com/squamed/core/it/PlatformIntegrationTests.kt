@@ -22474,4 +22474,130 @@ class PlatformIntegrationTests {
       assertEquals(400, badRole.status, "invalid role refused")
     }
   }
+
+  // 08.01 third slice: OAuth client credentials mint a short-lived token that is an API credential.
+  @Nested
+  inner class OAuthClientTests {
+    @Test
+    fun oauthClientCredentialsCoverage() {
+      val admin = adminToken()
+      val s = suffix()
+
+      fun hospital(): String =
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/hospital-config/hospitals",
+            json("name" to "Oau $s", "code" to "OA-$s", "country" to "Qatar"),
+            admin,
+          ),
+        )["id"].asText()
+
+      val hospitalId = hospital()
+      val email = "oauth.$s@squamed.local"
+      assert2xx(
+        api(
+          HttpMethod.POST,
+          "/api/v1/auth/register",
+          json(
+            "email" to email,
+            "password" to "Passw0rd!123",
+            "firstName" to "Oau",
+            "lastName" to "Admin$s",
+            "roles" to listOf("SYSTEM_ADMIN"),
+            "hospitalId" to hospitalId,
+          ),
+        ),
+        "register oauth admin",
+      )
+      val sys =
+        `data`(api(HttpMethod.POST, "/api/v1/auth/login", json("username" to email, "password" to "Passw0rd!123")))[
+          "accessToken",
+        ].asText()
+      val developerId =
+        `data`(api(HttpMethod.POST, "/api/v1/developer/accounts", json("name" to "Oau $s", "email" to "oa.$s@dev.example"), sys))["id"].asText()
+      val appId =
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/developer/apps",
+            json("developerId" to developerId, "hospitalId" to hospitalId, "name" to "OAuth App $s", "scopes" to listOf("patient:read:patient")),
+            sys,
+          ),
+        )["id"].asText()
+
+      // 1. A bad redirect URI is refused at registration.
+      val badRedirect =
+        api(
+          HttpMethod.POST,
+          "/api/v1/developer/apps/$appId/oauth-clients",
+          json("redirectUris" to listOf("not a uri")),
+          sys,
+        )
+      assertEquals(400, badRedirect.status, "invalid redirect refused")
+
+      // 2. Register a client; the secret is shown once.
+      val registered =
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/developer/apps/$appId/oauth-clients",
+            json("redirectUris" to listOf("https://vendor.example/callback")),
+            sys,
+          ),
+        )
+      val clientId = registered["client"]["clientId"].asText()
+      val clientSecret = registered["clientSecret"].asText()
+      assertTrue(clientId.startsWith("soc_"), "client id shape")
+      assertEquals(listOf("client_credentials"), registered["client"]["grantTypes"].map { it.asText() }, "grant advertised")
+
+      // 3. A wrong secret is refused.
+      val wrong =
+        api(
+          HttpMethod.POST,
+          "/api/v1/oauth/token",
+          json("grantType" to "client_credentials", "clientId" to clientId, "clientSecret" to "nope"),
+          null,
+        )
+      assertEquals(400, wrong.status, "wrong secret refused")
+
+      // 4. An unsupported grant is refused rather than silently downgraded.
+      val badGrant =
+        api(
+          HttpMethod.POST,
+          "/api/v1/oauth/token",
+          json("grantType" to "authorization_code", "clientId" to clientId, "clientSecret" to clientSecret),
+          null,
+        )
+      assertEquals(400, badGrant.status, "unsupported grant refused")
+      assertTrue(badGrant.body.contains("OAUTH_GRANT_UNSUPPORTED"), "grant code")
+
+      // 5. A valid exchange returns a Bearer token that authenticates as the app.
+      val token =
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/oauth/token",
+            json("grantType" to "client_credentials", "clientId" to clientId, "clientSecret" to clientSecret),
+            null,
+          ),
+        )
+      assertEquals("Bearer", token["tokenType"].asText(), "bearer token")
+      assertEquals(3600, token["expiresIn"].asInt(), "one hour")
+      val accessToken = token["accessToken"].asText()
+      val scoped = api(HttpMethod.GET, "/api/v1/patients", null, null, mapOf("X-Api-Key" to accessToken))
+      assertEquals(200, scoped.status, "token authenticates as the app: ${scoped.body.take(200)}")
+
+      // 6. The token is scoped like any credential: a write outside the app's scopes is refused.
+      val write =
+        api(
+          HttpMethod.POST,
+          "/api/v1/patients",
+          json("firstName" to "No", "lastName" to "Way", "gender" to "male", "dateOfBirth" to "1990-01-01", "hospitalId" to hospitalId),
+          null,
+          mapOf("X-Api-Key" to accessToken),
+        )
+      assertEquals(403, write.status, "token cannot exceed the app's scopes")
+    }
+  }
 }

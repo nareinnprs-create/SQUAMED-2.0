@@ -44,6 +44,10 @@ data class WebhookRegisterRequest(
   val eventTypes: List<String>,
 )
 
+data class OAuthClientRequest(
+  val redirectUris: List<String> = emptyList(),
+)
+
 data class SandboxRequest(
   val developerName: String,
   val name: String? = null,
@@ -56,6 +60,7 @@ class DeveloperController(
   private val developerService: DeveloperService,
   private val webhookService: com.squamed.core.ecosystem.service.WebhookService,
   private val sandboxService: com.squamed.core.ecosystem.service.SandboxProvisioningService,
+  private val oauthService: com.squamed.core.ecosystem.service.OAuthService,
 ) {
   @GetMapping("/accounts")
   @RequiresPermission("developer:read:app")
@@ -148,4 +153,19 @@ class DeveloperController(
     @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ApiResponse<com.squamed.core.ecosystem.service.SandboxView> =
     ApiResponse.ok(sandboxService.provision(req.developerName, req.name, req.patients, principal.userId))
+
+  // 08.01: OAuth clients for a backend that mints short-lived tokens instead of holding a key.
+  @GetMapping("/apps/{appId}/oauth-clients")
+  @RequiresPermission("developer:read:app")
+  fun oauthClients(
+    @PathVariable appId: UUID,
+  ): ApiResponse<List<com.squamed.core.ecosystem.service.OAuthClientView>> = ApiResponse.ok(oauthService.clients(appId))
+
+  @PostMapping("/apps/{appId}/oauth-clients")
+  @RequiresPermission("developer:manage:app")
+  fun registerOAuthClient(
+    @PathVariable appId: UUID,
+    @RequestBody req: OAuthClientRequest,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<com.squamed.core.ecosystem.service.OAuthClientRegistration> = ApiResponse.ok(oauthService.register(appId, req.redirectUris, principal.userId))
 }

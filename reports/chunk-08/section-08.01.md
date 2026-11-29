@@ -100,3 +100,14 @@ Two of the five owed items are now built.
 **PIT `certificationPipelineCoverage`:** publish without a certificate → 400; a failed criterion → `FAILED` and still blocked; an unknown criterion → 400; all four pass → `PASSED` and publish succeeds; a v2 without its own certificate → blocked.
 
 **Still owed from 08.01:** SDK generation, the portal UI, and OAuth authorization-code clients.
+## 10. Fourth slice: OAuth client credentials
+
+A backend that mints short-lived tokens instead of holding a long-lived key (`V130`).
+
+- `POST /developer/apps/{id}/oauth-clients {redirectUris}` issues a `client_id` (`soc_…`) and a secret **shown once**; redirect URIs are validated as absolute http(s) URLs at registration.
+- `POST /api/v1/oauth/token {grantType, clientId, clientSecret}` (public endpoint) supports **`client_credentials`** and returns a Bearer token with `expires_in: 3600`.
+- **The token is an `api_credential` row with an expiry** — it travels the same filter and the same `PERM_<scope>` check as an API key. One authentication path, not two.
+
+**PIT `oauthClientCredentialsCoverage`:** an invalid redirect URI is refused; a wrong secret is refused; `authorization_code` is refused with `OAUTH_GRANT_UNSUPPORTED` rather than silently downgraded; a valid exchange returns a token that authenticates a scoped read (200) and is refused a write outside the app's scopes (403).
+
+**Still owed:** `authorization_code` — it needs a consent screen for a human to approve the grant, which belongs with the portal. Issuing a code with nobody to approve it would be theatre. SDK generation and the portal UI are also still owed.

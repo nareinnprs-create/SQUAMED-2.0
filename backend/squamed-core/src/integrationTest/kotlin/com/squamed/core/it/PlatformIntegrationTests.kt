@@ -21286,6 +21286,14 @@ class PlatformIntegrationTests {
         `data`(api(HttpMethod.POST, "/api/v1/marketplace/listings/$listingId/certify", json(), sys))["status"].asText(),
         "listing certified",
       )
+      `data`(
+        api(
+          HttpMethod.POST,
+          "/api/v1/marketplace/listings/$listingId/certification",
+          json("results" to mapOf("security_review" to true, "eval_passed" to true, "docs_complete" to true, "support_contact" to true)),
+          sys,
+        ),
+      )
       assertEquals(
         "PUBLISHED",
         `data`(api(HttpMethod.POST, "/api/v1/marketplace/listings/$listingId/publish", json(), sys))["status"].asText(),
@@ -21466,6 +21474,14 @@ class PlatformIntegrationTests {
         ),
       )
       `data`(api(HttpMethod.POST, "/api/v1/marketplace/listings/$listingId/certify", json(), sys))
+      `data`(
+        api(
+          HttpMethod.POST,
+          "/api/v1/marketplace/listings/$listingId/certification",
+          json("results" to mapOf("security_review" to true, "eval_passed" to true, "docs_complete" to true, "support_contact" to true)),
+          sys,
+        ),
+      )
       `data`(api(HttpMethod.POST, "/api/v1/marketplace/listings/$listingId/publish", json(), sys))
 
       // 2. A route to a listing that is not installed is refused: no contract, no study.
@@ -21926,6 +21942,14 @@ class PlatformIntegrationTests {
           )["id"].asText()
         `data`(api(HttpMethod.POST, "/api/v1/marketplace/listings/$id/security-gate", json("passed" to true), sys))
         `data`(api(HttpMethod.POST, "/api/v1/marketplace/listings/$id/certify", json(), sys))
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/marketplace/listings/$id/certification",
+            json("results" to mapOf("security_review" to true, "eval_passed" to true, "docs_complete" to true, "support_contact" to true)),
+            sys,
+          ),
+        )
         `data`(api(HttpMethod.POST, "/api/v1/marketplace/listings/$id/publish", json(), sys))
         return id
       }
@@ -22175,6 +22199,136 @@ class PlatformIntegrationTests {
       // 4. The map is listed for the hospital.
       val maps = `data`(api(HttpMethod.GET, "/api/v1/imaging/device-code-maps", token = sys))
       assertTrue(maps.any { it["vendorCode"].asText() == "ACME_HR" && it["vitalField"].asText() == "HEART_RATE" }, "map listed")
+    }
+  }
+
+  // 08.01/08.03: certification is a checklist per version, and publishing needs it.
+  @Nested
+  inner class CertificationTests {
+    @Test
+    fun certificationPipelineCoverage() {
+      val admin = adminToken()
+      val s = suffix()
+
+      fun hospital(): String =
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/hospital-config/hospitals",
+            json("name" to "Cert $s", "code" to "CT-$s", "country" to "Qatar"),
+            admin,
+          ),
+        )["id"].asText()
+
+      val hospitalId = hospital()
+      val email = "cert.$s@squamed.local"
+      assert2xx(
+        api(
+          HttpMethod.POST,
+          "/api/v1/auth/register",
+          json(
+            "email" to email,
+            "password" to "Passw0rd!123",
+            "firstName" to "Cert",
+            "lastName" to "Admin$s",
+            "roles" to listOf("SYSTEM_ADMIN"),
+            "hospitalId" to hospitalId,
+          ),
+        ),
+        "register certification admin",
+      )
+      val sys =
+        `data`(api(HttpMethod.POST, "/api/v1/auth/login", json("username" to email, "password" to "Passw0rd!123")))[
+          "accessToken",
+        ].asText()
+      val developerId =
+        `data`(api(HttpMethod.POST, "/api/v1/developer/accounts", json("name" to "Cert $s", "email" to "c.$s@dev.example"), sys))["id"].asText()
+
+      fun listing(
+        code: String,
+        version: String,
+      ): String =
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/marketplace/listings",
+            json(
+              "code" to code,
+              "name" to "Certified Pack $s",
+              "listingType" to "SPECIALTY_PACK",
+              "developerId" to developerId,
+              "version" to version,
+              "listingFee" to 0,
+            ),
+            sys,
+          ),
+        )["id"].asText()
+
+      val v1 = listing("cert-$s", "1.0.0")
+      `data`(api(HttpMethod.POST, "/api/v1/marketplace/listings/$v1/security-gate", json("passed" to true), sys))
+      `data`(api(HttpMethod.POST, "/api/v1/marketplace/listings/$v1/certify", json(), sys))
+
+      // 1. A listing with no certification cannot be published.
+      val uncertified = api(HttpMethod.POST, "/api/v1/marketplace/listings/$v1/publish", json(), sys)
+      assertEquals(400, uncertified.status, "publish requires a certificate")
+      assertTrue(uncertified.body.contains("LISTING_CERTIFICATION_REQUIRED"), "certification gate code")
+
+      // 2. A failed criterion produces a FAILED certificate and still blocks publishing.
+      val failed =
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/marketplace/listings/$v1/certification",
+            json(
+              "results" to
+                mapOf("security_review" to true, "eval_passed" to true, "docs_complete" to false, "support_contact" to true),
+            ),
+            sys,
+          ),
+        )
+      assertEquals("FAILED", failed["status"].asText(), "a missing criterion fails certification")
+      assertEquals(false, failed["results"]["docs_complete"].asBoolean(), "the failing criterion is recorded")
+      assertEquals(400, api(HttpMethod.POST, "/api/v1/marketplace/listings/$v1/publish", json(), sys).status, "still blocked")
+
+      // 3. An unknown criterion is refused rather than silently ignored.
+      val unknown =
+        api(
+          HttpMethod.POST,
+          "/api/v1/marketplace/listings/$v1/certification",
+          json("results" to mapOf("security_review" to true, "vibes" to true)),
+          sys,
+        )
+      assertEquals(400, unknown.status, "unknown criterion refused")
+      assertTrue(unknown.body.contains("CERTIFICATION_CRITERION_UNKNOWN"), "criterion code")
+
+      // 4. All four criteria pass; publishing works.
+      val passed =
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/marketplace/listings/$v1/certification",
+            json(
+              "results" to
+                mapOf("security_review" to true, "eval_passed" to true, "docs_complete" to true, "support_contact" to true),
+              "notes" to "reviewed $s",
+            ),
+            sys,
+          ),
+        )
+      assertEquals("PASSED", passed["status"].asText(), "all criteria pass")
+      assertEquals(
+        "PUBLISHED",
+        `data`(api(HttpMethod.POST, "/api/v1/marketplace/listings/$v1/publish", json(), sys))["status"].asText(),
+        "published once certified",
+      )
+
+      // 5. v2 does not inherit v1's certificate.
+      val v2 = listing("cert-$s", "2.0.0")
+      `data`(api(HttpMethod.POST, "/api/v1/marketplace/listings/$v2/security-gate", json("passed" to true), sys))
+      `data`(api(HttpMethod.POST, "/api/v1/marketplace/listings/$v2/certify", json(), sys))
+      val v2Publish = api(HttpMethod.POST, "/api/v1/marketplace/listings/$v2/publish", json(), sys)
+      assertEquals(400, v2Publish.status, "v2 needs its own certificate")
+      assertTrue(v2Publish.body.contains("LISTING_CERTIFICATION_REQUIRED"), "per-version gate")
     }
   }
 }

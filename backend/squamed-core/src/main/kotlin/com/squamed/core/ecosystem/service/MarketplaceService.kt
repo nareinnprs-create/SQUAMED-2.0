@@ -58,6 +58,7 @@ class MarketplaceService(
   private val evalRunRepository: EvalRunRepository,
   private val agentSdkService: AgentSdkService,
   private val hospitalRepository: com.squamed.core.hospitalconfig.repository.HospitalRepository,
+  private val certificationService: CertificationService,
 ) {
   companion object {
     private val TYPES = setOf("AI_AGENT", "SPECIALTY_PACK", "DEVICE_CONNECTOR", "PAYMENT_INTEGRATION", "ANALYTICS_PACK", "COUNTRY_MODULE", "IMAGING_AI")
@@ -166,6 +167,9 @@ class MarketplaceService(
   ): ListingView {
     val listing = find(listingId)
     require(listing.status == "CERTIFIED") { "LISTING_NOT_CERTIFIED" }
+    // 08.01/08.03: a certificate covers one version; publishing v2 on v1's certificate is how a
+    // regression ships under an old approval.
+    require(certificationService.isCertified(listing.id!!, listing.listingVersion)) { "LISTING_CERTIFICATION_REQUIRED" }
     listing.status = "PUBLISHED"
     listing.publishedAt = Instant.now()
     listing.updatedBy = actorId

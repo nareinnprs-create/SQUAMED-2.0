@@ -43,6 +43,11 @@ data class ListingRevokeRequest(
   val reason: String,
 )
 
+data class CertificationRequest(
+  val results: Map<String, Boolean>,
+  val notes: String? = null,
+)
+
 data class ListingUpgradeRequest(
   val listingId: UUID,
 )
@@ -51,6 +56,7 @@ data class ListingUpgradeRequest(
 @RequestMapping("/api/v1/marketplace")
 class MarketplaceController(
   private val marketplaceService: MarketplaceService,
+  private val certificationService: com.squamed.core.ecosystem.service.CertificationService,
   private val tenantResolver: com.squamed.core.common.tenant.TenantResolver,
 ) {
   @GetMapping("/listings")
@@ -141,4 +147,20 @@ class MarketplaceController(
     @RequestBody req: ListingRevokeRequest,
     @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ApiResponse<ListingView> = ApiResponse.ok(marketplaceService.revoke(id, req.reason, principal.userId))
+
+  @GetMapping("/listings/{id}/certification")
+  @RequiresPermission("marketplace:read:listing")
+  fun certification(
+    @PathVariable id: UUID,
+    @RequestParam(name = "version", required = false) version: String?,
+  ): ApiResponse<com.squamed.core.ecosystem.service.CertificationView?> = ApiResponse.ok(certificationService.certification(id, version))
+
+  @PostMapping("/listings/{id}/certification")
+  @RequiresPermission("marketplace:manage:listing")
+  fun certify(
+    @PathVariable id: UUID,
+    @RequestBody req: CertificationRequest,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<com.squamed.core.ecosystem.service.CertificationView> =
+    ApiResponse.ok(certificationService.certify(id, req.results, req.notes, principal.userId))
 }

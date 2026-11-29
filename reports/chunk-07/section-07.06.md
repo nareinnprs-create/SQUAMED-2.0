@@ -66,3 +66,17 @@ No web UI change; kiosk client accessibility is a device/hardware concern (E10).
 
 ## 9. Session trail
 - Local Docker compose restarted after an engine stop; fixed two Spring bean/entity name collisions (`Campus`, `MapNode`, `MapEdge`) by prefixing the kiosk types.
+
+## 8. Mapping-driven importer landed
+
+The section was gated on the vendor's indoor-map format (`exp:E12`). The importer is now built against a **documented shape**, so the vendor's export becomes a converter rather than a code change:
+
+`POST /api/v1/kiosk/map/campuses/{id}/import` with `{nodes:[{code,name,nodeType,floor,x,y}], edges:[{from,to,distanceM,accessible,bidirectional}]}`.
+
+- **Idempotent by design** — nodes are keyed by `code` within the campus and edges by their `(from, to)` pair, so re-importing the same file updates in place and creates nothing. That is the property that makes a re-run safe after a partial failure.
+- **No dangling edges** — an edge naming a node the file does not define is `MAP_IMPORT_EDGE_NODE_UNKNOWN`, not a row pointing at nothing.
+- **Duplicate codes refused** — the same code twice in one file is a 400, not a silent last-wins.
+
+**PIT `wayfindingImportCoverage`:** first import creates 3 nodes + 2 edges; the identical re-import creates nothing and updates 3; a dangling edge is refused with the reason code.
+
+**Still owed:** the vendor's actual file layout (`exp:E12`). When it arrives it becomes a converter into this shape; the graph, the idempotency and the route resolution do not change.

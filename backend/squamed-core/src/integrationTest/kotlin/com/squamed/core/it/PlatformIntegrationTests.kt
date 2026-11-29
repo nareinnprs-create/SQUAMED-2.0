@@ -21972,4 +21972,97 @@ class PlatformIntegrationTests {
       assertTrue(wrongCountry.body.contains("LISTING_COUNTRY_MISMATCH"), "country gate code")
     }
   }
+
+  // 07.06: a mapping-driven wayfinding import that is safe to re-run.
+  @Nested
+  inner class MapImportTests {
+    @Test
+    fun wayfindingImportCoverage() {
+      val admin = adminToken()
+      val s = suffix()
+
+      fun hospital(): String =
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/hospital-config/hospitals",
+            json("name" to "Map $s", "code" to "MP-$s", "country" to "Qatar"),
+            admin,
+          ),
+        )["id"].asText()
+
+      val hospitalId = hospital()
+      val email = "map.$s@squamed.local"
+      assert2xx(
+        api(
+          HttpMethod.POST,
+          "/api/v1/auth/register",
+          json(
+            "email" to email,
+            "password" to "Passw0rd!123",
+            "firstName" to "Map",
+            "lastName" to "Admin$s",
+            "roles" to listOf("SYSTEM_ADMIN"),
+            "hospitalId" to hospitalId,
+          ),
+        ),
+        "register map admin",
+      )
+      val sys =
+        `data`(api(HttpMethod.POST, "/api/v1/auth/login", json("username" to email, "password" to "Passw0rd!123")))[
+          "accessToken",
+        ].asText()
+      val campusId =
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/kiosk/map/campuses",
+            json("hospitalId" to hospitalId, "code" to "C-$s", "name" to "Main $s", "city" to "Doha"),
+            sys,
+          ),
+        )["id"].asText()
+
+      val payload =
+        json(
+          "nodes" to
+            listOf(
+              mapOf("code" to "ENTRY", "name" to "Main entrance", "nodeType" to "ENTRANCE", "floor" to "G", "x" to 0, "y" to 0),
+              mapOf("code" to "LIFT-A", "name" to "Lift A", "nodeType" to "LIFT", "floor" to "G", "x" to 10, "y" to 0),
+              mapOf("code" to "OPD-1", "name" to "OPD room 1", "nodeType" to "ROOM", "floor" to "1", "x" to 10, "y" to 8),
+            ),
+          "edges" to
+            listOf(
+              mapOf("from" to "ENTRY", "to" to "LIFT-A", "distanceM" to 10),
+              mapOf("from" to "LIFT-A", "to" to "OPD-1", "distanceM" to 8, "accessible" to true),
+            ),
+        )
+
+      // 1. First import creates the graph.
+      val first =
+        `data`(api(HttpMethod.POST, "/api/v1/kiosk/map/campuses/$campusId/import", payload, sys))
+      assertEquals(3, first["nodesCreated"].asInt(), "three nodes created")
+      assertEquals(2, first["edgesCreated"].asInt(), "two edges created")
+
+      // 2. Re-importing the same file updates rather than duplicating.
+      val second =
+        `data`(api(HttpMethod.POST, "/api/v1/kiosk/map/campuses/$campusId/import", payload, sys))
+      assertEquals(0, second["nodesCreated"].asInt(), "no duplicate nodes")
+      assertEquals(0, second["edgesCreated"].asInt(), "no duplicate edges")
+      assertEquals(3, second["nodesUpdated"].asInt(), "nodes updated in place")
+
+      // 3. An edge to a node the file does not define is an error, not a dangling row.
+      val dangling =
+        api(
+          HttpMethod.POST,
+          "/api/v1/kiosk/map/campuses/$campusId/import",
+          json(
+            "nodes" to listOf(mapOf("code" to "ONLY", "name" to "Only node")),
+            "edges" to listOf(mapOf("from" to "ONLY", "to" to "MISSING", "distanceM" to 5)),
+          ),
+          sys,
+        )
+      assertEquals(400, dangling.status, "unknown edge endpoint refused")
+      assertTrue(dangling.body.contains("MAP_IMPORT_EDGE_NODE_UNKNOWN"), "dangling edge code")
+    }
+  }
 }

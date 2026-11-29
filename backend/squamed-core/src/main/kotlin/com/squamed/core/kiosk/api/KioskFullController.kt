@@ -73,6 +73,8 @@ data class KioskRouteRequest(
 @RequestMapping("/api/v1/kiosk")
 class KioskFullController(
   private val service: KioskExtrasService,
+  private val wayfindingImportService: com.squamed.core.kiosk.service.WayfindingImportService,
+  private val tenantResolver: com.squamed.core.common.tenant.TenantResolver,
 ) {
   @PostMapping("/payment/lookup")
   @RequiresPermission("kiosk:read:kiosk")
@@ -190,4 +192,21 @@ class KioskFullController(
     )
 
   private fun hospitalId(principal: SquamedPrincipal): UUID = principal.hospitalId ?: throw IllegalArgumentException("HOSPITAL_CONTEXT_REQUIRED")
+
+  // 07.06: a mapping-driven map import, so a vendor export is data rather than a code change.
+  @PostMapping("/map/campuses/{id}/import")
+  @RequiresPermission("kiosk:write:kiosk")
+  fun importMap(
+    @PathVariable id: UUID,
+    @RequestBody req: com.squamed.core.kiosk.service.MapImportRequest,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<com.squamed.core.kiosk.service.MapImportResult> =
+    ApiResponse.ok(
+      wayfindingImportService.import(
+        tenantResolver.pinOrDefault(principal, null),
+        id,
+        req,
+        principal.userId,
+      ),
+    )
 }

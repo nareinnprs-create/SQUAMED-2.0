@@ -9300,7 +9300,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/group/{groupId}/consolidation": {
+    "/api/v1/group/{groupId}/procurement/spend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["spend"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/group/{groupId}/procurement/consolidation": {
         parameters: {
             query?: never;
             header?: never;
@@ -9308,6 +9324,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["consolidation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/group/{groupId}/consolidation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["consolidation_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -20636,6 +20668,66 @@ export interface components {
             meta: {
                 [key: string]: unknown;
             };
+        };
+        ApiResponseGroupSpendView: {
+            data?: components["schemas"]["GroupSpendView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        GroupSpendHospital: {
+            /** Format: uuid */
+            hospitalId: string;
+            hospitalName: string;
+            currency: string;
+            /** Format: int32 */
+            purchaseOrders: number;
+            totalQar: number;
+            totalConverted: number;
+        };
+        GroupSpendVendor: {
+            /** Format: uuid */
+            vendorId?: string;
+            /** Format: int32 */
+            purchaseOrders: number;
+            totalConverted: number;
+        };
+        GroupSpendView: {
+            /** Format: uuid */
+            groupId: string;
+            reportingCurrency: string;
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            hospitals: components["schemas"]["GroupSpendHospital"][];
+            byVendor: components["schemas"]["GroupSpendVendor"][];
+            totalConverted: number;
+        };
+        ApiResponseGroupConsolidationView: {
+            data?: components["schemas"]["GroupConsolidationView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ConsolidatedItem: {
+            itemCode: string;
+            itemName: string;
+            /** Format: int32 */
+            quantity: number;
+            /** Format: int32 */
+            hospitals: number;
+            estimatedValueQar: number;
+        };
+        GroupConsolidationView: {
+            /** Format: uuid */
+            groupId: string;
+            /** Format: int32 */
+            requisitions: number;
+            items: components["schemas"]["ConsolidatedItem"][];
+            estimatedValueQar: number;
         };
         ApiResponseListIntercompanyView: {
             data?: components["schemas"]["IntercompanyView"][];
@@ -39973,7 +40065,55 @@ export interface operations {
             };
         };
     };
+    spend: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+                currency?: string;
+            };
+            header?: never;
+            path: {
+                groupId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseGroupSpendView"];
+                };
+            };
+        };
+    };
     consolidation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseGroupConsolidationView"];
+                };
+            };
+        };
+    };
+    consolidation_1: {
         parameters: {
             query: {
                 from: string;
@@ -42265,4 +42405,4 @@ export interface operations {
         };
     };
 }
-// openapi snapshot sha256: a3ea5f493329ef73b91673b35853dda9299871732295fea89c31aa5207abfe7a
+// openapi snapshot sha256: 61f08aa6b2105c5b32ce52e9e11bdacdc96dcf9f8d165523bdf483526a3d6858

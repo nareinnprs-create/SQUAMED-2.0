@@ -89,3 +89,15 @@ A foreign-currency balance booked at one rate and still open at another is worth
 **PIT `fxRevaluationCoverage`:** a 100 USD intercompany balance between two QAR hospitals, booked at 3.60 and closed at 3.70. Hospital B (receiving) reports **+10 QAR** and posts a journal; hospital A (paying) reports **−10 QAR**; the second run on the same closing date reports +10 again but posts **no** journal.
 
 **Still owed:** the translation reserve (cumulative revaluation kept as an equity line rather than each period's P&L), and revaluation of ordinary AR/AP once invoices can be issued in a currency other than the hospital's own.
+## 11. Fourth slice: intercompany matching
+
+A transaction used to be recorded once and eliminated symmetrically. Real groups book two sides independently, so the two rarely agree to the dirham.
+
+- **Confirmation** — `POST /group/{groupId}/intercompany/{transactionId}/confirm` records the amount the counterparty actually booked. A hospital user is pinned to their own hospital and cannot confirm the other side; a platform admin names the party in the body. A hospital that is not a party to the transaction is refused.
+- **Match state** — derived, not stored in `status`: `UNCONFIRMED`, `MATCHED` or `DISCREPANCY`, with the signed `difference`. `status` stays `POSTED` so the transaction remains visible to consolidation.
+- **Elimination** — the amount both sides agree on, `min(recorded, confirmed)`. Unconfirmed transactions still eliminate in full, so behaviour is unchanged until someone confirms.
+- **Discrepancy report** — `intercompanyDiscrepancies` on the consolidation view lists every confirmed-but-different transaction with recorded, confirmed and difference.
+
+**PIT `intercompanyMatchingCoverage`:** A bills B 500 QAR. Unconfirmed, the group eliminates 1000 (both sides). B confirms 450: elimination drops to **900** and one discrepancy of **50** is reported. A hospital outside the transaction is refused with 400. B then confirms 500: `MATCHED`, difference 0, elimination back to **1000** and the discrepancy list empty.
+
+**Still owed:** netting across multiple documents between the same pair, and matching on document reference (today it is amount-only, per transaction).

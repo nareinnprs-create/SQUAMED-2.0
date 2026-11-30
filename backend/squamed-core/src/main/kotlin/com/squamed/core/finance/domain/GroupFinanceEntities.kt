@@ -41,4 +41,13 @@ class IntercompanyTransaction(
   var description: String? = null,
   @Column(name = "status", nullable = false, length = 20)
   var status: String = "POSTED",
+  // 08.06: the counterparty's own booked amount, in the transaction currency. Until it is confirmed
+  // the transaction is eliminated in full (today's behaviour); once confirmed, only the agreed amount
+  // is eliminated and any difference stays visible in the consolidated figures.
+  @Column(name = "counterparty_amount", precision = 14, scale = 2)
+  var counterpartyAmount: BigDecimal? = null,
+  @Column(name = "counterparty_confirmed_at")
+  var counterpartyConfirmedAt: java.time.Instant? = null,
+  @Column(name = "counterparty_confirmed_by")
+  var counterpartyConfirmedBy: UUID? = null,
 ) : BaseEntity()

@@ -30,6 +30,20 @@ data class IntercompanyView(
   val currency: String,
   val description: String?,
   val status: String,
+  val counterpartyAmount: BigDecimal?,
+  val counterpartyConfirmedAt: java.time.Instant?,
+  val matchStatus: String,
+  val difference: BigDecimal?,
+)
+
+data class IntercompanyDiscrepancy(
+  val id: UUID?,
+  val fromHospitalId: UUID,
+  val toHospitalId: UUID,
+  val currency: String,
+  val recorded: BigDecimal,
+  val confirmed: BigDecimal,
+  val difference: BigDecimal,
 )
 
 data class HospitalConsolidation(
@@ -58,6 +72,7 @@ data class ConsolidationView(
   val totalReceivables: BigDecimal,
   val totalPayables: BigDecimal,
   val totalNet: BigDecimal,
+  val intercompanyDiscrepancies: List<IntercompanyDiscrepancy>,
 )
 
 // 08.06: group consolidation. Each hospital's ledger is converted into the reporting currency and
@@ -120,6 +135,35 @@ class GroupFinanceService(
 
   fun intercompany(groupId: UUID): List<IntercompanyView> = intercompanyRepository.findByGroupIdOrderByCreatedAtDesc(groupId).map(::view)
 
+  /**
+   * 08.06: intercompany matching. Each hospital books its own side; the counterparty confirms the
+   * amount it actually booked. `status` stays POSTED (the ledger fact); the match state is derived
+   * from the confirmation, so consolidation keeps seeing the transaction.
+   */
+  @Transactional
+  fun confirmIntercompany(
+    groupId: UUID,
+    transactionId: UUID,
+    confirmedAmount: BigDecimal,
+    actorHospitalId: UUID?,
+    actorId: UUID?,
+  ): IntercompanyView {
+    val tx =
+      intercompanyRepository.findById(transactionId).orElseThrow { IllegalArgumentException("INTERCOMPANY_NOT_FOUND") }
+    require(tx.groupId == groupId) { "INTERCOMPANY_NOT_IN_GROUP" }
+    require(actorHospitalId != null && (actorHospitalId == tx.fromHospitalId || actorHospitalId == tx.toHospitalId)) {
+      "INTERCOMPANY_CONFIRM_NOT_A_PARTY"
+    }
+    require(confirmedAmount.signum() >= 0) { "INTERCOMPANY_AMOUNT_INVALID" }
+    tx.counterpartyAmount = confirmedAmount.setScale(2, RoundingMode.HALF_UP)
+    tx.counterpartyConfirmedAt = java.time.Instant.now()
+    tx.counterpartyConfirmedBy = actorId
+    return view(intercompanyRepository.save(tx))
+  }
+
+  /** What both sides agree on. Unconfirmed transactions are eliminated in full, as before. */
+  private fun eliminable(tx: IntercompanyTransaction): BigDecimal = tx.counterpartyAmount?.let { if (it < tx.amount) it else tx.amount } ?: tx.amount
+
   @Transactional
   fun recordIntercompany(
     groupId: UUID,
@@ -175,11 +219,11 @@ class GroupFinanceService(
         val eliminatedRevenue =
           intercompany
             .filter { it.fromHospitalId == hospital.id }
-            .fold(BigDecimal.ZERO) { acc, tx -> acc + convert(tx.amount, tx.currency, hospital.currency, to) }
+            .fold(BigDecimal.ZERO) { acc, tx -> acc + convert(eliminable(tx), tx.currency, hospital.currency, to) }
         val eliminatedExpense =
           intercompany
             .filter { it.toHospitalId == hospital.id }
-            .fold(BigDecimal.ZERO) { acc, tx -> acc + convert(tx.amount, tx.currency, hospital.currency, to) }
+            .fold(BigDecimal.ZERO) { acc, tx -> acc + convert(eliminable(tx), tx.currency, hospital.currency, to) }
         val revenueConverted = convert(revenue - eliminatedRevenue, hospital.currency, currency, to)
         // 08.06: the balance-sheet side. An unpaid invoice is a receivable; an unpaid AP invoice is a
         // payable. Intercompany balances are eliminated on the same side-specific rule.
@@ -221,6 +265,22 @@ class GroupFinanceService(
       totalReceivables = rows.fold(BigDecimal.ZERO) { acc, row -> acc + row.receivables },
       totalPayables = rows.fold(BigDecimal.ZERO) { acc, row -> acc + row.payables },
       totalNet = rows.fold(BigDecimal.ZERO) { acc, row -> acc + row.net },
+      // 08.06: what the two sides did not agree on. These amounts are deliberately *not* eliminated,
+      // so they stay visible instead of silently cancelling the group's own profit.
+      intercompanyDiscrepancies =
+        intercompany
+          .filter { it.counterpartyAmount != null && it.amount.compareTo(it.counterpartyAmount!!) != 0 }
+          .map {
+            IntercompanyDiscrepancy(
+              id = it.id,
+              fromHospitalId = it.fromHospitalId,
+              toHospitalId = it.toHospitalId,
+              currency = it.currency,
+              recorded = it.amount,
+              confirmed = it.counterpartyAmount!!,
+              difference = it.amount - it.counterpartyAmount!!,
+            )
+          },
     )
   }
 
@@ -235,6 +295,28 @@ class GroupFinanceService(
 
   private fun view(rate: FxRate): FxRateView = FxRateView(rate.baseCurrency, rate.quoteCurrency, rate.rate, rate.asOf, rate.source)
 
-  private fun view(tx: IntercompanyTransaction): IntercompanyView =
-    IntercompanyView(tx.id, tx.groupId, tx.fromHospitalId, tx.toHospitalId, tx.amount, tx.currency, tx.description, tx.status)
+  private fun view(tx: IntercompanyTransaction): IntercompanyView {
+    val confirmed = tx.counterpartyAmount
+    val difference = confirmed?.let { tx.amount - it }
+    val matchStatus =
+      when {
+        confirmed == null -> "UNCONFIRMED"
+        difference != null && difference.signum() == 0 -> "MATCHED"
+        else -> "DISCREPANCY"
+      }
+    return IntercompanyView(
+      tx.id,
+      tx.groupId,
+      tx.fromHospitalId,
+      tx.toHospitalId,
+      tx.amount,
+      tx.currency,
+      tx.description,
+      tx.status,
+      confirmed,
+      tx.counterpartyConfirmedAt,
+      matchStatus,
+      difference,
+    )
+  }
 }

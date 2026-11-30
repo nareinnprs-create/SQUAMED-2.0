@@ -22962,4 +22962,101 @@ class PlatformIntegrationTests {
       assertTrue(again["journalId"].isNull, "no second journal for the same closing date")
     }
   }
+
+  // 08.06 fourth slice: intercompany matching. Only what both sides agree on is eliminated.
+  @Nested
+  inner class IntercompanyMatchingTests {
+    @Test
+    fun intercompanyMatchingCoverage() {
+      val admin = adminToken()
+      val s = suffix()
+
+      fun hospital(tag: String): String =
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/hospital-config/hospitals",
+            json("name" to "Match$tag $s", "code" to "MT$tag-$s", "country" to "Qatar", "currency" to "QAR"),
+            admin,
+          ),
+        )["id"].asText()
+
+      val groupId =
+        `data`(api(HttpMethod.POST, "/api/v1/group/groups", json("code" to "MTG-$s", "name" to "Match Group $s"), admin))["id"].asText()
+      val a = hospital("A")
+      val b = hospital("B")
+      val c = hospital("C")
+      assert2xx(api(HttpMethod.POST, "/api/v1/group/groups/$groupId/hospitals/$a", json(), admin), "attach A")
+      assert2xx(api(HttpMethod.POST, "/api/v1/group/groups/$groupId/hospitals/$b", json(), admin), "attach B")
+      assert2xx(api(HttpMethod.POST, "/api/v1/group/groups/$groupId/hospitals/$c", json(), admin), "attach C")
+
+      val tx =
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/group/$groupId/intercompany",
+            json("fromHospitalId" to a, "toHospitalId" to b, "amount" to 500, "currency" to "QAR"),
+            admin,
+          ),
+        )
+      val txId = tx["id"].asText()
+      assertEquals("UNCONFIRMED", tx["matchStatus"].asText(), "nothing confirmed yet")
+
+      // Unconfirmed: eliminated in full on both sides, as before.
+      fun consolidated(): com.fasterxml.jackson.databind.JsonNode =
+        `data`(
+          api(
+            HttpMethod.GET,
+            "/api/v1/group/$groupId/consolidation?from=2026-11-01&to=2026-11-30&currency=QAR",
+            token = admin,
+          ),
+        )
+      assertEquals(1000.0, consolidated()["totalIntercompanyEliminated"].asDouble(), "both sides eliminated")
+      assertEquals(0, consolidated()["intercompanyDiscrepancies"].size(), "nothing discrepant")
+
+      // A hospital that is not a party cannot confirm.
+      val wrong =
+        api(
+          HttpMethod.POST,
+          "/api/v1/group/$groupId/intercompany/$txId/confirm",
+          json("confirmedAmount" to 450, "hospitalId" to c),
+          admin,
+        )
+      assertEquals(400, wrong.status, "third hospital refused")
+
+      // B booked 450, not 500: a discrepancy of 50.
+      val confirmed =
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/group/$groupId/intercompany/$txId/confirm",
+            json("confirmedAmount" to 450, "hospitalId" to b),
+            admin,
+          ),
+        )
+      assertEquals("DISCREPANCY", confirmed["matchStatus"].asText(), "amounts disagree")
+      assertEquals(50.0, confirmed["difference"].asDouble(), "difference reported")
+
+      // Only the agreed 450 is eliminated per side, so the group still shows the 50 it disagrees on.
+      val afterDiscrepancy = consolidated()
+      assertEquals(900.0, afterDiscrepancy["totalIntercompanyEliminated"].asDouble(), "only the agreed amount")
+      assertEquals(1, afterDiscrepancy["intercompanyDiscrepancies"].size(), "one discrepancy")
+      assertEquals(50.0, afterDiscrepancy["intercompanyDiscrepancies"][0]["difference"].asDouble(), "the gap")
+
+      // Once the two sides agree, the transaction matches and is eliminated in full again.
+      val matched =
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/group/$groupId/intercompany/$txId/confirm",
+            json("confirmedAmount" to 500, "hospitalId" to b),
+            admin,
+          ),
+        )
+      assertEquals("MATCHED", matched["matchStatus"].asText(), "amounts agree")
+      assertEquals(0.0, matched["difference"].asDouble(), "no difference")
+      assertEquals(1000.0, consolidated()["totalIntercompanyEliminated"].asDouble(), "full elimination again")
+      assertEquals(0, consolidated()["intercompanyDiscrepancies"].size(), "discrepancy cleared")
+    }
+  }
 }

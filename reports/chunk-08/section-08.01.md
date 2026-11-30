@@ -111,3 +111,27 @@ A backend that mints short-lived tokens instead of holding a long-lived key (`V1
 **PIT `oauthClientCredentialsCoverage`:** an invalid redirect URI is refused; a wrong secret is refused; `authorization_code` is refused with `OAUTH_GRANT_UNSUPPORTED` rather than silently downgraded; a valid exchange returns a token that authenticates a scoped read (200) and is refused a write outside the app's scopes (403).
 
 **Still owed:** `authorization_code` — it needs a consent screen for a human to approve the grant, which belongs with the portal. Issuing a code with nobody to approve it would be theatre. SDK generation and the portal UI are also still owed.
+## 11. Fifth slice: the generated SDK
+
+The contract was stable; the client was not. `packages/sdk` is generated from
+`docs/contracts/openapi-v1.json` — 881 operations keyed by `METHOD path` — with a small dependency-free
+fetch wrapper.
+
+- **Generated, not written** — `scripts/render.mjs` (pure) + `scripts/generate.mjs` (CLI). The drift
+  test renders in memory and compares with the committed file, so a contract change without a
+  regeneration fails CI. The renderer was split out of the CLI for exactly this reason: the first
+  version imported the CLI, which rewrote the file before comparing and could never fail.
+- **Keys are `METHOD path`, not `operationId`** — Spring derives ids such as `create_1` from method
+  names, so a controller rename would break every caller without changing the API.
+- **Runtime** — `SquamedSdk.call(id, { pathParams, query, body, headers })`: path substitution with
+  encoding, query serialisation (arrays repeated, null/undefined skipped), bearer token per request,
+  `ApiError` carrying the platform's `code`, `onUnauthorized` on 401, `undefined` on 204. No runtime
+  dependencies.
+- **README** for third-party developers, including the regeneration command.
+
+**Tests (`packages/sdk/src/sdk.test.ts`, 7):** drift against the snapshot (verified to fail when the
+file is stale), path/query building with encoding, JSON body + bearer header, missing path parameter,
+error-envelope mapping to `ApiError`, 204 and 401 behaviour.
+
+**Still owed from 08.01:** the developer portal UI and OAuth `authorization_code` (which needs a
+consent screen, i.e. the portal).

@@ -8,11 +8,16 @@ import { createRequire } from 'node:module';
 import { chromium } from '@playwright/test';
 import { BASE_URL, ensureChromium, startWebServer } from './lib/scan-server.mjs';
 import {
+  AXE_ONLY_ROUTES,
   SCAN_ROUTES,
   installApiFixtures,
   seedScanSession,
   settleForScan,
 } from './lib/scan-fixtures.mjs';
+
+// The visual gate needs a committed baseline per route; axe does not, so a new page can be scanned
+// for accessibility before its screenshot baseline exists.
+const ROUTES = [...SCAN_ROUTES, ...AXE_ONLY_ROUTES];
 
 const require = createRequire(import.meta.url);
 
@@ -86,9 +91,9 @@ async function main() {
   const axeVersion = JSON.parse(axeHeader).version;
 
   try {
-    console.log(`axe-core ${axeVersion} — scanning ${SCAN_ROUTES.map((route) => route.path).join(', ')}`);
+    console.log(`axe-core ${axeVersion} — scanning ${ROUTES.map((route) => route.path).join(', ')}`);
     const allResults = [];
-    for (const route of SCAN_ROUTES) {
+    for (const route of ROUTES) {
       console.log(`scanning ${route.path}`);
       const startedAt = Date.now();
       const results = await scanRoute(context, route);

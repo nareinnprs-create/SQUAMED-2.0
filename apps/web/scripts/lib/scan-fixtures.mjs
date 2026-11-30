@@ -20,6 +20,10 @@ export const SCAN_ROUTES = [
   { path: '/consult', label: 'consult' },
 ];
 
+// Routes the axe scan covers but the visual regression gate does not: a screenshot baseline must be
+// produced on the gate's Linux runner, so a new page joins the visual set only once its baseline is.
+export const AXE_ONLY_ROUTES = [{ path: '/developer', label: 'developer' }];
+
 const SCAN_TOKENS = { access: 'scan-access-token', refresh: 'scan-refresh-token' };
 
 // Shape-correct 360 payload for the patient-360 scan route: one consent + one

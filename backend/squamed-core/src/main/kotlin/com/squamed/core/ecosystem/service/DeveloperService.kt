@@ -134,6 +134,8 @@ class DeveloperService(
     appId: UUID,
     expiresAt: Instant?,
     actorId: UUID?,
+    // 08.01: an authorization_code token carries the scopes the human approved, not the app's whole set.
+    scopes: String? = null,
   ): IssuedCredential {
     val app = appRepository.findById(appId).orElseThrow { IllegalArgumentException("DEVELOPER_APP_NOT_FOUND") }
     require(app.status == "ACTIVE") { "DEVELOPER_APP_SUSPENDED" }
@@ -145,7 +147,7 @@ class DeveloperService(
           appId = app.id!!,
           keyPrefix = prefix,
           secretHash = encoder.encode(secret),
-          scopes = app.scopes,
+          scopes = scopes ?: app.scopes,
           expiresAt = expiresAt,
         ).also { it.createdBy = actorId },
       )

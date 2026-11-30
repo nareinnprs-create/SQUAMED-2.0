@@ -6,6 +6,7 @@ import com.squamed.core.billing.repository.InvoiceRepository
 import com.squamed.core.billing.repository.PaymentRepository
 import com.squamed.core.billing.repository.RefundRepository
 import com.squamed.core.billing.repository.TaxLineRepository
+import com.squamed.core.common.time.Periods
 import com.squamed.core.finance.domain.ApInvoice
 import com.squamed.core.finance.domain.ApPayment
 import com.squamed.core.finance.domain.BankAccount
@@ -38,6 +39,7 @@ import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 import java.time.ZoneOffset
 import java.util.UUID
 
@@ -202,8 +204,7 @@ class FinanceService(
   ): Map<String, Any?> {
     val (start, end) = periodRange(period)
     ensureChart(hospitalId)
-    val fromInstant = start.atStartOfDay().toInstant(ZoneOffset.UTC)
-    val toInstant = end.plusDays(1).atStartOfDay().toInstant(ZoneOffset.UTC)
+    val (fromInstant, toInstant) = Periods.dayWindow(start, end)
     var posted = 0
 
     invoiceRepository
@@ -221,7 +222,7 @@ class FinanceService(
           }
         if (postJournal(
             hospitalId,
-            invoice.issuedAt.atZone(ZoneOffset.UTC).toLocalDate(),
+            invoice.issuedAt.atZone(ZoneId.systemDefault()).toLocalDate(),
             "INVOICE",
             checkNotNull(invoice.id),
             "Invoice ${invoice.invoiceNumber}",
@@ -242,7 +243,7 @@ class FinanceService(
         )
       if (postJournal(
           hospitalId,
-          payment.receivedAt.atZone(ZoneOffset.UTC).toLocalDate(),
+          payment.receivedAt.atZone(ZoneId.systemDefault()).toLocalDate(),
           "PAYMENT",
           checkNotNull(payment.id),
           "Payment ${payment.method}",
@@ -264,7 +265,15 @@ class FinanceService(
             JournalLineInput(AR, refund.amountQar, BigDecimal.ZERO, description = "Refund ${refund.id}"),
             JournalLineInput(CASH, BigDecimal.ZERO, refund.amountQar, description = "Refund ${refund.id}"),
           )
-        if (postJournal(hospitalId, refund.issuedAt.atZone(ZoneOffset.UTC).toLocalDate(), "REFUND", checkNotNull(refund.id), "Refund", lines, actorId) !=
+        if (postJournal(
+            hospitalId,
+            refund.issuedAt.atZone(ZoneId.systemDefault()).toLocalDate(),
+            "REFUND",
+            checkNotNull(refund.id),
+            "Refund",
+            lines,
+            actorId,
+          ) !=
           null
         ) {
           posted++
@@ -618,7 +627,7 @@ class FinanceService(
     open.forEach { invoice ->
       val age =
         java.time.temporal.ChronoUnit.DAYS
-          .between(invoice.issuedAt.atZone(ZoneOffset.UTC).toLocalDate(), today)
+          .between(invoice.issuedAt.atZone(ZoneId.systemDefault()).toLocalDate(), today)
       val key =
         when {
           age < 30 -> "current"
@@ -776,8 +785,7 @@ class FinanceService(
     val (start, end) = periodRange(period)
     val existing = gstRepository.findByHospitalIdAndPeriod(hospitalId, period)
     if (existing?.status == "FILED") throw IllegalStateException("GST_RETURN_FILED")
-    val fromInstant = start.atStartOfDay().toInstant(ZoneOffset.UTC)
-    val toInstant = end.plusDays(1).atStartOfDay().toInstant(ZoneOffset.UTC)
+    val (fromInstant, toInstant) = Periods.dayWindow(start, end)
     val taxLines = taxLineRepository.findForInvoicePeriod(hospitalId, fromInstant, toInstant)
     val taxable = taxLines.fold(BigDecimal.ZERO) { acc, line -> acc + line.taxableQar }
     val tax = taxLines.fold(BigDecimal.ZERO) { acc, line -> acc + line.taxQar }
@@ -846,8 +854,7 @@ class FinanceService(
     val trial = trialBalance(hospitalId, period)
     if (trial["balanced"] != true) throw IllegalStateException("TRIAL_BALANCE_UNBALANCED")
 
-    val fromInstant = start.atStartOfDay().toInstant(ZoneOffset.UTC)
-    val toInstant = end.plusDays(1).atStartOfDay().toInstant(ZoneOffset.UTC)
+    val (fromInstant, toInstant) = Periods.dayWindow(start, end)
     val invoices =
       invoiceRepository
         .findAllForHospital(hospitalId)

@@ -1,5 +1,6 @@
 package com.squamed.core.migration.service
 
+import com.squamed.core.common.time.Periods
 import com.squamed.core.ipd.repository.AdmissionRepository
 import com.squamed.core.migration.domain.EsgMetric
 import com.squamed.core.migration.repository.EsgMetricRepository
@@ -58,8 +59,7 @@ class EsgService(
     val rows = metricRepository.findByHospitalIdAndPeriodOrderByMetricTypeAsc(hospitalId, period)
     val totals = METRICS.associateWith { type -> rows.firstOrNull { it.metricType == type }?.value ?: BigDecimal.ZERO }
     val start = LocalDate.parse("$period-01")
-    val from = start.atStartOfDay().toInstant(ZoneOffset.UTC)
-    val to = start.plusMonths(1).atStartOfDay().toInstant(ZoneOffset.UTC)
+    val (from, to) = Periods.monthWindow(period)
     val admissions =
       admissionRepository
         .findAllByHospital(hospitalId)

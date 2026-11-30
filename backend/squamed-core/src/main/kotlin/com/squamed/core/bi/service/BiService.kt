@@ -3,6 +3,7 @@ package com.squamed.core.bi.service
 import com.squamed.core.bi.domain.MartSync
 import com.squamed.core.bi.repository.MartSyncRepository
 import com.squamed.core.billing.repository.InvoiceRepository
+import com.squamed.core.common.time.Periods
 import com.squamed.core.events.EventOutboxRepository
 import com.squamed.core.hospitalconfig.repository.HospitalRepository
 import com.squamed.core.ipd.repository.AdmissionRepository
@@ -18,6 +19,7 @@ import java.sql.DriverManager
 import java.sql.Timestamp
 import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 import java.time.ZoneOffset
 import java.util.UUID
 
@@ -214,7 +216,7 @@ class BiService(
     hospitalId: UUID,
     period: String,
   ): Map<String, BigDecimal> {
-    val (from, to) = periodRange(period)
+    val (from, to) = Periods.monthWindow(period)
     val admissions =
       admissionRepository
         .findAllByHospital(hospitalId)
@@ -293,11 +295,6 @@ class BiService(
           ") ENGINE = ReplacingMergeTree(generated_at) ORDER BY (hospital_id, period, metric)",
       )
     }
-  }
-
-  private fun periodRange(period: String): Pair<Instant, Instant> {
-    val start = LocalDate.parse("$period-01")
-    return start.atStartOfDay().toInstant(ZoneOffset.UTC) to start.plusMonths(1).atStartOfDay().toInstant(ZoneOffset.UTC)
   }
 
   private fun requirePeriod(period: String) {

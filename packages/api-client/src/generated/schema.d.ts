@@ -17594,6 +17594,7 @@ export interface components {
             amountPaidQar: number;
             amountDueQar: number;
             status: string;
+            currency: string;
             insuranceClaimStatus?: string;
             payerClass: string;
             discountReason?: string;
@@ -42013,4 +42014,4 @@ export interface operations {
         };
     };
 }
-// openapi snapshot sha256: 97207a67dd9bdb9bd68d73207b60568f5882bb49d2199b24f3b9d5febb76c0fd
+// openapi snapshot sha256: 9cd21817c1d0a56d0080df9e81636b2e5b78496278f9a21f49ec2dfb13f0a37b

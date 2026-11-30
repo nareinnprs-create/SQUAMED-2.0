@@ -54,6 +54,7 @@ class FinanceService(
   private val accountRepository: GlAccountRepository,
   private val costCentreRepository: CostCentreRepository,
   private val entryRepository: JournalEntryRepository,
+  private val hospitalRepository: com.squamed.core.hospitalconfig.repository.HospitalRepository,
   private val lineRepository: JournalLineRepository,
   private val apInvoiceRepository: ApInvoiceRepository,
   private val apPaymentRepository: ApPaymentRepository,
@@ -172,6 +173,7 @@ class FinanceService(
           sourceId = sourceId,
           description = description,
           postedBy = actorId,
+          currency = hospitalRepository.findById(hospitalId).map { it.currency }.orElse("QAR"),
         ).also { it.createdBy = actorId },
       )
     val entryId = entry.id ?: throw IllegalStateException("JOURNAL_ENTRY_ID_MISSING")

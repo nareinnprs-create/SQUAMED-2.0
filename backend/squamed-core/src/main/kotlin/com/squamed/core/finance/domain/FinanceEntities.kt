@@ -39,6 +39,8 @@ class JournalEntry(
   @Column(name = "description", nullable = false, length = 400) var description: String,
   @Column(name = "status", nullable = false, length = 20) var status: String = "POSTED",
   @Column(name = "posted_at", nullable = false) var postedAt: Instant = Instant.now(),
+  // 08.05: the unit the debit/credit columns are in (legacy *_qar names, see V131).
+  @Column(name = "currency", nullable = false, length = 10) var currency: String = "QAR",
   @Column(name = "posted_by") var postedBy: UUID? = null,
 ) : BaseEntity()
 

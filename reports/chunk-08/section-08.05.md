@@ -64,3 +64,17 @@ Named PIT **`countryPackIndiaCoverage`** (full chain: 126 PIT + 57 unit, 0 failu
 
 - **`country` schema, not `config`.** The first migration targeted a `config` schema that does not exist; Flyway failed loudly on the first test run and the tables became their own `country` schema. Recorded because the failure was correct behaviour — a migration that silently created a schema nobody intended would have been worse.
 - **Format validation is not verification.** `validateAbha` answers "is this shaped like an ABHA", not "does this ABHA exist". The second question needs ABDM credentials (`exp:E1`).
+
+## 8. Second slice: the document carries its currency
+
+The billing and finance tables were built for one currency and named their amount columns `*_qar`. A second market needs the unit written down (`V131`).
+
+- `billing.invoice.currency` and `finance.journal_entry.currency`, defaulting to `QAR` for existing rows.
+- `issueInvoice` stamps the **hospital's** currency; `postJournal` does the same. An India hospital therefore produces INR invoices and INR journals, and the group consolidation (08.06) reads the same field it already converted from.
+- `InvoiceView` exposes `currency`, so a client can see the unit rather than infer it from a column name.
+
+**PIT `documentCurrencyCoverage`:** an INR hospital's invoice reports `INR`, a QAR hospital's reports `QAR`, and a manual journal at the INR hospital reports `INR`.
+
+**The column names are still `*_qar`, and that is recorded debt, not an oversight.** Renaming them to `*_amount` is mechanical but touches every query, view and client field; doing it in the same change as the behaviour would make both harder to review. `V131`'s header says exactly this.
+
+**Still owed:** PM-JAY/CGHS claim adapters (payer content), the India drug master (licensed dataset), a validated state-code master, Hindi clinical content, and the `*_qar` → `*_amount` rename.

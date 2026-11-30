@@ -33,6 +33,9 @@ class Invoice(
   var amountDueQar: BigDecimal = BigDecimal.ZERO,
   @Column(name = "status", nullable = false, length = 20)
   var status: String = "unpaid",
+  // 08.05: the unit the amount columns are in. The *_qar names are legacy (see V131).
+  @Column(name = "currency", nullable = false, length = 10)
+  var currency: String = "QAR",
   @Column(name = "insurance_claim_status", length = 30)
   var insuranceClaimStatus: String? = null,
   // 03.02: payer-class repricing + gated discount reason.

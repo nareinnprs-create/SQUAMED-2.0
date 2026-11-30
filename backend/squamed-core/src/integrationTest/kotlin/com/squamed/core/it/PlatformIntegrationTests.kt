@@ -22600,4 +22600,129 @@ class PlatformIntegrationTests {
       assertEquals(403, write.status, "token cannot exceed the app's scopes")
     }
   }
+
+  // 08.05 second slice: an invoice and a journal entry carry the currency their amounts are in.
+  @Nested
+  inner class DocumentCurrencyTests {
+    @Test
+    fun documentCurrencyCoverage() {
+      val admin = adminToken()
+      val s = suffix()
+
+      fun hospital(
+        tag: String,
+        country: String,
+        currency: String,
+      ): String =
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/hospital-config/hospitals",
+            json("name" to "Cur$tag $s", "code" to "CR$tag-$s", "country" to country, "currency" to currency),
+            admin,
+          ),
+        )["id"].asText()
+
+      val india = hospital("IN", "India", "INR")
+      val qatar = hospital("QA", "Qatar", "QAR")
+
+      fun adminOf(
+        tag: String,
+        hospitalId: String,
+      ): String {
+        val email = "cur${tag.lowercase()}.$s@squamed.local"
+        assert2xx(
+          api(
+            HttpMethod.POST,
+            "/api/v1/auth/register",
+            json(
+              "email" to email,
+              "password" to "Passw0rd!123",
+              "firstName" to "Cur$tag",
+              "lastName" to "Admin$s",
+              "roles" to listOf("SYSTEM_ADMIN"),
+              "hospitalId" to hospitalId,
+            ),
+          ),
+          "register currency admin $tag",
+        )
+        return `data`(api(HttpMethod.POST, "/api/v1/auth/login", json("username" to email, "password" to "Passw0rd!123")))[
+          "accessToken",
+        ].asText()
+      }
+
+      val inr = adminOf("IN", india)
+      val qar = adminOf("QA", qatar)
+
+      fun invoiceIn(
+        token: String,
+        hospitalId: String,
+        code: String,
+      ): JsonNode {
+        val patientId =
+          `data`(
+            api(
+              HttpMethod.POST,
+              "/api/v1/patients",
+              json(
+                "firstName" to "Cur$s",
+                "lastName" to "Patient$code",
+                "gender" to "male",
+                "dateOfBirth" to "1980-01-01",
+                "phone" to "70$s".take(11),
+                "qid" to "CU$s".take(11),
+                "nationality" to "IN",
+                "city" to "Pune",
+                "hospitalId" to hospitalId,
+              ),
+              token,
+            ),
+          )["patient"]["id"].asText()
+        assert2xx(
+          api(
+            HttpMethod.POST,
+            "/api/v1/billing/charges",
+            json(
+              "patientId" to patientId,
+              "chargeCode" to "CUR-$code-$s",
+              "chargeName" to "Consultation",
+              "quantity" to 1,
+              "unitPriceQar" to 500,
+              "insuranceClaimable" to false,
+              "reason" to "currency test",
+            ),
+            token,
+          ),
+          "post charge $code",
+        )
+        return `data`(api(HttpMethod.POST, "/api/v1/billing/invoices", json("patientId" to patientId), token))["invoice"]
+      }
+
+      // 1. Each hospital's invoice is denominated in its own currency.
+      val indiaInvoice = invoiceIn(inr, india, "IN")
+      assertEquals("INR", indiaInvoice["currency"].asText(), "India invoice is in INR")
+      val qatarInvoice = invoiceIn(qar, qatar, "QA")
+      assertEquals("QAR", qatarInvoice["currency"].asText(), "Qatar invoice is in QAR")
+
+      // 2. A manual journal entry is stamped with the hospital's currency too.
+      val journal =
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/finance/journals",
+            json(
+              "entryDate" to "2026-11-30",
+              "description" to "INR revenue $s",
+              "lines" to
+                listOf(
+                  mapOf("accountCode" to "1100", "debitQar" to 1000),
+                  mapOf("accountCode" to "4000", "creditQar" to 1000),
+                ),
+            ),
+            inr,
+          ),
+        )
+      assertEquals("INR", journal["currency"].asText(), "India journal is in INR")
+    }
+  }
 }

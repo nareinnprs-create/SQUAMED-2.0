@@ -57,10 +57,39 @@ export interface IssuedCredentialDto {
   secret: string;
 }
 
+export interface WebhookDto {
+  id: string;
+  appId: string;
+  url: string;
+  eventTypes: string[];
+  status: string;
+}
+
+export interface DeliveryDto {
+  id: string;
+  eventId: string;
+  eventType: string;
+  status: string;
+  attempts: number;
+  lastError: string | null;
+}
+
+export interface AgentDto {
+  id: string;
+  appId: string;
+  code: string;
+  name: string;
+  status: string;
+  tools: string[];
+  events: string[];
+  dailyCostCapUsd: number;
+  suspendedReason: string | null;
+}
+
 type ApiFetch = <T>(path: string, options?: RequestInit) => Promise<T>;
 
-/** Scopes are typed as one line; commas, semicolons and whitespace all separate them. */
-export function parseScopes(input: string): string[] {
+/** Scopes and event types are both typed as one line; commas, semicolons and whitespace separate them. */
+export function parseList(input: string): string[] {
   const seen = new Set<string>();
   return input
     .split(/[,;\s]+/)
@@ -84,7 +113,7 @@ export function buildAppPayload(form: AppForm): { developerId: string; name: str
     developerId: form.developerId,
     name: form.name.trim(),
     ...(form.description.trim() ? { description: form.description.trim() } : {}),
-    scopes: parseScopes(form.scopes),
+    scopes: parseList(form.scopes),
   };
 }
 
@@ -122,6 +151,14 @@ export function DeveloperWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
   const [issued, setIssued] = useState<IssuedCredentialDto | null>(null);
   const [busy, setBusy] = useState(false);
 
+  const [webhooks, setWebhooks] = useState<WebhookDto[]>([]);
+  const [deliveries, setDeliveries] = useState<DeliveryDto[] | null>(null);
+  const [agents, setAgents] = useState<AgentDto[]>([]);
+  const [webhookOpen, setWebhookOpen] = useState(false);
+  const [agentOpen, setAgentOpen] = useState(false);
+  const [webhookForm, setWebhookForm] = useState({ url: '', eventTypes: '' });
+  const [agentForm, setAgentForm] = useState({ code: '', name: '', tools: '', events: '', cap: '1' });
+
   const selectedApp = apps.find((app) => app.id === selectedAppId) ?? null;
 
   const load = useCallback(async () => {
@@ -149,14 +186,91 @@ export function DeveloperWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
     async (appId: string) => {
       setSelectedAppId(appId);
       setCredentials([]);
+      setWebhooks([]);
+      setAgents([]);
+      setDeliveries(null);
       try {
-        setCredentials(await apiFetch<CredentialDto[]>(`/developer/apps/${appId}/credentials`));
+        const [keys, hooks, registered] = await Promise.all([
+          apiFetch<CredentialDto[]>(`/developer/apps/${appId}/credentials`),
+          apiFetch<WebhookDto[]>(`/developer/apps/${appId}/webhooks`),
+          apiFetch<AgentDto[]>(`/developer/agents?appId=${appId}`),
+        ]);
+        setCredentials(keys);
+        setWebhooks(hooks);
+        setAgents(registered);
       } catch (cause) {
-        setError(cause instanceof Error ? cause.message : 'Could not load credentials.');
+        setError(cause instanceof Error ? cause.message : 'Could not load the app.');
       }
     },
     [apiFetch],
   );
+
+  async function loadDeliveries(endpointId: string) {
+    try {
+      setDeliveries(await apiFetch<DeliveryDto[]>(`/developer/webhooks/${endpointId}/deliveries`));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not load deliveries.');
+    }
+  }
+
+  async function submitWebhook() {
+    if (!selectedApp) return;
+    setBusy(true);
+    try {
+      await apiFetch(`/developer/apps/${selectedApp.id}/webhooks`, {
+        method: 'POST',
+        body: JSON.stringify({ url: webhookForm.url.trim(), eventTypes: parseList(webhookForm.eventTypes) }),
+      });
+      setWebhookOpen(false);
+      setWebhookForm({ url: '', eventTypes: '' });
+      await loadCredentials(selectedApp.id);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not register the endpoint.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function submitAgent() {
+    if (!selectedApp) return;
+    setBusy(true);
+    try {
+      await apiFetch('/developer/agents', {
+        method: 'POST',
+        body: JSON.stringify({
+          appId: selectedApp.id,
+          code: agentForm.code.trim(),
+          name: agentForm.name.trim(),
+          tools: parseList(agentForm.tools),
+          events: parseList(agentForm.events),
+          dailyCostCapUsd: Number(agentForm.cap),
+        }),
+      });
+      setAgentOpen(false);
+      setAgentForm({ code: '', name: '', tools: '', events: '', cap: '1' });
+      await loadCredentials(selectedApp.id);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not register the agent.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function changeAgent(
+    agentId: string,
+    action: 'activate' | 'suspend',
+  ) {
+    if (!selectedApp) return;
+    setBusy(true);
+    try {
+      await apiFetch(`/developer/agents/${agentId}/${action}`, { method: 'POST', body: '{}' });
+      await loadCredentials(selectedApp.id);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : `Could not ${action} the agent.`);
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function submitAccount() {
     setBusy(true);
@@ -372,6 +486,137 @@ export function DeveloperWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
         </Panel>
       ) : null}
 
+      {selectedApp ? (
+        <Panel
+          title="Webhook endpoints"
+          action={
+            <Button onClick={() => setWebhookOpen(true)} disabled={busy}>
+              Add endpoint
+            </Button>
+          }
+        >
+          {webhooks.length === 0 ? (
+            <EmptyState
+              title="No endpoints"
+              description="An endpoint receives the events the app subscribes to, HMAC-signed and retried."
+            />
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>URL</TableHead>
+                  <TableHead>Events</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Deliveries</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {webhooks.map((hook) => (
+                  <TableRow key={hook.id}>
+                    <TableCell>{hook.url}</TableCell>
+                    <TableCell>{hook.eventTypes.join(', ')}</TableCell>
+                    <TableCell>
+                      <Badge variant={hook.status === 'ACTIVE' ? 'success' : 'neutral'}>{hook.status}</Badge>
+                    </TableCell>
+                    <TableCell>
+                      <Button variant="ghost" onClick={() => void loadDeliveries(hook.id)}>
+                        Show
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </Panel>
+      ) : null}
+
+      {deliveries ? (
+        <Panel title="Deliveries">
+          {deliveries.length === 0 ? (
+            <EmptyState title="No deliveries yet" description="A delivery appears the first time a subscribed event fires." />
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Event</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Attempts</TableHead>
+                  <TableHead>Last error</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {deliveries.map((delivery) => (
+                  <TableRow key={delivery.id}>
+                    <TableCell>{delivery.eventType}</TableCell>
+                    <TableCell>
+                      <Badge variant={delivery.status === 'DELIVERED' ? 'success' : 'warning'}>{delivery.status}</Badge>
+                    </TableCell>
+                    <TableCell>{delivery.attempts}</TableCell>
+                    <TableCell>{delivery.lastError ?? '—'}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </Panel>
+      ) : null}
+
+      {selectedApp ? (
+        <Panel
+          title="Agents"
+          action={
+            <Button onClick={() => setAgentOpen(true)} disabled={busy}>
+              New agent
+            </Button>
+          }
+        >
+          {agents.length === 0 ? (
+            <EmptyState
+              title="No agents"
+              description="An agent runs against the tools you allow and is gated on an eval run before it can act."
+            />
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Code</TableHead>
+                  <TableHead>Name</TableHead>
+                  <TableHead>Tools</TableHead>
+                  <TableHead>Daily cap</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {agents.map((agent) => (
+                  <TableRow key={agent.id}>
+                    <TableCell>{agent.code}</TableCell>
+                    <TableCell>{agent.name}</TableCell>
+                    <TableCell>{agent.tools.join(', ')}</TableCell>
+                    <TableCell>${agent.dailyCostCapUsd}</TableCell>
+                    <TableCell>
+                      <Badge variant={agent.status === 'ACTIVE' ? 'success' : 'neutral'}>{agent.status}</Badge>
+                    </TableCell>
+                    <TableCell>
+                      {agent.status === 'ACTIVE' ? (
+                        <Button variant="danger" onClick={() => void changeAgent(agent.id, 'suspend')} disabled={busy}>
+                          Suspend
+                        </Button>
+                      ) : (
+                        <Button onClick={() => void changeAgent(agent.id, 'activate')} disabled={busy}>
+                          Activate
+                        </Button>
+                      )}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </Panel>
+      ) : null}
+
       <Modal
         open={accountOpen}
         onClose={() => setAccountOpen(false)}
@@ -420,7 +665,7 @@ export function DeveloperWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
             </Button>
             <Button
               onClick={() => void submitApp()}
-              disabled={busy || !appForm.developerId || !appForm.name.trim() || parseScopes(appForm.scopes).length === 0}
+              disabled={busy || !appForm.developerId || !appForm.name.trim() || parseList(appForm.scopes).length === 0}
             >
               Register
             </Button>
@@ -469,6 +714,103 @@ export function DeveloperWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
         <Stack gap={16}>
           <StatusIndicator tone="warning" label="Copy the secret before closing this dialog." />
           <Input label="Secret" readOnly value={issued?.secret ?? ''} />
+        </Stack>
+      </Modal>
+
+      <Modal
+        open={webhookOpen}
+        onClose={() => setWebhookOpen(false)}
+        title="Add webhook endpoint"
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setWebhookOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              onClick={() => void submitWebhook()}
+              disabled={busy || !webhookForm.url.trim() || parseList(webhookForm.eventTypes).length === 0}
+            >
+              Add
+            </Button>
+          </>
+        }
+      >
+        <Stack gap={16}>
+          <Input
+            label="URL"
+            type="url"
+            required
+            hint="Absolute http(s) address that accepts a POST."
+            value={webhookForm.url}
+            onChange={(event) => setWebhookForm({ ...webhookForm, url: event.target.value })}
+          />
+          <Input
+            label="Event types"
+            required
+            hint="Separate with commas, e.g. patient.created, admission.admitted."
+            value={webhookForm.eventTypes}
+            onChange={(event) => setWebhookForm({ ...webhookForm, eventTypes: event.target.value })}
+          />
+        </Stack>
+      </Modal>
+
+      <Modal
+        open={agentOpen}
+        onClose={() => setAgentOpen(false)}
+        title="Register agent"
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setAgentOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              onClick={() => void submitAgent()}
+              disabled={
+                busy ||
+                !agentForm.code.trim() ||
+                !agentForm.name.trim() ||
+                parseList(agentForm.tools).length === 0 ||
+                !(Number(agentForm.cap) > 0)
+              }
+            >
+              Register
+            </Button>
+          </>
+        }
+      >
+        <Stack gap={16}>
+          <Input
+            label="Code"
+            required
+            value={agentForm.code}
+            onChange={(event) => setAgentForm({ ...agentForm, code: event.target.value })}
+          />
+          <Input
+            label="Name"
+            required
+            value={agentForm.name}
+            onChange={(event) => setAgentForm({ ...agentForm, name: event.target.value })}
+          />
+          <Input
+            label="Tools"
+            required
+            hint="From the platform's tool registry; anything else is refused."
+            value={agentForm.tools}
+            onChange={(event) => setAgentForm({ ...agentForm, tools: event.target.value })}
+          />
+          <Input
+            label="Events"
+            hint="Optional. The agent is offered these events as they fire."
+            value={agentForm.events}
+            onChange={(event) => setAgentForm({ ...agentForm, events: event.target.value })}
+          />
+          <Input
+            label="Daily cost cap (USD)"
+            type="number"
+            required
+            value={agentForm.cap}
+            onChange={(event) => setAgentForm({ ...agentForm, cap: event.target.value })}
+          />
         </Stack>
       </Modal>
     </Stack>

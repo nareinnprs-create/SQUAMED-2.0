@@ -192,3 +192,14 @@ period's trial balance.
 
 **Debt this exposes:** the system zone is the *server's*, not the hospital's. A multi-region group needs
 a per-hospital timezone on the reporting boundary; today one server zone applies to every tenant.
+## 15. Eighth slice: the portal manages webhooks and agents
+
+The portal could register an app and issue keys. The two things a third-party integration actually lives on — webhook endpoints and agents — were API-only.
+
+- **Webhook endpoints** — list per app (URL, subscribed events, status), register a new one (URL validated as absolute http(s) server-side), and open its **delivery log**: event type, status, attempts, last error. A failing endpoint is visible instead of only retried.
+- **Agents** — list per app with code, tools, daily cost cap and status; register one (code, name, tools, events, cap); **activate/suspend** from the row. Activation still requires an eval run server-side — the button does not bypass that gate, it just surfaces it.
+- `parseScopes` became `parseList`: scopes and event types are both one-line lists with the same separators, and one function that says what it does beats two.
+
+**Tests:** 4 more in `developer.test.tsx` (14 total) — endpoints listed and their deliveries opened, endpoint registration payload, agent registration payload including the numeric cap, and suspend/activate hitting the right endpoints. Axe still clean on `/developer`.
+
+**08.01 is now complete except for what is genuinely external:** the dual security review of the agent sandbox, and the third-party pilot 08.08 needs.

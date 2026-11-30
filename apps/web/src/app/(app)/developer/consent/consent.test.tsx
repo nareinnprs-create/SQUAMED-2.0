@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ConsentView, readQuery } from './page';
+import { ConsentView, readQuery } from './consent-view';
 import { clickButton, fixtureApi, flush, mount, textIncludes } from '@/test-support/react-dom-test';
 
 function setQuery(search: string): void {

@@ -23245,4 +23245,132 @@ class PlatformIntegrationTests {
       assertEquals(400, replay.status, "replayed code refused")
     }
   }
+
+  // 08.06 fifth slice: group procurement - what the group spends, and what it is about to buy twice.
+  @Nested
+  inner class GroupProcurementTests {
+    @Test
+    fun groupProcurementCoverage() {
+      val admin = adminToken()
+      val s = suffix()
+
+      fun hospital(tag: String): String =
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/hospital-config/hospitals",
+            json("name" to "Proc$tag $s", "code" to "PC$tag-$s", "country" to "Qatar", "currency" to "QAR"),
+            admin,
+          ),
+        )["id"].asText()
+
+      fun adminOf(
+        tag: String,
+        hospitalId: String,
+      ): String {
+        val email = "proc${tag.lowercase()}.$s@squamed.local"
+        assert2xx(
+          api(
+            HttpMethod.POST,
+            "/api/v1/auth/register",
+            json(
+              "email" to email,
+              "password" to "Passw0rd!123",
+              "firstName" to "Proc$tag",
+              "lastName" to "Admin$s",
+              "roles" to listOf("SYSTEM_ADMIN"),
+              "hospitalId" to hospitalId,
+            ),
+          ),
+          "register procurement admin $tag",
+        )
+        return `data`(api(HttpMethod.POST, "/api/v1/auth/login", json("username" to email, "password" to "Passw0rd!123")))[
+          "accessToken",
+        ].asText()
+      }
+
+      val groupId =
+        `data`(api(HttpMethod.POST, "/api/v1/group/groups", json("code" to "PCG-$s", "name" to "Proc Group $s"), admin))["id"].asText()
+      val a = hospital("A")
+      val b = hospital("B")
+      assert2xx(api(HttpMethod.POST, "/api/v1/group/groups/$groupId/hospitals/$a", json(), admin), "attach A")
+      assert2xx(api(HttpMethod.POST, "/api/v1/group/groups/$groupId/hospitals/$b", json(), admin), "attach B")
+      val sysA = adminOf("A", a)
+      val sysB = adminOf("B", b)
+
+      fun requisition(
+        token: String,
+        quantity: Int,
+      ): String =
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/ops/procurement/requisitions",
+            json(
+              "department" to "Theatre",
+              "lines" to
+                listOf(
+                  mapOf("itemCode" to "GLOVE-$s", "itemName" to "Sterile gloves", "quantity" to quantity, "unitPriceQar" to 2.0),
+                ),
+            ),
+            token,
+          ),
+        )["id"].asText()
+
+      val reqA = requisition(sysA, 10)
+      val reqB = requisition(sysB, 15)
+      assert2xx(api(HttpMethod.POST, "/api/v1/ops/procurement/requisitions/$reqA/status", json("status" to "SUBMITTED"), sysA), "submit A")
+      assert2xx(api(HttpMethod.POST, "/api/v1/ops/procurement/requisitions/$reqB/status", json("status" to "SUBMITTED"), sysB), "submit B")
+      assert2xx(api(HttpMethod.POST, "/api/v1/ops/procurement/requisitions/$reqB/status", json("status" to "APPROVED"), sysB), "approve B")
+
+      // Two hospitals, the same item: the group sees one line of 25 gloves it can tender once.
+      val consolidated = `data`(api(HttpMethod.GET, "/api/v1/group/$groupId/procurement/consolidation", token = admin))
+      assertEquals(2, consolidated["requisitions"].asInt(), "two open requisitions")
+      val gloves = consolidated["items"].first { it["itemCode"].asText() == "GLOVE-$s" }
+      assertEquals(25, gloves["quantity"].asInt(), "quantities add up across the group")
+      assertEquals(2, gloves["hospitals"].asInt(), "both hospitals are asking")
+      assertEquals(50.0, gloves["estimatedValueQar"].asDouble(), "10x2 + 15x2")
+
+      // A draft is not a commitment: it must not appear in the consolidation.
+      requisition(sysA, 99)
+      assertEquals(
+        25,
+        `data`(api(HttpMethod.GET, "/api/v1/group/$groupId/procurement/consolidation", token = admin))["items"]
+          .first { it["itemCode"].asText() == "GLOVE-$s" }["quantity"]
+          .asInt(),
+        "drafts are excluded",
+      )
+
+      // A orders its 10 gloves: 20 QAR of group spend, at one hospital.
+      assert2xx(api(HttpMethod.POST, "/api/v1/ops/procurement/requisitions/$reqA/status", json("status" to "APPROVED"), sysA), "approve A")
+      val order = `data`(api(HttpMethod.POST, "/api/v1/ops/procurement/requisitions/$reqA/order", json(), sysA))
+      assertEquals(20.0, order["totalQar"].asDouble(), 1e-9, "PO total")
+
+      val today = java.time.LocalDate.now()
+      val spend =
+        `data`(
+          api(
+            HttpMethod.GET,
+            "/api/v1/group/$groupId/procurement/spend?from=${today.minusDays(1)}&to=${today.plusDays(1)}&currency=QAR",
+            token = admin,
+          ),
+        )
+      assertEquals(20.0, spend["totalConverted"].asDouble(), "group spend")
+      val rowA = spend["hospitals"].first { it["hospitalId"].asText() == a }
+      val rowB = spend["hospitals"].first { it["hospitalId"].asText() == b }
+      assertEquals(1, rowA["purchaseOrders"].asInt(), "A placed one order")
+      assertEquals(20.0, rowA["totalConverted"].asDouble(), "A spent 20")
+      assertEquals(0, rowB["purchaseOrders"].asInt(), "B placed none")
+      assertEquals(1, spend["byVendor"].size(), "one vendor bucket (unassigned)")
+
+      // Ordered is no longer open: the requisition leaves the consolidation.
+      assertEquals(
+        15,
+        `data`(api(HttpMethod.GET, "/api/v1/group/$groupId/procurement/consolidation", token = admin))["items"]
+          .first { it["itemCode"].asText() == "GLOVE-$s" }["quantity"]
+          .asInt(),
+        "ordered requisitions are no longer open",
+      )
+    }
+  }
 }

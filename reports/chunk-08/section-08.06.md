@@ -101,3 +101,15 @@ A transaction used to be recorded once and eliminated symmetrically. Real groups
 **PIT `intercompanyMatchingCoverage`:** A bills B 500 QAR. Unconfirmed, the group eliminates 1000 (both sides). B confirms 450: elimination drops to **900** and one discrepancy of **50** is reported. A hospital outside the transaction is refused with 400. B then confirms 500: `MATCHED`, difference 0, elimination back to **1000** and the discrepancy list empty.
 
 **Still owed:** netting across multiple documents between the same pair, and matching on document reference (today it is amount-only, per transaction).
+## 12. Fifth slice: group procurement
+
+Each hospital buys on its own. The group needs two numbers it could not get before: what it spends, and what it is about to buy twice.
+
+- **`GET /group/{groupId}/procurement/spend?from&to&currency`** — purchase orders issued in the window, per hospital, converted to the reporting currency at the window's closing date; plus a vendor breakdown and a group total. Conversion happens per hospital, so a group total is never a sum of mixed currencies.
+- **`GET /group/{groupId}/procurement/consolidation`** — open requisitions (`SUBMITTED`, `APPROVED`) aggregated by item code across the group: total quantity, how many hospitals are asking, estimated value. Drafts are not commitments and are excluded; an `ORDERED` requisition leaves the list because it has been placed.
+
+**Read-only on purpose.** A group award workflow (tender, split award, rebate) is a purchasing *policy*; inventing one here would be a policy decision dressed up as code.
+
+**PIT `groupProcurementCoverage`:** A submits 10 gloves at 2, B submits and approves 15 at 2 → the consolidation reports one line of **25 gloves from 2 hospitals, 50 QAR**. A draft of 99 gloves does not move the number. A then approves and orders its 10 → group spend shows **20 QAR, one order at A, none at B**, one vendor bucket, and the consolidation drops to B's 15.
+
+**Still owed in 08.06:** the international desk (forward cover / hedging), the translation reserve, and the award workflow this slice deliberately leaves to purchasing.

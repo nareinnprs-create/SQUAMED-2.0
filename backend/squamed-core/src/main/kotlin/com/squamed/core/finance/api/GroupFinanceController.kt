@@ -32,6 +32,13 @@ data class RevaluationRequest(
   @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) val asOf: LocalDate,
 )
 
+data class IntercompanyConfirmRequest(
+  val confirmedAmount: BigDecimal,
+  // Platform admins have no hospital of their own and name the party confirming; a hospital user is
+  // pinned to their own hospital and cannot confirm the other side.
+  val hospitalId: UUID? = null,
+)
+
 data class IntercompanyRequest(
   val fromHospitalId: UUID,
   val toHospitalId: UUID,
@@ -80,6 +87,26 @@ class GroupFinanceController(
         req.amount,
         req.currency,
         req.description,
+        principal.userId,
+      ),
+    )
+
+  // 08.06: the counterparty confirms the amount it booked; matched amounts are eliminated in full,
+  // discrepant ones only up to the agreed amount.
+  @PostMapping("/group/{groupId}/intercompany/{transactionId}/confirm")
+  @RequiresPermission("finance:manage:consolidation")
+  fun confirmIntercompany(
+    @PathVariable groupId: UUID,
+    @PathVariable transactionId: UUID,
+    @RequestBody req: IntercompanyConfirmRequest,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<IntercompanyView> =
+    ApiResponse.ok(
+      groupFinanceService.confirmIntercompany(
+        groupId,
+        transactionId,
+        req.confirmedAmount,
+        principal.hospitalId ?: req.hospitalId,
         principal.userId,
       ),
     )

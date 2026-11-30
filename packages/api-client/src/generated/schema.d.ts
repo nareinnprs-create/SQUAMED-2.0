@@ -4404,6 +4404,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/group/{groupId}/intercompany/{transactionId}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["confirmIntercompany"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/group/shares/{id}/revoke": {
         parameters: {
             query?: never;
@@ -16002,6 +16018,16 @@ export interface components {
             currency: string;
             description?: string;
             status: string;
+            counterpartyAmount?: number;
+            /** Format: date-time */
+            counterpartyConfirmedAt?: string;
+            matchStatus: string;
+            difference?: number;
+        };
+        IntercompanyConfirmRequest: {
+            confirmedAmount: number;
+            /** Format: uuid */
+            hospitalId?: string;
         };
         ApiResponseShareView: {
             data?: components["schemas"]["ShareView"];
@@ -20576,6 +20602,7 @@ export interface components {
             totalReceivables: number;
             totalPayables: number;
             totalNet: number;
+            intercompanyDiscrepancies: components["schemas"]["IntercompanyDiscrepancy"][];
         };
         HospitalConsolidation: {
             /** Format: uuid */
@@ -20590,6 +20617,18 @@ export interface components {
             payables: number;
             net: number;
             balanced: boolean;
+        };
+        IntercompanyDiscrepancy: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            fromHospitalId: string;
+            /** Format: uuid */
+            toHospitalId: string;
+            currency: string;
+            recorded: number;
+            confirmed: number;
+            difference: number;
         };
         ApiResponseListReferralView: {
             data?: components["schemas"]["ReferralView"][];
@@ -31122,6 +31161,33 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["IntercompanyRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseIntercompanyView"];
+                };
+            };
+        };
+    };
+    confirmIntercompany: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+                transactionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IntercompanyConfirmRequest"];
             };
         };
         responses: {
@@ -42088,4 +42154,4 @@ export interface operations {
         };
     };
 }
-// openapi snapshot sha256: 319047f334b604d888d20a02e07ed4eab1e37bdaba22c47c0bbbe5b589c0c246
+// openapi snapshot sha256: 199a7ffb0d5f0e247c324d7640d907b63b9d4e57d34be29bac422a49ba84ae07

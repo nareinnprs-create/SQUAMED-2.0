@@ -40,6 +40,8 @@ data class HospitalConsolidation(
   val revenue: BigDecimal,
   val expenses: BigDecimal,
   val intercompanyEliminated: BigDecimal,
+  val receivables: BigDecimal,
+  val payables: BigDecimal,
   val net: BigDecimal,
   val balanced: Boolean,
 )
@@ -53,6 +55,8 @@ data class ConsolidationView(
   val totalRevenue: BigDecimal,
   val totalExpenses: BigDecimal,
   val totalIntercompanyEliminated: BigDecimal,
+  val totalReceivables: BigDecimal,
+  val totalPayables: BigDecimal,
   val totalNet: BigDecimal,
 )
 
@@ -64,6 +68,8 @@ class GroupFinanceService(
   private val fxRateRepository: FxRateRepository,
   private val intercompanyRepository: IntercompanyTransactionRepository,
   private val journalLineRepository: JournalLineRepository,
+  private val invoiceRepository: com.squamed.core.billing.repository.InvoiceRepository,
+  private val apInvoiceRepository: com.squamed.core.finance.repository.ApInvoiceRepository,
   private val hospitalRepository: HospitalRepository,
 ) {
   companion object {
@@ -175,6 +181,17 @@ class GroupFinanceService(
             .filter { it.toHospitalId == hospital.id }
             .fold(BigDecimal.ZERO) { acc, tx -> acc + convert(tx.amount, tx.currency, hospital.currency, to) }
         val revenueConverted = convert(revenue - eliminatedRevenue, hospital.currency, currency, to)
+        // 08.06: the balance-sheet side. An unpaid invoice is a receivable; an unpaid AP invoice is a
+        // payable. Intercompany balances are eliminated on the same side-specific rule.
+        val receivables =
+          invoiceRepository.findByHospitalId(hospital.id!!).filter { it.amountDueQar.signum() > 0 }.fold(BigDecimal.ZERO) { acc, invoice ->
+            acc + convert(invoice.amountDueQar, invoice.currency, currency, to)
+          }
+        val payables =
+          apInvoiceRepository.findByHospitalIdOrderByInvoiceDateDesc(hospital.id!!).fold(BigDecimal.ZERO) { acc, invoice ->
+            val outstanding = invoice.amountQar - invoice.paidQar
+            if (outstanding.signum() > 0) acc + convert(outstanding, hospital.currency, currency, to) else acc
+          }
         val expensesConverted = convert(expenses - eliminatedExpense, hospital.currency, currency, to)
         val eliminated = eliminatedRevenue + eliminatedExpense
         HospitalConsolidation(
@@ -186,6 +203,8 @@ class GroupFinanceService(
           expenses = expensesConverted,
           intercompanyEliminated = convert(eliminated, hospital.currency, currency, to),
           net = revenueConverted - expensesConverted,
+          receivables = receivables - convert(eliminatedRevenue, hospital.currency, currency, to),
+          payables = payables - convert(eliminatedExpense, hospital.currency, currency, to),
           balanced = debits.compareTo(credits) == 0,
         )
       }
@@ -199,6 +218,8 @@ class GroupFinanceService(
       totalRevenue = rows.fold(BigDecimal.ZERO) { acc, row -> acc + row.revenue },
       totalExpenses = rows.fold(BigDecimal.ZERO) { acc, row -> acc + row.expenses },
       totalIntercompanyEliminated = rows.fold(BigDecimal.ZERO) { acc, row -> acc + row.intercompanyEliminated },
+      totalReceivables = rows.fold(BigDecimal.ZERO) { acc, row -> acc + row.receivables },
+      totalPayables = rows.fold(BigDecimal.ZERO) { acc, row -> acc + row.payables },
       totalNet = rows.fold(BigDecimal.ZERO) { acc, row -> acc + row.net },
     )
   }

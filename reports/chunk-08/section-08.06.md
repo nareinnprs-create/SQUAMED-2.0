@@ -65,3 +65,16 @@ Named PIT **`groupFinanceFxCoverage`** (full chain: 124 PIT + 57 unit, 0 failure
 
 - **Elimination is side-specific.** The first implementation subtracted the intercompany amount from *both* revenue and expense at *every* hospital, which would have produced a negative expense for the seller. It now removes revenue from the seller and expense from the buyer — the only reading that makes the group total mean "what the group earned outside itself".
 - **`fxRate` is reported per hospital.** A consolidation that only shows converted totals hides the rate it used; the row carries it so a CFO can check the arithmetic.
+
+## 9. Second slice: the balance-sheet side
+
+Consolidation reported revenue and expenses; a group CFO also needs what is owed in and out.
+
+- **Receivables** — every invoice with `amountDueQar > 0`, converted to the reporting currency **at the invoice's own currency** (which `V131` now records).
+- **Payables** — every AP invoice with an outstanding balance (`amountQar - paidQar`), converted from the hospital's currency.
+- **Intercompany elimination on the balance sheet** — the seller's receivable and the buyer's payable from the same intercompany transaction are removed, on the same side-specific rule as revenue and expense.
+- Totals: `totalReceivables`, `totalPayables`, alongside the existing revenue/expense/net.
+
+**PIT `groupBalanceConsolidationCoverage`:** A holds an unpaid 500 invoice and B an unpaid 300 supplier invoice; an intercompany 100 leaves **A receivables 400** and **B payables 200**, with group totals 400 / 200.
+
+**Still owed:** group procurement at scale, the international desk, FX revaluation and the translation reserve, and intercompany matching between two independently booked entries (today a transaction is recorded once and eliminated symmetrically).

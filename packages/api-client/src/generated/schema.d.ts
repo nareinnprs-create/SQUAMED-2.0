@@ -20527,6 +20527,8 @@ export interface components {
             totalRevenue: number;
             totalExpenses: number;
             totalIntercompanyEliminated: number;
+            totalReceivables: number;
+            totalPayables: number;
             totalNet: number;
         };
         HospitalConsolidation: {
@@ -20538,6 +20540,8 @@ export interface components {
             revenue: number;
             expenses: number;
             intercompanyEliminated: number;
+            receivables: number;
+            payables: number;
             net: number;
             balanced: boolean;
         };
@@ -42014,4 +42018,4 @@ export interface operations {
         };
     };
 }
-// openapi snapshot sha256: 9cd21817c1d0a56d0080df9e81636b2e5b78496278f9a21f49ec2dfb13f0a37b
+// openapi snapshot sha256: 138be6a1ba44b5bd7f7f1f84d28eaca75a55a188aca849b1305ca2f37f1c0119

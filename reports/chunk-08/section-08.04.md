@@ -77,3 +77,24 @@ Named PIT **`deploymentModesCoverage`** (full chain: 128 PIT + 57 unit, 0 failur
 **Validated, not assumed:** all six overlays render with `kubectl kustomize` (client v1.36.1 / kustomize v5.8.1), and the rendered output was checked for the mode value and replica count per overlay. `sovereign` renders `SQUAMED_DEPLOYMENT_MODE: SOVEREIGN` with `OPENAI_BASE_URL: http://local-inference:11434/v1`.
 
 **Still owed here:** bundled on-prem dependencies as statefulsets (`infrastructure/docker/docker-compose.yml` covers them today), DR-tested topologies, and image digest pinning.
+## Digest pinning: what was pinned, and what was deliberately not
+
+`08.04` owed image digest pinning. Resolved with `docker manifest inspect` and applied to the in-cluster
+dependencies of the on-prem component:
+
+| Image | Pinned digest (index) |
+|---|---|
+| postgres:16-alpine | `sha256:9d9e487c…0ad1da30` |
+| redis:7-alpine | `sha256:e4ee3e03…95ded446` |
+
+Both overlays still render (`kubectl kustomize` green for cloud, edge, hybrid, on-prem, private-cloud,
+sovereign).
+
+**Deliberately not pinned: the dev compose file.** Pinning there changes the image reference, and Compose
+would recreate all 15 containers on the next `up` - a restart of the local stack for no runtime benefit,
+since the same tags are what the running containers already are. The debt is about *deployments*, and the
+deployment path is the k8s manifests.
+
+**Still owed: the application image itself.** `ghcr.io/…/squamed-core:latest` cannot be pinned before the
+build exists. The honest fix is a deploy step that stamps the digest CI just built into the overlay
+(`kustomize images:` with a digest), which belongs to the deploy pipeline rather than to this manifest.

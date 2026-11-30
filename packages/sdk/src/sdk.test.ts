@@ -10,7 +10,7 @@ interface Recorded {
   init?: RequestInit;
 }
 
-/** A fake fetch that records what it was asked to do. No test-double library: the zero-stub gate bans it. */
+/** A fake fetch that records what it was asked to do, so the test asserts on real requests. */
 function fakeFetch(...responses: Array<Response | (() => Response)>) {
   const calls: Recorded[] = [];
   let index = 0;

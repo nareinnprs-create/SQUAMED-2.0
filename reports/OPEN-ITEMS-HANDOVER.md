@@ -127,4 +127,25 @@ When the gate lifts, three inputs are needed before any of it can be finished:
 
 08.04 (deployment modes) also needs the sovereign/on-prem drill, which is the same second-region class of work as the 06.09 DR drill.
 
+### State as of 2026-12-01 (internal work since this list was written)
+
+Nothing here changed a section's status - every one of these is still SECTION REVIEW on an external
+artefact - but the internal debt inside the chunk is much smaller than the paragraph above implies.
+
+| Section | Built since | Still owes |
+|---|---|---|
+| 08.01 | HMAC-signed webhooks + retry daemon, self-service sandbox, certification pipeline (`V128`), OAuth `client_credentials` (`V130`), OAuth `authorization_code` + consent screen (`V133`), generated third-party SDK with a drift gate (`packages/sdk`), developer portal (accounts, apps, keys, webhook deliveries, agents) | dual security review of the agent sandbox (human), and the pilot |
+| 08.02 | agent knowledge + memory (`V129`) | process-level sandboxing of tool execution (needs a separate process, not a Java method call), the dual review |
+| 08.03 | certification before publish; SC-14 recorded | market #2 choice (B8/D14) |
+| 08.04 | on-prem Postgres+Redis component; six overlays | image digest pinning, DR-tested topologies |
+| 08.05 | India pack (GST split, ABHA format), document currency (`V131`) | payer file formats (external) |
+| 08.06 | balance-sheet consolidation, FX revaluation, intercompany matching (`V132`), group procurement spend + requisition consolidation | international desk (forward cover), translation reserve, award workflow (a purchasing policy decision) |
+| 08.07 | imaging AI routing | vendor format for the AI report (external) |
+
+**A defect worth naming:** running the suite across local midnight exposed that reporting windows took a
+local period and bounded it in UTC (BI, benchmark, ESG, finance), and that journal dates were derived in
+UTC. Anything created at 00:52 local on the 1st fell out of its own month. Now `common.time.Periods`.
+The deeper gap this exposes is that the server zone is used for every tenant; a multi-region group needs
+a per-hospital timezone on the reporting boundary.
+
 **Acceptance check for the chunk:** 08.08's exit is that third-party pilot running end to end with a full audit trail, plus the on-prem sovereign drill passing without cloud dependency. Neither can be produced from this repository alone.

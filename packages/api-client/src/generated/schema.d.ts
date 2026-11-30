@@ -4644,6 +4644,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/finance/fx-revaluation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["revalue"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/finance/fx-rates": {
         parameters: {
             query?: never;
@@ -16178,6 +16194,36 @@ export interface components {
         };
         PeriodRequest: {
             period: string;
+        };
+        RevaluationRequest: {
+            /** Format: date */
+            asOf: string;
+        };
+        ApiResponseRevaluationResult: {
+            data?: components["schemas"]["RevaluationResult"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        RevaluationLine: {
+            documentRef: string;
+            currency: string;
+            outstanding: number;
+            originalBase: number;
+            revaluedBase: number;
+            delta: number;
+        };
+        RevaluationResult: {
+            /** Format: uuid */
+            hospitalId: string;
+            /** Format: date */
+            asOf: string;
+            baseCurrency: string;
+            lines: components["schemas"]["RevaluationLine"][];
+            netDelta: number;
+            /** Format: uuid */
+            journalId?: string;
         };
         FxRateRequest: {
             baseCurrency: string;
@@ -31526,6 +31572,30 @@ export interface operations {
             };
         };
     };
+    revalue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RevaluationRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseRevaluationResult"];
+                };
+            };
+        };
+    };
     rates: {
         parameters: {
             query?: never;
@@ -42018,4 +42088,4 @@ export interface operations {
         };
     };
 }
-// openapi snapshot sha256: 138be6a1ba44b5bd7f7f1f84d28eaca75a55a188aca849b1305ca2f37f1c0119
+// openapi snapshot sha256: 319047f334b604d888d20a02e07ed4eab1e37bdaba22c47c0bbbe5b589c0c246

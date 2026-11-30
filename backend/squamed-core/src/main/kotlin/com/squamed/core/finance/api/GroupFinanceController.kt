@@ -28,6 +28,10 @@ data class FxRateRequest(
   val source: String? = null,
 )
 
+data class RevaluationRequest(
+  @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) val asOf: LocalDate,
+)
+
 data class IntercompanyRequest(
   val fromHospitalId: UUID,
   val toHospitalId: UUID,
@@ -40,6 +44,8 @@ data class IntercompanyRequest(
 @RequestMapping("/api/v1")
 class GroupFinanceController(
   private val groupFinanceService: GroupFinanceService,
+  private val fxRevaluationService: com.squamed.core.finance.service.FxRevaluationService,
+  private val tenantResolver: com.squamed.core.common.tenant.TenantResolver,
 ) {
   @GetMapping("/finance/fx-rates")
   @RequiresPermission("finance:read:consolidation")
@@ -86,4 +92,19 @@ class GroupFinanceController(
     @RequestParam(name = "to") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) to: LocalDate,
     @RequestParam(name = "currency", defaultValue = "QAR") currency: String,
   ): ApiResponse<ConsolidationView> = ApiResponse.ok(groupFinanceService.consolidate(groupId, from, to, currency))
+
+  // 08.06: closing-rate revaluation of open foreign-currency balances, idempotent per closing date.
+  @PostMapping("/finance/fx-revaluation")
+  @RequiresPermission("finance:manage:consolidation")
+  fun revalue(
+    @RequestBody req: RevaluationRequest,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<com.squamed.core.finance.service.RevaluationResult> =
+    ApiResponse.ok(
+      fxRevaluationService.revalue(
+        tenantResolver.pinOrDefault(principal, null),
+        req.asOf,
+        principal.userId,
+      ),
+    )
 }

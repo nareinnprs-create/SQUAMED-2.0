@@ -78,3 +78,14 @@ Consolidation reported revenue and expenses; a group CFO also needs what is owed
 **PIT `groupBalanceConsolidationCoverage`:** A holds an unpaid 500 invoice and B an unpaid 300 supplier invoice; an intercompany 100 leaves **A receivables 400** and **B payables 200**, with group totals 400 / 200.
 
 **Still owed:** group procurement at scale, the international desk, FX revaluation and the translation reserve, and intercompany matching between two independently booked entries (today a transaction is recorded once and eliminated symmetrically).
+## 10. Third slice: FX revaluation
+
+A foreign-currency balance booked at one rate and still open at another is worth a different amount in the hospital's own currency. That difference is unrealised until settlement, so it posts to a gain/loss account, not to revenue.
+
+- **Which balances** — in this platform an invoice is always issued in its hospital's own currency, so the balances that are genuinely foreign are the **intercompany** ones (a group company billed in another currency). Those, and only those with status `POSTED`.
+- **Side-specific sign** — the receiving hospital holds a receivable (a rate rise is a gain); the paying hospital owes a payable (the same rise is a loss). Both post against the same closing date.
+- **Idempotent per (hospital, closing date)** — the journal source id is derived from `hospitalId|asOf`, and `postJournal` refuses a duplicate `(sourceType, sourceId)`. Re-running a closing date computes the same delta and posts nothing the second time.
+
+**PIT `fxRevaluationCoverage`:** a 100 USD intercompany balance between two QAR hospitals, booked at 3.60 and closed at 3.70. Hospital B (receiving) reports **+10 QAR** and posts a journal; hospital A (paying) reports **−10 QAR**; the second run on the same closing date reports +10 again but posts **no** journal.
+
+**Still owed:** the translation reserve (cumulative revaluation kept as an equity line rather than each period's P&L), and revaluation of ordinary AR/AP once invoices can be issued in a currency other than the hospital's own.

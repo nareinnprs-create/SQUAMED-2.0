@@ -22725,4 +22725,136 @@ class PlatformIntegrationTests {
       assertEquals("INR", journal["currency"].asText(), "India journal is in INR")
     }
   }
+
+  // 08.06 second slice: the balance-sheet side of consolidation - receivables, payables, elimination.
+  @Nested
+  inner class GroupBalanceTests {
+    @Test
+    fun groupBalanceConsolidationCoverage() {
+      val admin = adminToken()
+      val s = suffix()
+
+      fun hospital(
+        tag: String,
+        groupId: String,
+      ): String =
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/hospital-config/hospitals",
+            json("name" to "Bal$tag $s", "code" to "BL$tag-$s", "country" to "Qatar", "currency" to "QAR"),
+            admin,
+          ),
+        )["id"].asText()
+
+      fun adminOf(
+        tag: String,
+        hospitalId: String,
+      ): String {
+        val email = "bal${tag.lowercase()}.$s@squamed.local"
+        assert2xx(
+          api(
+            HttpMethod.POST,
+            "/api/v1/auth/register",
+            json(
+              "email" to email,
+              "password" to "Passw0rd!123",
+              "firstName" to "Bal$tag",
+              "lastName" to "Admin$s",
+              "roles" to listOf("SYSTEM_ADMIN"),
+              "hospitalId" to hospitalId,
+            ),
+          ),
+          "register balance admin $tag",
+        )
+        return `data`(api(HttpMethod.POST, "/api/v1/auth/login", json("username" to email, "password" to "Passw0rd!123")))[
+          "accessToken",
+        ].asText()
+      }
+
+      val groupId =
+        `data`(api(HttpMethod.POST, "/api/v1/group/groups", json("code" to "BAL-$s", "name" to "Balance $s"), admin))["id"].asText()
+      val a = hospital("A", groupId)
+      val b = hospital("B", groupId)
+      assert2xx(api(HttpMethod.POST, "/api/v1/group/groups/$groupId/hospitals/$a", json(), admin), "attach A")
+      assert2xx(api(HttpMethod.POST, "/api/v1/group/groups/$groupId/hospitals/$b", json(), admin), "attach B")
+      val sysA = adminOf("A", a)
+      val sysB = adminOf("B", b)
+
+      // A: an unpaid patient invoice of 500 is a receivable.
+      val patientId =
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/patients",
+            json(
+              "firstName" to "Bal$s",
+              "lastName" to "Patient",
+              "gender" to "male",
+              "dateOfBirth" to "1975-05-05",
+              "phone" to "71$s".take(11),
+              "qid" to "BL$s".take(11),
+              "nationality" to "QA",
+              "city" to "Doha",
+              "hospitalId" to a,
+            ),
+            sysA,
+          ),
+        )["patient"]["id"].asText()
+      assert2xx(
+        api(
+          HttpMethod.POST,
+          "/api/v1/billing/charges",
+          json(
+            "patientId" to patientId,
+            "chargeCode" to "BAL-$s",
+            "chargeName" to "Consultation",
+            "quantity" to 1,
+            "unitPriceQar" to 500,
+            "insuranceClaimable" to false,
+            "reason" to "balance test",
+          ),
+          sysA,
+        ),
+        "post charge",
+      )
+      `data`(api(HttpMethod.POST, "/api/v1/billing/invoices", json("patientId" to patientId), sysA))
+
+      // B: an unpaid supplier invoice of 300 is a payable.
+      assert2xx(
+        api(
+          HttpMethod.POST,
+          "/api/v1/finance/ap/invoices",
+          json("vendorName" to "Supplier $s", "number" to "AP-$s", "invoiceDate" to "2026-11-15", "amountQar" to 300),
+          sysB,
+        ),
+        "create AP invoice",
+      )
+
+      // Intercompany A bills B 100: a receivable at A and a payable at B, both eliminated.
+      `data`(
+        api(
+          HttpMethod.POST,
+          "/api/v1/group/$groupId/intercompany",
+          json("fromHospitalId" to a, "toHospitalId" to b, "amount" to 100, "currency" to "QAR"),
+          admin,
+        ),
+      )
+
+      val consolidated =
+        `data`(
+          api(
+            HttpMethod.GET,
+            "/api/v1/group/$groupId/consolidation?from=2026-11-01&to=2026-11-30&currency=QAR",
+            token = admin,
+          ),
+        )
+      val rowA = consolidated["hospitals"].first { it["hospitalId"].asText() == a }
+      val rowB = consolidated["hospitals"].first { it["hospitalId"].asText() == b }
+      assertEquals(400.0, rowA["receivables"].asDouble(), "A receivable after intercompany elimination")
+      assertEquals(200.0, rowB["payables"].asDouble(), "B payable after intercompany elimination")
+      assertEquals(400.0, consolidated["totalReceivables"].asDouble(), "group receivables")
+      assertEquals(200.0, consolidated["totalPayables"].asDouble(), "group payables")
+    }
+  }
 }

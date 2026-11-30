@@ -22,6 +22,9 @@ interface InvoiceRepository : JpaRepository<Invoice, UUID> {
 
   fun findTopByOrderByInvoiceNumberDesc(): Invoice?
 
+  // 08.06: balance-sheet consolidation needs every invoice for a hospital, not one patient at a time.
+  fun findByHospitalId(hospitalId: UUID): List<Invoice>
+
   @Query("select i from Invoice i where (:hid is null or i.hospitalId = :hid) and i.status = :status")
   fun findByStatus(
     @Param("hid") hospitalId: UUID?,

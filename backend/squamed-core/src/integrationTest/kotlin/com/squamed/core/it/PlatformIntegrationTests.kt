@@ -22857,4 +22857,109 @@ class PlatformIntegrationTests {
       assertEquals(200.0, consolidated["totalPayables"].asDouble(), "group payables")
     }
   }
+
+  // 08.06 third slice: closing-rate revaluation of foreign intercompany balances, once per date.
+  @Nested
+  inner class FxRevaluationTests {
+    @Test
+    fun fxRevaluationCoverage() {
+      val admin = adminToken()
+      val s = suffix()
+
+      fun hospital(tag: String): String =
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/hospital-config/hospitals",
+            json("name" to "Rev$tag $s", "code" to "RV$tag-$s", "country" to "Qatar", "currency" to "QAR"),
+            admin,
+          ),
+        )["id"].asText()
+
+      fun adminOf(
+        tag: String,
+        hospitalId: String,
+      ): String {
+        val email = "rev${tag.lowercase()}.$s@squamed.local"
+        assert2xx(
+          api(
+            HttpMethod.POST,
+            "/api/v1/auth/register",
+            json(
+              "email" to email,
+              "password" to "Passw0rd!123",
+              "firstName" to "Rev$tag",
+              "lastName" to "Admin$s",
+              "roles" to listOf("SYSTEM_ADMIN"),
+              "hospitalId" to hospitalId,
+            ),
+          ),
+          "register revaluation admin $tag",
+        )
+        return `data`(api(HttpMethod.POST, "/api/v1/auth/login", json("username" to email, "password" to "Passw0rd!123")))[
+          "accessToken",
+        ].asText()
+      }
+
+      val groupId =
+        `data`(api(HttpMethod.POST, "/api/v1/group/groups", json("code" to "RVR-$s", "name" to "Rev Group $s"), admin))["id"].asText()
+      val a = hospital("A")
+      val b = hospital("B")
+      assert2xx(api(HttpMethod.POST, "/api/v1/group/groups/$groupId/hospitals/$a", json(), admin), "attach A")
+      assert2xx(api(HttpMethod.POST, "/api/v1/group/groups/$groupId/hospitals/$b", json(), admin), "attach B")
+      val sysA = adminOf("A", a)
+      val sysB = adminOf("B", b)
+
+      // Two rates for the same pair: today's booking rate and a later closing rate.
+      val today =
+        java.time.LocalDate
+          .now()
+          .toString()
+      assert2xx(
+        api(
+          HttpMethod.POST,
+          "/api/v1/finance/fx-rates",
+          json("baseCurrency" to "GBP", "quoteCurrency" to "QAR", "rate" to 4.80, "asOf" to today),
+          admin,
+        ),
+        "booking rate",
+      )
+      assert2xx(
+        api(
+          HttpMethod.POST,
+          "/api/v1/finance/fx-rates",
+          json("baseCurrency" to "GBP", "quoteCurrency" to "QAR", "rate" to 4.90, "asOf" to "2026-12-31"),
+          admin,
+        ),
+        "closing rate",
+      )
+
+      // A GBP intercompany balance: 100 GBP, booked at 4.80, closing at 4.90. GBP is used so this
+      // test does not collide with the QAR/USD rate the group finance test records.
+      `data`(
+        api(
+          HttpMethod.POST,
+          "/api/v1/group/$groupId/intercompany",
+          json("fromHospitalId" to a, "toHospitalId" to b, "amount" to 100, "currency" to "GBP"),
+          admin,
+        ),
+      )
+
+      // The receiving hospital (B) holds a receivable: the rate rise is a gain of 10 QAR.
+      val received = `data`(api(HttpMethod.POST, "/api/v1/finance/fx-revaluation", json("asOf" to "2026-12-31"), sysB))
+      assertEquals(10.0, received["netDelta"].asDouble(), "receivable revalued up by the rate move")
+      assertTrue(!received["journalId"].isNull, "revaluation posted a journal")
+      assertEquals(1, received["lines"].size(), "one foreign balance revalued")
+
+      // The paying hospital (A) owes the same 10 more: a loss, the mirror of B's gain.
+      val paid = `data`(api(HttpMethod.POST, "/api/v1/finance/fx-revaluation", json("asOf" to "2026-12-31"), sysA))
+      assertEquals(-10.0, paid["netDelta"].asDouble(), "payable revalued up is a loss")
+
+      // Re-running the same closing date must not double-book: postJournal refuses the duplicate
+      // (sourceType, sourceId) and returns null.
+      val again = `data`(api(HttpMethod.POST, "/api/v1/finance/fx-revaluation", json("asOf" to "2026-12-31"), sysB))
+      assertEquals(10.0, again["netDelta"].asDouble(), "same delta computed")
+      assertTrue(again["journalId"].isNull, "no second journal for the same closing date")
+    }
+  }
 }

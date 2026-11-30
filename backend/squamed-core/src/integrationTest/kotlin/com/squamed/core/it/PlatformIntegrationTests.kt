@@ -22569,8 +22569,10 @@ class PlatformIntegrationTests {
           json("grantType" to "authorization_code", "clientId" to clientId, "clientSecret" to clientSecret),
           null,
         )
-      assertEquals(400, badGrant.status, "unsupported grant refused")
-      assertTrue(badGrant.body.contains("OAUTH_GRANT_UNSUPPORTED"), "grant code")
+      assertEquals(400, badGrant.status, "authorization_code without a code refused")
+      // authorization_code is supported now, so a missing code is a bad request rather than an
+      // unsupported grant.
+      assertTrue(badGrant.body.contains("OAUTH_CODE_REQUIRED"), "grant code")
 
       // 5. A valid exchange returns a Bearer token that authenticates as the app.
       val token =
@@ -23057,6 +23059,190 @@ class PlatformIntegrationTests {
       assertEquals(0.0, matched["difference"].asDouble(), "no difference")
       assertEquals(1000.0, consolidated()["totalIntercompanyEliminated"].asDouble(), "full elimination again")
       assertEquals(0, consolidated()["intercompanyDiscrepancies"].size(), "discrepancy cleared")
+    }
+  }
+
+  // 08.01 fifth slice: authorization_code - a human approves, the code is single-use, the token
+  // carries only the approved scopes.
+  @Nested
+  inner class OAuthAuthorizationCodeTests {
+    @Test
+    fun authorizationCodeCoverage() {
+      val admin = adminToken()
+      val s = suffix()
+
+      val hospitalId =
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/hospital-config/hospitals",
+            json("name" to "OAuth $s", "code" to "OA-$s", "country" to "Qatar"),
+            admin,
+          ),
+        )["id"].asText()
+      val email = "oauth.$s@squamed.local"
+      assert2xx(
+        api(
+          HttpMethod.POST,
+          "/api/v1/auth/register",
+          json(
+            "email" to email,
+            "password" to "Passw0rd!123",
+            "firstName" to "OAuth",
+            "lastName" to "Admin$s",
+            "roles" to listOf("SYSTEM_ADMIN"),
+            "hospitalId" to hospitalId,
+          ),
+        ),
+        "register oauth admin",
+      )
+      val sys =
+        `data`(api(HttpMethod.POST, "/api/v1/auth/login", json("username" to email, "password" to "Passw0rd!123")))[
+          "accessToken",
+        ].asText()
+
+      val developerId =
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/developer/accounts",
+            json("name" to "Partner $s", "email" to "partner.$s@squamed.local"),
+            sys,
+          ),
+        )["id"].asText()
+      val appId =
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/developer/apps",
+            json(
+              "developerId" to developerId,
+              "hospitalId" to hospitalId,
+              "name" to "Partner App $s",
+              "scopes" to listOf("patient:read:patient", "laboratory:read:lab"),
+            ),
+            sys,
+          ),
+        )["id"].asText()
+
+      val redirect = "https://partner.test/callback"
+      val client =
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/developer/apps/$appId/oauth-clients",
+            json("redirectUris" to listOf(redirect)),
+            sys,
+          ),
+        )
+      val clientId = client["client"]["clientId"].asText()
+      val clientSecret = client["clientSecret"].asText()
+
+      // The consent screen asks what is being requested before anyone approves.
+      val preview =
+        `data`(
+          api(
+            HttpMethod.GET,
+            "/api/v1/oauth/authorize/preview?clientId=$clientId&scopes=patient:read:patient",
+            token = sys,
+          ),
+        )
+      assertEquals("Partner App $s", preview["appName"].asText(), "preview names the app")
+      assertEquals(1, preview["scopes"].size(), "preview echoes the requested scope")
+
+      // A scope the app never registered cannot be approved.
+      val badScope =
+        api(
+          HttpMethod.POST,
+          "/api/v1/oauth/authorize",
+          json("clientId" to clientId, "redirectUri" to redirect, "scopes" to listOf("billing:write:invoice")),
+          sys,
+        )
+      assertEquals(400, badScope.status, "unregistered scope refused")
+
+      // A redirect URI that is not registered cannot be approved either.
+      val badRedirect =
+        api(
+          HttpMethod.POST,
+          "/api/v1/oauth/authorize",
+          json("clientId" to clientId, "redirectUri" to "https://evil.test/cb", "scopes" to listOf("patient:read:patient")),
+          sys,
+        )
+      assertEquals(400, badRedirect.status, "unregistered redirect refused")
+
+      // Approval issues a code bound to the approved scope and returns it on the registered URI.
+      val authorized =
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/oauth/authorize",
+            json(
+              "clientId" to clientId,
+              "redirectUri" to redirect,
+              "scopes" to listOf("patient:read:patient"),
+              "state" to "xyz",
+            ),
+            sys,
+          ),
+        )
+      val code = authorized["code"].asText()
+      assertTrue(authorized["redirectTo"].asText().contains("code=$code"), "code returned on the redirect")
+      assertTrue(authorized["redirectTo"].asText().contains("state=xyz"), "state echoed")
+
+      // The exchange must present the same redirect URI.
+      val wrongRedirect =
+        api(
+          HttpMethod.POST,
+          "/api/v1/oauth/token",
+          json(
+            "grantType" to "authorization_code",
+            "clientId" to clientId,
+            "clientSecret" to clientSecret,
+            "code" to code,
+            "redirectUri" to "https://partner.test/other",
+          ),
+        )
+      assertEquals(400, wrongRedirect.status, "redirect mismatch refused")
+
+      // The code exchanges for a token that carries only the approved scope.
+      val token =
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/oauth/token",
+            json(
+              "grantType" to "authorization_code",
+              "clientId" to clientId,
+              "clientSecret" to clientSecret,
+              "code" to code,
+              "redirectUri" to redirect,
+            ),
+          ),
+        )
+      val accessToken = token["accessToken"].asText()
+      assertEquals("Bearer", token["tokenType"].asText(), "token type")
+
+      val allowed = api(HttpMethod.GET, "/api/v1/patients", null, null, mapOf("X-Api-Key" to accessToken))
+      assertEquals(200, allowed.status, "approved scope reads: ${allowed.body.take(200)}")
+
+      // laboratory:read:lab was registered for the app but never approved, so the token cannot use it.
+      val notApproved = api(HttpMethod.GET, "/api/v1/fhir/DiagnosticReport", null, null, mapOf("X-Api-Key" to accessToken))
+      assertEquals(403, notApproved.status, "unapproved scope refused")
+
+      // A code is single-use.
+      val replay =
+        api(
+          HttpMethod.POST,
+          "/api/v1/oauth/token",
+          json(
+            "grantType" to "authorization_code",
+            "clientId" to clientId,
+            "clientSecret" to clientSecret,
+            "code" to code,
+            "redirectUri" to redirect,
+          ),
+        )
+      assertEquals(400, replay.status, "replayed code refused")
     }
   }
 }

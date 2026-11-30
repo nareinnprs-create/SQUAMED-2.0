@@ -135,3 +135,60 @@ error-envelope mapping to `ApiError`, 204 and 401 behaviour.
 
 **Still owed from 08.01:** the developer portal UI and OAuth `authorization_code` (which needs a
 consent screen, i.e. the portal).
+## 12. Sixth slice: the developer portal (apps and keys)
+
+The platform had an API and no way for a hospital's integration owner to use it without curl.
+
+- **Page** `/(app)/developer` — developer accounts, apps, and the keys of the selected app, plus the
+  sidebar entry. Built from house components (Card, Table, Badge, Input, Select, Modal, EmptyState).
+- **Register account / app** — modals; scopes are typed as one line and parsed on submit
+  (commas, semicolons or whitespace; blanks and duplicates dropped).
+- **Keys** — issue shows the secret **once** in a dialog with an explicit warning, then the list shows
+  only the prefix; revoke is disabled for anything not ACTIVE, and the status badge distinguishes
+  active / revoked / expired.
+- **Pure helpers tested without a browser** — `parseScopes`, `buildAppPayload` (trims, omits an empty
+  description), `credentialBadge`.
+- **Accessibility** — the page is added to the axe scan through `AXE_ONLY_ROUTES`; the visual
+  regression set is unchanged because its baselines must be produced on the gate's Linux runner.
+
+**Tests:** 10 in `developer.test.tsx` — helpers plus three interactions (list → keys, register an app
+with parsed scopes, issue → secret shown once → revoke).
+
+**Two harness facts this slice had to learn, both recorded in the test:** modals render through a
+portal into `document.body`, and they stay mounted (hidden with `display: none`) when closed, so a
+label lookup by text finds the *closed* modal's field first. Queries are scoped to the dialog by title.
+
+**Still owed from 08.01:** OAuth `authorization_code` and its consent screen (the next slice: the
+portal now exists to host it), and webhook/agent management in the portal.
+## 13. Seventh slice: OAuth `authorization_code` and the consent screen
+
+`client_credentials` let a backend mint tokens for itself. `authorization_code` lets a third-party app act **for a person** — which needs a human to say yes first.
+
+- **Consent screen** `/(app)/developer/consent?client_id=…&redirect_uri=…&scope=…&state=…` — names the app, lists exactly the scopes it asks for, shows the host it will send the user back to, and offers Approve / Deny.
+- **`GET /oauth/authorize/preview`** (authenticated) — app name plus the requested scopes, checked against what the app registered. The screen renders from this, so it never shows a scope the platform would refuse.
+- **`POST /oauth/authorize`** (authenticated) — validates the client is ACTIVE, the redirect URI is an **exact** registered match, and every requested scope is one the app holds; then stores a single-use code and returns it on the redirect URI with `state` echoed.
+- **`POST /oauth/token` `grant_type=authorization_code`** — client secret, code, and the **same** redirect URI; the code must be unused and unexpired. The token issued carries **only the approved scopes**, not the app's whole set.
+- **Storage** `V133` `ecosystem.oauth_code` — SHA-256 of the code (256 random bits, five-minute life), client, app, approving user, redirect URI, scopes, expiry, `used_at`.
+- **Deny** returns `error=access_denied` to the redirect URI with `state`.
+
+**PIT `authorizationCodeCoverage`:** preview names the app; an unregistered scope and an unregistered redirect are both refused (400); approval returns a code on the registered URI with `state`; a mismatched redirect at exchange is refused; the exchanged token reads `/api/v1/patients` (200) but is refused `/api/v1/fhir/DiagnosticReport` (403) because `laboratory:read:lab` was registered for the app yet never approved; replaying the code is refused.
+
+**Honest limitation:** the access token is an `api_credential`, so it is presented as `X-Api-Key`, not as an `Authorization: Bearer` header — one authentication path, and the API-key filter is the only one that understands it.
+
+**Frontend:** `consent.test.tsx`, 5 tests — query parsing, the preview render, the approval POST body and navigation, and the deny redirect.
+
+## 14. Incidental defect: reporting windows were local dates bounded in UTC
+
+Running the suite across local midnight failed three unrelated PITs (BI, migration benchmark/ESG, and the
+finance trial balance). One root cause, copied into five services: a period taken from a **local** date
+was bounded in **UTC**, so an event at 00:52 local on the 1st fell into the previous UTC month. Finance
+also derived **journal dates** from the instant in UTC, so those postings then fell outside their own
+period's trial balance.
+
+- All windows now go through `common.time.Periods` (`monthWindow`, `dayWindow`), and posting dates use
+  `ZoneId.systemDefault()`.
+- `PeriodsTest` (4) covers the boundary case, the month gap/overlap, and the half-open day window.
+- The BI `periodRange` was folded into the same helper rather than kept as a second copy.
+
+**Debt this exposes:** the system zone is the *server's*, not the hospital's. A multi-region group needs
+a per-hospital timezone on the reporting boundary; today one server zone applies to every tenant.

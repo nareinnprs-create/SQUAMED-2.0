@@ -2532,6 +2532,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/oauth/authorize": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["authorize"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/nursing/vitals": {
         parameters: {
             query?: never;
@@ -8708,6 +8724,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/oauth/authorize/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["preview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/notifications": {
         parameters: {
             query?: never;
@@ -13921,6 +13953,8 @@ export interface components {
             grantType: string;
             clientId: string;
             clientSecret: string;
+            code?: string;
+            redirectUri?: string;
         };
         ApiResponseTokenResponse: {
             data?: components["schemas"]["TokenResponse"];
@@ -13934,6 +13968,24 @@ export interface components {
             tokenType: string;
             /** Format: int64 */
             expiresIn: number;
+        };
+        AuthorizeRequest: {
+            clientId: string;
+            redirectUri: string;
+            scopes: string[];
+            state?: string;
+        };
+        ApiResponseAuthorizedCode: {
+            data?: components["schemas"]["AuthorizedCode"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        AuthorizedCode: {
+            code: string;
+            redirectTo: string;
+            state?: string;
         };
         VitalsCreateDto: {
             /** Format: uuid */
@@ -19921,6 +19973,18 @@ export interface components {
             tray: components["schemas"]["TrayView"];
             cycles: components["schemas"]["CycleView"][];
             issues: components["schemas"]["IssueView"][];
+        };
+        ApiResponseAuthorizePreview: {
+            data?: components["schemas"]["AuthorizePreview"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        AuthorizePreview: {
+            appName: string;
+            clientId: string;
+            scopes: string[];
         };
         ApiResponseListVitalsView: {
             data?: components["schemas"]["VitalsView"][];
@@ -27009,6 +27073,30 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseTokenResponse"];
+                };
+            };
+        };
+    };
+    authorize: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AuthorizeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseAuthorizedCode"];
                 };
             };
         };
@@ -39094,6 +39182,29 @@ export interface operations {
             };
         };
     };
+    preview: {
+        parameters: {
+            query: {
+                clientId: string;
+                scopes?: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseAuthorizePreview"];
+                };
+            };
+        };
+    };
     listNotifications: {
         parameters: {
             query?: {
@@ -42154,4 +42265,4 @@ export interface operations {
         };
     };
 }
-// openapi snapshot sha256: 199a7ffb0d5f0e247c324d7640d907b63b9d4e57d34be29bac422a49ba84ae07
+// openapi snapshot sha256: a3ea5f493329ef73b91673b35853dda9299871732295fea89c31aa5207abfe7a

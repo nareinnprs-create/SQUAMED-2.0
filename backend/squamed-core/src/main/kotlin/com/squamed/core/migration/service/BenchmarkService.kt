@@ -1,6 +1,7 @@
 package com.squamed.core.migration.service
 
 import com.squamed.core.billing.repository.InvoiceRepository
+import com.squamed.core.common.time.Periods
 import com.squamed.core.hospitalconfig.repository.HospitalRepository
 import com.squamed.core.ipd.repository.AdmissionRepository
 import com.squamed.core.migration.domain.BenchmarkParticipation
@@ -85,8 +86,7 @@ class BenchmarkService(
     val end = start.plusMonths(1).minusDays(1)
     return when (metric) {
       "ADMISSIONS" -> {
-        val from = start.atStartOfDay().toInstant(ZoneOffset.UTC)
-        val to = end.plusDays(1).atStartOfDay().toInstant(ZoneOffset.UTC)
+        val (from, to) = Periods.dayWindow(start, end)
         BigDecimal.valueOf(
           admissionRepository
             .findAllByHospital(hospitalId)
@@ -98,8 +98,7 @@ class BenchmarkService(
       }
 
       else -> {
-        val from = start.atStartOfDay().toInstant(ZoneOffset.UTC)
-        val to = end.plusDays(1).atStartOfDay().toInstant(ZoneOffset.UTC)
+        val (from, to) = Periods.dayWindow(start, end)
         invoiceRepository
           .findAllForHospital(hospitalId)
           .filter { it.status != "cancelled" && !it.issuedAt.isBefore(from) && it.issuedAt.isBefore(to) }

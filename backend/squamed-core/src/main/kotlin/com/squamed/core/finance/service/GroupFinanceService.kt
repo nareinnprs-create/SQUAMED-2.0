@@ -51,12 +51,14 @@ data class HospitalConsolidation(
   val hospitalName: String,
   val currency: String,
   val fxRate: BigDecimal,
+  val averageRate: BigDecimal,
   val revenue: BigDecimal,
   val expenses: BigDecimal,
   val intercompanyEliminated: BigDecimal,
   val receivables: BigDecimal,
   val payables: BigDecimal,
   val net: BigDecimal,
+  val translationAdjustment: BigDecimal,
   val balanced: Boolean,
 )
 
@@ -72,6 +74,7 @@ data class ConsolidationView(
   val totalReceivables: BigDecimal,
   val totalPayables: BigDecimal,
   val totalNet: BigDecimal,
+  val totalTranslationReserve: BigDecimal,
   val intercompanyDiscrepancies: List<IntercompanyDiscrepancy>,
 )
 
@@ -224,7 +227,7 @@ class GroupFinanceService(
           intercompany
             .filter { it.toHospitalId == hospital.id }
             .fold(BigDecimal.ZERO) { acc, tx -> acc + convert(eliminable(tx), tx.currency, hospital.currency, to) }
-        val revenueConverted = convert(revenue - eliminatedRevenue, hospital.currency, currency, to)
+        val revenueConverted = (revenue - eliminatedRevenue).multiply(averageRateFor(hospital.currency, currency, from, to)).setScale(2, RoundingMode.HALF_UP)
         // 08.06: the balance-sheet side. An unpaid invoice is a receivable; an unpaid AP invoice is a
         // payable. Intercompany balances are eliminated on the same side-specific rule.
         val receivables =
@@ -236,17 +239,26 @@ class GroupFinanceService(
             val outstanding = invoice.amountQar - invoice.paidQar
             if (outstanding.signum() > 0) acc + convert(outstanding, hospital.currency, currency, to) else acc
           }
-        val expensesConverted = convert(expenses - eliminatedExpense, hospital.currency, currency, to)
+        val expensesConverted = (expenses - eliminatedExpense).multiply(averageRateFor(hospital.currency, currency, from, to)).setScale(2, RoundingMode.HALF_UP)
         val eliminated = eliminatedRevenue + eliminatedExpense
+        // The reserve is the difference between translating this period's result at the average rate and
+        // at the closing rate. It is reported, not posted: booking it is an accounting policy.
+        val resultLocal = (revenue - eliminatedRevenue) - (expenses - eliminatedExpense)
+        val translationAdjustment =
+          resultLocal
+            .multiply(rateFor(hospital.currency, currency, to) - averageRateFor(hospital.currency, currency, from, to))
+            .setScale(2, RoundingMode.HALF_UP)
         HospitalConsolidation(
           hospitalId = hospital.id!!,
           hospitalName = hospital.name,
           currency = hospital.currency,
           fxRate = fx,
+          averageRate = averageRateFor(hospital.currency, currency, from, to),
           revenue = revenueConverted,
           expenses = expensesConverted,
           intercompanyEliminated = convert(eliminated, hospital.currency, currency, to),
           net = revenueConverted - expensesConverted,
+          translationAdjustment = translationAdjustment,
           receivables = receivables - convert(eliminatedRevenue, hospital.currency, currency, to),
           payables = payables - convert(eliminatedExpense, hospital.currency, currency, to),
           balanced = debits.compareTo(credits) == 0,
@@ -265,6 +277,7 @@ class GroupFinanceService(
       totalReceivables = rows.fold(BigDecimal.ZERO) { acc, row -> acc + row.receivables },
       totalPayables = rows.fold(BigDecimal.ZERO) { acc, row -> acc + row.payables },
       totalNet = rows.fold(BigDecimal.ZERO) { acc, row -> acc + row.net },
+      totalTranslationReserve = rows.fold(BigDecimal.ZERO) { acc, row -> acc + row.translationAdjustment },
       // 08.06: what the two sides did not agree on. These amounts are deliberately *not* eliminated,
       // so they stay visible instead of silently cancelling the group's own profit.
       intercompanyDiscrepancies =
@@ -290,8 +303,52 @@ class GroupFinanceService(
     on: LocalDate,
   ): BigDecimal {
     if (from.equals(to, ignoreCase = true)) return BigDecimal.ONE
-    return convert(BigDecimal.ONE, from, to, on).setScale(8, RoundingMode.HALF_UP)
+    return rateAt(from, to, on) ?: throw IllegalArgumentException("FX_RATE_NOT_FOUND: ${from.uppercase()}->${to.uppercase()}")
   }
+
+  /** The closing rate at full precision: `convert` rounds money, and a rate is not money. */
+  private fun rateAt(
+    from: String,
+    to: String,
+    on: LocalDate,
+  ): BigDecimal? {
+    val direct =
+      fxRateRepository.findFirstByBaseCurrencyAndQuoteCurrencyAndAsOfLessThanEqualOrderByAsOfDesc(
+        from.uppercase(),
+        to.uppercase(),
+        on,
+      )
+    if (direct != null) return direct.rate
+    val inverse =
+      fxRateRepository.findFirstByBaseCurrencyAndQuoteCurrencyAndAsOfLessThanEqualOrderByAsOfDesc(
+        to.uppercase(),
+        from.uppercase(),
+        on,
+      )
+    return inverse?.let { BigDecimal.ONE.divide(it.rate, 8, RoundingMode.HALF_UP) }
+  }
+
+  /**
+   * 08.06: IAS 21 translates income and expenses at the period's **average** rate, not the closing one.
+   * The average is taken over the rates recorded inside the period; with none, the closing rate stands in
+   * rather than inventing a number.
+   */
+  private fun averageRateFor(
+    from: String,
+    to: String,
+    start: LocalDate,
+    end: LocalDate,
+  ): BigDecimal {
+    if (from.equals(to, ignoreCase = true)) return BigDecimal.ONE
+    val direct = fxRateRepository.findByBaseCurrencyAndQuoteCurrencyAndAsOfBetween(from.uppercase(), to.uppercase(), start, end)
+    if (direct.isNotEmpty()) return average(direct.map { it.rate })
+    val inverse = fxRateRepository.findByBaseCurrencyAndQuoteCurrencyAndAsOfBetween(to.uppercase(), from.uppercase(), start, end)
+    if (inverse.isNotEmpty()) return BigDecimal.ONE.divide(average(inverse.map { it.rate }), 8, RoundingMode.HALF_UP)
+    return rateFor(from, to, end)
+  }
+
+  private fun average(rates: List<BigDecimal>): BigDecimal =
+    rates.fold(BigDecimal.ZERO) { acc, rate -> acc + rate }.divide(BigDecimal.valueOf(rates.size.toLong()), 8, RoundingMode.HALF_UP)
 
   private fun view(rate: FxRate): FxRateView = FxRateView(rate.baseCurrency, rate.quoteCurrency, rate.rate, rate.asOf, rate.source)
 

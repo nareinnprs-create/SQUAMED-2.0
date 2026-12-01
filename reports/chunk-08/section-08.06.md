@@ -159,3 +159,26 @@ pair handled explicitly.
 **PIT `fxForwardCoverage`:** 100,000 JPY at 0.025; with no rate at the valuation date the contract lists
 unvalued; a closing 0.026 gives mark-to-market **100 QAR**; the exposure line carries the notional and the
 same 100; settling empties the open exposure. Past maturity and a same-currency pair are both refused.
+## 15. Eighth slice: the translation reserve
+
+Consolidation translated **everything** at the closing rate. Under IAS 21 income and expenses translate at
+the period's **average** rate; the difference between that and the closing rate is the translation reserve.
+
+- `averageRateFor` takes the mean of the rates recorded inside the period (direct pair, else inverse at 8 dp);
+  with no rate inside the period the closing rate stands in rather than inventing a number.
+- Revenue and expenses now translate at the average. Receivables and payables stay at the closing rate,
+  which is correct for monetary balances.
+- Each hospital row carries `averageRate` and `translationAdjustment` (period result × (closing − average));
+  the group carries `totalTranslationReserve`.
+
+**Reported, not posted.** The reserve is an equity movement; whether to book it, and to which account, is
+an accounting policy for the hospital, so this reports the number and stops there.
+
+**A precision fix that came with it:** `rateFor` derived the displayed rate through `convert(1, …)`, which
+rounds to two decimals. Rates are now read from the table at 8 dp, so 1/0.2747 is 3.640335 rather than
+3.64 - the difference between 2548.2 and 2548.0 on a 700 invoice.
+
+**PIT `translationReserveCoverage`:** a CHF hospital reports in QAR over October with rates 4.00 and 4.10 →
+average **4.05**, revenue 700 × 4.05 = **2835.00** (not 2870 at the close), translation adjustment
+**35.00**, and the same figure as the group reserve. The pair and month are unique to this test because the
+rate table is global and persists between runs - a lesson from the FX revaluation slice.

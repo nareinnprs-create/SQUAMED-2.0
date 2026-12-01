@@ -85,7 +85,7 @@ class HospitalConfigController(
           phone = dto.phone,
           email = dto.email,
           licenseNumber = dto.licenseNumber,
-          timezone = dto.timezone ?: "UTC",
+          timezone = validZone(dto.timezone ?: "UTC"),
           currency = dto.currency ?: "USD",
           status = dto.status ?: "active",
         ),
@@ -123,7 +123,7 @@ class HospitalConfigController(
     hospital.phone = dto.phone ?: hospital.phone
     hospital.email = dto.email ?: hospital.email
     hospital.licenseNumber = dto.licenseNumber ?: hospital.licenseNumber
-    hospital.timezone = dto.timezone ?: hospital.timezone
+    if (dto.timezone != null) hospital.timezone = validZone(dto.timezone)
     hospital.currency = dto.currency ?: hospital.currency
     hospital.status = dto.status ?: hospital.status
     hospitalRepository.save(hospital)
@@ -442,5 +442,12 @@ class HospitalConfigController(
 
   private fun requirePlatformAdmin(principal: SquamedPrincipal) {
     if (principal.hospitalId != null) throw AccessDeniedException("TENANT_FORBIDDEN")
+  }
+
+  /** A reporting zone the server cannot resolve would silently fall back to UTC; refuse it instead. */
+  private fun validZone(name: String): String {
+    val trimmed = name.trim()
+    runCatching { java.time.ZoneId.of(trimmed) }.getOrElse { throw IllegalArgumentException("HOSPITAL_TIMEZONE_INVALID: $trimmed") }
+    return trimmed
   }
 }

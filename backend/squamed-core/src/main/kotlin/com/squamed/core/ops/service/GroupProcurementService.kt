@@ -81,16 +81,24 @@ class GroupProcurementService(
     reportingCurrency: String,
   ): GroupSpendView {
     val currency = reportingCurrency.uppercase()
-    val (fromInstant, toInstant) = Periods.dayWindow(from, to)
     val hospitals = hospitalRepository.findByGroupId(groupId)
     require(hospitals.isNotEmpty()) { "GROUP_HAS_NO_HOSPITALS" }
 
-    val rows =
+    // Each hospital's day window is its own: the group has several calendars, and a Doha hospital's
+    // 1 December starts three hours before UTC's. The orders are read once and used for both the
+    // per-hospital rows and the vendor totals.
+    val perHospital =
       hospitals.map { hospital ->
+        val (fromInstant, toInstant) = Periods.dayWindow(from, to, Periods.zoneOf(hospital.timezone))
         val orders =
           orderRepository
             .findByHospitalIdOrderByIssuedAtDesc(hospital.id!!)
             .filter { !it.issuedAt.isBefore(fromInstant) && it.issuedAt.isBefore(toInstant) }
+        hospital to orders
+      }
+
+    val rows =
+      perHospital.map { (hospital, orders) ->
         val totalQar = orders.fold(BigDecimal.ZERO) { acc, order -> acc + order.totalQar }
         GroupSpendHospital(
           hospitalId = hospital.id!!,
@@ -105,12 +113,9 @@ class GroupProcurementService(
     // Vendor totals come from the same orders, converted per hospital so the group total is not a sum
     // of different currencies.
     val byVendor =
-      hospitals
-        .flatMap { hospital ->
-          orderRepository
-            .findByHospitalIdOrderByIssuedAtDesc(hospital.id!!)
-            .filter { !it.issuedAt.isBefore(fromInstant) && it.issuedAt.isBefore(toInstant) }
-            .map { order -> order.vendorId to groupFinanceService.convert(order.totalQar, hospital.currency, currency, to) }
+      perHospital
+        .flatMap { (hospital, orders) ->
+          orders.map { order -> order.vendorId to groupFinanceService.convert(order.totalQar, hospital.currency, currency, to) }
         }.groupBy({ it.first }, { it.second })
         .map { (vendorId, amounts) ->
           GroupSpendVendor(

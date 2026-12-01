@@ -113,3 +113,24 @@ Each hospital buys on its own. The group needs two numbers it could not get befo
 **PIT `groupProcurementCoverage`:** A submits 10 gloves at 2, B submits and approves 15 at 2 → the consolidation reports one line of **25 gloves from 2 hospitals, 50 QAR**. A draft of 99 gloves does not move the number. A then approves and orders its 10 → group spend shows **20 QAR, one order at A, none at B**, one vendor bucket, and the consolidation drops to B's 15.
 
 **Still owed in 08.06:** the international desk (forward cover / hedging), the translation reserve, and the award workflow this slice deliberately leaves to purchasing.
+## 13. Sixth slice: the tenant's month, not the server's
+
+The period fix in the previous slice used the **server's** zone for every tenant. A group in Doha and
+Singapore has two Decembers, so "December" has to mean the hospital's December.
+
+- `Periods.monthWindow(period, zone)` / `dayWindow(from, to, zone)` now take the zone; `Periods.zoneOf(name)`
+  resolves an IANA id and falls back to the server zone for blank or unparseable values.
+- The BI, benchmark, ESG, finance posting windows and the group procurement spend window each use **that
+  hospital's** zone. Procurement computes a window per hospital instead of one for the group, and reads
+  the orders once for both the per-hospital rows and the vendor totals.
+- `timezone` was already a hospital column (default `UTC`) but was never validated: an unresolvable name
+  would silently behave as UTC. Create and update now refuse it with `HOSPITAL_TIMEZONE_INVALID`.
+
+**Tests:** `PeriodsTest` grows to 7 — the same period is an 11-hour-different window in Doha and
+Kiritimati, a day window honours the zone, and an unknown/blank zone falls back. `hospitalTimezoneCoverage`
+proves the round trip and both refusals (create and update).
+
+**What the PIT cannot prove, and why:** the window *selection* only differs between zones near a month
+boundary, so an integration test that asserted it would pass 29 days a month and fail the others. That
+path is covered by the unit tests, and the wiring is a single call per service — the same shape the
+original defect had, which is why it survived so long.

@@ -17,11 +17,14 @@ import java.util.UUID
 class EsgService(
   private val metricRepository: EsgMetricRepository,
   private val admissionRepository: AdmissionRepository,
+  private val hospitalRepository: com.squamed.core.hospitalconfig.repository.HospitalRepository,
 ) {
   companion object {
     private val METRICS = setOf("ENERGY_KWH", "WATER_L", "WASTE_KG", "CARBON_KG")
     private val PERIOD = Regex("^\\d{4}-(0[1-9]|1[0-2])$")
   }
+
+  private fun zoneOf(hospitalId: UUID): String? = hospitalRepository.findById(hospitalId).map { it.timezone }.orElse(null)
 
   @Transactional
   fun recordMetric(
@@ -59,7 +62,7 @@ class EsgService(
     val rows = metricRepository.findByHospitalIdAndPeriodOrderByMetricTypeAsc(hospitalId, period)
     val totals = METRICS.associateWith { type -> rows.firstOrNull { it.metricType == type }?.value ?: BigDecimal.ZERO }
     val start = LocalDate.parse("$period-01")
-    val (from, to) = Periods.monthWindow(period)
+    val (from, to) = Periods.monthWindow(period, Periods.zoneOf(zoneOf(hospitalId)))
     val admissions =
       admissionRepository
         .findAllByHospital(hospitalId)

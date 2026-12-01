@@ -216,7 +216,7 @@ class BiService(
     hospitalId: UUID,
     period: String,
   ): Map<String, BigDecimal> {
-    val (from, to) = Periods.monthWindow(period)
+    val (from, to) = Periods.monthWindow(period, Periods.zoneOf(zoneOf(hospitalId)))
     val admissions =
       admissionRepository
         .findAllByHospital(hospitalId)
@@ -296,6 +296,8 @@ class BiService(
       )
     }
   }
+
+  private fun zoneOf(hospitalId: UUID): String? = hospitalRepository.findById(hospitalId).map { it.timezone }.orElse(null)
 
   private fun requirePeriod(period: String) {
     if (!PERIOD.matches(period)) throw IllegalArgumentException("BI_PERIOD_INVALID")

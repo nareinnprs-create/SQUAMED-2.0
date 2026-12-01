@@ -23649,4 +23649,206 @@ class PlatformIntegrationTests {
       assertEquals(35.0, consolidated["totalTranslationReserve"].asDouble(), 1e-9, "group translation reserve")
     }
   }
+
+  // 04.09: a 200-dose simulated eMAR ward day. The section report claims this is covered by
+  // `emarNursingCoreCoverage`, which exercises a handful of doses; this exercises the volume a ward
+  // actually generates, and the safety rules under it.
+  @Nested
+  inner class EmarWardDayTests {
+    @Test
+    fun emarWardDayCoverage() {
+      val token = adminToken()
+      val s = suffix()
+      val hospitalId = ensureSeed(token)
+
+      fun scopedUser(
+        role: String,
+        tag: String,
+      ): Pair<String, String> {
+        val email = "$tag.$s@squamed.local"
+        assert2xx(
+          api(
+            HttpMethod.POST,
+            "/api/v1/auth/register",
+            json(
+              "email" to email,
+              "password" to "Passw0rd!123",
+              "firstName" to tag,
+              "lastName" to "Ward$s",
+              "roles" to listOf(role),
+              "hospitalId" to hospitalId,
+            ),
+          ),
+          "register $role",
+        )
+        val tok =
+          `data`(api(HttpMethod.POST, "/api/v1/auth/login", json("username" to email, "password" to "Passw0rd!123")))[
+            "accessToken",
+          ].asText()
+        val me = `data`(api(HttpMethod.GET, "/api/v1/auth/me", token = tok))["userId"].asText()
+        return tok to me
+      }
+
+      val (doc, _) = scopedUser("DOCTOR", "warddoc")
+      val (nurse, nurseId) = scopedUser("NURSE", "wardnurse")
+      val (_, checkerId) = scopedUser("NURSE", "wardcheck")
+
+      val insulin =
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/master-data/drugs",
+            json("code" to "WINS-$s", "name" to "Insulin Ward", "genericName" to "insulin glargine", "category" to "General", "unit" to "vial"),
+            token,
+          ),
+        )["id"].asText()
+
+      // A ward day: 8 patients, 5 regular medications each, QID (6-hourly), 5 doses each = 200 doses
+      // spanning 24 hours. One medication is high-alert, so the double-check rule runs at volume too.
+      val patients = mutableListOf<Pair<String, String>>()
+      // (MAR id, drug barcode, patient MRN) - the three things an administration call needs.
+      val doses = mutableListOf<Triple<String, String, String>>()
+      for (p in 0 until 8) {
+        val patient =
+          `data`(
+            api(
+              HttpMethod.POST,
+              "/api/v1/patients",
+              json(
+                "firstName" to "Ward$p",
+                "lastName" to "Day$s",
+                "gender" to if (p % 2 == 0) "male" else "female",
+                "dateOfBirth" to "19${60 + p}-05-05",
+                "phone" to "6$p$s".take(11),
+                "qid" to "WD$p$s".take(11),
+                "nationality" to "QA",
+                "city" to "Doha",
+                "hospitalId" to hospitalId,
+              ),
+              token,
+            ),
+          )["patient"]
+        val patientId = patient["id"].asText()
+        val mrn = patient["mrn"].asText()
+        // The clinical-safety gate: a prescription is refused until allergy status is documented.
+        assert2xx(
+          api(HttpMethod.POST, "/api/v1/patients/$patientId/allergies", json("allergen" to "NKA", "severity" to "none"), doc),
+          "document NKA allergy status",
+        )
+        patients += patientId to mrn
+        val enc =
+          `data`(
+            api(HttpMethod.POST, "/api/v1/encounters", json("patientId" to patientId, "chiefComplaint" to "ward day", "reason" to "ward day"), doc),
+          )["id"].asText()
+        for (rx in 0 until 5) {
+          val highAlert = rx == 0
+          val rxResponse =
+            api(
+              HttpMethod.POST,
+              "/api/v1/encounters/$enc/prescriptions",
+              json(
+                "drugId" to insulin,
+                "drugName" to if (highAlert) "Insulin Ward" else "Paracetamol $rx",
+                "dose" to "1 unit",
+                "frequency" to "QID",
+                "route" to "oral",
+                "quantity" to 20,
+                "patientMrn" to mrn,
+              ),
+              doc,
+            )
+          assert2xx(rxResponse, "prescribe rx $rx for patient $p")
+          val prescription = `data`(rxResponse)["id"].asText()
+          val scheduled =
+            `data`(
+              api(
+                HttpMethod.POST,
+                "/api/v1/nursing/mar/schedule",
+                json("prescriptionId" to prescription, "hospitalId" to hospitalId, "doses" to 5),
+                nurse,
+              ),
+            )
+          assertEquals(5, scheduled.size(), "QID schedules five doses across the day")
+          scheduled.forEach { dose ->
+            doses += Triple(dose["id"].asText(), dose["drugCode"].asText() ?: "", mrn)
+          }
+        }
+      }
+      assertEquals(200, doses.size, "a ward day is 200 doses")
+
+      // High-alert doses cannot be administered without a second checker who is not the administrator.
+      val highAlertDose = doses.first()
+      val noChecker =
+        api(
+          HttpMethod.POST,
+          "/api/v1/nursing/mar/${highAlertDose.first}/administer",
+          json("patientBarcode" to highAlertDose.third, "drugBarcode" to highAlertDose.second),
+          nurse,
+        )
+      assertEquals(400, noChecker.status, "high-alert dose needs a second checker")
+      assertTrue(noChecker.body.contains("HIGH_ALERT_SECOND_CHECK_REQUIRED"), "checker guard code")
+
+      // Every fifth dose is omitted with a reason; the rest are administered. 20 omissions, 180 given.
+      var administered = 0
+      var omitted = 0
+      doses.forEachIndexed { index, dose ->
+        val patientMrn = dose.third
+        val marId = dose.first
+        if (index % 10 == 9) {
+          assert2xx(
+            api(
+              HttpMethod.POST,
+              "/api/v1/nursing/mar/$marId/omit",
+              json("code" to "PATIENT_REFUSED", "reason" to "refused at the ward round", "notifyDoctor" to true),
+              nurse,
+            ),
+            "omit dose $index",
+          )
+          omitted += 1
+        } else {
+          assert2xx(
+            api(
+              HttpMethod.POST,
+              "/api/v1/nursing/mar/$marId/administer",
+              json(
+                "patientBarcode" to patientMrn,
+                "drugBarcode" to dose.second,
+                "secondCheckerId" to checkerId,
+              ),
+              nurse,
+            ),
+            "administer dose $index",
+          )
+          administered += 1
+        }
+      }
+      assertEquals(180, administered, "180 doses given")
+      assertEquals(20, omitted, "20 doses omitted")
+
+      // The ward's day adds up, and every row carries who or why.
+      var seen = 0
+      patients.forEach { (patientId, _) ->
+        val rows = `data`(api(HttpMethod.GET, "/api/v1/nursing/mar?patientId=$patientId", token = nurse))
+        seen += rows.size()
+        rows.forEach { row ->
+          when (row["status"].asText()) {
+            "administered" -> {
+              assertTrue(!row["administeredAt"].isNull, "administered dose has a time")
+              assertEquals(nurseId, row["administeredBy"].asText(), "administered dose has a nurse")
+            }
+
+            "omitted" -> {
+              assertEquals("PATIENT_REFUSED", row["omissionCode"].asText(), "omission carries its code")
+              assertTrue(!row["omittedReason"].isNull, "omission carries its reason")
+            }
+
+            else -> {
+              throw AssertionError("unexpected MAR status ${row["status"].asText()}")
+            }
+          }
+        }
+      }
+      assertEquals(200, seen, "the ward's 200 doses are all accounted for")
+    }
+  }
 }

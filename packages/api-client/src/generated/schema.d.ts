@@ -4244,6 +4244,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/hospital-config/hospitals/{id}/logo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["logo"];
+        put?: never;
+        post: operations["uploadLogo"];
+        delete: operations["deleteLogo"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/hospital-config/hospitals/{hospitalId}/wards": {
         parameters: {
             query?: never;
@@ -21020,6 +21036,7 @@ export interface components {
             licenseNumber?: string;
             timezone: string;
             currency: string;
+            hasLogo: boolean;
         };
         ApiResponseEncounterDetailView: {
             data?: components["schemas"]["EncounterDetailView"];
@@ -31003,6 +31020,77 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["ApiResponseHospitalDto"];
                 };
+            };
+        };
+    };
+    logo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+        };
+    };
+    uploadLogo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseAssetView"];
+                };
+            };
+        };
+    };
+    deleteLogo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -42612,4 +42700,4 @@ export interface operations {
         };
     };
 }
-// openapi snapshot sha256: 9246b87198fc2eeab63f3b846ce4940fe1ec901897b2913fb802c9d2ad1ce4e5
+// openapi snapshot sha256: 8ec5e20b3e6ded96f33f454eddbfa67d27a1843382ea383b6d468845c3f4fa58

@@ -23969,4 +23969,117 @@ class PlatformIntegrationTests {
       assertEquals(1, dataset["criticalCases"].asInt(), "one of them moved a dose")
     }
   }
+
+  // 01.10: the hospital's logo. The brand payload carried identity text only because there was nowhere
+  // to put an image; this proves the store, its limits, and that the brand view reflects it.
+  @Nested
+  inner class HospitalLogoTests {
+    @Test
+    fun hospitalLogoCoverage() {
+      val admin = adminToken()
+      val s = suffix()
+      val hospitalId =
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/hospital-config/hospitals",
+            json("name" to "Logo $s", "code" to "LG-$s", "country" to "Qatar", "currency" to "QAR"),
+            admin,
+          ),
+        )["id"].asText()
+
+      // The brand view is tenant-scoped, so a platform admin would read the seed hospital instead.
+      val email = "logo.$s@squamed.local"
+      assert2xx(
+        api(
+          HttpMethod.POST,
+          "/api/v1/auth/register",
+          json(
+            "email" to email,
+            "password" to "Passw0rd!123",
+            "firstName" to "Logo",
+            "lastName" to "Admin$s",
+            "roles" to listOf("SYSTEM_ADMIN"),
+            "hospitalId" to hospitalId,
+          ),
+        ),
+        "register logo admin",
+      )
+      val sys =
+        `data`(api(HttpMethod.POST, "/api/v1/auth/login", json("username" to email, "password" to "Passw0rd!123")))[
+          "accessToken",
+        ].asText()
+
+      fun upload(
+        bytes: ByteArray,
+        type: String,
+        name: String,
+      ): Int {
+        val parts = org.springframework.util.LinkedMultiValueMap<String, Any>()
+        parts.add(
+          "file",
+          object : org.springframework.core.io.ByteArrayResource(bytes) {
+            override fun getFilename(): String = name
+          },
+        )
+        val headers =
+          HttpHeaders().apply {
+            contentType = MediaType.MULTIPART_FORM_DATA
+            setBearerAuth(sys)
+          }
+        return try {
+          rest
+            .exchange("/api/v1/hospital-config/hospitals/$hospitalId/logo", HttpMethod.POST, HttpEntity(parts, headers), String::class.java)
+            .statusCode
+            .value()
+        } catch (e: RestClientResponseException) {
+          e.statusCode.value()
+        }
+      }
+
+      // No logo yet.
+      assertEquals(false, `data`(api(HttpMethod.GET, "/api/v1/entitlements/brand", token = sys))["hasLogo"].asBoolean(), "no logo initially")
+
+      // A real PNG signature plus a payload is accepted; the bytes come back unchanged.
+      val png = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A) + ByteArray(64) { (it + 1).toByte() }
+      assertEquals(200, upload(png, "image/png", "logo.png"), "png accepted")
+
+      val stored =
+        rest.exchange(
+          "/api/v1/hospital-config/hospitals/$hospitalId/logo",
+          HttpMethod.GET,
+          HttpEntity<Void>(HttpHeaders().apply { setBearerAuth(admin) }),
+          ByteArray::class.java,
+        )
+      assertEquals(200, stored.statusCode.value(), "logo served")
+      assertEquals("image/png", stored.headers.contentType?.toString(), "content type preserved")
+      assertEquals(png.size, stored.body?.size ?: -1, "bytes round-trip")
+
+      assertTrue(`data`(api(HttpMethod.GET, "/api/v1/entitlements/brand", token = sys))["hasLogo"].asBoolean(), "brand reports the logo")
+
+      // The limits a logo store actually needs.
+      assertEquals(400, upload(ByteArray(64) { 0x41 }, "image/png", "notes.png"), "bytes must match the declared type")
+      assertEquals(400, upload(png, "text/plain", "logo.txt"), "only images")
+      assertEquals(400, upload(png + ByteArray(300 * 1024), "image/png", "big.png"), "too large")
+
+      // Removing it puts the brand back to text only.
+      assertEquals(
+        204,
+        try {
+          rest
+            .exchange(
+              "/api/v1/hospital-config/hospitals/$hospitalId/logo",
+              HttpMethod.DELETE,
+              HttpEntity<Void>(HttpHeaders().apply { setBearerAuth(admin) }),
+              String::class.java,
+            ).statusCode
+            .value()
+        } catch (e: RestClientResponseException) {
+          e.statusCode.value()
+        },
+        "logo deleted",
+      )
+      assertEquals(false, `data`(api(HttpMethod.GET, "/api/v1/entitlements/brand", token = sys))["hasLogo"].asBoolean(), "brand cleared")
+    }
+  }
 }

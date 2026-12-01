@@ -24,6 +24,7 @@ class EventDispatcher(
   private val objectMapper: ObjectMapper,
   private val cursorService: EventCursorService,
   private val meterRegistry: MeterRegistry,
+  private val claimer: OutboxClaimer,
 ) {
   private val logger = LoggerFactory.getLogger(EventDispatcher::class.java)
 
@@ -46,8 +47,12 @@ class EventDispatcher(
         Instant.now(),
         PageRequest.of(0, 50),
       )
-    for (row in batch) {
-      send(row)
+    for (candidate in batch) {
+      // The claim is the conditional UPDATE, not the save: with more than one replica the loser must
+      // step aside quietly, and an optimistic-lock exception would abort the rest of the batch.
+      if (!claimer.claim(candidate.id!!, Instant.now())) continue
+      val claimed = outboxRepository.findById(candidate.id!!).orElse(null) ?: continue
+      send(claimed)
     }
   }
 
@@ -56,8 +61,6 @@ class EventDispatcher(
     // propagate the new @Version to the original instance, so reusing it fails the next update.
     var row = event
     try {
-      row.status = "DISPATCHING"
-      row = outboxRepository.save(row)
       val json = objectMapper.writeValueAsString(row.toWire(objectMapper))
       kafkaTemplate.send("squamed.domain-events", row.eventType, json)
       EventCatalog.perTypeTopic(row.eventType)?.let { topic ->

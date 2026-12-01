@@ -24379,4 +24379,41 @@ class PlatformIntegrationTests {
       assertTrue(unknown.body.contains("STUDY_UID_NOT_FOUND"), "unknown UID code")
     }
   }
+
+  // 00.08 multi-replica: the outbox claim is a conditional UPDATE, so exactly one replica wins a row.
+  @Nested
+  inner class OutboxClaimTests {
+    @org.springframework.beans.factory.annotation.Autowired
+    private lateinit var outbox: com.squamed.core.events.EventOutboxRepository
+
+    @org.springframework.beans.factory.annotation.Autowired
+    private lateinit var claimer: com.squamed.core.events.OutboxClaimer
+
+    @Test
+    fun outboxClaimCoverage() {
+      val s = suffix()
+      val row =
+        outbox.save(
+          com.squamed.core.events.EventOutbox(
+            eventId = java.util.UUID.randomUUID(),
+            eventType = "claim.test.$s",
+            source = "it",
+            entityType = "Test",
+            occurredAt = java.time.Instant.now(),
+            payload =
+              com.fasterxml.jackson.databind.node.JsonNodeFactory.instance
+                .objectNode(),
+            nextAttemptAt = java.time.Instant.now(),
+          ),
+        )
+      val now = java.time.Instant.now()
+
+      // First claim wins, the second steps aside: no exception, no double publish.
+      assertEquals(true, claimer.claim(row.id!!, now), "first claim wins the row")
+      assertEquals(false, claimer.claim(row.id!!, now), "second claim loses quietly")
+
+      val claimed = outbox.findById(row.id!!).orElseThrow()
+      assertEquals("DISPATCHING", claimed.status, "the winner owns it")
+    }
+  }
 }

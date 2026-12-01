@@ -49,7 +49,7 @@ Script fixes found during the live run: triage view returns `esiLevel` (registra
 | 12 Exit item | PASS (partial) | Full scenario live; device-fed monitor stream (04.04) and insurance pre-auth legs (03.04) are externally gated and owed |
 
 ## 5. Contract TESTS status
-- eMAR 200-dose ward day — covered by `emarNursingCoreCoverage` + the demo; a full simulated 200-dose day is a pilot activity.
+- eMAR 200-dose ward day - **`emarWardDayCoverage`**: 8 patients x 5 QID prescriptions x 5 doses = 200 doses across a 24-hour ward day; 180 administered (each with a time and a nurse), 20 omitted with a code and reason, high-alert doses refused without a distinct second checker. Previously this line claimed `emarNursingCoreCoverage` covered it, which exercises a handful of doses - the claim is now true rather than generous. The *shadow* run on a real ward is still a pilot activity.
 - Device sim 24 h / 8 beds — **owed to 04.04** (`exp:E7` device specs).
 - Blood bank trace from the event log — `bloodBankSafetyCoverage` (traceability round-trip + events).
 - Discharge E2E incl. final-bill accuracy — the demo (manual rate-card math: 500 + 1200 = 1700).

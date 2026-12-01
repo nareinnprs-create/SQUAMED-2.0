@@ -135,13 +135,20 @@ artefact - but the internal debt inside the chunk is much smaller than the parag
 | Section | Built since | Still owes |
 |---|---|---|
 | 08.01 | HMAC-signed webhooks + retry daemon, self-service sandbox, certification pipeline (`V128`), OAuth `client_credentials` (`V130`), OAuth `authorization_code` + consent screen (`V133`), generated third-party SDK with a drift gate (`packages/sdk`), developer portal (accounts, apps, keys, webhook deliveries, agents) | dual security review of the agent sandbox (human), and the pilot |
-| 08.02 | agent knowledge + memory (`V129`) | process-level sandboxing of tool execution (needs a separate process, not a Java method call), the dual review |
-| 08.03 | certification before publish; SC-14 recorded | market #2 choice (B8/D14) |
-| 08.04 | on-prem Postgres+Redis component; six overlays | image digest pinning, DR-tested topologies |
-| 08.02 | agent knowledge + memory (`V129`) | process-level sandboxing of tool execution, the dual review. The sandbox item presumes **third-party tool code**, which does not exist: `TOOL_REGISTRY` is a closed set of two platform-implemented tools (`ping`, `create_task`), each with its own validation and tenancy. Isolating code that cannot be supplied would be theatre; isolating `create_task` in a child process would break the tenant context it needs. It becomes real work only when developers may ship tool implementations, and that is a product decision, not a build task |
-| 08.06 | balance-sheet consolidation, FX revaluation, intercompany matching (`V132`), group procurement spend + requisition consolidation, per-hospital reporting timezone, forward cover + exposure (`V134`), translation reserve at the average rate | the award workflow only - a purchasing policy decision, not code |
+| 08.01 | HMAC-signed webhooks + retry daemon, self-service sandbox, certification pipeline (`V128`), OAuth `client_credentials` (`V130`), OAuth `authorization_code` + consent screen (`V133`), generated third-party SDK with a drift gate (`packages/sdk`), developer portal (accounts, apps, keys, webhook deliveries, agents) | dual security review of the agent sandbox (human), and the pilot |
+| 08.02 | agent knowledge + memory (`V129`) | the dual review (human). The sandbox item presumes third-party tool code, which the product does not have - `TOOL_REGISTRY` is a closed set of two platform-implemented tools and the one that touches data needs the tenant context a child process would not have |
+| 08.03 | certification before publish; SC-14 recorded; **marketplace portal** (listings, install, fee charged, upgrade, submit) | market #2 choice (B8/D14), human content review, fee invoicing (`exp:E4`) |
+| 08.04 | on-prem Postgres+Redis component; six overlays; postgres/redis pinned by digest | the application image digest (a deploy-pipeline step that stamps what CI built), DR-tested topologies |
+| 08.05 | India pack (GST split, ABHA format), document currency (`V131`), **validated GST state master** (`V138`) | payer file formats, licensed India drug master, Hindi clinical content (all external) |
 | 08.07 | imaging AI routing | vendor format for the AI report (external) |
+| 08.07 | imaging AI routing, **StudyInstanceUID matching** (one UID per study, UID resolves to its order) | the DICOM transfer (connector-side), DICOMweb/WADO viewer, vendor report format |
 
+| Section (non-chunk-8) | Built since | Still owes |
+|---|---|---|
+| 01.10 | hospital logo asset store (`V136`), `hasLogo` on the brand payload | DLT/WABA sender (`exp:E2`), eSign certificates (`exp:E5`) |
+| 04.09 | **200-dose simulated eMAR ward day** (PIT) | ward shadow runs (human), blood bank report format (regulator) |
+| 05.02 | field-level correction data (`V135`), critical-field gate now countable | recorded consults (`exp:E8`), a generative scribe run (provider) |
+| 06.02 | RMP identity binding (`V137`), `rmpUserLinked` | video transport (`exp:E9`), payment link (`exp:E4`) |
 **A defect worth naming:** running the suite across local midnight exposed that reporting windows took a
 local period and bounded it in UTC (BI, benchmark, ESG, finance), and that journal dates were derived in
 UTC. Anything created at 00:52 local on the 1st fell out of its own month. Now `common.time.Periods`.

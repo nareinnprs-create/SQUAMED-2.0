@@ -19,6 +19,8 @@ import com.squamed.core.hospitalconfig.repository.WardRepository
 import com.squamed.core.identity.security.RequiresPermission
 import com.squamed.core.identity.security.SquamedPrincipal
 import org.springframework.http.HttpStatus
+import org.springframework.http.MediaType
+import org.springframework.http.ResponseEntity
 import org.springframework.security.access.AccessDeniedException
 import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.transaction.annotation.Transactional
@@ -33,12 +35,14 @@ import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
+import org.springframework.web.multipart.MultipartFile
 import java.util.UUID
 
 @RestController
 @RequestMapping("/api/v1/hospital-config")
 class HospitalConfigController(
   private val hospitalRepository: HospitalRepository,
+  private val hospitalAssetService: com.squamed.core.hospitalconfig.service.HospitalAssetService,
   private val campusRepository: CampusRepository,
   private val buildingRepository: BuildingRepository,
   private val departmentRepository: DepartmentRepository,
@@ -449,5 +453,39 @@ class HospitalConfigController(
     val trimmed = name.trim()
     runCatching { java.time.ZoneId.of(trimmed) }.getOrElse { throw IllegalArgumentException("HOSPITAL_TIMEZONE_INVALID: $trimmed") }
     return trimmed
+  }
+
+  // 01.10: the hospital's logo, so a receipt can carry it instead of identity text alone.
+  @PostMapping("/hospitals/{id}/logo", consumes = [MediaType.MULTIPART_FORM_DATA_VALUE])
+  @RequiresPermission("hospital-config:write:hospital")
+  fun uploadLogo(
+    @PathVariable id: UUID,
+    @RequestParam("file") file: MultipartFile,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<com.squamed.core.hospitalconfig.service.AssetView> =
+    ApiResponse.ok(
+      hospitalAssetService.putLogo(id, file.contentType, file.bytes, principal.userId),
+    )
+
+  @GetMapping("/hospitals/{id}/logo")
+  fun logo(
+    @PathVariable id: UUID,
+  ): ResponseEntity<ByteArray> {
+    val asset = hospitalAssetService.logo(id) ?: return ResponseEntity.notFound().build()
+    return ResponseEntity
+      .ok()
+      .contentType(MediaType.parseMediaType(asset.contentType))
+      .header("Cache-Control", "private, max-age=300")
+      .body(asset.bytes)
+  }
+
+  @DeleteMapping("/hospitals/{id}/logo")
+  @RequiresPermission("hospital-config:write:hospital")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  fun deleteLogo(
+    @PathVariable id: UUID,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ) {
+    hospitalAssetService.deleteLogo(id, principal.userId)
   }
 }

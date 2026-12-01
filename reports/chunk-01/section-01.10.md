@@ -82,3 +82,22 @@ The first cut gated only AI and BI, while the seeded plans also listed `scribe`,
 - The web shell fetches `/api/v1/entitlements` and filters nav entries through `visibleNavItems`, with three deliberate behaviours: unmanaged shows everything (matching the API), a failed entitlement call shows everything (an outage must not empty the menu), and an unmapped nav item is never hidden.
 
 Covered by `entitlementGatingCoverage` (CORE refuses scribe + telemedicine, FULL restores them) and `nav-entitlements.test.ts`.
+## 8. The logo the brand payload could not carry
+
+The owed list said: "there is no asset store for hospital logos, so the brand payload is identity text
+only." That store now exists, scoped to the hospital it belongs to.
+
+- **`V136`** `hospital_config.hospital_asset` - one row per (hospital, kind), bytes in `BYTEA`, checksum,
+  size, content type.
+- **`POST /hospital-config/hospitals/{id}/logo`** (multipart `file`) - PNG or JPEG, ≤ 256 KB, and the
+  **bytes must match the declared type**: a text file labelled `image/png` is refused with
+  `HOSPITAL_ASSET_CONTENT_MISMATCH`. `GET` serves the bytes with their content type and a short private
+  cache; `DELETE` removes it.
+- **`BrandView.hasLogo`** so a receipt renderer knows whether to draw one, without a second call.
+
+**PIT `hospitalLogoCoverage`:** no logo initially; a PNG signature + payload uploads and comes back
+byte-identical with `image/png`; the brand view flips to `hasLogo: true`; non-image bytes claiming PNG,
+`text/plain`, and a 300 KB file are all refused (400); delete returns 204 and the brand view clears.
+
+**Still owed in 01.10:** the per-tenant DLT/WABA sender (`exp:E2`) and eSign certificates (`exp:E5`) - both
+contracts, not code.

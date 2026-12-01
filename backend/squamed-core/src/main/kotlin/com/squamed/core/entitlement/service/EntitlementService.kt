@@ -38,6 +38,8 @@ data class BrandView(
   val licenseNumber: String?,
   val timezone: String,
   val currency: String,
+  // 01.10: a receipt can carry the hospital's logo; the image itself is served by hospital-config.
+  val hasLogo: Boolean,
 )
 
 // 01.10: module gates read the plan, not a per-module flag. A hospital with no subscription is
@@ -48,6 +50,7 @@ class EntitlementService(
   private val planRepository: EntitlementPlanRepository,
   private val subscriptionRepository: EntitlementSubscriptionRepository,
   private val hospitalRepository: HospitalRepository,
+  private val hospitalAssetService: com.squamed.core.hospitalconfig.service.HospitalAssetService,
 ) {
   fun plans(): List<PlanView> = planRepository.findByActiveTrueOrderByCodeAsc().map(::view)
 
@@ -122,6 +125,7 @@ class EntitlementService(
       licenseNumber = hospital.licenseNumber,
       timezone = hospital.timezone,
       currency = hospital.currency,
+      hasLogo = hospitalAssetService.hasLogo(hospitalId),
     )
   }
 

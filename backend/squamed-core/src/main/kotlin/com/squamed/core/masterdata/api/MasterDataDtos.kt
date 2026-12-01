@@ -171,6 +171,10 @@ data class ChargeItemDto(
   }
 }
 
+data class EmployeeUserDto(
+  val userId: UUID,
+)
+
 data class CatalogActiveDto(
   val isActive: Boolean?,
 )

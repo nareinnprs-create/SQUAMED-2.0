@@ -38,4 +38,7 @@ class Employee(
   var licenseExpiry: LocalDate? = null,
   @Column(name = "is_active", nullable = false)
   var isActive: Boolean = true,
+  // 06.02: the person behind the licence. Null means the record has not been claimed by a login yet.
+  @Column(name = "user_id")
+  var userId: UUID? = null,
 ) : BaseEntity()

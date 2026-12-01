@@ -85,6 +85,7 @@ data class EmployeeDto(
   val licenseNumber: String?,
   val licenseExpiry: LocalDate?,
   val isActive: Boolean?,
+  val userId: UUID?,
 ) {
   companion object {
     fun from(entity: Employee) =
@@ -104,6 +105,7 @@ data class EmployeeDto(
         licenseNumber = entity.licenseNumber,
         licenseExpiry = entity.licenseExpiry,
         isActive = entity.isActive,
+        userId = entity.userId,
       )
   }
 }

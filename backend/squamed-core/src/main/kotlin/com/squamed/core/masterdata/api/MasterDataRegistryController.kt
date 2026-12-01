@@ -21,6 +21,7 @@ import org.springframework.http.HttpStatus
 import org.springframework.security.access.AccessDeniedException
 import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.transaction.annotation.Transactional
+import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PatchMapping
 import org.springframework.web.bind.annotation.PathVariable
@@ -345,6 +346,37 @@ class MasterDataRegistryController(
     employee.isActive = dto.isActive ?: employee.isActive
     employeeRepository.save(employee)
     return ApiResponse.ok(EmployeeDto.from(employee))
+  }
+
+  // 06.02: claim an employee record for a login. Until this exists, an RMP is a record nobody owns.
+  @PostMapping("/employees/{id}/user")
+  @RequiresPermission("master-data:write:catalog")
+  @Transactional
+  fun linkEmployeeUser(
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+    @PathVariable id: UUID,
+    @RequestBody dto: EmployeeUserDto,
+  ): ApiResponse<EmployeeDto> {
+    val employee = employeeRepository.findById(id).orElseThrow { IllegalArgumentException("EMPLOYEE_NOT_FOUND") }
+    requireSameHospital(principal, employee.hospitalId)
+    require(employeeRepository.findByHospitalIdAndUserId(employee.hospitalId, dto.userId) == null) {
+      "EMPLOYEE_USER_ALREADY_LINKED"
+    }
+    employee.userId = dto.userId
+    return ApiResponse.ok(EmployeeDto.from(employeeRepository.save(employee)))
+  }
+
+  @DeleteMapping("/employees/{id}/user")
+  @RequiresPermission("master-data:write:catalog")
+  @Transactional
+  fun unlinkEmployeeUser(
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+    @PathVariable id: UUID,
+  ): ApiResponse<EmployeeDto> {
+    val employee = employeeRepository.findById(id).orElseThrow { IllegalArgumentException("EMPLOYEE_NOT_FOUND") }
+    requireSameHospital(principal, employee.hospitalId)
+    employee.userId = null
+    return ApiResponse.ok(EmployeeDto.from(employeeRepository.save(employee)))
   }
 
   @PatchMapping("/employees/{id}/active")

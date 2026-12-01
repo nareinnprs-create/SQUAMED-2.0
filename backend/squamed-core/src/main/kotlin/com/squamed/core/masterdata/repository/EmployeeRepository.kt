@@ -8,6 +8,11 @@ import org.springframework.data.jpa.repository.Query
 import java.util.UUID
 
 interface EmployeeRepository : JpaRepository<Employee, UUID> {
+  fun findByHospitalIdAndUserId(
+    hospitalId: UUID,
+    userId: UUID,
+  ): Employee?
+
   fun findByHospitalIdAndCode(
     hospitalId: UUID,
     code: String,

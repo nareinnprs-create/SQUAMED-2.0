@@ -63,3 +63,28 @@ Named PIT **`telemedicineGuidelineCoverage`** (full chain: 119 PIT + 57 unit, 0 
 
 - **No Schedule X / restricted-drug check at the telemedicine layer.** Prescribing already goes through the pharmacy and medication-safety paths; duplicating a drug list here would create a second, drifting source of truth. The guideline's prescription restrictions belong with the prescription rules, and are noted as a follow-up rather than half-built.
 - **`encounterType` was added to `startEncounter`** rather than writing the encounter directly from the telemedicine service, so the audit, event and ownership behaviour stays in one place.
+
+## 8. Identity binding: the licence now belongs to a person
+
+The owed list said it plainly: "there is no user↔employee link in the platform, so the RMP is verified as
+a **record** (belongs to the hospital, licensed, active)". A record nobody owns can be attached to a
+consult by any doctor.
+
+- **`V137`** adds `master_data.employee.user_id`, unique per hospital where set, so one login claims one
+  employee.
+- **`POST /master-data/employees/{id}/user`** claims the record; **`DELETE`** releases it; a second claim
+  for the same login is refused (`EMPLOYEE_USER_ALREADY_LINKED`).
+- **`verifyRmp`** now takes the consulting doctor: once the record is claimed, only that person may consult
+  under the licence (`TELEMEDICINE_RMP_USER_MISMATCH`).
+- **`ConsultView.rmpUserLinked`** exposes the state, so an unclaimed record is visible in the list rather
+  than assumed safe.
+
+**The deliberate limit:** an unclaimed record is still usable, exactly as before. Requiring every hospital
+to claim its staff before telemedicine works is a rollout decision, not a code fix - and the flag now makes
+that decision measurable instead of invisible.
+
+**PIT `telemedicineIdentityCoverage`:** unclaimed → consult scheduled with `rmpUserLinked: false`; claimed
+by doctor A → `true`, and doctor A may consult; doctor B is refused with `TELEMEDICINE_RMP_USER_MISMATCH`;
+A cannot claim a second employee; unlink releases the record.
+
+**Still owed in 06.02:** video transport (`exp:E9`) and the payment link (`exp:E4`) - both vendor contracts.

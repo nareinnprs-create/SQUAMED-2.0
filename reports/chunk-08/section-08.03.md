@@ -85,3 +85,24 @@ Three of the owed items are now built (`V125`).
 The section asked for a "review + certification pipeline". `publish` now requires a `PASSED` certification record for the listing's version (see 08.01 §9 for the mechanics), on top of the security gate and the eval gate for AI agents. A v2 does not inherit v1's certificate.
 
 **Still owed here:** human content review (the platform records the decision, it does not make it), invoicing the fee (`exp:E4`), and the portal UI.
+## 9. The marketplace portal
+
+The owed list ended with "and the portal UI": the marketplace was API-only, so a hospital admin could not
+see what was certified, what it cost, or what was installed without curl.
+
+- **`/(app)/marketplace`** - listings with type, version, status badge and fee; **Install** enabled only for
+  `PUBLISHED` (the server refuses anything else, so the button does not offer it); the installed list with
+  the **fee charged** and **Upgrade**; and a **Submit listing** dialog that enters review rather than
+  publishing.
+- The sidebar entry sits beside Developer.
+- `buildListingPayload` trims, defaults the version and uppercases the currency; a fee that is not a number
+  is sent as 0 rather than `NaN` (which Jackson would reject with a message nobody wants to read).
+- **axe** now scans `/marketplace` too (`AXE_ONLY_ROUTES`); the visual baselines still come from the Linux
+  runner, so the route joins that set only when a baseline exists.
+
+**Tests:** 8 in `marketplace.test.tsx` - payload building, the installable rule, status badges, and four
+interactions (list + disabled install, install POST, fee shown + upgrade POST, submit payload). Full
+frontend suite 153.
+
+**Still owed in 08.03:** human content review (the platform records the decision, it does not make it) and
+invoicing the listing fee (`exp:E4`, the payment gateway).

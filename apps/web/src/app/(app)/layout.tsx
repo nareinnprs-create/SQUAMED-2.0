@@ -36,6 +36,7 @@ const navItems: SidebarItem[] = [
   { id: 'workflow', label: 'Workflow', href: '/workflow' },
   { id: 'integrations', label: 'Integrations', href: '/integrations' },
   { id: 'developer', label: 'Developer', href: '/developer' },
+  { id: 'marketplace', label: 'Marketplace', href: '/marketplace' },
   { id: 'ai', label: 'AI Assistant', href: '/ai' },
   { id: 'scribe', label: 'AI Scribe', href: '/scribe' },
   { id: 'master-data', label: 'Master Data', href: '/master-data' },

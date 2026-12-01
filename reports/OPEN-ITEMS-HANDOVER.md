@@ -149,3 +149,22 @@ The deeper gap this exposes is that the server zone is used for every tenant; a 
 a per-hospital timezone on the reporting boundary.
 
 **Acceptance check for the chunk:** 08.08's exit is that third-party pilot running end to end with a full audit trail, plus the on-prem sovereign drill passing without cloud dependency. Neither can be produced from this repository alone.
+
+### Exit demos re-run on merged main (2026-12-01, `0864bd0`)
+
+All seven chunk-exit demos against a live app on the merged tree:
+
+| Demo | Checks | Failures |
+|---|---|---|
+| 01.12 chunk-1 exit | 41 | 0 |
+| 02.09 chunk-2 exit | 41 | 0 |
+| 03.07 chunk-3 exit | 28 | 0 |
+| 04.09 chunk-4 exit | 47 | 0 |
+| 05.08 chunk-5 exit | 24 | 0 |
+| 06.09 chunk-6 exit | 28 | 0 |
+| 07.11 chunk-7 exit | 32 | 0 |
+| **Total** | **241** | **0** |
+
+Run because section C changed reporting windows (per-hospital timezone), consolidation translation
+(average rate + translation reserve) and journal posting dates - all of which the finance and billing
+legs of these demos exercise. Nothing regressed.

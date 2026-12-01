@@ -139,7 +139,7 @@ artefact - but the internal debt inside the chunk is much smaller than the parag
 | 08.03 | certification before publish; SC-14 recorded | market #2 choice (B8/D14) |
 | 08.04 | on-prem Postgres+Redis component; six overlays | image digest pinning, DR-tested topologies |
 | 08.05 | India pack (GST split, ABHA format), document currency (`V131`) | payer file formats (external) |
-| 08.06 | balance-sheet consolidation, FX revaluation, intercompany matching (`V132`), group procurement spend + requisition consolidation | international desk (forward cover), translation reserve, award workflow (a purchasing policy decision) |
+| 08.06 | balance-sheet consolidation, FX revaluation, intercompany matching (`V132`), group procurement spend + requisition consolidation, per-hospital reporting timezone, forward cover + exposure (`V134`), translation reserve at the average rate | the award workflow only - a purchasing policy decision, not code |
 | 08.07 | imaging AI routing | vendor format for the AI report (external) |
 
 **A defect worth naming:** running the suite across local midnight exposed that reporting windows took a

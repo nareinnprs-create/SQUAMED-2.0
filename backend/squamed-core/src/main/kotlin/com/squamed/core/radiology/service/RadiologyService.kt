@@ -17,6 +17,7 @@ import com.squamed.core.radiology.api.RadiologyReportDto
 import com.squamed.core.radiology.api.RadiologyReportView
 import com.squamed.core.radiology.api.ReportAmendmentDto
 import com.squamed.core.radiology.api.StudyCompleteDto
+import com.squamed.core.radiology.api.StudyLinkView
 import com.squamed.core.radiology.api.StudyViewerTokenView
 import com.squamed.core.radiology.domain.RadOrder
 import com.squamed.core.radiology.domain.RadiologyCriticalFinding
@@ -122,7 +123,15 @@ class RadiologyService(
         )
       }
 
+  /** 08.07: what a StudyInstanceUID points at, for a connector that holds only the UID. */
   @Transactional
+  fun studyByUid(studyInstanceUid: String): StudyLinkView {
+    val uid = studyInstanceUid.trim()
+    require(uid.isNotBlank()) { "STUDY_UID_REQUIRED" }
+    val study = studyRepository.findByStudyInstanceUid(uid) ?: throw IllegalArgumentException("STUDY_UID_NOT_FOUND")
+    return StudyLinkView(study.studyInstanceUid, study.orderId, study.hospitalId, study.completedAt)
+  }
+
   fun completeStudy(
     orderId: UUID,
     dto: StudyCompleteDto,
@@ -133,13 +142,18 @@ class RadiologyService(
       throw IllegalArgumentException("RAD_ORDER_ALREADY_COMPLETED")
     }
     if (dto.studyInstanceUid.isBlank()) throw IllegalArgumentException("STUDY_UID_REQUIRED")
+    val uid = dto.studyInstanceUid.trim()
+    // 08.07: one UID is one study. Two orders claiming it means the worklists disagree, and guessing
+    // which one is right would attach images to the wrong patient.
+    require(studyRepository.findByStudyInstanceUid(uid) == null) { "STUDY_UID_ALREADY_LINKED" }
+    require(studyRepository.findByOrderId(order.id!!) == null) { "RAD_ORDER_ALREADY_HAS_STUDY" }
     val now = Instant.now()
     val study =
       studyRepository.save(
         RadiologyStudy(
           orderId = order.id!!,
           hospitalId = order.hospitalId,
-          studyInstanceUid = dto.studyInstanceUid.trim(),
+          studyInstanceUid = uid,
           orthancStudyId = dto.orthancStudyId,
           seriesCount = dto.seriesCount,
           completedAt = now,

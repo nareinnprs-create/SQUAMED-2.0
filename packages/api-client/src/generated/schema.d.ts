@@ -8244,6 +8244,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/radiology/studies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["studyByUid"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/radiology/mwl": {
         parameters: {
             query?: never;
@@ -19511,6 +19527,22 @@ export interface components {
             meta: {
                 [key: string]: unknown;
             };
+        };
+        ApiResponseStudyLinkView: {
+            data?: components["schemas"]["StudyLinkView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        StudyLinkView: {
+            studyInstanceUid: string;
+            /** Format: uuid */
+            orderId: string;
+            /** Format: uuid */
+            hospitalId: string;
+            /** Format: date-time */
+            completedAt?: string;
         };
         ApiResponseListMwlRowView: {
             data?: components["schemas"]["MwlRowView"][];
@@ -38906,6 +38938,28 @@ export interface operations {
             };
         };
     };
+    studyByUid: {
+        parameters: {
+            query: {
+                studyInstanceUid: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseStudyLinkView"];
+                };
+            };
+        };
+    };
     mwl: {
         parameters: {
             query: {
@@ -42773,4 +42827,4 @@ export interface operations {
         };
     };
 }
-// openapi snapshot sha256: c26684833d6b5e7b9343101ae0134260d9ad63a12f5cc7a83ac1aa2c8665e6d7
+// openapi snapshot sha256: d68453f7aaf3f0efa7b562513a9670b9737bb54312731cc029fc2b0aa50db2ad

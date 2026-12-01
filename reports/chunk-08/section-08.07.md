@@ -81,3 +81,22 @@ The platform still does not interpret the image: summary + confidence + critical
 **PIT additions:** a finding before delivery is refused; after the connector reports `SENT`, a finding is stored with its confidence and listed against the dispatch.
 
 **Still owed:** the DICOM transfer itself (connector-side, with a per-vendor conformance statement), StudyInstanceUID matching, and DICOMweb/WADO viewer hand-off (02.05).
+## StudyInstanceUID matching
+
+The owed list named "StudyInstanceUID matching" next to the external DICOM transfer. The platform recorded a
+study's UID but never checked it against anything: two orders could claim the same UID, and a connector
+holding only a UID had no way to reach its order.
+
+- **One UID is one study.** `completeStudy` now refuses a UID already attached to another order
+  (`STUDY_UID_ALREADY_LINKED`) and an order that already has one (`RAD_ORDER_ALREADY_HAS_STUDY`). Two
+  worklists claiming the same UID is a disagreement; guessing which is right attaches images to the wrong
+  patient.
+- **The UID finds its order.** `GET /radiology/studies?studyInstanceUid=…` returns the order, hospital and
+  completion time, or `STUDY_UID_NOT_FOUND` - the direction a connector needs.
+
+**PIT `studyUidMatchingCoverage`:** a study completes against order A and the UID resolves back to A with its
+hospital; the same UID on order B is refused (400, `STUDY_UID_ALREADY_LINKED`); an unknown UID is refused
+(400, `STUDY_UID_NOT_FOUND`) rather than silently created.
+
+**Still owed in 08.07:** the DICOM transfer itself (connector-side, with a per-vendor conformance statement)
+and the DICOMweb/WADO viewer.

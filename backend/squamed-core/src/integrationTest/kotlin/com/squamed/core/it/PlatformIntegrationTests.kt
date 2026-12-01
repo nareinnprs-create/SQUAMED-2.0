@@ -24284,4 +24284,99 @@ class PlatformIntegrationTests {
       assertEquals(400, abbreviation.status, "an unofficial abbreviation is not guessed")
     }
   }
+
+  // 08.07: StudyInstanceUID matching - one UID is one study, and a UID finds its order.
+  @Nested
+  inner class StudyUidMatchingTests {
+    @Test
+    fun studyUidMatchingCoverage() {
+      val admin = adminToken()
+      val s = suffix()
+      val hospitalId = ensureSeed(admin)
+      val email = "uid.$s@squamed.local"
+      assert2xx(
+        api(
+          HttpMethod.POST,
+          "/api/v1/auth/register",
+          json(
+            "email" to email,
+            "password" to "Passw0rd!123",
+            "firstName" to "Uid",
+            "lastName" to "Tech$s",
+            "roles" to listOf("RADIOLOGIST"),
+            "hospitalId" to hospitalId,
+          ),
+        ),
+        "register radiologist",
+      )
+      val sys =
+        `data`(api(HttpMethod.POST, "/api/v1/auth/login", json("username" to email, "password" to "Passw0rd!123")))[
+          "accessToken",
+        ].asText()
+
+      fun patient(tag: String): String =
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/patients",
+            json(
+              "firstName" to "Uid$tag",
+              "lastName" to "Patient$s",
+              "gender" to "male",
+              "dateOfBirth" to "1980-01-01",
+              "phone" to "79$tag$s".take(11),
+              "qid" to "UID$tag$s".take(11),
+              "nationality" to "QA",
+              "city" to "Doha",
+              "hospitalId" to hospitalId,
+            ),
+            admin,
+          ),
+        )["patient"]["id"].asText()
+
+      fun order(patientId: String): String =
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/radiology/orders",
+            json("patientId" to patientId, "hospitalId" to hospitalId, "modality" to "CT", "bodyPart" to "Chest"),
+            sys,
+          ),
+        )["id"].asText()
+
+      val orderA = order(patient("A"))
+      val orderB = order(patient("B"))
+      val uid = "1.2.826.0.1.3680043.10.1050.$s"
+
+      // The study completes against its order and the UID resolves back to it.
+      assert2xx(
+        api(
+          HttpMethod.POST,
+          "/api/v1/radiology/orders/$orderA/study:complete",
+          json("studyInstanceUid" to uid, "orthancStudyId" to "orth-$s", "seriesCount" to 3),
+          sys,
+        ),
+        "complete study A",
+      )
+      val link = `data`(api(HttpMethod.GET, "/api/v1/radiology/studies?studyInstanceUid=$uid", token = sys))
+      assertEquals(orderA, link["orderId"].asText(), "the UID finds its order")
+      assertEquals(hospitalId, link["hospitalId"].asText(), "and its hospital")
+
+      // The same UID on another order is a worklist disagreement, not something to guess at.
+      val duplicate =
+        api(
+          HttpMethod.POST,
+          "/api/v1/radiology/orders/$orderB/study:complete",
+          json("studyInstanceUid" to uid),
+          sys,
+        )
+      assertEquals(400, duplicate.status, "a UID belongs to one study: ${duplicate.body.take(200)}")
+      assertTrue(duplicate.body.contains("STUDY_UID_ALREADY_LINKED"), "duplicate UID code")
+
+      // An unknown UID is not found rather than silently created.
+      val unknown = api(HttpMethod.GET, "/api/v1/radiology/studies?studyInstanceUid=9.9.9.$s", token = sys)
+      assertEquals(400, unknown.status, "unknown UID refused")
+      assertTrue(unknown.body.contains("STUDY_UID_NOT_FOUND"), "unknown UID code")
+    }
+  }
 }

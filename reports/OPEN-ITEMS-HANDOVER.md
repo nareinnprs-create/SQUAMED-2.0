@@ -138,7 +138,7 @@ artefact - but the internal debt inside the chunk is much smaller than the parag
 | 08.02 | agent knowledge + memory (`V129`) | process-level sandboxing of tool execution (needs a separate process, not a Java method call), the dual review |
 | 08.03 | certification before publish; SC-14 recorded | market #2 choice (B8/D14) |
 | 08.04 | on-prem Postgres+Redis component; six overlays | image digest pinning, DR-tested topologies |
-| 08.05 | India pack (GST split, ABHA format), document currency (`V131`) | payer file formats (external) |
+| 08.02 | agent knowledge + memory (`V129`) | process-level sandboxing of tool execution, the dual review. The sandbox item presumes **third-party tool code**, which does not exist: `TOOL_REGISTRY` is a closed set of two platform-implemented tools (`ping`, `create_task`), each with its own validation and tenancy. Isolating code that cannot be supplied would be theatre; isolating `create_task` in a child process would break the tenant context it needs. It becomes real work only when developers may ship tool implementations, and that is a product decision, not a build task |
 | 08.06 | balance-sheet consolidation, FX revaluation, intercompany matching (`V132`), group procurement spend + requisition consolidation, per-hospital reporting timezone, forward cover + exposure (`V134`), translation reserve at the average rate | the award workflow only - a purchasing policy decision, not code |
 | 08.07 | imaging AI routing | vendor format for the AI report (external) |
 

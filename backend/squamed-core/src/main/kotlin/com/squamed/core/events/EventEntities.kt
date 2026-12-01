@@ -11,6 +11,7 @@ import org.hibernate.annotations.JdbcTypeCode
 import org.hibernate.type.SqlTypes
 import org.springframework.data.domain.Pageable
 import org.springframework.data.jpa.repository.JpaRepository
+import org.springframework.data.jpa.repository.Modifying
 import org.springframework.data.jpa.repository.Query
 import org.springframework.data.repository.query.Param
 import java.time.Instant
@@ -135,6 +136,21 @@ interface EventOutboxRepository : JpaRepository<EventOutbox, UUID> {
     cutoff: Instant,
     pageable: Pageable,
   ): List<EventOutbox>
+
+  /**
+   * 00.08 multi-replica: claim one PENDING row atomically. Returns 1 when this caller won the row and 0
+   * when another replica already has it. A conditional UPDATE is the claim; an optimistic-lock save is
+   * not, because the loser's save throws instead of simply stepping aside.
+   */
+  @Modifying(clearAutomatically = true, flushAutomatically = true)
+  @Query(
+    "update EventOutbox e set e.status = 'DISPATCHING', e.updatedAt = :now " +
+      "where e.id = :id and e.status = 'PENDING'",
+  )
+  fun claim(
+    @Param("id") id: UUID,
+    @Param("now") now: Instant,
+  ): Int
 
   // 06.06 BI: events already relayed for one hospital after the mart cursor.
   @Query(

@@ -2,6 +2,7 @@ package com.squamed.core.config.service
 
 import com.squamed.core.config.domain.CountryProfile
 import com.squamed.core.config.domain.GstSlab
+import com.squamed.core.config.domain.GstState
 import com.squamed.core.config.repository.CountryProfileRepository
 import com.squamed.core.config.repository.GstSlabRepository
 import org.springframework.stereotype.Service
@@ -34,6 +35,9 @@ data class GstQuote(
   val igst: BigDecimal,
   val totalTax: BigDecimal,
   val totalAmount: BigDecimal,
+  // 08.05: what the two inputs resolved to, so a caller can see the match rather than guess it.
+  val supplierStateCode: String,
+  val placeOfSupplyCode: String,
 )
 
 /**
@@ -48,6 +52,7 @@ data class GstQuote(
 class CountryService(
   private val countryRepository: CountryProfileRepository,
   private val gstSlabRepository: GstSlabRepository,
+  private val gstStateRepository: com.squamed.core.config.repository.GstStateRepository,
 ) {
   companion object {
     private const val INDIA = "IN"
@@ -73,10 +78,14 @@ class CountryService(
   ): GstQuote {
     require(taxableAmount.signum() >= 0) { "GST_AMOUNT_INVALID" }
     require(supplierState.isNotBlank() && placeOfSupply.isNotBlank()) { "GST_STATE_REQUIRED" }
+    // 08.05: resolve both sides to an official state code first. Comparing free text made "KA" and
+    // "Karnataka" different states, and a typo chose IGST over CGST+SGST without anyone noticing.
+    val supplier = resolveState(supplierState)
+    val supply = resolveState(placeOfSupply)
     val slab =
       gstSlabRepository.findByCountryCodeAndSlabCode(INDIA, slabCode.uppercase())
         ?: throw IllegalArgumentException("GST_SLAB_NOT_FOUND: $slabCode")
-    val intraState = supplierState.trim().equals(placeOfSupply.trim(), ignoreCase = true)
+    val intraState = supplier.code == supply.code
     val rate = slab.ratePercent
     val half = rate.divide(BigDecimal.valueOf(2), 4, RoundingMode.HALF_UP)
     val cgst = if (intraState) taxableAmount.multiply(half).divide(BigDecimal.valueOf(100), MONEY, RoundingMode.HALF_UP) else BigDecimal.ZERO.setScale(MONEY)
@@ -88,6 +97,8 @@ class CountryService(
       ratePercent = rate,
       taxableAmount = taxableAmount.setScale(MONEY, RoundingMode.HALF_UP),
       intraState = intraState,
+      supplierStateCode = supplier.code,
+      placeOfSupplyCode = supply.code,
       cgst = cgst,
       sgst = sgst,
       igst = igst,
@@ -112,6 +123,14 @@ class CountryService(
       phonePattern = country.phonePattern,
       locale = country.locale,
     )
+
+  private fun resolveState(input: String): GstState {
+    val trimmed = input.trim()
+    val byCode = if (trimmed.length == 2 && trimmed.all { it.isDigit() }) gstStateRepository.findByCountryCodeAndCode(INDIA, trimmed) else null
+    return byCode
+      ?: gstStateRepository.findByCountryCodeAndNameIgnoreCase(INDIA, trimmed)
+      ?: throw IllegalArgumentException("GST_STATE_UNKNOWN: $trimmed")
+  }
 
   private fun view(slab: GstSlab): GstSlabView = GstSlabView(slab.slabCode, slab.ratePercent, slab.description)
 }

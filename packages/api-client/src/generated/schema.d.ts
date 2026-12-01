@@ -17199,6 +17199,8 @@ export interface components {
             igst: number;
             totalTax: number;
             totalAmount: number;
+            supplierStateCode: string;
+            placeOfSupplyCode: string;
         };
         ChannelOptInDto: {
             channel?: string;
@@ -42771,4 +42773,4 @@ export interface operations {
         };
     };
 }
-// openapi snapshot sha256: f22d64bc3786d02fad4e8cc51866935cd8fdff1fe5dc246dee8c4f075f9df16c
+// openapi snapshot sha256: c26684833d6b5e7b9343101ae0134260d9ad63a12f5cc7a83ac1aa2c8665e6d7

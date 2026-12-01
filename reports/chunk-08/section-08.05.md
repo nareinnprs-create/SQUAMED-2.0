@@ -78,3 +78,23 @@ The billing and finance tables were built for one currency and named their amoun
 **The column names are still `*_qar`, and that is recorded debt, not an oversight.** Renaming them to `*_amount` is mechanical but touches every query, view and client field; doing it in the same change as the behaviour would make both harder to review. `V131`'s header says exactly this.
 
 **Still owed:** PM-JAY/CGHS claim adapters (payer content), the India drug master (licensed dataset), a validated state-code master, Hindi clinical content, and the `*_qar` → `*_amount` rename.
+## India: the state master the GST split needed
+
+The owed list named "a validated state-code master". Without it the split compared two free-text strings:
+`"Karnataka"` and `"KA"` were different states, and a typo silently chose IGST over CGST+SGST - the wrong
+tax head, with nothing to catch it.
+
+- **`V138`** `country.gst_state` - the 40 official codes (01-38, 97, 99) with their names, unique by code
+  and by lower(name).
+- `gstQuote` resolves both sides first: a two-digit code or the exact state name, case-insensitive.
+  Anything else is refused with `GST_STATE_UNKNOWN` rather than guessed.
+- `GstQuote` now returns `supplierStateCode` and `placeOfSupplyCode`, so a caller can see what was matched.
+- **Abbreviations are deliberately not accepted.** "KA" is not an official code, and "AP" is ambiguous
+  between Andhra Pradesh and Arunachal Pradesh - guessing is how the old behaviour went wrong.
+
+**PIT `gstStateMasterCoverage`:** `29` vs `29` and `29` vs `Karnataka` are both intra-state (CGST 90,
+IGST 0, both resolved to `29`); `Karnataka` vs `27` is inter-state (IGST 180, CGST 0); `Karnatak` and `KA`
+are refused with `GST_STATE_UNKNOWN`.
+
+**Still owed in 08.05:** PM-JAY/CGHS claim adapters, the licensed India drug master, and Hindi clinical
+content - all external content.

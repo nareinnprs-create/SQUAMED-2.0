@@ -176,10 +176,11 @@ Run because section C changed reporting windows (per-hospital timezone), consoli
 (average rate + translation reserve) and journal posting dates - all of which the finance and billing
 legs of these demos exercise. Nothing regressed.
 
-### Known risks recorded, not yet fixed
+### Known risks from the `shortcut:` comments
 
-Found by checking every `shortcut:` comment in the code against the shipped topology. One of them (the
-outbox claim) was a live bug and is fixed (#246); these three are not.
+Found by checking every `shortcut:` comment in the code against the shipped topology. Two of the four
+were live bugs in the 3-replica cloud topology and are fixed (#246 outbox claim, #248 idempotency
+reservation); two remain open with their fix named.
 
 | Risk | Why it matters | What the fix is |
 |---|---|---|

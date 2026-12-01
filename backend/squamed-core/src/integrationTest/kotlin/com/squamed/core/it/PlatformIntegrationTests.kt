@@ -23550,4 +23550,103 @@ class PlatformIntegrationTests {
       assertEquals(0.0, afterSettlement["totalMarkToMarket"].asDouble(), 1e-9, "no open exposure")
     }
   }
+
+  // 08.06 eighth slice: the translation reserve - income at the average rate, the difference reported.
+  @Nested
+  inner class TranslationReserveTests {
+    @Test
+    fun translationReserveCoverage() {
+      val admin = adminToken()
+      val s = suffix()
+
+      // A USD hospital reporting in QAR: its income is translated, its own ledger is not.
+      val hospitalId =
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/hospital-config/hospitals",
+            json("name" to "Tr $s", "code" to "TR-$s", "country" to "Switzerland", "currency" to "CHF"),
+            admin,
+          ),
+        )["id"].asText()
+      val email = "tr.$s@squamed.local"
+      assert2xx(
+        api(
+          HttpMethod.POST,
+          "/api/v1/auth/register",
+          json(
+            "email" to email,
+            "password" to "Passw0rd!123",
+            "firstName" to "Tr",
+            "lastName" to "Admin$s",
+            "roles" to listOf("SYSTEM_ADMIN"),
+            "hospitalId" to hospitalId,
+          ),
+        ),
+        "register translation admin",
+      )
+      val sys =
+        `data`(api(HttpMethod.POST, "/api/v1/auth/login", json("username" to email, "password" to "Passw0rd!123")))[
+          "accessToken",
+        ].asText()
+
+      // 700 CHF of revenue in the period. (CHF is used so this test cannot move another test's rate.)
+      assert2xx(
+        api(
+          HttpMethod.POST,
+          "/api/v1/finance/journals",
+          json(
+            "entryDate" to "2026-10-15",
+            "description" to "Revenue $s",
+            "lines" to
+              listOf(
+                mapOf("accountCode" to "1000", "debitQar" to 700, "creditQar" to 0),
+                mapOf("accountCode" to "4000", "debitQar" to 0, "creditQar" to 700),
+              ),
+          ),
+          sys,
+        ),
+        "post revenue journal",
+      )
+
+      // Two rates inside the period: the average is 3.65, the close is 3.70.
+      assert2xx(
+        api(
+          HttpMethod.POST,
+          "/api/v1/finance/fx-rates",
+          json("baseCurrency" to "CHF", "quoteCurrency" to "QAR", "rate" to 4.00, "asOf" to "2026-10-01"),
+          admin,
+        ),
+        "opening rate",
+      )
+      assert2xx(
+        api(
+          HttpMethod.POST,
+          "/api/v1/finance/fx-rates",
+          json("baseCurrency" to "CHF", "quoteCurrency" to "QAR", "rate" to 4.10, "asOf" to "2026-10-31"),
+          admin,
+        ),
+        "closing rate",
+      )
+
+      val groupId =
+        `data`(api(HttpMethod.POST, "/api/v1/group/groups", json("code" to "TRG-$s", "name" to "Tr Group $s"), admin))["id"].asText()
+      assert2xx(api(HttpMethod.POST, "/api/v1/group/groups/$groupId/hospitals/$hospitalId", json(), admin), "attach hospital")
+
+      val consolidated =
+        `data`(
+          api(
+            HttpMethod.GET,
+            "/api/v1/group/$groupId/consolidation?from=2026-10-01&to=2026-10-31&currency=QAR",
+            token = admin,
+          ),
+        )
+      val row = consolidated["hospitals"].first { it["hospitalId"].asText() == hospitalId }
+      assertEquals(4.05, row["averageRate"].asDouble(), 1e-9, "average of the period's rates")
+      assertEquals(2835.0, row["revenue"].asDouble(), 1e-9, "700 at the average rate, not the close")
+      // 700 x (4.10 - 4.05): what the closing rate would have added, reported as the reserve.
+      assertEquals(35.0, row["translationAdjustment"].asDouble(), 1e-9, "translation adjustment")
+      assertEquals(35.0, consolidated["totalTranslationReserve"].asDouble(), 1e-9, "group translation reserve")
+    }
+  }
 }

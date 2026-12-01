@@ -20840,6 +20840,7 @@ export interface components {
             totalReceivables: number;
             totalPayables: number;
             totalNet: number;
+            totalTranslationReserve: number;
             intercompanyDiscrepancies: components["schemas"]["IntercompanyDiscrepancy"][];
         };
         HospitalConsolidation: {
@@ -20848,12 +20849,14 @@ export interface components {
             hospitalName: string;
             currency: string;
             fxRate: number;
+            averageRate: number;
             revenue: number;
             expenses: number;
             intercompanyEliminated: number;
             receivables: number;
             payables: number;
             net: number;
+            translationAdjustment: number;
             balanced: boolean;
         };
         IntercompanyDiscrepancy: {
@@ -42607,4 +42610,4 @@ export interface operations {
         };
     };
 }
-// openapi snapshot sha256: 7a2e174d071fa03d912a88359927e1dea8998f957bdc51ae58f43cc4f3de85ed
+// openapi snapshot sha256: a58870b6561dcd6d2b92d5f318d389f16ef4106d18ced09beae37e7a88751f57

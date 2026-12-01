@@ -21,6 +21,13 @@ interface FxRateRepository : JpaRepository<FxRate, UUID> {
   ): FxRate?
 
   fun findAllByOrderByAsOfDesc(): List<FxRate>
+
+  fun findByBaseCurrencyAndQuoteCurrencyAndAsOfBetween(
+    baseCurrency: String,
+    quoteCurrency: String,
+    start: LocalDate,
+    end: LocalDate,
+  ): List<FxRate>
 }
 
 interface IntercompanyTransactionRepository : JpaRepository<IntercompanyTransaction, UUID> {

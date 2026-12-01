@@ -50,4 +50,32 @@ class PeriodsTest {
     assertEquals(firstMoment, from)
     assertEquals(afterLast, to)
   }
+
+  @Test
+  fun `the same period is a different window in a different hospital zone`() {
+    val doha = Periods.monthWindow("2026-12", ZoneId.of("Asia/Qatar"))
+    val kiritimati = Periods.monthWindow("2026-12", ZoneId.of("Pacific/Kiritimati"))
+    // Doha is UTC+3, Kiritimati UTC+14: eleven hours apart, and the later zone starts first.
+    assertEquals(
+      11L * 3600,
+      java.time.Duration
+        .between(kiritimati.first, doha.first)
+        .seconds,
+    )
+  }
+
+  @Test
+  fun `a day window respects the zone it is given`() {
+    val zone = ZoneId.of("Pacific/Kiritimati")
+    val (from, _) = Periods.dayWindow(LocalDate.parse("2026-12-01"), LocalDate.parse("2026-12-01"), zone)
+    assertEquals(LocalDate.parse("2026-12-01").atStartOfDay(zone).toInstant(), from)
+  }
+
+  @Test
+  fun `an unknown or blank zone falls back to the server zone`() {
+    assertEquals(ZoneId.systemDefault(), Periods.zoneOf(null))
+    assertEquals(ZoneId.systemDefault(), Periods.zoneOf("  "))
+    assertEquals(ZoneId.systemDefault(), Periods.zoneOf("Mars/Olympus_Mons"))
+    assertEquals(ZoneId.of("Asia/Qatar"), Periods.zoneOf("Asia/Qatar"))
+  }
 }

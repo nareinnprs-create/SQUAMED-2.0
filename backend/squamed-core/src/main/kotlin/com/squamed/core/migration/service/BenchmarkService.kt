@@ -86,7 +86,7 @@ class BenchmarkService(
     val end = start.plusMonths(1).minusDays(1)
     return when (metric) {
       "ADMISSIONS" -> {
-        val (from, to) = Periods.dayWindow(start, end)
+        val (from, to) = Periods.dayWindow(start, end, Periods.zoneOf(zoneOf(hospitalId)))
         BigDecimal.valueOf(
           admissionRepository
             .findAllByHospital(hospitalId)
@@ -98,7 +98,7 @@ class BenchmarkService(
       }
 
       else -> {
-        val (from, to) = Periods.dayWindow(start, end)
+        val (from, to) = Periods.dayWindow(start, end, Periods.zoneOf(zoneOf(hospitalId)))
         invoiceRepository
           .findAllForHospital(hospitalId)
           .filter { it.status != "cancelled" && !it.issuedAt.isBefore(from) && it.issuedAt.isBefore(to) }
@@ -109,6 +109,8 @@ class BenchmarkService(
   }
 
   // Linear interpolation over the sorted values; a single peer returns its own value.
+  private fun zoneOf(hospitalId: UUID): String? = hospitalRepository.findById(hospitalId).map { it.timezone }.orElse(null)
+
   private fun percentile(
     sorted: List<BigDecimal>,
     p: Double,

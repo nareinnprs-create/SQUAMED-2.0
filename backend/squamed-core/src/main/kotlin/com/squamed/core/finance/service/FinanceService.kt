@@ -204,7 +204,7 @@ class FinanceService(
   ): Map<String, Any?> {
     val (start, end) = periodRange(period)
     ensureChart(hospitalId)
-    val (fromInstant, toInstant) = Periods.dayWindow(start, end)
+    val (fromInstant, toInstant) = Periods.dayWindow(start, end, Periods.zoneOf(zoneOf(hospitalId)))
     var posted = 0
 
     invoiceRepository
@@ -785,7 +785,7 @@ class FinanceService(
     val (start, end) = periodRange(period)
     val existing = gstRepository.findByHospitalIdAndPeriod(hospitalId, period)
     if (existing?.status == "FILED") throw IllegalStateException("GST_RETURN_FILED")
-    val (fromInstant, toInstant) = Periods.dayWindow(start, end)
+    val (fromInstant, toInstant) = Periods.dayWindow(start, end, Periods.zoneOf(zoneOf(hospitalId)))
     val taxLines = taxLineRepository.findForInvoicePeriod(hospitalId, fromInstant, toInstant)
     val taxable = taxLines.fold(BigDecimal.ZERO) { acc, line -> acc + line.taxableQar }
     val tax = taxLines.fold(BigDecimal.ZERO) { acc, line -> acc + line.taxQar }
@@ -854,7 +854,7 @@ class FinanceService(
     val trial = trialBalance(hospitalId, period)
     if (trial["balanced"] != true) throw IllegalStateException("TRIAL_BALANCE_UNBALANCED")
 
-    val (fromInstant, toInstant) = Periods.dayWindow(start, end)
+    val (fromInstant, toInstant) = Periods.dayWindow(start, end, Periods.zoneOf(zoneOf(hospitalId)))
     val invoices =
       invoiceRepository
         .findAllForHospital(hospitalId)
@@ -886,6 +886,8 @@ class FinanceService(
 
   @Transactional(readOnly = true)
   fun closes(hospitalId: UUID): List<PeriodClose> = closeRepository.findByHospitalIdOrderByPeriodDesc(hospitalId)
+
+  private fun zoneOf(hospitalId: UUID): String? = hospitalRepository.findById(hospitalId).map { it.timezone }.orElse(null)
 
   private fun periodRange(period: String): Pair<LocalDate, LocalDate> {
     if (!PERIOD.matches(period)) throw IllegalArgumentException("FINANCE_PERIOD_INVALID")

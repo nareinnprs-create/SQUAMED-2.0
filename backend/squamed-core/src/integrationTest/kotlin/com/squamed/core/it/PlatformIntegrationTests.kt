@@ -23373,4 +23373,53 @@ class PlatformIntegrationTests {
       )
     }
   }
+
+  // 08.06 sixth slice: a hospital's reporting zone is validated and kept, so "December" can mean the
+  // tenant's December rather than the server's.
+  @Nested
+  inner class HospitalTimezoneTests {
+    @Test
+    fun hospitalTimezoneCoverage() {
+      val admin = adminToken()
+      val s = suffix()
+
+      val hospital =
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/hospital-config/hospitals",
+            json(
+              "name" to "Tz $s",
+              "code" to "TZ-$s",
+              "country" to "Qatar",
+              "currency" to "QAR",
+              "timezone" to "Asia/Qatar",
+            ),
+            admin,
+          ),
+        )
+      assertEquals("Asia/Qatar", hospital["timezone"].asText(), "zone stored and returned")
+      val hospitalId = hospital["id"].asText()
+
+      // A zone the server cannot resolve would silently fall back to UTC, so it is refused.
+      val invalid =
+        api(
+          HttpMethod.POST,
+          "/api/v1/hospital-config/hospitals",
+          json("name" to "Bad $s", "code" to "BAD-$s", "country" to "Qatar", "timezone" to "Mars/Olympus_Mons"),
+          admin,
+        )
+      assertEquals(400, invalid.status, "unresolvable zone refused")
+      assertTrue(invalid.body.contains("HOSPITAL_TIMEZONE_INVALID"), "zone error code")
+
+      // The same check guards an update, not only creation.
+      val badUpdate =
+        api(HttpMethod.PUT, "/api/v1/hospital-config/hospitals/$hospitalId", json("timezone" to "Nowhere/Special"), admin)
+      assertEquals(400, badUpdate.status, "unresolvable zone refused on update")
+
+      val updated =
+        `data`(api(HttpMethod.PUT, "/api/v1/hospital-config/hospitals/$hospitalId", json("timezone" to "Pacific/Kiritimati"), admin))
+      assertEquals("Pacific/Kiritimati", updated["timezone"].asText(), "zone changed")
+    }
+  }
 }

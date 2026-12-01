@@ -24082,4 +24082,162 @@ class PlatformIntegrationTests {
       assertEquals(false, `data`(api(HttpMethod.GET, "/api/v1/entitlements/brand", token = sys))["hasLogo"].asBoolean(), "brand cleared")
     }
   }
+
+  // 06.02: the RMP was a record nobody owned. Once an employee is claimed by a login, only that person
+  // may consult under the licence.
+  @Nested
+  inner class TelemedicineIdentityTests {
+    @Test
+    fun telemedicineIdentityCoverage() {
+      val admin = adminToken()
+      val s = suffix()
+      val hospitalId =
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/hospital-config/hospitals",
+            json("name" to "Tid $s", "code" to "TID-$s", "country" to "India", "currency" to "INR"),
+            admin,
+          ),
+        )["id"].asText()
+
+      fun doctorUser(tag: String): Pair<String, String> {
+        val email = "tid$tag.$s@squamed.local"
+        assert2xx(
+          api(
+            HttpMethod.POST,
+            "/api/v1/auth/register",
+            json(
+              "email" to email,
+              "password" to "Passw0rd!123",
+              "firstName" to "Tid$tag",
+              "lastName" to "Doctor$s",
+              "roles" to listOf("DOCTOR"),
+              "hospitalId" to hospitalId,
+            ),
+          ),
+          "register doctor $tag",
+        )
+        val tok =
+          `data`(api(HttpMethod.POST, "/api/v1/auth/login", json("username" to email, "password" to "Passw0rd!123")))[
+            "accessToken",
+          ].asText()
+        val id = `data`(api(HttpMethod.GET, "/api/v1/auth/me", token = tok))["userId"].asText()
+        return tok to id
+      }
+
+      val (doctorA, userIdA) = doctorUser("a")
+      val (doctorB, _) = doctorUser("b")
+
+      val employee =
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/master-data/employees",
+            json(
+              "hospitalId" to hospitalId,
+              "code" to "EMP-$s",
+              "firstName" to "Asha",
+              "lastName" to "Rao",
+              "designation" to "Consultant",
+              "licenseNumber" to "RMP-$s",
+              "licenseExpiry" to
+                java.time.LocalDate
+                  .now()
+                  .plusYears(2)
+                  .toString(),
+            ),
+            admin,
+          ),
+        )
+      val employeeId = employee["id"].asText()
+      assertTrue(employee["userId"].isNull, "a new employee is not claimed")
+
+      val patient =
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/patients",
+            json(
+              "firstName" to "Tid$s",
+              "lastName" to "Patient",
+              "gender" to "female",
+              "dateOfBirth" to "1990-04-04",
+              "phone" to "77$s".take(11),
+              "qid" to "TID$s".take(11),
+              "nationality" to "IN",
+              "city" to "Pune",
+              "hospitalId" to hospitalId,
+            ),
+            admin,
+          ),
+        )["patient"]["id"].asText()
+
+      fun schedule(
+        token: String,
+        doctorId: String,
+      ): ApiResp =
+        api(
+          HttpMethod.POST,
+          "/api/v1/telemedicine/consults",
+          json(
+            "patientId" to patient,
+            "doctorUserId" to doctorId,
+            "rmpEmployeeId" to employeeId,
+            "consultType" to "FIRST_CONSULT",
+            "mode" to "VIDEO",
+            "scheduledAt" to
+              java.time.Instant
+                .now()
+                .plusSeconds(3600)
+                .toString(),
+          ),
+          token,
+        )
+
+      // Unclaimed: any licensed doctor may consult under the record, and the view says so.
+      val unclaimed = `data`(schedule(doctorA, userIdA))
+      assertEquals(false, unclaimed["rmpUserLinked"].asBoolean(), "record not claimed yet")
+
+      // Claim it for doctor A.
+      val linked =
+        `data`(
+          api(HttpMethod.POST, "/api/v1/master-data/employees/$employeeId/user", json("userId" to userIdA), admin),
+        )
+      assertEquals(userIdA, linked["userId"].asText(), "employee claimed by its doctor")
+
+      val claimed = `data`(schedule(doctorA, userIdA))
+      assertEquals(true, claimed["rmpUserLinked"].asBoolean(), "consult reports the link")
+
+      // Doctor B may not consult under A's licence.
+      val impostor = schedule(doctorB, `data`(api(HttpMethod.GET, "/api/v1/auth/me", token = doctorB))["userId"].asText())
+      assertEquals(400, impostor.status, "another doctor cannot use a claimed licence: ${impostor.body.take(200)}")
+      assertTrue(impostor.body.contains("TELEMEDICINE_RMP_USER_MISMATCH"), "mismatch code")
+
+      // One login is one employee.
+      val second =
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/master-data/employees",
+            json(
+              "hospitalId" to hospitalId,
+              "code" to "EMP2-$s",
+              "firstName" to "Second",
+              "lastName" to "Record",
+              "licenseNumber" to "RMP2-$s",
+            ),
+            admin,
+          ),
+        )["id"].asText()
+      val duplicate =
+        api(HttpMethod.POST, "/api/v1/master-data/employees/$second/user", json("userId" to userIdA), admin)
+      assertEquals(400, duplicate.status, "a user cannot claim two employees")
+
+      // Unlinking returns the record to "nobody owns this".
+      val unlinked =
+        `data`(api(HttpMethod.DELETE, "/api/v1/master-data/employees/$employeeId/user", token = admin))
+      assertTrue(unlinked["userId"].isNull, "claim released")
+    }
+  }
 }

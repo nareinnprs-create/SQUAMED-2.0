@@ -26,9 +26,14 @@ data class ConsultView(
   val encounterId: UUID?,
   val meetingRef: String?,
   val escapeReason: String?,
+  // 06.02: false means the RMP is still a record nobody has claimed - the gap the link closes.
+  val rmpUserLinked: Boolean,
 ) {
   companion object {
-    fun from(entity: TelemedicineConsult): ConsultView =
+    fun from(
+      entity: TelemedicineConsult,
+      rmpUserLinked: Boolean,
+    ): ConsultView =
       ConsultView(
         id = entity.id,
         hospitalId = entity.hospitalId,
@@ -44,6 +49,7 @@ data class ConsultView(
         encounterId = entity.encounterId,
         meetingRef = entity.meetingRef,
         escapeReason = entity.escapeReason,
+        rmpUserLinked = rmpUserLinked,
       )
   }
 }
@@ -80,7 +86,7 @@ class TelemedicineService(
     require(transport in MODES) { "TELEMEDICINE_MODE_INVALID" }
     // Guideline: a first consult is video. Audio/chat is only for a follow-up of a known patient.
     require(type != "FIRST_CONSULT" || transport == "VIDEO") { "TELEMEDICINE_FIRST_CONSULT_REQUIRES_VIDEO" }
-    verifyRmp(hospitalId, rmpEmployeeId)
+    verifyRmp(hospitalId, rmpEmployeeId, doctorUserId)
     val consult =
       repository.save(
         TelemedicineConsult(
@@ -94,15 +100,16 @@ class TelemedicineService(
           meetingRef = meetingRef,
         ).also { it.createdBy = actorId },
       )
-    return ConsultView.from(consult)
+    return ConsultView.from(consult, linked(consult.rmpEmployeeId))
   }
 
-  fun list(hospitalId: UUID): List<ConsultView> = repository.findByHospitalIdOrderByScheduledAtDesc(hospitalId).map(ConsultView::from)
+  fun list(hospitalId: UUID): List<ConsultView> =
+    repository.findByHospitalIdOrderByScheduledAtDesc(hospitalId).map { ConsultView.from(it, linked(it.rmpEmployeeId)) }
 
   fun get(
     id: UUID,
     hospitalId: UUID,
-  ): ConsultView = ConsultView.from(find(id, hospitalId))
+  ): ConsultView = find(id, hospitalId).let { ConsultView.from(it, linked(it.rmpEmployeeId)) }
 
   // The consult is documented as a normal encounter, so notes, diagnoses and prescriptions land in
   // the same clinical record as an in-person visit rather than a parallel telemedicine silo.
@@ -114,7 +121,7 @@ class TelemedicineService(
   ): ConsultView {
     val consult = find(id, hospitalId)
     require(consult.status == "SCHEDULED") { "TELEMEDICINE_CONSULT_NOT_SCHEDULED" }
-    verifyRmp(hospitalId, consult.rmpEmployeeId)
+    verifyRmp(hospitalId, consult.rmpEmployeeId, consult.doctorUserId)
     val encounter =
       encounterService.startEncounter(
         patientId = consult.patientId,
@@ -127,7 +134,7 @@ class TelemedicineService(
     consult.encounterId = encounter.id
     consult.startedAt = Instant.now()
     consult.status = "IN_PROGRESS"
-    return ConsultView.from(repository.save(consult))
+    return ConsultView.from(repository.save(consult), linked(consult.rmpEmployeeId))
   }
 
   @Transactional
@@ -139,7 +146,7 @@ class TelemedicineService(
     require(consult.status == "IN_PROGRESS") { "TELEMEDICINE_CONSULT_NOT_IN_PROGRESS" }
     consult.endedAt = Instant.now()
     consult.status = "COMPLETED"
-    return ConsultView.from(repository.save(consult))
+    return ConsultView.from(repository.save(consult), linked(consult.rmpEmployeeId))
   }
 
   // Tech-support escape path: when the transport fails, the consult is closed as an escape with a
@@ -156,7 +163,7 @@ class TelemedicineService(
     consult.escapeReason = reason.take(300)
     consult.endedAt = Instant.now()
     consult.status = "SUPPORT_ESCAPE"
-    return ConsultView.from(repository.save(consult))
+    return ConsultView.from(repository.save(consult), linked(consult.rmpEmployeeId))
   }
 
   @Transactional
@@ -167,7 +174,7 @@ class TelemedicineService(
     val consult = find(id, hospitalId)
     require(consult.status == "SCHEDULED") { "TELEMEDICINE_CONSULT_NOT_SCHEDULED" }
     consult.status = "CANCELLED"
-    return ConsultView.from(repository.save(consult))
+    return ConsultView.from(repository.save(consult), linked(consult.rmpEmployeeId))
   }
 
   private fun find(
@@ -177,9 +184,12 @@ class TelemedicineService(
 
   // RMP = registered medical practitioner. Without a verified registration the consult cannot be
   // scheduled at all, which is the guideline's blocking rule.
+  private fun linked(employeeId: UUID): Boolean = employeeRepository.findById(employeeId).map { it.userId != null }.orElse(false)
+
   private fun verifyRmp(
     hospitalId: UUID,
     employeeId: UUID,
+    doctorUserId: UUID,
   ) {
     val employee = employeeRepository.findById(employeeId).orElseThrow { IllegalArgumentException("TELEMEDICINE_RMP_NOT_FOUND") }
     require(employee.hospitalId == hospitalId) { "TELEMEDICINE_RMP_NOT_FOUND" }
@@ -188,5 +198,7 @@ class TelemedicineService(
     require(employee.licenseExpiry == null || !employee.licenseExpiry!!.isBefore(LocalDate.now())) {
       "TELEMEDICINE_RMP_LICENCE_EXPIRED"
     }
+    // 06.02: once the record is claimed by a login, only that person may consult under it.
+    require(employee.userId == null || employee.userId == doctorUserId) { "TELEMEDICINE_RMP_USER_MISMATCH" }
   }
 }

@@ -3028,6 +3028,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/master-data/employees/{id}/user": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["linkEmployeeUser"];
+        delete: operations["unlinkEmployeeUser"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/master-data/drugs": {
         parameters: {
             query?: never;
@@ -11649,6 +11665,8 @@ export interface components {
             /** Format: date */
             licenseExpiry?: string;
             isActive?: boolean;
+            /** Format: uuid */
+            userId?: string;
         };
         ApiResponseEmployeeDto: {
             data?: components["schemas"]["EmployeeDto"];
@@ -12134,6 +12152,7 @@ export interface components {
             encounterId?: string;
             meetingRef?: string;
             escapeReason?: string;
+            rmpUserLinked: boolean;
         };
         ConsultEscapeRequest: {
             reason: string;
@@ -14703,6 +14722,10 @@ export interface components {
             meta: {
                 [key: string]: unknown;
             };
+        };
+        EmployeeUserDto: {
+            /** Format: uuid */
+            userId: string;
         };
         ListingSubmitRequest: {
             code: string;
@@ -28469,6 +28492,54 @@ export interface operations {
         responses: {
             /** @description Created */
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseEmployeeDto"];
+                };
+            };
+        };
+    };
+    linkEmployeeUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmployeeUserDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseEmployeeDto"];
+                };
+            };
+        };
+    };
+    unlinkEmployeeUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -42700,4 +42771,4 @@ export interface operations {
         };
     };
 }
-// openapi snapshot sha256: 8ec5e20b3e6ded96f33f454eddbfa67d27a1843382ea383b6d468845c3f4fa58
+// openapi snapshot sha256: f22d64bc3786d02fad4e8cc51866935cd8fdff1fe5dc246dee8c4f075f9df16c

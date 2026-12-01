@@ -187,4 +187,9 @@ interface EvalCaseRepository : JpaRepository<com.squamed.core.ai.domain.EvalCase
   fun findByDatasetIdOrderByOrdinalAsc(datasetId: UUID): List<com.squamed.core.ai.domain.EvalCase>
 
   fun deleteByDatasetId(datasetId: UUID)
+
+  fun countByDatasetIdAndCritical(
+    datasetId: UUID,
+    critical: Boolean,
+  ): Int
 }

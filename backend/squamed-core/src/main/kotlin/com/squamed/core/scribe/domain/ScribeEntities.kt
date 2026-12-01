@@ -62,4 +62,9 @@ class DraftCorrection(
   var editedDraft: String,
   @Column(name = "chars_changed", nullable = false)
   var charsChanged: Int = 0,
+  // 05.02: which SOAP sections the clinician changed, and whether a dose or measurement moved.
+  @Column(name = "changed_sections", columnDefinition = "TEXT")
+  var changedSections: String? = null,
+  @Column(name = "critical", nullable = false)
+  var critical: Boolean = false,
 ) : BaseEntity()

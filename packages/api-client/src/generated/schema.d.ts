@@ -18743,6 +18743,8 @@ export interface components {
             description?: string;
             /** Format: int32 */
             caseCount: number;
+            /** Format: int32 */
+            criticalCases: number;
             source: string;
         };
         ApiResponseEvalSuiteResult: {
@@ -42610,4 +42612,4 @@ export interface operations {
         };
     };
 }
-// openapi snapshot sha256: a58870b6561dcd6d2b92d5f318d389f16ef4106d18ced09beae37e7a88751f57
+// openapi snapshot sha256: 9246b87198fc2eeab63f3b846ce4940fe1ec901897b2913fb802c9d2ad1ce4e5

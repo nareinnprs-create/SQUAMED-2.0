@@ -23851,4 +23851,122 @@ class PlatformIntegrationTests {
       assertEquals(200, seen, "the ward's 200 doses are all accounted for")
     }
   }
+
+  // 05.02: a correction now says which field changed and whether a dose or measurement moved, so the
+  // critical-field gate has something to count.
+  @Nested
+  inner class ScribeCriticalFieldTests {
+    @Test
+    fun scribeCriticalFieldCoverage() {
+      val admin = adminToken()
+      val s = suffix()
+
+      // A hospital of its own: corrections are read per hospital, and the seed hospital accumulates
+      // them across runs, which would make "2 cases" true only on a clean database.
+      val hospitalId =
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/hospital-config/hospitals",
+            json("name" to "Crit $s", "code" to "CRIT-$s", "country" to "Qatar", "currency" to "QAR"),
+            admin,
+          ),
+        )["id"].asText()
+      val email = "crit.$s@squamed.local"
+      assert2xx(
+        api(
+          HttpMethod.POST,
+          "/api/v1/auth/register",
+          json(
+            "email" to email,
+            "password" to "Passw0rd!123",
+            "firstName" to "Crit",
+            "lastName" to "Admin$s",
+            "roles" to listOf("SYSTEM_ADMIN"),
+            "hospitalId" to hospitalId,
+          ),
+        ),
+        "register scribe admin",
+      )
+      val token =
+        `data`(api(HttpMethod.POST, "/api/v1/auth/login", json("username" to email, "password" to "Passw0rd!123")))[
+          "accessToken",
+        ].asText()
+
+      val sess =
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/scribe/sessions",
+            json("patientName" to "Crit Scribe $s", "chiefComplaint" to "cough $s"),
+            token,
+          ),
+        )
+      val sid = sess["id"].asText()
+
+      fun draft(
+        plan: String,
+        subjective: String,
+      ): String =
+        """
+        SOAP NOTE - AI DRAFT (unverified, for clinician review)
+
+        CHIEF COMPLAINT: cough
+
+        SUBJECTIVE
+        $subjective
+
+        OBJECTIVE
+        BP 140/90 mmHg, temperature 37.2 C.
+
+        ASSESSMENT
+        Assessment pending clinician sign-off.
+
+        PLAN
+        - Medications: $plan
+        """.trimIndent()
+
+      // Three edits of the same session. Only the last two are ingested (limit=2).
+      assert2xx(
+        api(
+          HttpMethod.POST,
+          "/api/v1/scribe/sessions/$sid/draft",
+          json("draft" to draft("amoxicillin 10 mg TDS", "Patient reports a cough for five days.")),
+          token,
+        ),
+        "first draft",
+      )
+      assert2xx(
+        api(
+          HttpMethod.POST,
+          "/api/v1/scribe/sessions/$sid/draft",
+          json("draft" to draft("amoxicillin 20 mg TDS", "Patient reports a cough for five days.")),
+          token,
+        ),
+        "dose corrected",
+      )
+      assert2xx(
+        api(
+          HttpMethod.POST,
+          "/api/v1/scribe/sessions/$sid/draft",
+          json("draft" to draft("amoxicillin 20 mg TDS", "Cough for five days, no fever reported.")),
+          token,
+        ),
+        "prose reworded",
+      )
+
+      // The two most recent corrections: one moved a dose, one only reworded a sentence.
+      val dataset =
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/ai/evals/datasets/scribe-corrections/ingest",
+            json("limit" to 2),
+            token,
+          ),
+        )
+      assertEquals(2, dataset["caseCount"].asInt(), "two corrections ingested")
+      assertEquals(1, dataset["criticalCases"].asInt(), "one of them moved a dose")
+    }
+  }
 }

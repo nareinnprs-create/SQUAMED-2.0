@@ -176,6 +176,8 @@ class ScribeService(
           originalDraft = previous,
           editedDraft = draft,
           charsChanged = changedChars(previous, draft),
+          changedSections = DraftDiff.changedSections(previous, draft).joinToString(",").ifEmpty { null },
+          critical = DraftDiff.touchesClinicalMeasure(previous, draft),
         ).also { it.createdBy = actorId },
       )
     }

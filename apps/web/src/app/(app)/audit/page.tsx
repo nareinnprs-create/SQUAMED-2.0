@@ -90,7 +90,7 @@ export default function AuditPage() {
         actions={
           <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
             <div style={{ width: 140 }}>
-              <Select value={limit} onChange={(e) => setLimit(e.target.value)}>
+              <Select aria-label="Rows per page" value={limit} onChange={(e) => setLimit(e.target.value)}>
                 {['25', '50', '100'].map((n) => (
                   <option key={n} value={n}>
                     {n} rows

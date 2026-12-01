@@ -115,7 +115,7 @@ export default function TasksPage() {
         actions={
           <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
             <div style={{ width: 150 }}>
-              <Select value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setOverdueOnly(false); }}>
+              <Select aria-label="Status filter" value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setOverdueOnly(false); }}>
                 {statusOptions.map((s) => (
                   <option key={s} value={s}>
                     {s === 'all' ? 'All statuses' : s}

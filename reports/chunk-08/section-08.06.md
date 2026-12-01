@@ -134,3 +134,28 @@ proves the round trip and both refusals (create and update).
 boundary, so an integration test that asserted it would pass 29 days a month and fail the others. That
 path is covered by the unit tests, and the wiring is a single call per service — the same shape the
 original defect had, which is why it survived so long.
+## 14. Seventh slice: the international desk
+
+Forward cover: a commitment to exchange a notional at a fixed rate on a maturity date, marked to the
+closing rate until it settles.
+
+- **`POST /finance/fx-forwards`** — counterparty, pair, notional, contracted rate, maturity. Refused:
+  a past maturity, a zero/negative notional or rate, and a "pair" whose two currencies are the same.
+- **`GET /finance/fx-forwards?asOf`** — the desk, with the closing rate and the mark-to-market
+  `notional × (closing − contracted)`. No rate for the pair means **no valuation**, not 1:1.
+- **`GET /finance/fx-exposure?asOf`** — open contracts grouped by pair: notional and mark-to-market, so
+  the desk sees what is covered and by how much.
+- **`POST /finance/fx-forwards/{id}/settle`** — a settled contract leaves the open exposure.
+
+**Not posted to the ledger, deliberately.** An open forward is a commitment; booking an unrealised gain
+on it every close is an accounting policy the hospital must choose. This service computes the number and
+does not decide what to do with it.
+
+**A precision bug this caught:** the first version derived the closing rate with `convert(1, base, quote)`,
+which rounds money to two decimals - 0.026 became 0.03 and the mark-to-market was wrong by 500 QAR on a
+100,000 JPY contract. The rate is now read from the rate table at full precision (8 dp), with the inverse
+pair handled explicitly.
+
+**PIT `fxForwardCoverage`:** 100,000 JPY at 0.025; with no rate at the valuation date the contract lists
+unvalued; a closing 0.026 gives mark-to-market **100 QAR**; the exposure line carries the notional and the
+same 100; settling empties the open exposure. Past maturity and a same-currency pair are both refused.

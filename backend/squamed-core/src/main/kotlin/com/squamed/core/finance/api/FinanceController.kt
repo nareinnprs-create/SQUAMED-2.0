@@ -42,6 +42,15 @@ data class PeriodRequest(
   val period: String,
 )
 
+data class FxForwardRequest(
+  val counterparty: String,
+  val baseCurrency: String,
+  val quoteCurrency: String,
+  val notional: BigDecimal,
+  val contractedRate: BigDecimal,
+  @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) val maturity: LocalDate,
+)
+
 data class ApInvoiceRequest(
   val vendorName: String,
   val number: String,
@@ -89,8 +98,53 @@ data class AssetRequest(
 @RequestMapping("/api/v1/finance")
 class FinanceController(
   private val financeService: FinanceService,
+  private val fxForwardService: com.squamed.core.finance.service.FxForwardService,
   private val tenantResolver: TenantResolver,
 ) {
+  // 08.06: the international desk. Recording a forward is arithmetic; deciding to hedge is not.
+  @PostMapping("/fx-forwards")
+  @RequiresPermission("finance:write:finance")
+  fun recordForward(
+    @RequestBody req: FxForwardRequest,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<com.squamed.core.finance.service.FxForwardView> =
+    ApiResponse.ok(
+      fxForwardService.record(
+        tenantResolver.pinOrDefault(principal, null),
+        req.counterparty,
+        req.baseCurrency,
+        req.quoteCurrency,
+        req.notional,
+        req.contractedRate,
+        req.maturity,
+        principal.userId,
+      ),
+    )
+
+  @GetMapping("/fx-forwards")
+  @RequiresPermission("finance:read:finance")
+  fun forwards(
+    @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) asOf: LocalDate,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<List<com.squamed.core.finance.service.FxForwardView>> =
+    ApiResponse.ok(fxForwardService.list(tenantResolver.pinOrDefault(principal, null), asOf))
+
+  @PostMapping("/fx-forwards/{id}/settle")
+  @RequiresPermission("finance:write:finance")
+  fun settleForward(
+    @PathVariable id: UUID,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<com.squamed.core.finance.service.FxForwardView> =
+    ApiResponse.ok(fxForwardService.settle(tenantResolver.pinOrDefault(principal, null), id, principal.userId))
+
+  @GetMapping("/fx-exposure")
+  @RequiresPermission("finance:read:finance")
+  fun fxExposure(
+    @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) asOf: LocalDate,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<com.squamed.core.finance.service.FxExposureView> =
+    ApiResponse.ok(fxForwardService.exposure(tenantResolver.pinOrDefault(principal, null), asOf))
+
   @PostMapping("/accounts/seed")
   @RequiresPermission("finance:write:finance")
   fun seedAccounts(

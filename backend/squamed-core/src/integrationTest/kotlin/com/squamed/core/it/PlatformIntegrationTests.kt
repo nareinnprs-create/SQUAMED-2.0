@@ -23422,4 +23422,132 @@ class PlatformIntegrationTests {
       assertEquals("Pacific/Kiritimati", updated["timezone"].asText(), "zone changed")
     }
   }
+
+  // 08.06 seventh slice: the international desk - forward cover recorded and marked to the close.
+  @Nested
+  inner class FxForwardTests {
+    @Test
+    fun fxForwardCoverage() {
+      val admin = adminToken()
+      val s = suffix()
+
+      val hospitalId =
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/hospital-config/hospitals",
+            json("name" to "Fwd $s", "code" to "FWD-$s", "country" to "Qatar", "currency" to "QAR"),
+            admin,
+          ),
+        )["id"].asText()
+      val email = "fwd.$s@squamed.local"
+      assert2xx(
+        api(
+          HttpMethod.POST,
+          "/api/v1/auth/register",
+          json(
+            "email" to email,
+            "password" to "Passw0rd!123",
+            "firstName" to "Fwd",
+            "lastName" to "Admin$s",
+            "roles" to listOf("SYSTEM_ADMIN"),
+            "hospitalId" to hospitalId,
+          ),
+        ),
+        "register forward admin",
+      )
+      val sys =
+        `data`(api(HttpMethod.POST, "/api/v1/auth/login", json("username" to email, "password" to "Passw0rd!123")))[
+          "accessToken",
+        ].asText()
+
+      val today = java.time.LocalDate.now()
+      val maturity = today.plusDays(30)
+
+      // A commitment that cannot be priced or has already expired is refused at the desk, not later.
+      val pastMaturity =
+        api(
+          HttpMethod.POST,
+          "/api/v1/finance/fx-forwards",
+          json(
+            "counterparty" to "Bank $s",
+            "baseCurrency" to "JPY",
+            "quoteCurrency" to "QAR",
+            "notional" to 100000,
+            "contractedRate" to 0.025,
+            "maturity" to today.minusDays(1),
+          ),
+          sys,
+        )
+      assertEquals(400, pastMaturity.status, "past maturity refused")
+
+      val samePair =
+        api(
+          HttpMethod.POST,
+          "/api/v1/finance/fx-forwards",
+          json(
+            "counterparty" to "Bank $s",
+            "baseCurrency" to "QAR",
+            "quoteCurrency" to "QAR",
+            "notional" to 100,
+            "contractedRate" to 1.0,
+            "maturity" to maturity,
+          ),
+          sys,
+        )
+      assertEquals(400, samePair.status, "a pair cannot be the same currency twice")
+
+      // 100,000 JPY bought forward at 0.025 QAR per JPY.
+      val forward =
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/finance/fx-forwards",
+            json(
+              "counterparty" to "Bank $s",
+              "baseCurrency" to "JPY",
+              "quoteCurrency" to "QAR",
+              "notional" to 100000,
+              "contractedRate" to 0.025,
+              "maturity" to maturity,
+            ),
+            sys,
+          ),
+        )
+      val forwardId = forward["id"].asText()
+      assertEquals("OPEN", forward["status"].asText(), "recorded as open")
+
+      // No rate recorded yet: the contract is listed but not valued - never assumed at 1:1.
+      val unvalued = `data`(api(HttpMethod.GET, "/api/v1/finance/fx-forwards?asOf=2019-01-01", token = sys))
+      assertEquals(1, unvalued.size(), "one contract on the desk")
+      assertTrue(unvalued[0]["closingRate"].isNull, "no closing rate yet")
+
+      // The close moves against the contract: 0.026 is 100 QAR better on 100,000.
+      assert2xx(
+        api(
+          HttpMethod.POST,
+          "/api/v1/finance/fx-rates",
+          json("baseCurrency" to "JPY", "quoteCurrency" to "QAR", "rate" to 0.026, "asOf" to today.toString()),
+          admin,
+        ),
+        "closing rate",
+      )
+
+      val valued = `data`(api(HttpMethod.GET, "/api/v1/finance/fx-forwards?asOf=$today", token = sys))
+      assertEquals(0.026, valued[0]["closingRate"].asDouble(), 1e-9, "closing rate applied")
+      assertEquals(100.0, valued[0]["markToMarket"].asDouble(), 1e-9, "(0.026 - 0.025) x 100,000")
+
+      val exposure = `data`(api(HttpMethod.GET, "/api/v1/finance/fx-exposure?asOf=$today", token = sys))
+      assertEquals(1, exposure["lines"].size(), "one currency pair open")
+      assertEquals(100000.0, exposure["lines"][0]["notional"].asDouble(), 1e-9, "notional")
+      assertEquals(100.0, exposure["totalMarkToMarket"].asDouble(), 1e-9, "desk mark-to-market")
+
+      // Settled contracts leave the desk's open exposure.
+      val settled = `data`(api(HttpMethod.POST, "/api/v1/finance/fx-forwards/$forwardId/settle", json(), sys))
+      assertEquals("SETTLED", settled["status"].asText(), "settled")
+      val afterSettlement = `data`(api(HttpMethod.GET, "/api/v1/finance/fx-exposure?asOf=$today", token = sys))
+      assertEquals(0, afterSettlement["lines"].size(), "nothing open")
+      assertEquals(0.0, afterSettlement["totalMarkToMarket"].asDouble(), 1e-9, "no open exposure")
+    }
+  }
 }

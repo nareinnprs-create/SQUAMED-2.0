@@ -4708,6 +4708,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/finance/fx-forwards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["forwards"];
+        put?: never;
+        post: operations["recordForward"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/fx-forwards/{id}/settle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["settleForward"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/finance/depreciation/{period}": {
         parameters: {
             query?: never;
@@ -9516,6 +9548,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["gstReturns"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/fx-exposure": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["fxExposure"];
         put?: never;
         post?: never;
         delete?: never;
@@ -16358,6 +16406,40 @@ export interface components {
             asOf: string;
             source?: string;
         };
+        FxForwardRequest: {
+            counterparty: string;
+            baseCurrency: string;
+            quoteCurrency: string;
+            notional: number;
+            contractedRate: number;
+            /** Format: date */
+            maturity: string;
+        };
+        ApiResponseFxForwardView: {
+            data?: components["schemas"]["FxForwardView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        FxForwardView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId: string;
+            counterparty: string;
+            baseCurrency: string;
+            quoteCurrency: string;
+            notional: number;
+            contractedRate: number;
+            /** Format: date */
+            maturity: string;
+            status: string;
+            /** Format: date-time */
+            settledAt?: string;
+            closingRate?: number;
+            markToMarket?: number;
+        };
         CostCentreRequest: {
             code: string;
             name: string;
@@ -20872,6 +20954,36 @@ export interface components {
             meta: {
                 [key: string]: unknown;
             };
+        };
+        ApiResponseListFxForwardView: {
+            data?: components["schemas"]["FxForwardView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseFxExposureView: {
+            data?: components["schemas"]["FxExposureView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        FxExposureLine: {
+            baseCurrency: string;
+            quoteCurrency: string;
+            /** Format: int32 */
+            contracts: number;
+            notional: number;
+            markToMarket: number;
+        };
+        FxExposureView: {
+            /** Format: uuid */
+            hospitalId: string;
+            /** Format: date */
+            asOf: string;
+            lines: components["schemas"]["FxExposureLine"][];
+            totalMarkToMarket: number;
         };
         ApiResponseListPlanView: {
             data?: components["schemas"]["PlanView"][];
@@ -31886,6 +31998,74 @@ export interface operations {
             };
         };
     };
+    forwards: {
+        parameters: {
+            query: {
+                asOf: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListFxForwardView"];
+                };
+            };
+        };
+    };
+    recordForward: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FxForwardRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseFxForwardView"];
+                };
+            };
+        };
+    };
+    settleForward: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseFxForwardView"];
+                };
+            };
+        };
+    };
     runDepreciation: {
         parameters: {
             query?: never;
@@ -40383,6 +40563,28 @@ export interface operations {
             };
         };
     };
+    fxExposure: {
+        parameters: {
+            query: {
+                asOf: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseFxExposureView"];
+                };
+            };
+        };
+    };
     depreciationRuns: {
         parameters: {
             query?: never;
@@ -42405,4 +42607,4 @@ export interface operations {
         };
     };
 }
-// openapi snapshot sha256: 61f08aa6b2105c5b32ce52e9e11bdacdc96dcf9f8d165523bdf483526a3d6858
+// openapi snapshot sha256: 7a2e174d071fa03d912a88359927e1dea8998f957bdc51ae58f43cc4f3de85ed

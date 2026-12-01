@@ -1,5 +1,6 @@
 package com.squamed.core.finance.repository
 
+import com.squamed.core.finance.domain.FxForward
 import com.squamed.core.finance.domain.FxRate
 import com.squamed.core.finance.domain.IntercompanyTransaction
 import org.springframework.data.jpa.repository.JpaRepository
@@ -29,4 +30,13 @@ interface IntercompanyTransactionRepository : JpaRepository<IntercompanyTransact
     groupId: UUID,
     status: String,
   ): List<IntercompanyTransaction>
+}
+
+interface FxForwardRepository : JpaRepository<FxForward, UUID> {
+  fun findByIdAndHospitalId(
+    id: UUID,
+    hospitalId: UUID,
+  ): FxForward?
+
+  fun findByHospitalIdOrderByMaturityAsc(hospitalId: UUID): List<FxForward>
 }

@@ -51,3 +51,27 @@ class IntercompanyTransaction(
   @Column(name = "counterparty_confirmed_by")
   var counterpartyConfirmedBy: UUID? = null,
 ) : BaseEntity()
+
+// 08.06: a forward contract. The notional is in `baseCurrency`; `contractedRate` is quote-per-base.
+@Entity
+@Table(name = "fx_forward", schema = "finance")
+class FxForward(
+  @Column(name = "hospital_id", nullable = false)
+  var hospitalId: UUID,
+  @Column(name = "counterparty", nullable = false, length = 200)
+  var counterparty: String,
+  @Column(name = "base_currency", nullable = false, length = 10)
+  var baseCurrency: String,
+  @Column(name = "quote_currency", nullable = false, length = 10)
+  var quoteCurrency: String,
+  @Column(name = "notional", nullable = false, precision = 18, scale = 2)
+  var notional: BigDecimal,
+  @Column(name = "contracted_rate", nullable = false, precision = 18, scale = 8)
+  var contractedRate: BigDecimal,
+  @Column(name = "maturity", nullable = false)
+  var maturity: LocalDate,
+  @Column(name = "status", nullable = false, length = 20)
+  var status: String = "OPEN",
+  @Column(name = "settled_at")
+  var settledAt: java.time.Instant? = null,
+) : BaseEntity()

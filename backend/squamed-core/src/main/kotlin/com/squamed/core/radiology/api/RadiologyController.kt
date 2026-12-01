@@ -3,6 +3,7 @@ package com.squamed.core.radiology.api
 import com.squamed.core.common.api.ApiResponse
 import com.squamed.core.identity.security.RequiresPermission
 import com.squamed.core.identity.security.SquamedPrincipal
+import com.squamed.core.radiology.api.StudyLinkView
 import com.squamed.core.radiology.service.RadiologyService
 import org.springframework.http.HttpStatus
 import org.springframework.security.core.annotation.AuthenticationPrincipal
@@ -59,6 +60,13 @@ class RadiologyController(
     @RequestBody dto: StudyCompleteDto,
     @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ApiResponse<RadOrderView> = ApiResponse.ok(radiologyService.completeStudy(id, dto, principal))
+
+  // 08.07: the other direction of the match - a connector that holds only the StudyInstanceUID.
+  @GetMapping("/studies")
+  @RequiresPermission("radiology:order:study")
+  fun studyByUid(
+    @RequestParam studyInstanceUid: String,
+  ): ApiResponse<StudyLinkView> = ApiResponse.ok(radiologyService.studyByUid(studyInstanceUid))
 
   @PostMapping("/orders/{id}/reports")
   @ResponseStatus(HttpStatus.CREATED)

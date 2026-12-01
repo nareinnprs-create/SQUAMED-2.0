@@ -129,6 +129,14 @@ data class RadiologyReportView(
   }
 }
 
+// 08.07: what a StudyInstanceUID points at, for a connector that holds only the UID.
+data class StudyLinkView(
+  val studyInstanceUid: String,
+  val orderId: UUID,
+  val hospitalId: UUID,
+  val completedAt: Instant?,
+)
+
 data class RadOrderView(
   val id: UUID?,
   val hospitalId: UUID,

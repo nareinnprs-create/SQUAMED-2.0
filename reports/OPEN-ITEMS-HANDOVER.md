@@ -175,3 +175,17 @@ All seven chunk-exit demos against a live app on the merged tree:
 Run because section C changed reporting windows (per-hospital timezone), consolidation translation
 (average rate + translation reserve) and journal posting dates - all of which the finance and billing
 legs of these demos exercise. Nothing regressed.
+
+### Known risks recorded, not yet fixed
+
+Found by checking every `shortcut:` comment in the code against the shipped topology. One of them (the
+outbox claim) was a live bug and is fixed (#246); these three are not.
+
+| Risk | Why it matters | What the fix is |
+|---|---|---|
+| **Idempotency filter** — check-then-execute, so two *concurrent* requests with the same key both run; the unique constraint only keeps one stored response | Cloud runs 3 replicas and the header exists for money-moving retries. A racing retry can charge twice | Reserve the key **before** executing (insert in-progress, 409 while held, lease-based takeover), then complete or release. The existing unit tests assume a single `save`, so they change with it |
+| **Kiosk receipt number** and **lab accession** are `max + 1` | Two concurrent receipts/accessions can take the same number | A DB sequence per hospital, or a retry on unique-violation |
+| **FHIR outbound** per-patient reads filter the `all*` lists | Cost grows with total records per request | Patient-scoped repository queries |
+
+Two others are correctly closed already: config-document publishes rely on a DB unique constraint, and the
+encounter PIN is a signing marker rather than a login credential (`exp:E5` would change that).

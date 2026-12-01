@@ -21357,7 +21357,7 @@ class PlatformIntegrationTests {
           api(
             HttpMethod.POST,
             "/api/v1/country/india/gst-quote",
-            json("slabCode" to "GST_18", "taxableAmount" to 1000, "supplierState" to "KA", "placeOfSupply" to "KA"),
+            json("slabCode" to "GST_18", "taxableAmount" to 1000, "supplierState" to "Karnataka", "placeOfSupply" to "Karnataka"),
             admin,
           ),
         )
@@ -21374,7 +21374,7 @@ class PlatformIntegrationTests {
           api(
             HttpMethod.POST,
             "/api/v1/country/india/gst-quote",
-            json("slabCode" to "GST_18", "taxableAmount" to 1000, "supplierState" to "KA", "placeOfSupply" to "MH"),
+            json("slabCode" to "GST_18", "taxableAmount" to 1000, "supplierState" to "Karnataka", "placeOfSupply" to "Maharashtra"),
             admin,
           ),
         )
@@ -21388,7 +21388,7 @@ class PlatformIntegrationTests {
         api(
           HttpMethod.POST,
           "/api/v1/country/india/gst-quote",
-          json("slabCode" to "GST_99", "taxableAmount" to 100, "supplierState" to "KA", "placeOfSupply" to "KA"),
+          json("slabCode" to "GST_99", "taxableAmount" to 100, "supplierState" to "Karnataka", "placeOfSupply" to "Karnataka"),
           admin,
         )
       assertEquals(400, badSlab.status, "unknown slab refused")
@@ -24238,6 +24238,50 @@ class PlatformIntegrationTests {
       val unlinked =
         `data`(api(HttpMethod.DELETE, "/api/v1/master-data/employees/$employeeId/user", token = admin))
       assertTrue(unlinked["userId"].isNull, "claim released")
+    }
+  }
+
+  // 08.05: the GST split resolves place of supply to an official state code, so "KA" and "Karnataka" are
+  // the same state and a typo is refused rather than silently charged as IGST.
+  @Nested
+  inner class GstStateMasterTests {
+    @Test
+    fun gstStateMasterCoverage() {
+      val admin = adminToken()
+
+      fun quote(
+        supplier: String,
+        place: String,
+      ): ApiResp =
+        api(
+          HttpMethod.POST,
+          "/api/v1/country/india/gst-quote",
+          json("slabCode" to "GST_18", "taxableAmount" to 1000, "supplierState" to supplier, "placeOfSupply" to place),
+          admin,
+        )
+
+      // The code and the name are the same state: intra-state, CGST+SGST, no IGST.
+      val byCode = `data`(quote("29", "29"))
+      assertEquals(true, byCode["intraState"].asBoolean(), "code to code is intra-state")
+      val codeVsName = `data`(quote("29", "Karnataka"))
+      assertEquals(true, codeVsName["intraState"].asBoolean(), "code and name are the same state")
+      assertEquals("29", codeVsName["supplierStateCode"].asText(), "supplier resolved to its code")
+      assertEquals("29", codeVsName["placeOfSupplyCode"].asText(), "place of supply resolved to its code")
+      assertEquals(90.0, codeVsName["cgst"].asDouble(), 1e-9, "CGST is half the slab")
+      assertEquals(0.0, codeVsName["igst"].asDouble(), 1e-9, "no IGST intra-state")
+
+      // Different states, however they are written.
+      val inter = `data`(quote("Karnataka", "27"))
+      assertEquals(false, inter["intraState"].asBoolean(), "Karnataka to Maharashtra is inter-state")
+      assertEquals(180.0, inter["igst"].asDouble(), 1e-9, "IGST carries the full rate")
+      assertEquals(0.0, inter["cgst"].asDouble(), 1e-9, "no CGST inter-state")
+
+      // A state that is not in the master is refused: the old behaviour charged IGST on a typo.
+      val typo = quote("Karnatak", "Karnataka")
+      assertEquals(400, typo.status, "unknown state refused: ${typo.body.take(200)}")
+      assertTrue(typo.body.contains("GST_STATE_UNKNOWN"), "state error code")
+      val abbreviation = quote("KA", "Karnataka")
+      assertEquals(400, abbreviation.status, "an unofficial abbreviation is not guessed")
     }
   }
 }

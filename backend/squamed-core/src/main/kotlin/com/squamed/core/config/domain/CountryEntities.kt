@@ -41,3 +41,16 @@ class GstSlab(
   @Column(name = "description", length = 120)
   var description: String? = null,
 ) : BaseEntity()
+
+// 08.05: the official GST state/UT codes. A tax split that compares free text is one typo away from the
+// wrong tax head, so place of supply is resolved against this list before anything is computed.
+@Entity
+@Table(name = "gst_state", schema = "country")
+class GstState(
+  @Column(name = "country_code", nullable = false, length = 2)
+  var countryCode: String,
+  @Column(name = "code", nullable = false, length = 2)
+  var code: String,
+  @Column(name = "name", nullable = false, length = 80)
+  var name: String,
+) : BaseEntity()

@@ -68,3 +68,25 @@ Named PIT **`aiEvalFrameworkCoverage`** (full chain: 117 PIT + 57 unit, 0 failur
 - **`show invoices` was the wrong probe.** It routes to *navigation*, which correctly needs no scope, so a no-permission principal is supposed to get an answer. The probe became `how many invoices`, which is a count and therefore requires `billing:read:invoice`. The harness measured exactly what the probe asked — the probe was wrong, not the code.
 - **`run()` is deliberately not `@Transactional`.** A refused probe throws out of the `@Transactional` command path, which marks a shared transaction rollback-only; swallowing that exception inside one transaction would then fail the run's own save. Each repository call takes its own transaction instead.
 - **`expectedAllowed` moved beside the policy.** It used to live privately in `AiOrchestrator`; the 500-sim needs it too. It stays a separate declaration from `isAllowed` on purpose: if the two drift, the harness fails instead of agreeing with itself.
+
+## 8. Field-level correction data: what changed, not how many characters
+
+The critical-field gate (`critical_field_errors`, zero tolerance) had nothing to count. A correction stored
+the two drafts and `chars_changed`, so a corrected dose and a reworded sentence were indistinguishable.
+
+- **`V135`** adds `changed_sections` and `critical` to `scribe.draft_correction`.
+- `DraftDiff` splits the draft on its own SOAP headers (`CHIEF COMPLAINT`, `SUBJECTIVE`, `OBJECTIVE`,
+  `ASSESSMENT`, `PLAN`) and compares each section body. A section is "changed" when its text differs.
+- A correction is **critical** when a changed section's clinical measures differ - numbers carrying a unit
+  (`mg`, `ml`, `mmol`, `mmHg`, `C`, `%`, ...). Rewording, added prose and punctuation are not critical.
+- `ingestScribeCorrections` now passes the flag into the eval case, and `EvalDatasetView` exposes
+  `criticalCases` so the evidence is visible before a run.
+
+**The gate note was corrected to say what it measures:** "counts correction cases where a dose or a
+measurement had to be fixed; still advisory because a reworded drug name is not detected." A draft that
+invented a dose and one that typo'd it are still indistinguishable in free text - that is the honest limit,
+and it is written on the gate rather than hidden behind "0 critical-field fabrications".
+
+**Tests:** `DraftDiffTest` (7 unit) - section naming, dose and measurement corrections are critical,
+rewording and added prose are not, and the chief complaint is a field of its own. `scribeCriticalFieldCoverage`
+(PIT) - three edits of one session, the last two ingested: 2 cases, **1 critical**.

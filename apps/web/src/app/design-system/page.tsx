@@ -96,7 +96,7 @@ export default function DesignSystemPage() {
             <Input label="Patient name" hint="As printed on the ID document" />
             <Input label="Mobile number" error="Enter a 10-digit number" defaultValue="98765" />
             <Field label="Ward" required>
-              <Select>
+              <Select aria-label="Ward">
                 <option value="">Choose…</option>
                 <option value="general">General medicine</option>
                 <option value="icu">Intensive care</option>

@@ -428,6 +428,16 @@ class FhirService(
 
   fun allDiagnosticReports(): List<Map<String, Any?>> = labOrderRepository.findAll().map { diagnosticReport(it.id, it) }
 
+  fun observationsByPatient(patientId: UUID): List<Map<String, Any?>> = vitalSignRepository.findByPatientId(patientId).map { observation(it.id, it) }
+
+  fun medicationRequestsByPatient(patientId: UUID): List<Map<String, Any?>> =
+    prescriptionRepository.findByPatientId(patientId).map {
+      medicationRequest(it.id, it)
+    }
+
+  fun diagnosticReportsByPatient(patientId: UUID): List<Map<String, Any?>> =
+    labOrderRepository.findByPatientId(null, patientId).map { diagnosticReport(it.id, it) }
+
   fun encountersByPatient(patientId: UUID): List<Map<String, Any?>> = encounterRepository.findByPatientId(patientId).map { encounter(it.id, it) }
 
   fun conditionsByPatient(patientId: UUID): List<Map<String, Any?>> = diagnosisRepository.findByPatientId(patientId).map { condition(it.id, it) }

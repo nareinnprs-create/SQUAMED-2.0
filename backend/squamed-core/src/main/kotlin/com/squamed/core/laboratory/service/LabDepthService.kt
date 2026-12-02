@@ -32,6 +32,7 @@ class LabDepthService(
   private val specimenRepository: PathSpecimenRepository,
   private val slideRepository: PathSlideRepository,
   private val labOrderRepository: LabOrderRepository,
+  private val numbering: com.squamed.core.common.numbering.DocumentNumbering,
 ) {
   // -- microbiology ---------------------------------------------------------
 
@@ -218,7 +219,7 @@ class LabDepthService(
       PathSpecimen(
         hospitalId = hospitalId,
         patientId = patientId,
-        accessionNo = generateAccessionNo(),
+        accessionNo = generateAccessionNo(hospitalId),
         specimenType = type,
         site = site?.trim(),
       ).also { it.createdBy = actorId },
@@ -339,16 +340,6 @@ class LabDepthService(
     hospitalId: UUID,
   ): PathSpecimen = specimenRepository.findByIdAndHospitalId(id, hospitalId) ?: throw IllegalArgumentException("PATH_SPECIMEN_NOT_FOUND")
 
-  private fun generateAccessionNo(): String {
-    // shortcut: max+1 accession, upgrade to a DB sequence when pathology volume needs concurrent accessioning.
-    val latest = specimenRepository.findTopByOrderByAccessionNoDesc()
-    val next =
-      latest
-        ?.accessionNo
-        ?.split("-")
-        ?.lastOrNull()
-        ?.toIntOrNull()
-        ?.plus(1) ?: 1
-    return String.format("PTH-%d-%04d", LocalDate.now().year, next)
-  }
+  /** 00.02 follow-up: an atomic counter per hospital, not a global `max + 1` two desks can collide on. */
+  private fun generateAccessionNo(hospitalId: UUID): String = String.format("PTH-%d-%04d", LocalDate.now().year, numbering.next(hospitalId, "LAB_ACCESSION"))
 }

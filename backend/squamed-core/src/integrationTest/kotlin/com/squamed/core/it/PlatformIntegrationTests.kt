@@ -24416,4 +24416,41 @@ class PlatformIntegrationTests {
       assertEquals("DISPATCHING", claimed.status, "the winner owns it")
     }
   }
+
+  // 00.02 follow-up: document numbers come from an atomic per-hospital counter, not a global max + 1.
+  @Nested
+  inner class DocumentNumberingTests {
+    @org.springframework.beans.factory.annotation.Autowired
+    private lateinit var numbering: com.squamed.core.common.numbering.DocumentNumbering
+
+    @Test
+    fun documentNumberingCoverage() {
+      val admin = adminToken()
+      val s = suffix()
+
+      fun hospital(tag: String): String =
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/hospital-config/hospitals",
+            json("name" to "Num$tag $s", "code" to "NUM$tag-$s", "country" to "Qatar", "currency" to "QAR"),
+            admin,
+          ),
+        )["id"].asText()
+
+      val a = java.util.UUID.fromString(hospital("A"))
+      val b = java.util.UUID.fromString(hospital("B"))
+      val kind = "TEST_$s"
+
+      // Sequential calls never repeat, and each hospital counts on its own.
+      assertEquals(1L, numbering.next(a, kind), "first number for hospital A")
+      assertEquals(2L, numbering.next(a, kind), "second number for hospital A")
+      assertEquals(1L, numbering.next(b, kind), "hospital B starts at one, not after A")
+      assertEquals(3L, numbering.next(a, kind), "A continues where it left off")
+
+      // Kinds are independent too: a receipt counter does not advance the accession counter.
+      assertEquals(1L, numbering.next(a, "$kind-OTHER"), "a different kind starts at one")
+      assertEquals(4L, numbering.next(a, kind), "and does not move the first kind")
+    }
+  }
 }

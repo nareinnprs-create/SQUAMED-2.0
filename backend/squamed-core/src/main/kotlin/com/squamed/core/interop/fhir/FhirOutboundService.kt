@@ -45,8 +45,6 @@ class FhirOutboundService(
     val base = (targetBase ?: defaultPeerUrl).trimEnd('/')
     val sharingConsent = hasSharingConsent(patientId)
 
-    // shortcut: per-patient reads filter the existing all* lists; add patient-scoped repository
-    // queries if a patient ever accumulates enough vitals/prescriptions for this to matter.
     val resources =
       buildList {
         add(fhirService.patient(patientId))

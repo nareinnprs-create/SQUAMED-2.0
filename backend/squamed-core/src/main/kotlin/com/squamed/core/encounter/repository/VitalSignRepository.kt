@@ -10,4 +10,7 @@ interface VitalSignRepository : JpaRepository<VitalSign, UUID> {
   fun findTopByPatientIdOrderByRecordedAtDesc(patientId: UUID): VitalSign?
 
   fun findTop10ByPatientIdOrderByRecordedAtDesc(patientId: UUID): List<VitalSign>
+
+  // 00.02 follow-up: patient-scoped reads instead of loading every vital sign and filtering.
+  fun findByPatientId(patientId: UUID): List<VitalSign>
 }

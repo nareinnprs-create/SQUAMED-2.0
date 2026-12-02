@@ -301,7 +301,8 @@ export default function PharmacyPage() {
               border: '1px solid var(--sq-border)',
               borderRadius: 8,
               background: tab === name ? 'var(--sq-primary-soft)' : 'var(--sq-surface)',
-              color: tab === name ? 'var(--sq-primary)' : 'var(--sq-fg)',
+              // Contrast: --sq-primary on --sq-primary-soft is 3.88:1 at 13px; the tint alone marks the active tab.
+            color: 'var(--sq-fg)',
               fontWeight: 600,
               fontSize: 13,
               fontFamily: 'inherit',

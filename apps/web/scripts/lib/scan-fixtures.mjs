@@ -25,6 +25,24 @@ export const SCAN_ROUTES = [
 export const AXE_ONLY_ROUTES = [
   { path: '/developer', label: 'developer' },
   { path: '/marketplace', label: 'marketplace' },
+  // 00.15: every authenticated page the shell exposes, so the scan is not limited to a hand-picked few.
+  { path: '/ai', label: 'ai' },
+  { path: '/announcements', label: 'announcements' },
+  { path: '/audit', label: 'audit' },
+  { path: '/billing', label: 'billing' },
+  { path: '/communication', label: 'communication' },
+  { path: '/empi', label: 'empi' },
+  { path: '/hospital-config', label: 'hospital-config' },
+  { path: '/integrations', label: 'integrations' },
+  { path: '/laboratory', label: 'laboratory' },
+  { path: '/master-data', label: 'master-data' },
+  { path: '/orders', label: 'orders' },
+  { path: '/pharmacy', label: 'pharmacy' },
+  { path: '/radiology', label: 'radiology' },
+  { path: '/scribe', label: 'scribe' },
+  { path: '/settings', label: 'settings' },
+  { path: '/tasks', label: 'tasks' },
+  { path: '/workflow', label: 'workflow' },
 ];
 
 const SCAN_TOKENS = { access: 'scan-access-token', refresh: 'scan-refresh-token' };
@@ -254,7 +272,23 @@ export async function installApiFixtures(page) {
     const key = route.request().url().split('/analytics/')[1]?.split('?')[0];
     return route.fulfill(jsonOk(ANALYTICS[key] ?? ANALYTICS.overview));
   });
-  await page.route('**/api/v1/auth/refresh', (route) =>
+  // 00.15: /settings reads these three shapes; an empty list makes the page throw and the shell never
+  // renders, which would leave the route unscannable rather than accessible.
+  await page.route('**/api/v1/auth/mfa/setup', (route) =>
+    route.fulfill(jsonOk({ otpAuthUrl: 'otpauth://totp/SQUAMED:scan@example.test', secret: 'JBSWY3DPEHPK3PXP' })),
+  );
+  await page.route('**/api/v1/auth/me', (route) =>
+    route.fulfill(
+      jsonOk({
+        userId: '33333333-3333-3333-3333-333333333333',
+        email: 'scan@example.test',
+        displayName: 'Scan User',
+        roles: ['SYSTEM_ADMIN'],
+        permissions: [],
+        themePreference: 'clinical',
+      }),
+    ),
+  );  await page.route('**/api/v1/auth/refresh', (route) =>
     route.fulfill(
       jsonOk({
         status: 'SUCCESS',

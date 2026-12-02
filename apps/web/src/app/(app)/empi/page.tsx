@@ -101,7 +101,7 @@ export default function EmpiPage() {
         description="Approve or reject duplicate-patient match candidates. Approval requires a second person holding the merge-cosign permission."
         actions={
           <div style={{ width: 200 }}>
-            <Select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+            <Select aria-label="Status filter" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
               <option value="">All statuses</option>
               {statusOptions.map((s) => (
                 <option key={s} value={s}>

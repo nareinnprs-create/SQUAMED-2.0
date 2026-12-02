@@ -19,15 +19,41 @@ class RemainingRegisterTest {
   /** The 22 sections behind the board's 67 COMPLETE. */
   private val notComplete =
     setOf(
-      "01.10", "01.12", "02.09", "03.04", "04.09", "05.02", "05.05", "05.08", "06.02", "06.07", "06.09",
-      "07.06", "07.10", "07.11", "08.01", "08.02", "08.03", "08.04", "08.05", "08.06", "08.07", "08.08",
+      "01.10",
+      "01.12",
+      "02.09",
+      "03.04",
+      "04.09",
+      "05.02",
+      "05.05",
+      "05.08",
+      "06.02",
+      "06.07",
+      "06.09",
+      "07.06",
+      "07.10",
+      "07.11",
+      "08.01",
+      "08.02",
+      "08.03",
+      "08.04",
+      "08.05",
+      "08.06",
+      "08.07",
+      "08.08",
     )
 
   private val rows: List<List<String>> =
     register
       .lines()
       .filter { it.startsWith("| R-") }
-      .map { line -> line.trim().trim('|').split('|').map { it.trim() } }
+      .map { line ->
+        line
+          .trim()
+          .trim('|')
+          .split('|')
+          .map { it.trim() }
+      }
 
   @Test
   fun `the register declares exactly the sections that are not complete`() {

@@ -16,13 +16,14 @@ import java.io.File
 class RemainingRegisterTest {
   private val register = File("../../reports/REMAINING.md").readText()
 
-  /** The 22 sections behind the board's 67 COMPLETE. */
+  /** The 23 sections behind the board's 67 COMPLETE: 21 SECTION REVIEW + 1 IN PROGRESS + 1 PLANNED. */
   private val notComplete =
     setOf(
       "01.10",
       "01.12",
       "02.09",
       "03.04",
+      "04.04",
       "04.09",
       "05.02",
       "05.05",

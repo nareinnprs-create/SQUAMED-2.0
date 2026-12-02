@@ -4,13 +4,22 @@ import { forwardRef, useId, useState } from 'react';
 import type { SelectHTMLAttributes } from 'react';
 import { fieldBase, fieldSizes, type FieldSize } from './internal';
 
-export interface SelectProps extends Omit<SelectHTMLAttributes<HTMLSelectElement>, 'size'> {
-  label?: string;
+interface SelectFieldProps extends Omit<SelectHTMLAttributes<HTMLSelectElement>, 'size'> {
   error?: boolean | string;
   hint?: string;
   errorMessage?: string;
   size?: FieldSize;
 }
+
+/**
+ * 00.15: a select without an accessible name is unusable with a screen reader, and the axe scan found
+ * three of them in one pass. The name is required by the type, so a new page cannot repeat the mistake.
+ */
+type SelectAccessibleName =
+  | { label: string; 'aria-label'?: string }
+  | { label?: string; 'aria-label': string }
+
+export type SelectProps = SelectFieldProps & SelectAccessibleName
 
 export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select(
   {

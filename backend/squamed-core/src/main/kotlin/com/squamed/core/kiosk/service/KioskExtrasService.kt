@@ -71,6 +71,7 @@ class KioskExtrasService(
   private val campusRepository: KioskCampusRepository,
   private val nodeRepository: KioskMapNodeRepository,
   private val edgeRepository: KioskMapEdgeRepository,
+  private val numbering: com.squamed.core.common.numbering.DocumentNumbering,
 ) {
   companion object {
     private val PAY_METHODS = setOf("CASH", "CARD")
@@ -124,7 +125,7 @@ class KioskExtrasService(
     val payMethod = method.trim().uppercase()
     if (payMethod !in PAY_METHODS) throw IllegalArgumentException("KIOSK_PAYMENT_METHOD_INVALID")
     val payment = billingService.recordPayment(invoiceId, PaymentCreateDto(payMethod, amountQar), actorId, hospitalId)
-    val receiptNumber = nextNumber("KP", receiptRepository.findTopByOrderByReceiptNumberDesc()?.receiptNumber)
+    val receiptNumber = String.format("KP-%06d", numbering.next(hospitalId, "KIOSK_PAYMENT"))
     receiptRepository.save(
       KioskPaymentReceipt(
         hospitalId = hospitalId,
@@ -207,7 +208,7 @@ class KioskExtrasService(
     if (collectionRepository.findByHospitalIdAndReportTypeAndReportId(hospitalId, type, reportId) != null) {
       throw IllegalStateException("KIOSK_REPORT_ALREADY_COLLECTED")
     }
-    val receiptNumber = nextNumber("KR", collectionRepository.findTopByOrderByReceiptNumberDesc()?.receiptNumber)
+    val receiptNumber = String.format("KR-%06d", numbering.next(hospitalId, "KIOSK_COLLECTION"))
     collectionRepository.save(
       KioskReportCollection(
         hospitalId = hospitalId,
@@ -362,15 +363,6 @@ class KioskExtrasService(
       distanceM = total.setScale(2, RoundingMode.HALF_UP),
       message = text(locale, "direction", target.name),
     )
-  }
-
-  private fun nextNumber(
-    prefix: String,
-    latest: String?,
-  ): String {
-    // shortcut: max+1 receipt number, upgrade to a DB sequence if kiosk volume needs concurrent receipts.
-    val next = latest?.removePrefix("$prefix-")?.toIntOrNull()?.plus(1) ?: 1
-    return String.format("%s-%06d", prefix, next)
   }
 
   private fun text(

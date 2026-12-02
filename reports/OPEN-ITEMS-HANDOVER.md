@@ -178,9 +178,10 @@ legs of these demos exercise. Nothing regressed.
 
 ### Known risks from the `shortcut:` comments
 
-Found by checking every `shortcut:` comment in the code against the shipped topology. Two of the four
-were live bugs in the 3-replica cloud topology and are fixed (#246 outbox claim, #248 idempotency
-reservation); two remain open with their fix named.
+Found by checking every `shortcut:` comment in the code against the shipped topology. Three were live
+bugs in the 3-replica cloud topology and are fixed (#246 outbox claim, #248 idempotency reservation,
+#252 document numbering); the FHIR scan is fixed too, and the visual baselines remain open because they
+need the Linux runner.
 
 | Risk | Why it matters | What the fix is |
 |---|---|---|

@@ -144,8 +144,14 @@ Rules this file lives by (enforced by `RemainingRegisterTest`, which runs in the
 
 | ID | Item | Class | Owner | Acceptance check |
 |---|---|---|---|---|
-| R-42 | Kiosk receipt numbering is `max + 1` (and global, not per hospital) | I | Backend | Two concurrent receipts never share a number; a PIT proves it |
-| R-43 | Lab accession numbering is `max + 1` | I | Backend | Two concurrent accessions never share a number |
-| R-44 | FHIR per-patient reads filter the `all*` lists | I | Backend | A patient-scoped query replaces the list scan; the PIT still passes |
-| R-45 | Design-system `Select` accepts no accessible name | I | Frontend | An unlabelled `Select` fails the frontend typecheck or a test |
 | R-46 | Visual baselines for 19 routes | I | Frontend (Linux runner) | `npm run visual-regression` green for all 34 scanned routes |
+
+## Closed since this register was written
+
+- **R-42** kiosk receipt numbering - `platform.document_counter` with an atomic upsert per (hospital, kind);
+  `DocumentNumberingTests` proves per-hospital, per-kind sequences.
+- **R-43** lab accession numbering - the same counter, `LAB_ACCESSION`.
+- **R-44** FHIR per-patient reads - `observationsByPatient` / `medicationRequestsByPatient` /
+  `diagnosticReportsByPatient` replace the full-table scan in `exportPatient`.
+- **R-45** `Select` without an accessible name - the props type now requires `label` or `aria-label`, so an
+  unlabelled select fails the frontend typecheck (it caught one immediately).

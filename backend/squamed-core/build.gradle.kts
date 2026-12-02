@@ -118,7 +118,10 @@ tasks.withType<Test> {
         showStackTraces = true
         showStandardStreams = false
     }
-    maxHeapSize = "1g"
+    // The suite's working set (Spring context + Kafka producer + 152 PITs) fits in 1g on a CI runner but
+  // not on a loaded dev machine - it OOMs with java.lang.OutOfMemoryError in Kafka/HTTP threads.
+  // Override locally with -PtestHeap=2g; CI keeps the 1g default it has always passed with.
+  maxHeapSize = (findProperty("testHeap") as String?) ?: "1g"
 }
 
 jacoco {

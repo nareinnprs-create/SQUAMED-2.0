@@ -52,9 +52,10 @@ class EntitlementController(
       ),
     )
 
-  // The receipt header/footer a tenant prints. Logo assets have no store yet, so identity only.
+  // The receipt header/footer a tenant prints, and the hospital name in the shell. Any signed-in user
+  // may read their own tenant's branding - requiring a plan permission made the header say
+  // 'Unknown hospital' for every non-admin role.
   @GetMapping("/brand")
-  @RequiresPermission("entitlement:read:plan")
   fun brand(
     @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ApiResponse<BrandView> = ApiResponse.ok(entitlementService.brand(tenantResolver.pinOrDefault(principal, null)))

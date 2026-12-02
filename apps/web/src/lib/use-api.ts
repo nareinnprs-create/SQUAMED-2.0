@@ -26,6 +26,11 @@ export function useApi() {
       });
       if (!response.ok) {
         const body = await response.json().catch(() => null);
+        // A refused permission is not an error to show raw: 'Permission ... is required for
+        // AnalyticsController.overview(..)' tells a nurse nothing and reads like a crash.
+        if (response.status === 403) {
+          throw new Error('Your role does not include this area.');
+        }
         throw new Error(body?.error?.message ?? `Request failed (${response.status})`);
       }
       const json = (await response.json()) as { data: T; success: boolean };
@@ -43,6 +48,11 @@ export function useApi() {
       });
       if (!response.ok) {
         const body = await response.json().catch(() => null);
+        // A refused permission is not an error to show raw: 'Permission ... is required for
+        // AnalyticsController.overview(..)' tells a nurse nothing and reads like a crash.
+        if (response.status === 403) {
+          throw new Error('Your role does not include this area.');
+        }
         throw new Error(body?.error?.message ?? `Request failed (${response.status})`);
       }
       return response;

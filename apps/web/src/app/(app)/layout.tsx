@@ -47,7 +47,7 @@ const navItems: SidebarItem[] = [
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname() ?? '';
-  const { isAuthenticated, isLoading, refreshSession } = useAuth();
+  const { isAuthenticated, isLoading, refreshSession, user } = useAuth();
   const { apiFetch, isReady } = useApi();
   // 01.10: null = unmanaged or not yet known, which shows every module.
   const [features, setFeatures] = useState<string[] | null>(null);
@@ -90,7 +90,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   }
 
   const activeNavId = pathname.split('/')[1] || 'dashboard';
-  const navWithSpaNav = visibleNavItems(navItems, features).map((item) => ({
+  const navWithSpaNav = visibleNavItems(navItems, features, user?.permissions ?? null).map((item) => ({
     ...item,
     onClick: () => router.push(`/${item.id}`),
   }));

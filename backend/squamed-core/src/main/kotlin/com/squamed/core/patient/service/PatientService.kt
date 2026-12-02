@@ -295,16 +295,28 @@ class PatientService(
   fun search(
     query: String?,
     hospitalId: UUID?,
+    page: Int = 0,
+    size: Int = 20,
   ): List<PatientSummaryDto> {
     val q = query?.trim().orEmpty()
-    val results =
-      if (q.isEmpty()) {
-        if (hospitalId != null) patientRecordRepository.findByHospitalId(hospitalId) else patientRecordRepository.findAll()
-      } else {
-        searchByQuery(q, hospitalId)
-      }
-    // Archived (merged) duplicate rows are hidden from search; they stay reachable by direct id.
-    return results.filter { it.mergedInto == null }.map { PatientSummaryDto.from(it) }
+    val pageable =
+      org.springframework.data.domain.PageRequest
+        .of(page.coerceAtLeast(0), size.coerceIn(1, 100))
+    // The list is paged in SQL: loading every patient and filtering in memory took 22 s for one page.
+    if (q.isEmpty()) {
+      return patientRecordRepository.findActivePage(hospitalId, pageable).map { PatientSummaryDto.from(it) }.content
+    }
+    // Identifier search is bounded too. A single character matches most of the table (5 s even with
+    // trigram indexes), so a query shorter than two characters is treated as no filter.
+    if (q.length < 2) {
+      return patientRecordRepository.findActivePage(hospitalId, pageable).map { PatientSummaryDto.from(it) }.content
+    }
+    return searchByQuery(q, hospitalId)
+      .asSequence()
+      .filter { it.mergedInto == null }
+      .take(pageable.pageSize)
+      .map { PatientSummaryDto.from(it) }
+      .toList()
   }
 
   @Transactional

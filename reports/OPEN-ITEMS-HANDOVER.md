@@ -191,3 +191,19 @@ need the Linux runner.
 
 Two others are correctly closed already: config-document publishes rely on a DB unique constraint, and the
 encounter PIN is a signing marker rather than a login credential (`exp:E5` would change that).
+
+### Local suite troubleshooting (2026-12-02)
+
+Three consecutive full local chains failed on three *different* tests, each passing in isolation. The cause
+was the machine, not the code:
+
+| Reading | Value |
+|---|---|
+| Host RAM | 15.3 GB, 1.0-1.5 GB free |
+| WSL/Docker VM | 7 GB cap, 4 GB in use |
+| Gradle daemon + test worker | 1.5 GB + 1 GB |
+| Pagefile peak | 9.5 GB |
+
+Before suspecting a regression, check free memory and re-run the failing test alone. CI is the gate that
+counts; local numbers are memory-bound. 21 GB of Docker build cache was pruned on this host, and 28 GB of
+inactive images / 28 GB of volumes were deliberately left alone because other projects use the same engine.

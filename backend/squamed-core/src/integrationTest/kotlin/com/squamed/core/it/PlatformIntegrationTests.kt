@@ -16118,6 +16118,10 @@ class PlatformIntegrationTests {
       )
       val slots = `data`(api(HttpMethod.GET, "/api/v1/portal/slots?doctorId=$doctorId&from=$tomorrow&to=$tomorrow", token = portalA))
       assertTrue(slots.size() >= 1, "open slots visible: $slots")
+      // The portal must offer the doctor before it can offer that doctor's slots.
+      val portalDoctors =
+        `data`(api(HttpMethod.GET, "/api/v1/portal/doctors", token = portalA)).map { it["id"].asText() }
+      assertTrue(portalDoctors.contains(doctorId), "portal lists the doctor who has open slots: $portalDoctors")
       val booked =
         `data`(
           api(

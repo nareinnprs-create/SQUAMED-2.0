@@ -1,0 +1,187 @@
+[
+  {
+    "email": "hospital.admin@demo.squamed.local",
+    "role": "HOSPITAL_ADMIN",
+    "department": "Hospital administration"
+  },
+  {
+    "email": "reception@demo.squamed.local",
+    "role": "RECEPTIONIST",
+    "department": "Reception and triage"
+  },
+  {
+    "email": "doctor@demo.squamed.local",
+    "role": "DOCTOR",
+    "department": "Internal medicine"
+  },
+  {
+    "email": "surgeon@demo.squamed.local",
+    "role": "SURGEON",
+    "department": "Surgery / OT"
+  },
+  {
+    "email": "nurse@demo.squamed.local",
+    "role": "NURSE",
+    "department": "Ward nursing"
+  },
+  {
+    "email": "lab@demo.squamed.local",
+    "role": "LAB_TECHNICIAN",
+    "department": "Laboratory"
+  },
+  {
+    "email": "pathologist@demo.squamed.local",
+    "role": "PATHOLOGIST",
+    "department": "Pathology"
+  },
+  {
+    "email": "radiology@demo.squamed.local",
+    "role": "RADIOLOGIST",
+    "department": "Radiology"
+  },
+  {
+    "email": "pharmacy@demo.squamed.local",
+    "role": "PHARMACIST",
+    "department": "Pharmacy"
+  },
+  {
+    "email": "billing@demo.squamed.local",
+    "role": "BILLING_STAFF",
+    "department": "Billing"
+  },
+  {
+    "email": "finance@demo.squamed.local",
+    "role": "FINANCE_MANAGER",
+    "department": "Finance"
+  },
+  {
+    "email": "hr@demo.squamed.local",
+    "role": "HR_ADMIN",
+    "department": "Human resources"
+  },
+  {
+    "email": "procurement@demo.squamed.local",
+    "role": "PROCUREMENT_OFFICER",
+    "department": "Procurement"
+  },
+  {
+    "email": "cssd@demo.squamed.local",
+    "role": "CSSD_TECHNICIAN",
+    "department": "CSSD / sterile services"
+  },
+  {
+    "email": "qms@demo.squamed.local",
+    "role": "QMS_OFFICER",
+    "department": "Quality and safety"
+  },
+  {
+    "email": "group.admin@demo.squamed.local",
+    "role": "GROUP_ADMIN",
+    "department": "Group administration"
+  },
+  {
+    "email": "kiosk@demo.squamed.local",
+    "role": "KIOSK",
+    "department": "Self-service kiosk"
+  },
+  {
+    "email": "sysadmin@demo.squamed.local",
+    "role": "SYSTEM_ADMIN",
+    "department": "IT / system administration"
+  },
+  {
+    "email": "ceo@demo.squamed.local",
+    "role": "CEO",
+    "department": "Executive - chief executive"
+  },
+  {
+    "email": "cfo@demo.squamed.local",
+    "role": "CFO",
+    "department": "Executive - finance"
+  },
+  {
+    "email": "cmo@demo.squamed.local",
+    "role": "CMO",
+    "department": "Executive - medical"
+  },
+  {
+    "email": "coo@demo.squamed.local",
+    "role": "COO",
+    "department": "Executive - operations"
+  },
+  {
+    "email": "dept.admin@demo.squamed.local",
+    "role": "DEPARTMENT_ADMIN",
+    "department": "Department administration"
+  },
+  {
+    "email": "anaesthetist@demo.squamed.local",
+    "role": "ANAESTHESIOLOGIST",
+    "department": "Anaesthesia"
+  },
+  {
+    "email": "therapist@demo.squamed.local",
+    "role": "THERAPIST",
+    "department": "Physiotherapy"
+  },
+  {
+    "email": "billing.supervisor@demo.squamed.local",
+    "role": "BILLING_SUPERVISOR",
+    "department": "Billing supervision"
+  },
+  {
+    "email": "cashier@demo.squamed.local",
+    "role": "CASHIER",
+    "department": "Cashier desk"
+  },
+  {
+    "email": "coder@demo.squamed.local",
+    "role": "MEDICAL_CODER",
+    "department": "Medical coding"
+  },
+  {
+    "email": "radiology.tech@demo.squamed.local",
+    "role": "RADIOLOGY_TECHNICIAN",
+    "department": "Radiography"
+  },
+  {
+    "email": "contact.centre@demo.squamed.local",
+    "role": "CONTACT_CENTRE_AGENT",
+    "department": "Contact centre"
+  },
+  {
+    "email": "patient.experience@demo.squamed.local",
+    "role": "PATIENT_EXPERIENCE_OFFICER",
+    "department": "Patient experience"
+  },
+  {
+    "email": "facilities@demo.squamed.local",
+    "role": "FACILITIES_OFFICER",
+    "department": "Facilities"
+  },
+  {
+    "email": "kitchen@demo.squamed.local",
+    "role": "KITCHEN_STAFF",
+    "department": "Kitchen / dietary"
+  },
+  {
+    "email": "group.auditor@demo.squamed.local",
+    "role": "GROUP_AUDITOR",
+    "department": "Group audit"
+  },
+  {
+    "email": "viewer@demo.squamed.local",
+    "role": "READ_ONLY_VIEWER",
+    "department": "Read-only access"
+  },
+  {
+    "email": "ai.agent@demo.squamed.local",
+    "role": "AI_AGENT",
+    "department": "AI agent (service account)"
+  },
+  {
+    "email": "patient@demo.squamed.local",
+    "role": "PATIENT",
+    "department": "Patient portal"
+  }
+]

@@ -1,0 +1,217 @@
+# Populates the demo hospitals with people and work, so every role opens onto something real.
+#
+#   pwsh scripts/seed-demo-data.ps1                 # app on :8080
+#   pwsh scripts/seed-demo-data.ps1 -Base http://host:8080
+#
+# Safe to re-run: patients are matched on a generated MRN prefix per hospital and skipped when the
+# hospital already holds them. Everything goes through the public API, so every invariant (MRN
+# numbering, slot capacity, invoice totals) is the product's, not this script's.
+
+param(
+  [string]$Base = 'http://localhost:8080',
+  [string]$Password = 'Demo@12345',
+  [int]$PatientsPerHospital = 20
+)
+
+$ErrorActionPreference = 'Stop'
+$ApiBase = "$Base/api/v1"
+
+function Api($method, $path, $body, $token) {
+  $headers = @{}
+  if ($token) { $headers['Authorization'] = "Bearer $token" }
+  try {
+    $params = @{ Method = $method; Uri = "$ApiBase$path"; Headers = $headers; TimeoutSec = 120 }
+    if ($null -ne $body) {
+      $params['ContentType'] = 'application/json'
+      $params['Body'] = ($body | ConvertTo-Json -Depth 8 -Compress)
+    }
+    return Invoke-RestMethod @params
+  } catch {
+    return $null
+  }
+}
+
+$admin = (Api POST '/auth/login' @{ username = 'admin@squamed.local'; password = 'Admin@12345' } $null)
+if (-not $admin) { throw "Cannot log in as admin@squamed.local - is the app running on $Base?" }
+$adminToken = $admin.data.accessToken
+
+$doctor = (Api POST '/auth/login' @{ username = 'doctor@demo.squamed.local'; password = $Password } $null)
+if (-not $doctor) { throw 'The demo doctor does not exist - run scripts/seed-demo-users.ps1 first.' }
+$doctorToken = $doctor.data.accessToken
+$doctorId = (Api GET '/auth/me' $null $doctorToken).data.userId
+
+$patientUser = (Api POST '/auth/login' @{ username = 'patient@demo.squamed.local'; password = $Password } $null)
+$patientUserId = $patientUser.data.user.userId
+$patientToken = $patientUser.data.accessToken
+
+$frontDesk = (Api POST '/auth/login' @{ username = 'reception@demo.squamed.local'; password = $Password } $null)
+$frontDeskToken = $frontDesk.data.accessToken
+
+# --- hospitals and the group -------------------------------------------------
+$wanted = @(
+  @{ Code = 'DEMO'; Name = 'Squamed Demo Hospital' },
+  @{ Code = 'DEMO-WAKRAH'; Name = 'Squamed Al Wakrah Branch' },
+  @{ Code = 'DEMO-DUKHAN'; Name = 'Squamed Dukhan Clinic' }
+)
+$hospitals = (Api GET '/hospital-config/hospitals' $null $adminToken).data
+$hospitalIds = @{}
+foreach ($h in $wanted) {
+  $existing = $hospitals | Where-Object { $_.code -eq $h.Code } | Select-Object -First 1
+  if (-not $existing) {
+    $existing = (Api POST '/hospital-config/hospitals' @{
+        name = $h.Name; code = $h.Code; country = 'Qatar'; currency = 'QAR'; timezone = 'Asia/Qatar'
+      } $adminToken).data
+    Write-Output "Created hospital $($h.Code)"
+  }
+  $hospitalIds[$h.Code] = $existing.id
+}
+
+$group = (Api GET '/group/groups' $null $adminToken).data | Where-Object { $_.code -eq 'SHG' } | Select-Object -First 1
+if (-not $group) {
+  $group = (Api POST '/group/groups' @{ code = 'SHG'; name = 'Squamed Health Group' } $adminToken).data
+  Write-Output 'Created group SHG'
+}
+foreach ($code in $hospitalIds.Keys) {
+  Api POST "/group/groups/$($group.id)/hospitals/$($hospitalIds[$code])" @{} $adminToken | Out-Null
+}
+
+# --- people ------------------------------------------------------------------
+$firstNames = @('Ahmed', 'Fatima', 'Mohammed', 'Noura', 'Khalid', 'Aisha', 'Yousef', 'Mariam', 'Hassan', 'Sara',
+  'Ali', 'Hind', 'Omar', 'Reem', 'Jassim', 'Dana', 'Tariq', 'Layla', 'Faisal', 'Noor')
+$lastNames = @('Al-Thani', 'Al-Kuwari', 'Al-Marri', 'Al-Sulaiti', 'Al-Ali', 'Al-Sayed', 'Haddad', 'Nasser',
+  'Rahman', 'Saleh', 'Aziz', 'Fahmy', 'Mansour', 'Iqbal', 'Khalil', 'Yousef', 'Karim', 'Shams', 'Odeh', 'Sabri')
+$seedPatientIds = @{}
+$created = 0
+$index = 0
+foreach ($code in $wanted.Code) {
+  $hospitalId = $hospitalIds[$code]
+  $existingPatients = (Api GET "/patients?query=&hospitalId=$hospitalId&size=200" $null $adminToken).data
+  $already = @($existingPatients | Where-Object { $_.mrn -and $_.mrn -like 'MDEMO*' })
+  if ($already.Count -ge $PatientsPerHospital) {
+    Write-Output "Hospital $code already has $($already.Count) demo patients"
+    $seedPatientIds[$code] = @($already | Select-Object -First 6 | ForEach-Object { $_.id })
+    continue
+  }
+  $ids = @()
+  for ($i = 0; $i -lt $PatientsPerHospital; $i++) {
+    $index++
+    $gender = if ($index % 2 -eq 0) { 'female' } else { 'male' }
+    $year = 1945 + ($index % 55)
+    $patient = (Api POST '/patients' @{
+        firstName = $firstNames[$index % $firstNames.Count]
+        lastName = $lastNames[($index * 3) % $lastNames.Count]
+        gender = $gender
+        dateOfBirth = "$year-$(('{0:D2}' -f (($index % 12) + 1)))-$(('{0:D2}' -f (($index % 27) + 1)))"
+        phone = ('3' + (10000000 + $index).ToString())
+        hospitalId = $hospitalId
+      } $adminToken).data.patient
+    if ($patient) { $ids += $patient.id; $created++ }
+  }
+  $seedPatientIds[$code] = $ids
+  Write-Output "Hospital $code seeded with $($ids.Count) patients"
+}
+Write-Output "Patients created: $created"
+
+# The portal account's own patient comes first, so every demo module has data for it.
+$linked = Api GET '/portal/me' $null $patientToken
+$portalPatientId = if ($linked) { $linked.data.patientId } else { @($seedPatientIds['DEMO'])[0] }
+$demoPatients = @($portalPatientId) + @($seedPatientIds['DEMO'] | Where-Object { $_ -ne $portalPatientId })
+
+# --- clinic slots and the coming week's appointments ---------------------------
+# Slots are made for the next seven days: today's 08:00 is already past by the time a demo is set up.
+$today = Get-Date
+$day = $today.AddDays(1).ToString('yyyy-MM-dd')
+$tomorrow = $today.AddDays(8).ToString('yyyy-MM-dd')
+for ($offset = 1; $offset -le 7; $offset++) {
+  $weekday = [int]$today.AddDays($offset).DayOfWeek
+  if ($weekday -eq 0) { $weekday = 7 }
+  Api POST '/schedules/templates' @{ doctorId = $doctorId; weekday = $weekday; startTime = '08:00'; endTime = '12:00'; slotMinutes = 30; capacity = 1 } $frontDeskToken | Out-Null
+}
+$slots = (Api GET "/schedules/$doctorId/slots?from=$day&to=$tomorrow" $null $frontDeskToken).data
+$openSlots = @($slots | Where-Object { $_.status -eq 'open' })
+$booked = 0
+foreach ($patientId in @($demoPatients | Select-Object -First 8)) {
+  $slot = $openSlots | Where-Object { $_.status -eq 'open' } | Select-Object -First 1
+  if (-not $slot) { break }
+  $result = Api POST '/appointments' @{ slotId = $slot.id; patientId = $patientId; appointmentType = 'OPD' } $frontDeskToken
+  if ($result) {
+    $booked++
+    $slot.status = 'booked'
+  }
+}
+Write-Output "Appointments booked: $booked"
+
+# --- encounters, orders, prescriptions ---------------------------------------
+$testCode = 'DEMO-CBC'
+$tests = (Api GET '/master-data/lab-tests' $null $adminToken).data
+if (-not ($tests | Where-Object { $_.code -eq $testCode })) {
+  Api POST '/master-data/lab-tests' @{
+    code = $testCode; name = 'Complete blood count'; unit = '10^9/L'; referenceRange = '4.0-11.0'
+    criticalLow = 1.5; criticalHigh = 30.0; criticalSlaMinutes = 60
+  } $adminToken | Out-Null
+}
+
+$encounters = 0
+$labOrders = 0
+$radOrders = 0
+$prescriptions = 0
+foreach ($patientId in @($demoPatients | Select-Object -First 10)) {
+  $encounter = (Api POST '/encounters' @{ patientId = $patientId; chiefComplaint = 'fever and cough'; reason = 'walk-in' } $doctorToken).data
+  if (-not $encounter) { continue }
+  $encounters++
+  $mrn = ((Api GET "/patients/$patientId" $null $doctorToken).data).mrn
+  Api POST "/encounters/$($encounter.id)/prescriptions" @{
+    drugName = 'Paracetamol'; patientMrn = $mrn; dose = '500 mg'; frequency = 'three times a day'; route = 'oral'
+  } $doctorToken | Out-Null
+  $prescriptions++
+  if ($labOrders -lt 8) {
+    $order = (Api POST '/lab/orders' @{
+        patientId = $patientId; encounterId = $encounter.id
+        tests = @(@{ testCode = $testCode; testName = 'Complete blood count' }); priority = 'routine'
+      } $doctorToken).data
+    if ($order) { $labOrders++ }
+  }
+  if ($radOrders -lt 4) {
+    $rad = (Api POST '/radiology/orders' @{
+        patientId = $patientId; encounterId = $encounter.id; hospitalId = $hospitalIds['DEMO']
+        modality = 'DX'; bodyPart = 'CHEST'; priority = 'routine'; clinicalNote = 'rule out pneumonia'
+      } $doctorToken).data
+    if ($rad) { $radOrders++ }
+  }
+}
+Write-Output "Encounters: $encounters, lab orders: $labOrders, radiology orders: $radOrders, prescriptions: $prescriptions"
+
+# --- invoices -----------------------------------------------------------------
+$billing = (Api POST '/auth/login' @{ username = 'billing@demo.squamed.local'; password = $Password } $null).data.accessToken
+$invoices = 0
+$chargeIndex = 0
+foreach ($patientId in @($demoPatients | Select-Object -First 6)) {
+  $chargeIndex++
+  # An invoice bills charges already posted, so post one first.
+  Api POST '/billing/charges' @{
+    patientId = $patientId; hospitalId = $hospitalIds['DEMO']; chargeCode = "DEMO-CONSULT-$chargeIndex"
+    chargeName = 'Consultation'; category = 'consultation'; quantity = 1; unitPriceQar = 150.0
+    reason = 'demo consultation'
+  } $billing | Out-Null
+  $invoice = (Api POST '/billing/invoices' @{ patientId = $patientId; payerClass = 'general' } $billing).data
+  if (-not $invoice) { continue }
+  $invoices++
+  if ($invoices -le 2) {
+    Api POST "/billing/invoices/$($invoice.invoice.id)/payments" @{ method = 'card'; amountQar = 50.0 } $billing | Out-Null
+  }
+}
+Write-Output "Invoices: $invoices"
+
+# --- the patient portal account is linked to a real record --------------------
+if ($linked) {
+  Write-Output "Portal account already linked to patient $portalPatientId"
+} else {
+  $link = Api POST '/portal/accounts' @{ patientId = $portalPatientId; userId = $patientUserId } $adminToken
+  if ($link) { Write-Output "Portal account linked to patient $portalPatientId" }
+  else { Write-Output 'Portal link failed - check /portal/me as patient@demo.squamed.local' }
+}
+
+Write-Output ''
+Write-Output "Hospitals: $($hospitalIds.Count), group: $($group.code)"
+Write-Output "Patients: $(($seedPatientIds.Values | ForEach-Object { $_.Count } | Measure-Object -Sum).Sum)"
+Write-Output "Appointments: $booked, encounters: $encounters, lab: $labOrders, radiology: $radOrders, invoices: $invoices"

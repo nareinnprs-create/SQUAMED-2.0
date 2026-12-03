@@ -34,6 +34,12 @@ class PortalController(
     @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ApiResponse<PortalMeView> = ApiResponse.ok(portalService.meFor(principal.userId))
 
+  @GetMapping("/doctors")
+  @RequiresPermission("portal:book:self")
+  fun doctors(
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<List<PortalDoctorView>> = ApiResponse.ok(portalService.doctors(principal.userId))
+
   @GetMapping("/appointments")
   @RequiresPermission("portal:read:self")
   fun appointments(

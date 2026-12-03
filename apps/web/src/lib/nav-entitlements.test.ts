@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { visibleNavItems } from './nav-entitlements';
+import { landingPath, visibleNavItems } from './nav-entitlements';
 
 const items = [{ id: 'dashboard' }, { id: 'ai' }, { id: 'scribe' }, { id: 'patients' }];
 
@@ -50,5 +50,29 @@ describe('role-aware navigation', () => {
 
   it('never hides an item with no permission mapping', () => {
     expect(visibleNavItems([{ id: 'settings' }], null, ['nothing']).map((i) => i.id)).toEqual(['settings']);
+  });
+});
+
+describe('landingPath', () => {
+  const nav = [
+    { id: 'dashboard', href: '/dashboard' },
+    { id: 'tasks', href: '/tasks' },
+    { id: 'patients', href: '/patients' },
+  ];
+
+  it('lands a role on the first module it can actually read', () => {
+    expect(landingPath(nav, ['task:manage:task'])).toBe('/tasks');
+  });
+
+  it('lands a patient in the portal, not a refused dashboard', () => {
+    expect(landingPath(nav, ['portal:read:self', 'portal:book:self'])).toBe('/portal');
+  });
+
+  it('keeps staff who also hold portal permissions in the staff shell', () => {
+    expect(landingPath(nav, ['portal:read:self', 'report:read:report'])).toBe('/dashboard');
+  });
+
+  it('falls back to the dashboard when nothing is readable', () => {
+    expect(landingPath(nav, ['unrelated:read:thing'])).toBe('/dashboard');
   });
 });

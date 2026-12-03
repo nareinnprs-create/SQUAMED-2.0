@@ -28,4 +28,13 @@ interface SessionSlotRepository : JpaRepository<SessionSlot, UUID> {
   fun findByIdForBooking(
     @Param("id") id: UUID,
   ): SessionSlot?
+
+  // The patient portal has to offer a doctor before it can offer that doctor's slots.
+  @Query(
+    "select distinct s.doctorId from SessionSlot s where s.hospitalId = :hospitalId and s.slotDate >= :from and s.status = 'open'",
+  )
+  fun findDoctorIdsWithOpenSlots(
+    @Param("hospitalId") hospitalId: UUID,
+    @Param("from") from: LocalDate,
+  ): List<UUID>
 }

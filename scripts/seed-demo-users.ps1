@@ -65,7 +65,28 @@ $accounts = @(
   @{ Local = 'cssd'; Role = 'CSSD_TECHNICIAN'; Name = 'Bilal'; Surname = 'Siddiq'; Dept = 'CSSD / sterile services' },
   @{ Local = 'qms'; Role = 'QMS_OFFICER'; Name = 'Aisha'; Surname = 'Karim'; Dept = 'Quality and safety' },
   @{ Local = 'group.admin'; Role = 'GROUP_ADMIN'; Name = 'Salem'; Surname = 'Al-Marri'; Dept = 'Group administration' },
-  @{ Local = 'kiosk'; Role = 'KIOSK'; Name = 'Kiosk'; Surname = 'Device'; Dept = 'Self-service kiosk' }
+  @{ Local = 'kiosk'; Role = 'KIOSK'; Name = 'Kiosk'; Surname = 'Device'; Dept = 'Self-service kiosk' },
+  # Remaining system roles, so every seat in the hospital has its own login.
+  @{ Local = 'sysadmin'; Role = 'SYSTEM_ADMIN'; Name = 'Fahad'; Surname = 'Al-Ali'; Dept = 'IT / system administration' },
+  @{ Local = 'ceo'; Role = 'CEO'; Name = 'Mariam'; Surname = 'Al-Thani'; Dept = 'Executive - chief executive' },
+  @{ Local = 'cfo'; Role = 'CFO'; Name = 'Jassim'; Surname = 'Al-Kubaisi'; Dept = 'Executive - finance' },
+  @{ Local = 'cmo'; Role = 'CMO'; Name = 'Dr Salma'; Surname = 'Nasser'; Dept = 'Executive - medical' },
+  @{ Local = 'coo'; Role = 'COO'; Name = 'Khalid'; Surname = 'Al-Sulaiti'; Dept = 'Executive - operations' },
+  @{ Local = 'dept.admin'; Role = 'DEPARTMENT_ADMIN'; Name = 'Huda'; Surname = 'Fahad'; Dept = 'Department administration' },
+  @{ Local = 'anaesthetist'; Role = 'ANAESTHESIOLOGIST'; Name = 'Dr Nabil'; Surname = 'Chahine'; Dept = 'Anaesthesia' },
+  @{ Local = 'therapist'; Role = 'THERAPIST'; Name = 'Dana'; Surname = 'Yousef'; Dept = 'Physiotherapy' },
+  @{ Local = 'billing.supervisor'; Role = 'BILLING_SUPERVISOR'; Name = 'Wael'; Surname = 'Hijazi'; Dept = 'Billing supervision' },
+  @{ Local = 'cashier'; Role = 'CASHIER'; Name = 'Sami'; Surname = 'Darwish'; Dept = 'Cashier desk' },
+  @{ Local = 'coder'; Role = 'MEDICAL_CODER'; Name = 'Lina'; Surname = 'Haddad'; Dept = 'Medical coding' },
+  @{ Local = 'radiology.tech'; Role = 'RADIOLOGY_TECHNICIAN'; Name = 'Anas'; Surname = 'Bakr'; Dept = 'Radiography' },
+  @{ Local = 'contact.centre'; Role = 'CONTACT_CENTRE_AGENT'; Name = 'Rana'; Surname = 'Odeh'; Dept = 'Contact centre' },
+  @{ Local = 'patient.experience'; Role = 'PATIENT_EXPERIENCE_OFFICER'; Name = 'Layla'; Surname = 'Sabri'; Dept = 'Patient experience' },
+  @{ Local = 'facilities'; Role = 'FACILITIES_OFFICER'; Name = 'Mahmoud'; Surname = 'Zayed'; Dept = 'Facilities' },
+  @{ Local = 'kitchen'; Role = 'KITCHEN_STAFF'; Name = 'Ibrahim'; Surname = 'Qasim'; Dept = 'Kitchen / dietary' },
+  @{ Local = 'group.auditor'; Role = 'GROUP_AUDITOR'; Name = 'Nadia'; Surname = 'Shams'; Dept = 'Group audit' },
+  @{ Local = 'viewer'; Role = 'READ_ONLY_VIEWER'; Name = 'Guest'; Surname = 'Viewer'; Dept = 'Read-only access' },
+  @{ Local = 'ai.agent'; Role = 'AI_AGENT'; Name = 'Squamed'; Surname = 'Agent'; Dept = 'AI agent (service account)' },
+  @{ Local = 'patient'; Role = 'PATIENT'; Name = 'Ahmed'; Surname = 'Al-Sayed'; Dept = 'Patient portal' }
 )
 
 $rows = @()
@@ -88,6 +109,11 @@ foreach ($a in $accounts) {
 
 Write-Output ""
 $rows | Format-Table -AutoSize | Out-String | Write-Output
+
+# The verifier and the demo sheet read the same roster, so they cannot drift apart.
+$roster = $rows | ForEach-Object { [ordered]@{ email = $_.Email; role = $_.Role; department = $_.Department } }
+$roster | ConvertTo-Json -Depth 4 | Out-File (Join-Path $PSScriptRoot '..\docs\demo-accounts.json') -Encoding utf8
+
 $failed = @($rows | Where-Object { $_.State -eq 'FAILED' })
 Write-Output ("Hospital: {0} ({1})" -f $HospitalName, $hospitalId)
 Write-Output ("Accounts: {0} ready, {1} failed" -f (@($rows | Where-Object { $_.State -ne 'FAILED' }).Count), $failed.Count)

@@ -3,6 +3,8 @@
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useAuth } from '@squamed/auth';
+import { landingPath } from '@/lib/nav-entitlements';
+import { navItems } from '@/lib/nav-items';
 import { Button, Card, CardContent, Input, StatusIndicator } from '@squamed/ui';
 
 export default function LoginPage() {
@@ -22,7 +24,7 @@ export default function LoginPage() {
     const result = await login(username, password);
     setSubmitting(false);
     if (result.step === 'success') {
-      router.push('/dashboard');
+      router.push(landingPath(navItems, result.user.permissions));
     } else if (result.step === 'mfa_required') {
       setMfaToken(result.mfaToken);
     } else {
@@ -38,7 +40,7 @@ export default function LoginPage() {
     const result = await verifyMfa(mfaToken, mfaCode);
     setSubmitting(false);
     if (result.step === 'success') {
-      router.push('/dashboard');
+      router.push(landingPath(navItems, result.user.permissions));
     } else {
       setError('Invalid verification code.');
     }

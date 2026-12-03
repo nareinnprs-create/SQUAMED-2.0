@@ -95,7 +95,7 @@ class PatientController(
     @RequestParam(name = "page", defaultValue = "0") page: Int,
     @RequestParam(name = "size", defaultValue = "20") size: Int,
     @AuthenticationPrincipal principal: SquamedPrincipal,
-  ): ApiResponse<List<PatientSummaryDto>> = ApiResponse.ok(patientService.search(query, tenantResolver.pinOrDefault(principal, hospitalId), page, size))
+  ): ApiResponse<List<PatientSummaryDto>> = ApiResponse.ok(patientService.search(query, tenantResolver.pin(principal, hospitalId), page, size))
 
   @GetMapping("/{id}/allergies")
   @RequiresPermission("patient:read:patient")

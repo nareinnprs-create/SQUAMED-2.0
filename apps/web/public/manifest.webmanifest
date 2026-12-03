@@ -1,0 +1,46 @@
+{
+  "name": "SQUAMED - Hospital Operating System",
+  "short_name": "SQUAMED",
+  "description": "The operating system of a modern hospital: patients, clinicians, operations, finance and intelligence in one governed real-time environment.",
+  "id": "/",
+  "start_url": "/dashboard",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f7f8f6",
+  "theme_color": "#087f7a",
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Task Inbox",
+      "url": "/tasks"
+    },
+    {
+      "name": "Patients",
+      "url": "/patients"
+    },
+    {
+      "name": "Patient portal",
+      "url": "/portal"
+    }
+  ]
+}

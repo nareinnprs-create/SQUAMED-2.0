@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { ThemeProvider } from '@squamed/ui';
 import { RootProviders } from '@/providers/RootProviders';
 import { ServiceWorkerRegistrar } from '@/components/service-worker-registrar';
@@ -13,16 +13,30 @@ import './themes.css';
 
 export const metadata: Metadata = {
   title: {
-    default: 'SQUAMED — AI-Native Hospital Operating System',
+    default: 'SQUAMED - AI-Native Hospital Operating System',
     template: '%s | SQUAMED',
   },
   description:
     'The operating system of a modern hospital. Connecting patients, clinicians, operations, finance and intelligence in one governed real-time environment.',
-  viewport: {
-    width: 'device-width',
-    initialScale: 1,
-    maximumScale: 1,
+  manifest: '/manifest.webmanifest',
+  applicationName: 'SQUAMED',
+  appleWebApp: {
+    capable: true,
+    title: 'SQUAMED',
+    statusBarStyle: 'default',
   },
+  icons: {
+    icon: '/icons/icon-192.png',
+    apple: '/icons/icon-192.png',
+  },
+};
+
+// Next 15 wants viewport (and theme colour) in its own export; the metadata viewport was warning.
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  maximumScale: 1,
+  themeColor: '#087f7a',
 };
 
 export default function RootLayout({

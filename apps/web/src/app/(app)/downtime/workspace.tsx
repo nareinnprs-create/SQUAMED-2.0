@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { ApiError } from '@/lib/use-api';
 import {
   Badge,
   Button,
@@ -193,11 +194,21 @@ export function DowntimeWorkspace({
     setError(null);
     try {
       const today = new Date().toISOString().slice(0, 10);
-      const list = await apiFetch<PackAppointment[]>('/appointments?limit=200');
+      // The pack prints what this role may read; a role without the appointment or queue read
+      // still gets a usable downtime pack rather than "your role does not include this area".
+      const readOrEmpty = async <T,>(path: string): Promise<T[]> => {
+        try {
+          return await apiFetch<T[]>(path);
+        } catch (e) {
+          if (e instanceof ApiError && e.status === 403) return [];
+          throw e;
+        }
+      };
+      const list = await readOrEmpty<PackAppointment>('/appointments?limit=200');
       const todays = (Array.isArray(list) ? list : []).filter((a) => (a.scheduledStart ?? '').slice(0, 10) === today);
       const [windowList, board] = await Promise.all([
-        apiFetch<DowntimeWindow[]>('/downtime/windows'),
-        apiFetch<PackData['board']>('/queue/board?queueType=consult'),
+        readOrEmpty<DowntimeWindow>('/downtime/windows'),
+        readOrEmpty<PackData['board'][number]>('/queue/board?queueType=consult'),
       ]);
       const open = (Array.isArray(windowList) ? windowList : []).find((w) => w.open) ?? null;
       const appointments = await Promise.all(

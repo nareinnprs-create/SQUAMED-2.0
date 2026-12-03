@@ -23,7 +23,7 @@ const NAV_PERMISSION: Record<string, string> = {
   reception: 'reception:read:visit',
   queue: 'queue:read:queue',
   emergency: 'emergency:read:emergency',
-  downtime: 'resilience:read:degraded',
+  downtime: 'queue:read:queue',
   consult: 'encounter:read:encounter',
   orders: 'orders:read:order',
   laboratory: 'laboratory:read:lab',
@@ -35,6 +35,8 @@ const NAV_PERMISSION: Record<string, string> = {
   integrations: 'integration:read:integration',
   developer: 'developer:read:app',
   marketplace: 'marketplace:read:listing',
+  ai: 'ai:read:agent',
+  scribe: 'ai:read:agent',
   'master-data': 'master-data:read:catalog',
   'hospital-config': 'hospital-config:read:hospital',
 };
@@ -71,7 +73,11 @@ export function visibleNavItems<T extends EntitledNavItem>(
 export function landingPath<T extends EntitledNavItem & { href?: string }>(
   items: T[],
   permissions: readonly string[] | null,
+  roles: readonly string[] | null = null,
 ): string {
+  // A patient has no staff seat: their first screen is the portal, not a refused dashboard. Staff
+  // roles may also hold portal permissions (to link an account), so the role decides it.
+  if (roles?.includes('PATIENT')) return '/portal';
   const visible = visibleNavItems(items, null, permissions);
   return visible.find((item) => item.href)?.href ?? '/dashboard';
 }

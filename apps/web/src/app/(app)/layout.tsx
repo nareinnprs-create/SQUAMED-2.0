@@ -45,6 +45,14 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     }
   }, [isLoading, isAuthenticated, router]);
 
+  // A patient holds no staff seat; the staff shell would only refuse every module. Staff roles may
+  // also hold portal permissions (to link accounts), so they keep the shell.
+  useEffect(() => {
+    if (user?.roles?.includes('PATIENT')) {
+      router.replace('/portal');
+    }
+  }, [user, router]);
+
   useEffect(() => {
     const interval = setInterval(() => {
       void refreshSession();

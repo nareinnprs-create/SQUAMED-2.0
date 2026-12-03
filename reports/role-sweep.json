@@ -1,0 +1,1962 @@
+[
+  {
+    "email": "ai.agent@demo.squamed.local",
+    "role": "AI_AGENT",
+    "department": "AI agent (service account)",
+    "landing": "/tasks",
+    "offered": 4,
+    "verdict": "PASS",
+    "detail": "",
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Failed to load resource: the server responded with a status of 403 ()"
+    ],
+    "routes": [
+      {
+        "route": "/tasks",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/ai",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/scribe",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/settings",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      }
+    ]
+  },
+  {
+    "email": "anaesthetist@demo.squamed.local",
+    "role": "ANAESTHESIOLOGIST",
+    "department": "Anaesthesia",
+    "landing": "/patients",
+    "offered": 7,
+    "verdict": "PASS",
+    "detail": "",
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Failed to load resource: the server responded with a status of 403 ()"
+    ],
+    "routes": [
+      {
+        "route": "/patients",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/tasks",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/consult",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/orders",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/laboratory",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/communication",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/settings",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      }
+    ]
+  },
+  {
+    "email": "billing@demo.squamed.local",
+    "role": "BILLING_STAFF",
+    "department": "Billing",
+    "landing": "/patients",
+    "offered": 6,
+    "verdict": "PASS",
+    "detail": "",
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Failed to load resource: the server responded with a status of 403 ()"
+    ],
+    "routes": [
+      {
+        "route": "/patients",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/tasks",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/consult",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/billing",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/communication",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/settings",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      }
+    ]
+  },
+  {
+    "email": "billing.supervisor@demo.squamed.local",
+    "role": "BILLING_SUPERVISOR",
+    "department": "Billing supervision",
+    "landing": "/patients",
+    "offered": 7,
+    "verdict": "PASS",
+    "detail": "",
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Failed to load resource: the server responded with a status of 403 ()"
+    ],
+    "routes": [
+      {
+        "route": "/patients",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/tasks",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/audit",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/consult",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/billing",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/communication",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/settings",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      }
+    ]
+  },
+  {
+    "email": "cashier@demo.squamed.local",
+    "role": "CASHIER",
+    "department": "Cashier desk",
+    "landing": "/patients",
+    "offered": 5,
+    "verdict": "PASS",
+    "detail": "",
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Failed to load resource: the server responded with a status of 403 ()"
+    ],
+    "routes": [
+      {
+        "route": "/patients",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/tasks",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/billing",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/communication",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/settings",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      }
+    ]
+  },
+  {
+    "email": "ceo@demo.squamed.local",
+    "role": "CEO",
+    "department": "Executive - chief executive",
+    "landing": "/patients",
+    "offered": 7,
+    "verdict": "PASS",
+    "detail": "",
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Failed to load resource: the server responded with a status of 403 ()"
+    ],
+    "routes": [
+      {
+        "route": "/patients",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/tasks",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/audit",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/communication",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/master-data",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/hospital-config",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/settings",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      }
+    ]
+  },
+  {
+    "email": "cfo@demo.squamed.local",
+    "role": "CFO",
+    "department": "Executive - finance",
+    "landing": "/tasks",
+    "offered": 5,
+    "verdict": "PASS",
+    "detail": "",
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Failed to load resource: the server responded with a status of 403 ()"
+    ],
+    "routes": [
+      {
+        "route": "/tasks",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/audit",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/billing",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/communication",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/settings",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      }
+    ]
+  },
+  {
+    "email": "cmo@demo.squamed.local",
+    "role": "CMO",
+    "department": "Executive - medical",
+    "landing": "/patients",
+    "offered": 9,
+    "verdict": "PASS",
+    "detail": "",
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Failed to load resource: the server responded with a status of 403 ()"
+    ],
+    "routes": [
+      {
+        "route": "/patients",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/tasks",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/audit",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/consult",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/laboratory",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/radiology",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/pharmacy",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/communication",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/settings",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      }
+    ]
+  },
+  {
+    "email": "contact.centre@demo.squamed.local",
+    "role": "CONTACT_CENTRE_AGENT",
+    "department": "Contact centre",
+    "landing": "/patients",
+    "offered": 6,
+    "verdict": "PASS",
+    "detail": "",
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Failed to load resource: the server responded with a status of 403 ()"
+    ],
+    "routes": [
+      {
+        "route": "/patients",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/tasks",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/appointments",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/reception",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/communication",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/settings",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      }
+    ]
+  },
+  {
+    "email": "coo@demo.squamed.local",
+    "role": "COO",
+    "department": "Executive - operations",
+    "landing": "/tasks",
+    "offered": 5,
+    "verdict": "PASS",
+    "detail": "",
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Failed to load resource: the server responded with a status of 403 ()"
+    ],
+    "routes": [
+      {
+        "route": "/tasks",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/audit",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/communication",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/hospital-config",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/settings",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      }
+    ]
+  },
+  {
+    "email": "cssd@demo.squamed.local",
+    "role": "CSSD_TECHNICIAN",
+    "department": "CSSD / sterile services",
+    "landing": "/tasks",
+    "offered": 3,
+    "verdict": "PASS",
+    "detail": "",
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Failed to load resource: the server responded with a status of 403 ()"
+    ],
+    "routes": [
+      {
+        "route": "/tasks",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/communication",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/settings",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      }
+    ]
+  },
+  {
+    "email": "dept.admin@demo.squamed.local",
+    "role": "DEPARTMENT_ADMIN",
+    "department": "Department administration",
+    "landing": "/patients",
+    "offered": 4,
+    "verdict": "PASS",
+    "detail": "",
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Failed to load resource: the server responded with a status of 403 ()"
+    ],
+    "routes": [
+      {
+        "route": "/patients",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/tasks",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/communication",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/settings",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      }
+    ]
+  },
+  {
+    "email": "doctor@demo.squamed.local",
+    "role": "DOCTOR",
+    "department": "Internal medicine",
+    "landing": "/patients",
+    "offered": 10,
+    "verdict": "PASS",
+    "detail": "",
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Failed to load resource: the server responded with a status of 403 ()"
+    ],
+    "routes": [
+      {
+        "route": "/patients",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/tasks",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/appointments",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/emergency",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/consult",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/orders",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/laboratory",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/radiology",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/communication",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/settings",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      }
+    ]
+  },
+  {
+    "email": "facilities@demo.squamed.local",
+    "role": "FACILITIES_OFFICER",
+    "department": "Facilities",
+    "landing": "/tasks",
+    "offered": 4,
+    "verdict": "PASS",
+    "detail": "",
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Failed to load resource: the server responded with a status of 403 ()"
+    ],
+    "routes": [
+      {
+        "route": "/tasks",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/communication",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/hospital-config",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/settings",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      }
+    ]
+  },
+  {
+    "email": "finance@demo.squamed.local",
+    "role": "FINANCE_MANAGER",
+    "department": "Finance",
+    "landing": "/tasks",
+    "offered": 5,
+    "verdict": "PASS",
+    "detail": "",
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Failed to load resource: the server responded with a status of 403 ()"
+    ],
+    "routes": [
+      {
+        "route": "/tasks",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/audit",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/billing",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/communication",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/settings",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      }
+    ]
+  },
+  {
+    "email": "group.admin@demo.squamed.local",
+    "role": "GROUP_ADMIN",
+    "department": "Group administration",
+    "landing": "/tasks",
+    "offered": 5,
+    "verdict": "PASS",
+    "detail": "",
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Failed to load resource: the server responded with a status of 403 ()"
+    ],
+    "routes": [
+      {
+        "route": "/tasks",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/audit",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/communication",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/hospital-config",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/settings",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      }
+    ]
+  },
+  {
+    "email": "group.auditor@demo.squamed.local",
+    "role": "GROUP_AUDITOR",
+    "department": "Group audit",
+    "landing": "/tasks",
+    "offered": 5,
+    "verdict": "PASS",
+    "detail": "",
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Failed to load resource: the server responded with a status of 403 ()"
+    ],
+    "routes": [
+      {
+        "route": "/tasks",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/audit",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/billing",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/communication",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/settings",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      }
+    ]
+  },
+  {
+    "email": "hospital.admin@demo.squamed.local",
+    "role": "HOSPITAL_ADMIN",
+    "department": "Hospital administration",
+    "landing": "/patients",
+    "offered": 4,
+    "verdict": "PASS",
+    "detail": "",
+    "consoleErrors": [],
+    "routes": [
+      {
+        "route": "/patients",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/tasks",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/communication",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/settings",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      }
+    ]
+  },
+  {
+    "email": "hr@demo.squamed.local",
+    "role": "HR_ADMIN",
+    "department": "Human resources",
+    "landing": "/tasks",
+    "offered": 3,
+    "verdict": "PASS",
+    "detail": "",
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Failed to load resource: the server responded with a status of 403 ()"
+    ],
+    "routes": [
+      {
+        "route": "/tasks",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/communication",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/settings",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      }
+    ]
+  },
+  {
+    "email": "kiosk@demo.squamed.local",
+    "role": "KIOSK",
+    "department": "Self-service kiosk",
+    "landing": "/patients",
+    "offered": 4,
+    "verdict": "PASS",
+    "detail": "",
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Failed to load resource: the server responded with a status of 403 ()"
+    ],
+    "routes": [
+      {
+        "route": "/patients",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/queue",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/downtime",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/settings",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      }
+    ]
+  },
+  {
+    "email": "kitchen@demo.squamed.local",
+    "role": "KITCHEN_STAFF",
+    "department": "Kitchen / dietary",
+    "landing": "/patients",
+    "offered": 4,
+    "verdict": "PASS",
+    "detail": "",
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Failed to load resource: the server responded with a status of 403 ()"
+    ],
+    "routes": [
+      {
+        "route": "/patients",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/tasks",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/communication",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/settings",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      }
+    ]
+  },
+  {
+    "email": "lab@demo.squamed.local",
+    "role": "LAB_TECHNICIAN",
+    "department": "Laboratory",
+    "landing": "/patients",
+    "offered": 6,
+    "verdict": "PASS",
+    "detail": "",
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Failed to load resource: the server responded with a status of 403 ()"
+    ],
+    "routes": [
+      {
+        "route": "/patients",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/tasks",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/consult",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/laboratory",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/communication",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/settings",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      }
+    ]
+  },
+  {
+    "email": "coder@demo.squamed.local",
+    "role": "MEDICAL_CODER",
+    "department": "Medical coding",
+    "landing": "/patients",
+    "offered": 6,
+    "verdict": "PASS",
+    "detail": "",
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Failed to load resource: the server responded with a status of 403 ()"
+    ],
+    "routes": [
+      {
+        "route": "/patients",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/tasks",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/consult",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/orders",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/communication",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/settings",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      }
+    ]
+  },
+  {
+    "email": "nurse@demo.squamed.local",
+    "role": "NURSE",
+    "department": "Ward nursing",
+    "landing": "/tasks",
+    "offered": 5,
+    "verdict": "PASS",
+    "detail": "",
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Failed to load resource: the server responded with a status of 403 ()"
+    ],
+    "routes": [
+      {
+        "route": "/tasks",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/emergency",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/orders",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/communication",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/settings",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      }
+    ]
+  },
+  {
+    "email": "pathologist@demo.squamed.local",
+    "role": "PATHOLOGIST",
+    "department": "Pathology",
+    "landing": "/patients",
+    "offered": 6,
+    "verdict": "PASS",
+    "detail": "",
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Failed to load resource: the server responded with a status of 403 ()"
+    ],
+    "routes": [
+      {
+        "route": "/patients",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/tasks",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/consult",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/laboratory",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/communication",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/settings",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      }
+    ]
+  },
+  {
+    "email": "patient@demo.squamed.local",
+    "role": "PATIENT",
+    "department": "Patient portal",
+    "landing": "/portal",
+    "offered": 8,
+    "verdict": "PASS",
+    "detail": "",
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 403 ()"
+    ],
+    "routes": [
+      {
+        "route": "/portal",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/portal/appointments",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/portal/reports",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/portal/prescriptions",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/portal/bills",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/portal/records",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/portal/notifications",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/portal/profile",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      }
+    ]
+  },
+  {
+    "email": "patient.experience@demo.squamed.local",
+    "role": "PATIENT_EXPERIENCE_OFFICER",
+    "department": "Patient experience",
+    "landing": "/patients",
+    "offered": 4,
+    "verdict": "PASS",
+    "detail": "",
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Failed to load resource: the server responded with a status of 403 ()"
+    ],
+    "routes": [
+      {
+        "route": "/patients",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/tasks",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/communication",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/settings",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      }
+    ]
+  },
+  {
+    "email": "pharmacy@demo.squamed.local",
+    "role": "PHARMACIST",
+    "department": "Pharmacy",
+    "landing": "/patients",
+    "offered": 6,
+    "verdict": "PASS",
+    "detail": "",
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Failed to load resource: the server responded with a status of 403 ()"
+    ],
+    "routes": [
+      {
+        "route": "/patients",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/tasks",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/orders",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/pharmacy",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/communication",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/settings",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      }
+    ]
+  },
+  {
+    "email": "procurement@demo.squamed.local",
+    "role": "PROCUREMENT_OFFICER",
+    "department": "Procurement",
+    "landing": "/tasks",
+    "offered": 4,
+    "verdict": "PASS",
+    "detail": "",
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Failed to load resource: the server responded with a status of 403 ()"
+    ],
+    "routes": [
+      {
+        "route": "/tasks",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/communication",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/master-data",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/settings",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      }
+    ]
+  },
+  {
+    "email": "qms@demo.squamed.local",
+    "role": "QMS_OFFICER",
+    "department": "Quality and safety",
+    "landing": "/patients",
+    "offered": 5,
+    "verdict": "PASS",
+    "detail": "",
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Failed to load resource: the server responded with a status of 403 ()"
+    ],
+    "routes": [
+      {
+        "route": "/patients",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/tasks",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/audit",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/communication",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/settings",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      }
+    ]
+  },
+  {
+    "email": "radiology@demo.squamed.local",
+    "role": "RADIOLOGIST",
+    "department": "Radiology",
+    "landing": "/patients",
+    "offered": 7,
+    "verdict": "PASS",
+    "detail": "",
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Failed to load resource: the server responded with a status of 403 ()"
+    ],
+    "routes": [
+      {
+        "route": "/patients",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/tasks",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/consult",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/orders",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/radiology",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/communication",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/settings",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      }
+    ]
+  },
+  {
+    "email": "radiology.tech@demo.squamed.local",
+    "role": "RADIOLOGY_TECHNICIAN",
+    "department": "Radiography",
+    "landing": "/patients",
+    "offered": 6,
+    "verdict": "PASS",
+    "detail": "",
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Failed to load resource: the server responded with a status of 403 ()"
+    ],
+    "routes": [
+      {
+        "route": "/patients",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/tasks",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/consult",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/radiology",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/communication",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/settings",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      }
+    ]
+  },
+  {
+    "email": "viewer@demo.squamed.local",
+    "role": "READ_ONLY_VIEWER",
+    "department": "Read-only access",
+    "landing": "/patients",
+    "offered": 8,
+    "verdict": "PASS",
+    "detail": "",
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Failed to load resource: the server responded with a status of 403 ()"
+    ],
+    "routes": [
+      {
+        "route": "/patients",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/tasks",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/audit",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/consult",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/laboratory",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/billing",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/communication",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/settings",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      }
+    ]
+  },
+  {
+    "email": "reception@demo.squamed.local",
+    "role": "RECEPTIONIST",
+    "department": "Reception and triage",
+    "landing": "/patients",
+    "offered": 7,
+    "verdict": "PASS",
+    "detail": "",
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Failed to load resource: the server responded with a status of 403 ()"
+    ],
+    "routes": [
+      {
+        "route": "/patients",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/tasks",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/appointments",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/reception",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/billing",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/communication",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/settings",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      }
+    ]
+  },
+  {
+    "email": "surgeon@demo.squamed.local",
+    "role": "SURGEON",
+    "department": "Surgery / OT",
+    "landing": "/patients",
+    "offered": 7,
+    "verdict": "PASS",
+    "detail": "",
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Failed to load resource: the server responded with a status of 403 ()"
+    ],
+    "routes": [
+      {
+        "route": "/patients",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/tasks",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/consult",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/orders",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/laboratory",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/communication",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/settings",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      }
+    ]
+  },
+  {
+    "email": "sysadmin@demo.squamed.local",
+    "role": "SYSTEM_ADMIN",
+    "department": "IT / system administration",
+    "landing": "/dashboard",
+    "offered": 26,
+    "verdict": "PASS",
+    "detail": "",
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Failed to load resource: the server responded with a status of 403 ()"
+    ],
+    "routes": [
+      {
+        "route": "/dashboard",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/patients",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/empi",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/tasks",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/audit",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/appointments",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/reception",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/queue",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/emergency",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/downtime",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/consult",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/orders",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/laboratory",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/radiology",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/pharmacy",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/billing",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/communication",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/workflow",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/integrations",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/developer",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/marketplace",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/ai",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/scribe",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/master-data",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/hospital-config",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/settings",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      }
+    ]
+  },
+  {
+    "email": "therapist@demo.squamed.local",
+    "role": "THERAPIST",
+    "department": "Physiotherapy",
+    "landing": "/patients",
+    "offered": 6,
+    "verdict": "PASS",
+    "detail": "",
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Failed to load resource: the server responded with a status of 403 ()"
+    ],
+    "routes": [
+      {
+        "route": "/patients",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/tasks",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/appointments",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/consult",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/communication",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/settings",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      }
+    ]
+  }
+]

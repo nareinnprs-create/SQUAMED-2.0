@@ -4,6 +4,7 @@ import com.squamed.core.billing.api.PaymentCreateDto
 import com.squamed.core.billing.repository.InvoiceRepository
 import com.squamed.core.billing.service.BillingService
 import com.squamed.core.encounter.repository.PrescriptionRepository
+import com.squamed.core.identity.repository.UserProfileRepository
 import com.squamed.core.ipd.repository.AdmissionRepository
 import com.squamed.core.ipd.repository.DischargeSummaryRepository
 import com.squamed.core.laboratory.repository.LabOrderRepository
@@ -16,6 +17,7 @@ import com.squamed.core.portal.api.PortalAppointmentView
 import com.squamed.core.portal.api.PortalBillView
 import com.squamed.core.portal.api.PortalCarePlanView
 import com.squamed.core.portal.api.PortalDischargeView
+import com.squamed.core.portal.api.PortalDoctorView
 import com.squamed.core.portal.api.PortalMeView
 import com.squamed.core.portal.api.PortalNotificationView
 import com.squamed.core.portal.api.PortalPrescriptionView
@@ -59,6 +61,7 @@ class PortalService(
   private val notificationRepository: NotificationRepository,
   private val billingService: BillingService,
   private val schedulingService: SchedulingService,
+  private val userProfileRepository: UserProfileRepository,
   @Value("\${squamed.portal.push.vapid-public:}") private val vapidPublicKey: String = "",
 ) {
   @Transactional
@@ -84,6 +87,15 @@ class PortalService(
 
   @Transactional(readOnly = true)
   fun meFor(userId: UUID): PortalMeView = me(accountFor(userId))
+
+  // The portal offers a doctor before it offers that doctor's slots; the patient never types an id.
+  @Transactional(readOnly = true)
+  fun doctors(userId: UUID): List<PortalDoctorView> {
+    val account = accountFor(userId)
+    return slotRepository.findDoctorIdsWithOpenSlots(account.hospitalId, LocalDate.now()).mapNotNull { doctorId ->
+      userProfileRepository.findByUserId(doctorId).orElse(null)?.let { PortalDoctorView(doctorId, it.effectiveDisplayName) }
+    }
+  }
 
   @Transactional(readOnly = true)
   fun appointments(userId: UUID): List<PortalAppointmentView> {

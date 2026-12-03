@@ -5,7 +5,8 @@
  * network-first for navigations (falling back to /offline), and never touches
  * API traffic. Bump VERSION to invalidate every old cache on activate.
  */
-const VERSION = 'squamed-offline-v1';
+// Bump on every deploy: a cached chunk from an older build hides new shell behaviour.
+const VERSION = 'squamed-offline-v2';
 const OFFLINE_URL = '/offline';
 
 self.addEventListener('install', (event) => {

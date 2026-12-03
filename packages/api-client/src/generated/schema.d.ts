@@ -11124,6 +11124,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/portal/doctors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["doctors"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -22032,6 +22048,18 @@ export interface components {
             data?: {
                 [key: string]: boolean;
             };
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        PortalDoctorView: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        ApiResponseListPortalDoctorView: {
+            data?: components["schemas"]["PortalDoctorView"][];
             success: boolean;
             meta: {
                 [key: string]: unknown;
@@ -42828,5 +42856,25 @@ export interface operations {
             };
         };
     };
+    doctors: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListPortalDoctorView"];
+                };
+            };
+        };
+    };
 }
-// openapi snapshot sha256: efe0a9efa9673a3b4e7309ddf70c67ef5e63c4fc809ef43a05a639c4b7ea37ce
+// openapi snapshot sha256: 51ac38fb9b55fb45841fa3773a2ec14f1e600836d3e1780931218d0e8e47fd72

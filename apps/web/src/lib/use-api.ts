@@ -5,6 +5,17 @@ import { useAuth } from '@squamed/auth';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://localhost:8080/api/v1';
 
+/** Carries the HTTP status so a caller can tell "your role cannot read this" from "the call broke". */
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+    this.name = 'ApiError';
+  }
+}
+
 export function useApi() {
   const { accessToken } = useAuth();
 
@@ -29,9 +40,9 @@ export function useApi() {
         // A refused permission is not an error to show raw: 'Permission ... is required for
         // AnalyticsController.overview(..)' tells a nurse nothing and reads like a crash.
         if (response.status === 403) {
-          throw new Error('Your role does not include this area.');
+          throw new ApiError('Your role does not include this area.', 403);
         }
-        throw new Error(body?.error?.message ?? `Request failed (${response.status})`);
+        throw new ApiError(body?.error?.message ?? `Request failed (${response.status})`, response.status);
       }
       const json = (await response.json()) as { data: T; success: boolean };
       return json.data;
@@ -51,9 +62,9 @@ export function useApi() {
         // A refused permission is not an error to show raw: 'Permission ... is required for
         // AnalyticsController.overview(..)' tells a nurse nothing and reads like a crash.
         if (response.status === 403) {
-          throw new Error('Your role does not include this area.');
+          throw new ApiError('Your role does not include this area.', 403);
         }
-        throw new Error(body?.error?.message ?? `Request failed (${response.status})`);
+        throw new ApiError(body?.error?.message ?? `Request failed (${response.status})`, response.status);
       }
       return response;
     },

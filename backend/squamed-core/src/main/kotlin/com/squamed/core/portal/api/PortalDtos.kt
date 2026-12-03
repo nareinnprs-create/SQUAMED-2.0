@@ -31,6 +31,11 @@ data class PortalAppointmentView(
   val doctorId: UUID?,
 )
 
+data class PortalDoctorView(
+  val id: UUID,
+  val name: String,
+)
+
 data class PortalSlotView(
   val id: UUID?,
   val doctorId: UUID,

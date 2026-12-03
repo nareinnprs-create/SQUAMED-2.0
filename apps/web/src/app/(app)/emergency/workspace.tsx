@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { ApiError } from '@/lib/use-api';
 import {
   Badge,
   Button,
@@ -74,6 +75,13 @@ export function EmergencyWorkspace({
       setEntries(Array.isArray(board) ? board : []);
       setError(null);
     } catch (e) {
+      // The queue board is SYSTEM_ADMIN-gated (tenant sweep U10). A role without it still gets the
+      // emergency workspace, just without the live board, instead of a refused page.
+      if (e instanceof ApiError && e.status === 403) {
+        setEntries([]);
+        setError(null);
+        return;
+      }
       setError(e instanceof Error ? e.message : 'Failed to load queue board');
     }
   }, [apiFetch, queueType]);

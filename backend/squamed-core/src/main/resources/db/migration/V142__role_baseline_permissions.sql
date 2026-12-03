@@ -2,13 +2,13 @@
 -- nothing else, so the dashboard answered "your role does not include this area", and a cashier
 -- held nothing at all. This gives every seat the reads its job actually needs, and nothing more.
 --
--- Two blocks: the baseline every staff member holds (their own dashboard, their tasks, their
--- notifications, messages, and the assistant), then the per-role additions.
+-- Two blocks: the baseline every staff member holds (tasks, notifications, messages and the
+-- assistant - analytics and the queue board stay SYSTEM_ADMIN-gated, tenant sweep U2/U10), then the
+-- per-role additions.
 
 -- 1. Baseline for every staff role. PATIENT, AI_AGENT and KIOSK are not staff seats.
 WITH base(perm) AS (
   VALUES
-    ('report:read:report'),
     ('notification:read:notification'),
     ('communication:read:message'),
     ('task:manage:task'),
@@ -59,7 +59,7 @@ WITH grants(role_name, perm) AS (
     ('SURGEON', 'clinical:write:prescription'), ('SURGEON', 'orders:read:order'), ('SURGEON', 'orders:write:order'),
     ('SURGEON', 'ipd:read:admission'), ('SURGEON', 'ipd:write:admission'), ('SURGEON', 'laboratory:read:lab'),
     ('SURGEON', 'imaging:read:imaging'), ('SURGEON', 'medsafety:check:medication'), ('SURGEON', 'medsafety:override:medication'),
-    ('SURGEON', 'consent:manage:consent'), ('SURGEON', 'queue:read:queue'),
+    ('SURGEON', 'consent:manage:consent'),
     ('ANAESTHESIOLOGIST', 'patient:read:patient'), ('ANAESTHESIOLOGIST', 'encounter:read:encounter'),
     ('ANAESTHESIOLOGIST', 'clinical:write:note'), ('ANAESTHESIOLOGIST', 'clinical:read:vital'),
     ('ANAESTHESIOLOGIST', 'clinical:write:vital'), ('ANAESTHESIOLOGIST', 'orders:read:order'),
@@ -67,7 +67,7 @@ WITH grants(role_name, perm) AS (
     ('ANAESTHESIOLOGIST', 'laboratory:read:lab'), ('ANAESTHESIOLOGIST', 'imaging:read:imaging'),
     ('ANAESTHESIOLOGIST', 'medsafety:check:medication'), ('ANAESTHESIOLOGIST', 'medsafety:override:medication'),
     ('ANAESTHESIOLOGIST', 'surgery:read:surgery'),
-    ('NURSE', 'queue:read:queue'), ('NURSE', 'orders:read:order'), ('NURSE', 'clinical:read:note'),
+    ('NURSE', 'orders:read:order'), ('NURSE', 'clinical:read:note'),
     ('NURSE', 'clinical:read:vital'), ('NURSE', 'clinical:write:vital'),
     ('PATHOLOGIST', 'patient:read:patient'), ('PATHOLOGIST', 'encounter:read:encounter'),
     ('PATHOLOGIST', 'laboratory:release:result'), ('PATHOLOGIST', 'laboratory:write:result'),
@@ -86,7 +86,7 @@ WITH grants(role_name, perm) AS (
 
     -- Front office and money.
     ('RECEPTIONIST', 'patient:read:patient'), ('RECEPTIONIST', 'patient:write:patient'),
-    ('RECEPTIONIST', 'queue:read:queue'), ('RECEPTIONIST', 'scheduling:read:schedule'),
+    ('RECEPTIONIST', 'scheduling:read:schedule'),
     ('RECEPTIONIST', 'scheduling:write:schedule'), ('RECEPTIONIST', 'billing:read:invoice'),
     ('CONTACT_CENTRE_AGENT', 'patient:read:patient'), ('CONTACT_CENTRE_AGENT', 'scheduling:read:appointment'),
     ('CONTACT_CENTRE_AGENT', 'scheduling:write:appointment'), ('CONTACT_CENTRE_AGENT', 'reception:read:visit'),

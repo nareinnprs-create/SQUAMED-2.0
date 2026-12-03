@@ -12,7 +12,7 @@ Rules this file lives by (enforced by `RemainingRegisterTest`, which runs in the
 **Classes:** `E` external artefact or contract · `H` human, hardware or clinical · `D` owner decision ·
 `I` internal, doable now · `P` pilot / drill.
 
-<!-- sections-not-complete: 01.10,01.12,02.09,03.04,04.09,05.02,05.05,05.08,06.02,06.07,06.09,07.06,07.10,07.11,08.01,08.02,08.03,08.04,08.05,08.06,08.07,08.08 -->
+<!-- sections-not-complete: 01.10,01.12,02.09,03.04,04.04,04.09,05.02,05.05,05.08,06.02,06.07,06.09,07.06,07.10,07.11,08.01,08.02,08.03,08.04,08.05,08.06,08.07,08.08 -->
 
 ## 01.10 Entitlement + brand
 
@@ -47,6 +47,13 @@ Rules this file lives by (enforced by `RemainingRegisterTest`, which runs in the
 | R-12 | Payer eligibility API | E | Payer integration | One live eligibility check returns a policy status |
 | R-13 | Payment gateway (`exp:E4`) | E | PSP contract | One card authorisation and refund against a sandbox account |
 
+## 04.04 Device gateway
+
+| ID | Item | Class | Owner | Acceptance check |
+|---|---|---|---|---|
+| R-47 | Vendor's actual device code list (`exp:E7` content) | E | Device vendor | Each vendor mnemonic maps through `imaging.device_code_map` and charts the right vital |
+| R-48 | 24 h / 8-bed hardware soak | H | Biomedical engineering | Eight beds streaming for 24 h with no dropped observation |
+| R-49 | Per-tenant MLLP routing (the listener resolves the **primary** hospital for every message) | I | Backend | An inbound HL7 message is attributed to the hospital its sending facility maps to, proven by a PIT with two tenants |
 ## 04.09 Chunk-4 exit
 
 | ID | Item | Class | Owner | Acceptance check |

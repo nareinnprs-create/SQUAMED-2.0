@@ -1,8 +1,8 @@
 // Writes the PWA icons as plain PNGs (no image dependency): a teal field with a white medical cross.
 // The maskable variant keeps the cross inside the 80% safe zone Android crops to.
-const fs = require('fs');
-const path = require('path');
-const zlib = require('zlib');
+import fs from 'node:fs';
+import path from 'node:path';
+import zlib from 'node:zlib';
 
 const TEAL = [0x08, 0x7f, 0x7a];
 const WHITE = [0xff, 0xff, 0xff];

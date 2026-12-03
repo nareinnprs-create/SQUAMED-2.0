@@ -1,5 +1,5 @@
 name: Debug contract diff
-on: workflow_dispatch
+on: [push, workflow_dispatch]
 jobs:
   contract:
     runs-on: ubuntu-latest

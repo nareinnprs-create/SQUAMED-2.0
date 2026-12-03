@@ -8,12 +8,6 @@ JOIN identity.permission p
 WHERE r.name = 'DOCTOR'
 ON CONFLICT DO NOTHING;
 
--- A doctor also needs the ward they may admit to. The queue board stays SYSTEM_ADMIN-gated
--- (tenant sweep U10), so no queue grant here.
-INSERT INTO identity.role_permission (role_id, permission_id)
-SELECT r.id, p.id
-FROM identity.role r
-JOIN identity.permission p
-  ON p.domain = 'ipd' AND p.action = 'write' AND p.resource = 'admission'
-WHERE r.name = 'DOCTOR'
-ON CONFLICT DO NOTHING;
+-- Deliberately not granted here: `ipd:write:admission` (the AI approval scope guard expects a doctor
+-- to be refused a discharge draft, sweep aiCommandBarGroundingCoverage) and `queue:read:queue`
+-- (the queue board is SYSTEM_ADMIN-gated, tenant sweep U10).

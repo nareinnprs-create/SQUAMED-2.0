@@ -201,6 +201,60 @@ foreach ($patientId in @($demoPatients | Select-Object -First 10)) {
 }
 Write-Output "Encounters: $encounters, lab orders: $labOrders, radiology orders: $radOrders, prescriptions: $prescriptions"
 
+# --- emergency department: bays, a triage scale, and live arrivals -------------
+$scales = (Api GET '/ops/ed/triage-scales' $null $adminToken).data
+if (-not ($scales | Where-Object { $_.code -eq 'ESI' })) {
+  Api POST '/ops/ed/triage-scales' @{ code = 'ESI'; name = 'Emergency Severity Index'; maxLevel = 5 } $adminToken | Out-Null
+}
+$bays = (Api GET '/ops/ed/bays' $null $adminToken).data
+if (-not ($bays | Where-Object { $_.code -eq 'BAY-1' })) {
+  foreach ($bay in @(@{ code = 'BAY-1'; name = 'Resus 1'; type = 'resus' }, @{ code = 'BAY-2'; name = 'Acute 1'; type = 'acute' }, @{ code = 'BAY-3'; name = 'Acute 2'; type = 'acute' })) {
+    Api POST '/ops/ed/bays' $bay $adminToken | Out-Null
+  }
+}
+$existingEd = (Api GET '/emergency/registrations' $null $adminToken).data
+if (-not $existingEd -or $existingEd.Count -eq 0) {
+  $edIndex = 0
+  foreach ($patientId in @($demoPatients | Select-Object -First 3)) {
+    $edIndex++
+    $arrival = (Api POST '/emergency/registrations' @{
+        patientId = $patientId
+        hospitalId = $demoHospitalId
+        arrivalMode = if ($edIndex -eq 1) { 'ambulance' } else { 'walk_in' }
+        presentingComplaint = if ($edIndex -eq 1) { 'Chest pain' } elseif ($edIndex -eq 2) { 'Shortness of breath' } else { 'Abdominal pain' }
+      } $adminToken).data
+    if (-not $arrival) { continue }
+    if ($edIndex -le 2) {
+      $esi = if ($edIndex -eq 1) { 2 } else { 3 }
+      Api POST "/emergency/registrations/$($arrival.id)/triage" @{
+        esiLevel = $esi; triageCategory = if ($esi -eq 2) { 'emergency' } else { 'urgent' }
+        painScale = if ($esi -eq 2) { 8 } else { 5 }; vitalTriggers = $esi -eq 2
+        acuityNotes = 'Seeded demo triage'
+      } $adminToken | Out-Null
+      Api POST '/ops/ed/encounters' @{
+        patientId = $patientId; triageLevel = $esi
+        chiefComplaint = if ($esi -eq 2) { 'Chest pain' } else { 'Shortness of breath' }
+      } $adminToken | Out-Null
+    }
+  }
+  Write-Output "Emergency arrivals seeded: $edIndex"
+}
+
+# Triage opens the ED encounter the board and bays work on. Created as the nurse: an unpinned admin
+# would fall back to the first hospital ever created, not this one.
+$nurseLogin = (Api POST '/auth/login' @{ username = 'nurse@demo.squamed.local'; password = $Password } $null)
+$nurseToken = $nurseLogin.data.accessToken
+$triaged = (Api GET '/emergency/registrations?status=triaged' $null $adminToken).data
+$edEncounters = (Api GET '/ops/ed/encounters' $null $nurseToken).data
+foreach ($registration in @($triaged)) {
+  if ($edEncounters | Where-Object { $_.patientId -eq $registration.patientId }) { continue }
+  Api POST '/ops/ed/encounters' @{
+    patientId = $registration.patientId
+    triageLevel = $registration.triageEsi
+    chiefComplaint = $registration.presentingComplaint
+  } $nurseToken | Out-Null
+}
+
 # --- invoices -----------------------------------------------------------------
 $billing = (Api POST '/auth/login' @{ username = 'billing@demo.squamed.local'; password = $Password } $null).data.accessToken
 $invoices = 0

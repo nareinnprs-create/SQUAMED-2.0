@@ -59,7 +59,21 @@ administrator would leak across tenants, so they wait for those screens to be te
 - ktlint, test compile, contract snapshot + client + SDK regenerated.
 - Demo seed now creates **ward W-A with 10 beds**, so an admission has somewhere to land.
 
+## P1 — Emergency / Triage (this PR)
+
+`/emergency` is now the department's workspace, not a queue-tag gadget:
+
+- **Arrivals** — register a walk-in/ambulance/transfer against a searched patient, with presenting complaint.
+- **Real triage** — ESI 1–5, category, pain score, vital-sign triggers, acuity notes (`POST /emergency/registrations/{id}/triage`). Triage opens the ED encounter the board and bays work on.
+- **ED board** — live encounters with triage level, status and allocated bay; dashboard tiles (waiting, in treatment, resus, admitted, discharged).
+- **Bays** — allocate an ED encounter to a bay.
+- **Disposition** — start treatment, discharge, or **request admission** (reception completes it, per the approved model).
+- **Mass casualty** — declare and stand down.
+
+Seeded: 3 ED arrivals (2 triaged, one ESI 2), 3 bays, an ESI triage scale. The board refreshes every 10 s and every panel degrades independently, so one refused endpoint cannot blank the department.
+
+Verified in the browser as the nurse: Waiting 1, Resus 1, arrivals with names, triage modal, ESI submit creating the ED encounter. 2 component tests.
+
 ## Next
 
-P1 — Emergency / Triage screen (assessment, scale, vitals, bays, admit from ED), then Ward/IPD,
-Nursing/eMAR, OT, ICU, blood bank.
+P2 — Ward / IPD (bed board, admit/transfer/discharge, checklist, diet, attendants).

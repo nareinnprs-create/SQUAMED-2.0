@@ -1841,6 +1841,30 @@ class PlatformIntegrationTests {
       val open = `data`(api(HttpMethod.GET, "/api/v1/admissions/requests?status=requested", token = reception))
       assertTrue(open.any { it["id"].asText() == request["id"].asText() }, "reception sees the request: $open")
 
+      // An admission needs a bed: configure one ward with one bed for this hospital.
+      assert2xx(
+        api(
+          HttpMethod.POST,
+          "/api/v1/hospital-config/hospitals/$hospital/wards",
+          json("name" to "Ward A", "code" to "WA-$s", "type" to "general", "roomCount" to 1, "bedCount" to 1),
+          admin,
+        ),
+        "create ward",
+      )
+      val wardId =
+        `data`(api(HttpMethod.GET, "/api/v1/hospital-config/hospitals/$hospital/wards", token = admin))
+          .first { it["code"].asText() == "WA-$s" }["id"]
+          .asText()
+      assert2xx(
+        api(
+          HttpMethod.POST,
+          "/api/v1/hospital-config/hospitals/$hospital/beds",
+          json("wardId" to wardId, "label" to "B-01", "type" to "standard"),
+          admin,
+        ),
+        "create bed",
+      )
+
       val admission =
         `data`(
           api(

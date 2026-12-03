@@ -26097,6 +26097,8 @@ export interface operations {
             query?: {
                 query?: string;
                 hospitalId?: string;
+                page?: number;
+                size?: number;
             };
             header?: never;
             path?: never;
@@ -42827,4 +42829,4 @@ export interface operations {
         };
     };
 }
-// openapi snapshot sha256: d68453f7aaf3f0efa7b562513a9670b9737bb54312731cc029fc2b0aa50db2ad
+// openapi snapshot sha256: efe0a9efa9673a3b4e7309ddf70c67ef5e63c4fc809ef43a05a639c4b7ea37ce

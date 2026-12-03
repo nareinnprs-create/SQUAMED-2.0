@@ -65,11 +65,11 @@ describe('landingPath', () => {
   });
 
   it('lands a patient in the portal, not a refused dashboard', () => {
-    expect(landingPath(nav, ['portal:read:self', 'portal:book:self'])).toBe('/portal');
+    expect(landingPath(nav, ['portal:read:self', 'portal:book:self'], ['PATIENT'])).toBe('/portal');
   });
 
   it('keeps staff who also hold portal permissions in the staff shell', () => {
-    expect(landingPath(nav, ['portal:read:self', 'report:read:report'])).toBe('/dashboard');
+    expect(landingPath(nav, ['portal:read:self', 'report:read:report'], ['HOSPITAL_ADMIN'])).toBe('/dashboard');
   });
 
   it('falls back to the dashboard when nothing is readable', () => {

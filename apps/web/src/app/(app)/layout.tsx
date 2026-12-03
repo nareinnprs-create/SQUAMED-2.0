@@ -48,7 +48,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   // A patient holds no staff seat; the staff shell would only refuse every module. Staff roles may
   // also hold portal permissions (to link accounts), so they keep the shell.
   useEffect(() => {
-    if (user?.permissions?.includes('portal:read:self') && !user.permissions.includes('report:read:report')) {
+    if (user?.roles?.includes('PATIENT')) {
       router.replace('/portal');
     }
   }, [user, router]);

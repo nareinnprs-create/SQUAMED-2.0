@@ -73,10 +73,11 @@ export function visibleNavItems<T extends EntitledNavItem>(
 export function landingPath<T extends EntitledNavItem & { href?: string }>(
   items: T[],
   permissions: readonly string[] | null,
+  roles: readonly string[] | null = null,
 ): string {
   // A patient has no staff seat: their first screen is the portal, not a refused dashboard. Staff
-  // roles may also hold portal permissions (to link accounts), so the staff dashboard decides it.
-  if (permissions?.includes('portal:read:self') && !permissions.includes('report:read:report')) return '/portal';
+  // roles may also hold portal permissions (to link an account), so the role decides it.
+  if (roles?.includes('PATIENT')) return '/portal';
   const visible = visibleNavItems(items, null, permissions);
   return visible.find((item) => item.href)?.href ?? '/dashboard';
 }

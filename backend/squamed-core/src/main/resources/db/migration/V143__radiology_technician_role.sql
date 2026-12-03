@@ -10,7 +10,6 @@ SELECT r.id, p.id
 FROM identity.role r
 JOIN identity.permission p
   ON (p.domain || ':' || p.action || ':' || p.resource) IN (
-    'report:read:report',
     'notification:read:notification',
     'communication:read:message',
     'task:manage:task',

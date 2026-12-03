@@ -24,7 +24,7 @@ export default function LoginPage() {
     const result = await login(username, password);
     setSubmitting(false);
     if (result.step === 'success') {
-      router.push(landingPath(navItems, result.user.permissions));
+      router.push(landingPath(navItems, result.user.permissions, result.user.roles));
     } else if (result.step === 'mfa_required') {
       setMfaToken(result.mfaToken);
     } else {
@@ -40,7 +40,7 @@ export default function LoginPage() {
     const result = await verifyMfa(mfaToken, mfaCode);
     setSubmitting(false);
     if (result.step === 'success') {
-      router.push(landingPath(navItems, result.user.permissions));
+      router.push(landingPath(navItems, result.user.permissions, result.user.roles));
     } else {
       setError('Invalid verification code.');
     }

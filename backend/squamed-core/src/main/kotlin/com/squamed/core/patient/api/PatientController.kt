@@ -97,6 +97,7 @@ class PatientController(
     @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ApiResponse<List<PatientSummaryDto>> = ApiResponse.ok(patientService.search(query, tenantResolver.pinOrDefault(principal, hospitalId), page, size))
 
+  @GetMapping("/{id}/allergies")
   @RequiresPermission("patient:read:patient")
   @Transactional(readOnly = true)
   fun listAllergies(

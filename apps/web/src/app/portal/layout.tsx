@@ -2,8 +2,9 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useAuth } from '@squamed/auth';
+import { useApi } from '@/lib/use-api';
 
 const LINKS = [
   { href: '/portal', label: 'Home' },
@@ -21,7 +22,18 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
   const router = useRouter();
   const pathname = usePathname() ?? '';
   const { user, isAuthenticated, isLoading, logout } = useAuth();
+  const { apiFetch, isReady } = useApi();
   const canPortal = user?.permissions?.includes('portal:read:self') ?? false;
+  // The header names the patient whose record this is, not the login identity: they can differ
+  // when a relative or a clerk holds the account.
+  const [patientName, setPatientName] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isReady || !canPortal) return;
+    void apiFetch<{ name: string }>('/portal/me')
+      .then((me) => setPatientName(me?.name ?? null))
+      .catch(() => setPatientName(null));
+  }, [apiFetch, isReady, canPortal]);
 
   useEffect(() => {
     if (isLoading) return;
@@ -71,7 +83,7 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
             );
           })}
         </nav>
-        <span style={{ fontSize: 13, color: 'var(--sq-fg-muted)' }}>{user?.displayName ?? user?.email}</span>
+        <span style={{ fontSize: 13, color: 'var(--sq-fg-muted)' }}>{patientName ?? user?.displayName ?? user?.email}</span>
         <button
           type="button"
           onClick={() => {

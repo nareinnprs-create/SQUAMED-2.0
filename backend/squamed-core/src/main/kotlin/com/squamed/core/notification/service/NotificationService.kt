@@ -40,13 +40,14 @@ class NotificationService(
     recipientId: UUID,
     unreadOnly: Boolean?,
   ): List<NotificationView> {
+    // The newest 100: an unbounded read of the recipient's history took 3 s and the UI never shows more.
     val notifications =
       if (unreadOnly == true) {
-        notificationRepository.findByRecipientIdAndReadAtIsNull(recipientId)
+        notificationRepository.findTop100ByRecipientIdAndReadAtIsNullOrderByCreatedAtDesc(recipientId)
       } else {
-        notificationRepository.findByRecipientIdOrderByCreatedAtDesc(recipientId)
+        notificationRepository.findTop100ByRecipientIdOrderByCreatedAtDesc(recipientId)
       }
-    return notifications.sortedByDescending { it.createdAt ?: Instant.EPOCH }.map { NotificationView.from(it) }
+    return notifications.map { NotificationView.from(it) }
   }
 
   @Transactional

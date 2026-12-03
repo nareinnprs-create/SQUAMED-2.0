@@ -44,6 +44,18 @@ interface PatientRecordRepository : JpaRepository<PatientRecord, UUID> {
   fun findByHospitalId(hospitalId: UUID): List<PatientRecord>
 
   /**
+   * The patient list: paged in the database. The unbounded indByHospitalId above loaded every row
+   * and filtered in memory - 22 s for a 20-row page once the table reached ~22k patients.
+   */
+  @Query(
+    "select p from PatientRecord p where (:hid is null or p.hospitalId = :hid) and p.mergedInto is null order by p.createdAt desc",
+  )
+  fun findActivePage(
+    @Param("hid") hospitalId: UUID?,
+    pageable: org.springframework.data.domain.Pageable,
+  ): org.springframework.data.domain.Page<PatientRecord>
+
+  /**
    * All detail sub-resources in one round trip as a jsonb document (NFR §6: getDetail paid 8 sequential
    * queries per read; under CPU saturation each ~26 ms RT compounded into ~800 ms p50). JSON keys are
    * camelCase and match PatientDetailSubresources; PostgreSQL encodes uuid/date/timestamptz as JSON strings,

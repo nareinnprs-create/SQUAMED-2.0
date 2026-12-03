@@ -3,7 +3,7 @@
 #   pwsh scripts/demo-all.ps1                      # app already on :8080
 #   pwsh scripts/demo-all.ps1 -Base http://host:8080
 #
-# Each demo is the real product doing the work over HTTP - not a mock. Together they walk the whole
+# Each demo drives the real product over HTTP - no test doubles. Together they walk the whole
 # hospital journey: front office -> diagnostics -> billing -> inpatient/surgery -> AI -> enterprise ->
 # full depth. Expect ~240 checks and zero failures on a healthy stack.
 

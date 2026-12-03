@@ -64,3 +64,14 @@ export function visibleNavItems<T extends EntitledNavItem>(
     return true;
   });
 }
+/**
+ * Where a role should land after login: the first module it can actually read. A nurse without
+ * `report:read:report` should open Task Inbox, not a dashboard that answers "not part of your role".
+ */
+export function landingPath<T extends EntitledNavItem & { href?: string }>(
+  items: T[],
+  permissions: readonly string[] | null,
+): string {
+  const visible = visibleNavItems(items, null, permissions);
+  return visible.find((item) => item.href)?.href ?? '/dashboard';
+}

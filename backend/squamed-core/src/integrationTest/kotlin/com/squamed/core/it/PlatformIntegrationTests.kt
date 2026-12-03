@@ -14603,7 +14603,8 @@ class PlatformIntegrationTests {
       }
       val govAdmin = user("SYSTEM_ADMIN", "govadmin")
       val doctor = user("DOCTOR", "govdoc")
-      val nurse = user("NURSE", "govnurse")
+      // A role without patient read: the assistant inherits the caller's ABAC.
+      val noPatientRead = user("HR_ADMIN", "govhr")
 
       // Redaction + full trace: identifiers never reach the provider or the log.
       val chat =
@@ -14639,8 +14640,8 @@ class PlatformIntegrationTests {
       // Effective scopes: the assistant inherits the caller's ABAC.
       val doctorCount = `data`(api(HttpMethod.POST, "/api/v1/ai/command", json("query" to "how many patients?"), doctor))
       assertEquals("count", doctorCount["intent"].asText(), "doctor count allowed")
-      val nurseDenied = api(HttpMethod.POST, "/api/v1/ai/command", json("query" to "how many patients?"), nurse)
-      assertEquals(403, nurseDenied.status, "nurse lacks patient read: ${nurseDenied.body.take(200)}")
+      val nurseDenied = api(HttpMethod.POST, "/api/v1/ai/command", json("query" to "how many patients?"), noPatientRead)
+      assertEquals(403, nurseDenied.status, "a role without patient read is refused: ${nurseDenied.body.take(200)}")
       assertTrue(nurseDenied.body.contains("AI_SCOPE_DENIED"), "scope guard code")
 
       // Kill switch: chat off -> blocked, on -> allowed.

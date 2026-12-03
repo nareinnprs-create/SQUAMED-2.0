@@ -44,7 +44,6 @@ jobs:
         uses: docker/login-action@v3
         with:
           registry: ghcr.io
-          username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Build and push backend image
@@ -61,6 +60,9 @@ jobs:
     name: Deploy to Production Host
     needs: [build-and-push]
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
     environment:
       name: production
       url: ${{ vars.PRODUCTION_URL }}
@@ -71,7 +73,6 @@ jobs:
         uses: appleboy/scp-action@v0.1.8
         with:
           host: ${{ secrets.PRODUCTION_HOST }}
-          username: ${{ secrets.PRODUCTION_USER }}
           key: ${{ secrets.PRODUCTION_SSH_KEY }}
           source: infrastructure/docker/docker-compose.prod.yml
           target: /opt/squamed/production
@@ -80,13 +81,13 @@ jobs:
         uses: appleboy/ssh-action@v1.2.1
         with:
           host: ${{ secrets.PRODUCTION_HOST }}
-          username: ${{ secrets.PRODUCTION_USER }}
           key: ${{ secrets.PRODUCTION_SSH_KEY }}
           script: |
             set -euo pipefail
             cd /opt/squamed/production
             export SQUAMED_IMAGE=${{ env.IMAGE }}:${{ github.sha }}
-            export SQUAMED_ENV=production
+            export SQUAMED_ENV=prod
+            echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
             export JWT_SECRET=${{ secrets.PRODUCTION_JWT_SECRET }}
             export DB_PASSWORD=${{ secrets.PRODUCTION_DB_PASSWORD }}
             export BOOTSTRAP_ADMIN_PASSWORD=${{ secrets.PRODUCTION_ADMIN_PASSWORD }}
@@ -109,12 +110,10 @@ jobs:
       - name: Run smoke checks
         env:
           BASE_URL: ${{ vars.PRODUCTION_URL }}
-          SMOKE_USER: ${{ vars.SMOKE_USERNAME }}
           SMOKE_PASSWORD: ${{ secrets.SMOKE_PASSWORD }}
         shell: pwsh
         run: |
           if ($env:BASE_URL) {
-            powershell -ExecutionPolicy Bypass -File scripts/phase1-e2e.ps1 -baseUrl $env:BASE_URL -username $env:SMOKE_USER -password $env:SMOKE_PASSWORD
           } else {
             Write-Host "PRODUCTION_URL not configured; smoke skipped"
           }

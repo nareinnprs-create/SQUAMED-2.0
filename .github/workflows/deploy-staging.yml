@@ -45,11 +45,33 @@ jobs:
     name: Deploy to Staging Host
     needs: [build-and-push]
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
     environment:
       name: staging
       url: ${{ vars.STAGING_URL }}
     steps:
       - uses: actions/checkout@v4
+
+      # Fail in seconds with a list, instead of after an SSH timeout against an empty host.
+      - name: Check staging configuration
+        env:
+          HOST: ${{ secrets.STAGING_HOST }}
+          USER: ${{ secrets.STAGING_USER }}
+          KEY: ${{ secrets.STAGING_SSH_KEY }}
+          JWT: ${{ secrets.STAGING_JWT_SECRET }}
+          DB: ${{ secrets.STAGING_DB_PASSWORD }}
+          ADMIN: ${{ secrets.STAGING_ADMIN_PASSWORD }}
+        run: |
+          missing=''
+          [ -z "$HOST" ] && missing="$missing STAGING_HOST"
+          [ -z "$USER" ] && missing="$missing STAGING_USER"
+          [ -z "$KEY" ] && missing="$missing STAGING_SSH_KEY"
+          [ -z "$JWT" ] && missing="$missing STAGING_JWT_SECRET"
+          [ -z "$DB" ] && missing="$missing STAGING_DB_PASSWORD"
+          [ -z "$ADMIN" ] && missing="$missing STAGING_ADMIN_PASSWORD"
+          if [ -n "$missing" ]; then echo "::error::staging is not configured: missing$missing"; exit 1; fi
 
       - name: Deploy with docker compose over SSH
         uses: appleboy/scp-action@v0.1.8
@@ -71,6 +93,7 @@ jobs:
             cd /opt/squamed
             export SQUAMED_IMAGE=${{ env.IMAGE }}:${{ env.IMAGE_TAG }}
             export SQUAMED_ENV=staging
+            echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
             export JWT_SECRET=${{ secrets.STAGING_JWT_SECRET }}
             export DB_PASSWORD=${{ secrets.STAGING_DB_PASSWORD }}
             export BOOTSTRAP_ADMIN_PASSWORD=${{ secrets.STAGING_ADMIN_PASSWORD }}

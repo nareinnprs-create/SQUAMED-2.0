@@ -6,7 +6,7 @@ services:
     pull_policy: missing
     restart: unless-stopped
     environment:
-      SPRING_PROFILES_ACTIVE: prod
+      SPRING_PROFILES_ACTIVE: ${SQUAMED_ENV:-prod}
       DB_URL: jdbc:postgresql://postgres:5432/squamed
       DB_USERNAME: ${DB_USERNAME}
       DB_PASSWORD: ${DB_PASSWORD}

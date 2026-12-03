@@ -42,6 +42,9 @@ export function HospitalSelector() {
   const hospitalId = useShellStore((state) => state.hospitalId);
   const setHospitalId = useShellStore((state) => state.setHospitalId);
   const [hospitals, setHospitals] = useState<HospitalDto[]>([]);
+  // A hospital user cannot list hospitals (platform-admin only), so the header resolves its own name
+  // from the tenant-scoped brand payload instead of showing 'Unknown hospital'.
+  const [ownName, setOwnName] = useState<string | null>(null);
 
   const pinnedId = hospitalIdFromToken(accessToken);
 
@@ -52,11 +55,18 @@ export function HospitalSelector() {
       .catch(() => setHospitals([]));
   }, [apiFetch, isReady, canList]);
 
+  useEffect(() => {
+    if (!isReady || !pinnedId || canList) return;
+    apiFetch<{ hospitalName?: string }>('/entitlements/brand')
+      .then((brand) => setOwnName(brand?.hospitalName ?? null))
+      .catch(() => setOwnName(null));
+  }, [apiFetch, isReady, pinnedId, canList]);
+
   if (pinnedId) {
     const pinned = hospitals.find((hospital) => hospital.id === pinnedId);
     return (
       <span style={{ fontSize: 13, color: 'var(--sq-fg-muted)', whiteSpace: 'nowrap' }}>
-        {`${t('shell.hospital.label')}: ${pinned?.name ?? t('shell.hospital.unknown')}`}
+        {`${t('shell.hospital.label')}: ${pinned?.name ?? ownName ?? t('shell.hospital.unknown')}`}
       </span>
     );
   }

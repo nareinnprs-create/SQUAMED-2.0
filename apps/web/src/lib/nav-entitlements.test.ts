@@ -25,3 +25,30 @@ describe('visibleNavItems', () => {
     expect(visibleNavItems([{ id: 'unknown-module' }], []).map((i) => i.id)).toEqual(['unknown-module']);
   });
 });
+describe('role-aware navigation', () => {
+  const nav = [
+    { id: 'dashboard' },
+    { id: 'patients' },
+    { id: 'billing' },
+    { id: 'settings' },
+  ];
+
+  it('hides modules the role has no permission for', () => {
+    const nurse = ['patient:read:patient'];
+    expect(visibleNavItems(nav, null, nurse).map((i) => i.id)).toEqual(['patients', 'settings']);
+  });
+
+  it('keeps a module the role can read', () => {
+    const admin = ['report:read:report', 'patient:read:patient', 'billing:read:invoice'];
+    expect(visibleNavItems(nav, null, admin).map((i) => i.id)).toEqual(['dashboard', 'patients', 'billing', 'settings']);
+  });
+
+  it('fails open when permissions are unknown, like the entitlement call does', () => {
+    expect(visibleNavItems(nav, null, []).map((i) => i.id)).toEqual(['dashboard', 'patients', 'billing', 'settings']);
+    expect(visibleNavItems(nav, null, null).map((i) => i.id)).toEqual(['dashboard', 'patients', 'billing', 'settings']);
+  });
+
+  it('never hides an item with no permission mapping', () => {
+    expect(visibleNavItems([{ id: 'settings' }], null, ['nothing']).map((i) => i.id)).toEqual(['settings']);
+  });
+});

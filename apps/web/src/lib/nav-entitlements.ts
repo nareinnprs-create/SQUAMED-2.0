@@ -5,6 +5,40 @@ const NAV_FEATURE: Record<string, string> = {
   scribe: 'scribe',
 };
 
+/**
+ * 00.15: a role hides the modules it has no permission for. Before this, a nurse was offered every
+ * menu item and every click answered with `Permission 'report:read:report' is required for
+ * AnalyticsController.overview(..)` - the raw exception, in the page body.
+ *
+ * The permission named here is the read permission of the module's landing page. `settings` and the
+ * public surfaces (display, kiosk, announcements) deliberately have none.
+ */
+const NAV_PERMISSION: Record<string, string> = {
+  dashboard: 'report:read:report',
+  patients: 'patient:read:patient',
+  empi: 'patient:merge:patient',
+  tasks: 'task:manage:task',
+  audit: 'audit:read:audit',
+  appointments: 'scheduling:read:appointment',
+  reception: 'reception:read:visit',
+  queue: 'queue:read:queue',
+  emergency: 'emergency:read:emergency',
+  downtime: 'resilience:read:degraded',
+  consult: 'encounter:read:encounter',
+  orders: 'orders:read:order',
+  laboratory: 'laboratory:read:lab',
+  radiology: 'radiology:read:worklist',
+  pharmacy: 'pharmacy:read:stock',
+  billing: 'billing:read:invoice',
+  communication: 'communication:read:message',
+  workflow: 'workflow:read:workflow',
+  integrations: 'integration:read:integration',
+  developer: 'developer:read:app',
+  marketplace: 'marketplace:read:listing',
+  'master-data': 'master-data:read:catalog',
+  'hospital-config': 'hospital-config:read:hospital',
+};
+
 export interface EntitledNavItem {
   id: string;
 }
@@ -12,12 +46,21 @@ export interface EntitledNavItem {
 /**
  * `features === null` means unmanaged (no subscription) or unknown (the entitlement call failed).
  * Both show everything, matching the API's UNMANAGED behaviour: an entitlement outage must not
- * empty the menu.
+ * empty the menu. The same fail-open rule applies to `permissions`: an empty or missing list means
+ * "not known yet", not "no rights", because an empty menu is worse than a refused click.
  */
-export function visibleNavItems<T extends EntitledNavItem>(items: T[], features: readonly string[] | null): T[] {
-  if (features === null) return items;
+export function visibleNavItems<T extends EntitledNavItem>(
+  items: T[],
+  features: readonly string[] | null,
+  permissions?: readonly string[] | null,
+): T[] {
   return items.filter((item) => {
     const feature = NAV_FEATURE[item.id];
-    return feature === undefined || features.includes(feature);
+    if (features !== null && feature !== undefined && !features.includes(feature)) return false;
+    const permission = NAV_PERMISSION[item.id];
+    if (permission !== undefined && permissions != null && permissions.length > 0 && !permissions.includes(permission)) {
+      return false;
+    }
+    return true;
   });
 }

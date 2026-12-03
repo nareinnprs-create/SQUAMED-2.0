@@ -18,7 +18,7 @@ jobs:
         working-directory: backend/squamed-core
         run: |
           if [ -x ./gradlew ]; then GRADLE=./gradlew; else GRADLE=gradle; fi
-          $GRADLE integrationTest --tests "*ContractTests*" --no-daemon --console=plain || true
+          $GRADLE integrationTest --no-daemon --console=plain || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:

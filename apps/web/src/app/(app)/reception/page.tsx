@@ -44,6 +44,15 @@ interface Visit {
   patientName?: string | null;
 }
 
+interface AdmissionRequestRow {
+  id: string;
+  patientId: string;
+  reason: string | null;
+  priority: string;
+  status: string;
+  createdAt: string | null;
+}
+
 interface QueueEntryView {
   id: string | null;
   queueType: string;
@@ -276,6 +285,51 @@ export default function ReceptionPage() {
   const [receiptForm, setReceiptForm] = useState({ amount: '', mode: 'cash' });
   const [receiptSubmitting, setReceiptSubmitting] = useState(false);
 
+  // Admission requests raised by doctors: reception allocates the bed and completes them.
+  const [admissionRequests, setAdmissionRequests] = useState<AdmissionRequestRow[]>([]);
+  const [admissionBusy, setAdmissionBusy] = useState<string | null>(null);
+  const [admissionMessage, setAdmissionMessage] = useState<string | null>(null);
+
+  const loadAdmissionRequests = useCallback(async () => {
+    try {
+      const rows = await apiFetch<AdmissionRequestRow[]>('/admissions/requests?status=requested');
+      setAdmissionRequests(rows ?? []);
+    } catch {
+      setAdmissionRequests([]);
+    }
+  }, [apiFetch]);
+
+  async function completeAdmission(row: AdmissionRequestRow) {
+    setAdmissionBusy(row.id);
+    setAdmissionMessage(null);
+    try {
+      await apiFetch(`/admissions/requests/${row.id}/complete`, {
+        method: 'POST',
+        body: JSON.stringify({ admissionType: 'elective' }),
+      });
+      setAdmissionMessage('Admission completed - a bed was allocated.');
+      await loadAdmissionRequests();
+    } catch (e) {
+      setAdmissionMessage(e instanceof Error ? e.message : 'Failed to complete the admission');
+    } finally {
+      setAdmissionBusy(null);
+    }
+  }
+
+  async function cancelAdmission(row: AdmissionRequestRow) {
+    setAdmissionBusy(row.id);
+    setAdmissionMessage(null);
+    try {
+      await apiFetch(`/admissions/requests/${row.id}/cancel`, { method: 'POST', body: '{}' });
+      setAdmissionMessage('Request cancelled.');
+      await loadAdmissionRequests();
+    } catch (e) {
+      setAdmissionMessage(e instanceof Error ? e.message : 'Failed to cancel the request');
+    } finally {
+      setAdmissionBusy(null);
+    }
+  }
+
   const loadVisits = useCallback(async () => {
     setLoading(true);
     setError(null);
@@ -293,6 +347,10 @@ export default function ReceptionPage() {
   useEffect(() => {
     if (isReady) void loadVisits();
   }, [isReady, loadVisits]);
+
+  useEffect(() => {
+    if (isReady) void loadAdmissionRequests();
+  }, [isReady, loadAdmissionRequests]);
 
   function openModal() {
     setForm(initialForm);
@@ -494,7 +552,47 @@ export default function ReceptionPage() {
       {error ? <StatusIndicator tone="critical" label={error} /> : null}
 
       <Stack gap={16}>
-        {/* 01.03: patient calling from the workspace — rides the 01.02 queue endpoints. */}
+        {admissionRequests.length > 0 ? (
+          <ContentPanel>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
+              <h2 style={{ margin: 0, fontSize: 16 }}>Admission requests</h2>
+              {admissionMessage ? <StatusIndicator tone="information" label={admissionMessage} /> : null}
+            </div>
+            <Table>
+              <TableHead>
+                <TableRow>
+                  <TableHeader>Patient</TableHeader>
+                  <TableHeader>Reason</TableHeader>
+                  <TableHeader>Priority</TableHeader>
+                  <TableHeader>Requested</TableHeader>
+                  <TableHeader />
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {admissionRequests.map((row) => (
+                  <TableRow key={row.id}>
+                    <TableCell>{row.patientId.slice(0, 8)}</TableCell>
+                    <TableCell>{row.reason ?? '—'}</TableCell>
+                    <TableCell>{row.priority}</TableCell>
+                    <TableCell>{row.createdAt ? new Date(row.createdAt).toLocaleString() : '—'}</TableCell>
+                    <TableCell>
+                      <div style={{ display: 'flex', gap: 8 }}>
+                        <Button size="sm" loading={admissionBusy === row.id} onClick={() => void completeAdmission(row)}>
+                          Admit
+                        </Button>
+                        <Button size="sm" variant="outline" disabled={admissionBusy === row.id} onClick={() => void cancelAdmission(row)}>
+                          Cancel
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </ContentPanel>
+        ) : null}
+
+        {/* 01.03: patient calling from the workspace - rides the 01.02 queue endpoints. */}
         <ContentPanel>
           <div style={{ display: 'flex', alignItems: 'flex-end', gap: 12, marginBottom: 12 }}>
             <div style={{ width: 200 }}>

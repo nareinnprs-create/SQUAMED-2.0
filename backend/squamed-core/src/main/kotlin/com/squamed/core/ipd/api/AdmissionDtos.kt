@@ -271,3 +271,60 @@ data class DietManifestRowView(
   val restrictions: String?,
   val notes: String?,
 )
+
+data class AdmissionRequestCreateDto(
+  val patientId: UUID? = null,
+  val encounterId: UUID? = null,
+  val reason: String? = null,
+  val priority: String? = null,
+)
+
+data class AdmissionRequestCompleteDto(
+  val bedId: UUID? = null,
+  val wardId: UUID? = null,
+  val roomId: UUID? = null,
+  val admissionType: String? = null,
+  val attendingDoctorId: UUID? = null,
+  val admissionDiagnosis: String? = null,
+  val isolationType: String? = null,
+  val note: String? = null,
+)
+
+data class AdmissionRequestView(
+  val id: UUID?,
+  val hospitalId: UUID,
+  val patientId: UUID,
+  val encounterId: UUID?,
+  val reason: String?,
+  val priority: String,
+  val status: String,
+  val requestedBy: UUID,
+  val decidedBy: UUID?,
+  val decidedAt: Instant?,
+  val admissionId: UUID?,
+  val note: String?,
+  val createdAt: Instant?,
+) {
+  companion object {
+    fun from(r: com.squamed.core.ipd.domain.AdmissionRequest) =
+      AdmissionRequestView(
+        id = r.id,
+        hospitalId = r.hospitalId,
+        patientId = r.patientId,
+        encounterId = r.encounterId,
+        reason = r.reason,
+        priority = r.priority,
+        status = r.status,
+        requestedBy = r.requestedBy,
+        decidedBy = r.decidedBy,
+        decidedAt = r.decidedAt,
+        admissionId = r.admissionId,
+        note = r.note,
+        createdAt = r.createdAt,
+      )
+  }
+}
+
+data class AdmissionRequestCancelDto(
+  val note: String? = null,
+)

@@ -604,7 +604,7 @@
     "role": "DOCTOR",
     "department": "Internal medicine",
     "landing": "/patients",
-    "offered": 10,
+    "offered": 14,
     "verdict": "PASS",
     "detail": "",
     "consoleErrors": [
@@ -632,7 +632,19 @@
         "detail": ""
       },
       {
+        "route": "/queue",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
         "route": "/emergency",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/downtime",
         "status": 200,
         "ok": true,
         "detail": ""
@@ -662,7 +674,19 @@
         "detail": ""
       },
       {
+        "route": "/pharmacy",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
         "route": "/communication",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/scribe",
         "status": 200,
         "ok": true,
         "detail": ""
@@ -858,10 +882,14 @@
     "role": "HOSPITAL_ADMIN",
     "department": "Hospital administration",
     "landing": "/patients",
-    "offered": 4,
+    "offered": 14,
     "verdict": "PASS",
     "detail": "",
-    "consoleErrors": [],
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Failed to load resource: the server responded with a status of 403 ()"
+    ],
     "routes": [
       {
         "route": "/patients",
@@ -876,7 +904,67 @@
         "detail": ""
       },
       {
+        "route": "/appointments",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/reception",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/emergency",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/consult",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/orders",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/laboratory",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/radiology",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/pharmacy",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/billing",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
         "route": "/communication",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/master-data",
         "status": 200,
         "ok": true,
         "detail": ""
@@ -1111,8 +1199,8 @@
     "email": "nurse@demo.squamed.local",
     "role": "NURSE",
     "department": "Ward nursing",
-    "landing": "/tasks",
-    "offered": 5,
+    "landing": "/patients",
+    "offered": 12,
     "verdict": "PASS",
     "detail": "",
     "consoleErrors": [
@@ -1122,7 +1210,19 @@
     ],
     "routes": [
       {
+        "route": "/patients",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
         "route": "/tasks",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/queue",
         "status": 200,
         "ok": true,
         "detail": ""
@@ -1134,13 +1234,43 @@
         "detail": ""
       },
       {
+        "route": "/downtime",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
         "route": "/orders",
         "status": 200,
         "ok": true,
         "detail": ""
       },
       {
+        "route": "/laboratory",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/radiology",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/pharmacy",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
         "route": "/communication",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/scribe",
         "status": 200,
         "ok": true,
         "detail": ""
@@ -1209,63 +1339,16 @@
     "email": "patient@demo.squamed.local",
     "role": "PATIENT",
     "department": "Patient portal",
-    "landing": "/portal",
-    "offered": 8,
+    "landing": null,
+    "offered": 0,
     "verdict": "PASS",
     "detail": "",
     "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Failed to load resource: the server responded with a status of 403 ()",
       "Failed to load resource: the server responded with a status of 403 ()"
     ],
-    "routes": [
-      {
-        "route": "/portal",
-        "status": 200,
-        "ok": true,
-        "detail": ""
-      },
-      {
-        "route": "/portal/appointments",
-        "status": 200,
-        "ok": true,
-        "detail": ""
-      },
-      {
-        "route": "/portal/reports",
-        "status": 200,
-        "ok": true,
-        "detail": ""
-      },
-      {
-        "route": "/portal/prescriptions",
-        "status": 200,
-        "ok": true,
-        "detail": ""
-      },
-      {
-        "route": "/portal/bills",
-        "status": 200,
-        "ok": true,
-        "detail": ""
-      },
-      {
-        "route": "/portal/records",
-        "status": 200,
-        "ok": true,
-        "detail": ""
-      },
-      {
-        "route": "/portal/notifications",
-        "status": 200,
-        "ok": true,
-        "detail": ""
-      },
-      {
-        "route": "/portal/profile",
-        "status": 200,
-        "ok": true,
-        "detail": ""
-      }
-    ]
+    "routes": []
   },
   {
     "email": "patient.experience@demo.squamed.local",
@@ -1624,7 +1707,7 @@
     "role": "RECEPTIONIST",
     "department": "Reception and triage",
     "landing": "/patients",
-    "offered": 7,
+    "offered": 10,
     "verdict": "PASS",
     "detail": "",
     "consoleErrors": [
@@ -1653,6 +1736,24 @@
       },
       {
         "route": "/reception",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/queue",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/emergency",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/downtime",
         "status": 200,
         "ok": true,
         "detail": ""
@@ -1912,7 +2013,7 @@
     "role": "THERAPIST",
     "department": "Physiotherapy",
     "landing": "/patients",
-    "offered": 6,
+    "offered": 7,
     "verdict": "PASS",
     "detail": "",
     "consoleErrors": [
@@ -1947,6 +2048,12 @@
       },
       {
         "route": "/communication",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/scribe",
         "status": 200,
         "ok": true,
         "detail": ""

@@ -1,0 +1,65 @@
+# P0 — the hospital's division of labour, wired
+
+The audit of 896 endpoints against 37 roles found four places where the right person was refused
+the right act. This PR fixes them and widens each role's reach to the modules it owns.
+
+## What was broken
+
+| Act | Permission | Held by | Should be |
+|---|---|---|---|
+| **Triage a walk-in** | `queue:manage:queue` | kiosk, reception, admin | **nurse** + reception |
+| **Admit a patient** | `ipd:write:admission` | nurse, surgeon | **reception + hospital admin** (doctor asks) |
+| **Start an OPD encounter** | `encounter:write:encounter` | doctor only | doctor, surgeon, anaesthetist, therapist |
+| **Use the AI scribe** | `ai:manage:agent` | AI_AGENT, admin | **doctor, nurse, therapist** |
+| **Read a patient (nurse)** | `patient:read:patient` | — | **nurse** (no clinical screen could show one) |
+
+## What this changes
+
+- **Triage has its own right** (`queue:triage:queue`): the nurse who tags a walk-in is not the clerk
+  who calls the queue.
+- **Admission is a request**, not a clinical act: `POST /admissions/requests` (doctor) →
+  reception/admin lists it → `POST /admissions/requests/{id}/complete` allocates the bed. One open
+  request per patient, so a second click does not queue a duplicate.
+- **The queue board is readable** by reception, nursing and doctors; adding to it stays a
+  queue-management right. The tenant sweep still proves a hospital user without `queue:read` is
+  refused.
+- **Module reads** for each seat: nurse (lab, radiology, pharmacy, kitchen), doctor (pharmacy,
+  therapy, telemedicine), surgeon/anaesthetist (ward, ICU, blood), hospital admin (billing, lab,
+  radiology, pharmacy, insurance, QMS, HR, finance, coding, OT, kitchen, therapy, emergency, orders,
+  encounters, scheduling, reception, master data).
+- **AI governance** gets its own gate (`ai:governance:read`): clinicians get the scribe, not the
+  costs/incidents console.
+
+## Measured effect
+
+| Role | Screens before | After |
+|---|---|---|
+| NURSE | 5 | **12** |
+| DOCTOR | 10 | **14** |
+| HOSPITAL_ADMIN | 4 | **14** |
+| RECEPTIONIST | 7 | **10** |
+
+Sweep: **37/37 roles still pass** (real browser, every offered route).
+
+## Deliberately not granted
+
+`audit:read:audit` and `hospital-config:read:hospital` are **not hospital-scoped yet** — the audit log
+lists every tenant and the hospital directory lists every hospital. Giving them to a hospital
+administrator would leak across tenants, so they wait for those screens to be tenant-scoped.
+
+## Verified
+
+- New PIT: doctor is refused `POST /admissions`, raises a request, reception completes it into an
+  admission; a duplicate request returns the open one.
+- Tenant sweep U10/U20 updated to the approved model (queue board readable by the front line; scribe
+  denied only without the scribe right).
+- Live: nurse triage returns 400 (bad token) not 403; doctor request → reception complete → bed
+  allocated.
+- Frontend: typecheck, lint, 22 files of tests (13 nav tests incl. the any-of rule), production build.
+- ktlint, test compile, contract snapshot + client + SDK regenerated.
+- Demo seed now creates **ward W-A with 10 beds**, so an admission has somewhere to land.
+
+## Next
+
+P1 — Emergency / Triage screen (assessment, scale, vitals, bays, admit from ED), then Ward/IPD,
+Nursing/eMAR, OT, ICU, blood bank.

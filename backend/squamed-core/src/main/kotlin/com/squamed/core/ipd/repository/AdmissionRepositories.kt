@@ -1,6 +1,7 @@
 package com.squamed.core.ipd.repository
 
 import com.squamed.core.ipd.domain.Admission
+import com.squamed.core.ipd.domain.AdmissionRequest
 import com.squamed.core.ipd.domain.AdmissionTransfer
 import com.squamed.core.ipd.domain.Attendant
 import com.squamed.core.ipd.domain.DischargeChecklist
@@ -83,4 +84,21 @@ interface DietOrderRepository : org.springframework.data.jpa.repository.JpaRepos
   fun findActiveForHospital(
     @org.springframework.data.repository.query.Param("hid") hospitalId: java.util.UUID,
   ): List<com.squamed.core.ipd.domain.DietOrder>
+}
+
+interface AdmissionRequestRepository : JpaRepository<AdmissionRequest, UUID> {
+  // 00.04 tenant sweep: hid = caller's bound hospitalId (null = platform admin).
+  @Query(
+    """
+    select r from AdmissionRequest r
+    where (:hid is null or r.hospitalId = :hid) and (:status is null or r.status = :status)
+    order by r.createdAt asc
+    """,
+  )
+  fun list(
+    @Param("hid") hid: UUID?,
+    @Param("status") status: String?,
+  ): List<AdmissionRequest>
+
+  fun findByPatientIdOrderByCreatedAtDesc(patientId: UUID): List<AdmissionRequest>
 }

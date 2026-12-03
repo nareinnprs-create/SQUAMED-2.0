@@ -11140,6 +11140,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admissions/requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listAdmissionRequests"];
+        put?: never;
+        post: operations["requestAdmission"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admissions/requests/{id}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["completeAdmissionRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admissions/requests/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["cancelAdmissionRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -22060,6 +22108,69 @@ export interface components {
         };
         ApiResponseListPortalDoctorView: {
             data?: components["schemas"]["PortalDoctorView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        AdmissionRequestCreateDto: {
+            /** Format: uuid */
+            patientId?: string;
+            /** Format: uuid */
+            encounterId?: string;
+            reason?: string;
+            priority?: string;
+        };
+        AdmissionRequestView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId: string;
+            /** Format: uuid */
+            patientId: string;
+            /** Format: uuid */
+            encounterId?: string;
+            reason?: string;
+            priority: string;
+            status: string;
+            /** Format: uuid */
+            requestedBy: string;
+            /** Format: uuid */
+            decidedBy?: string;
+            /** Format: date-time */
+            decidedAt?: string;
+            /** Format: uuid */
+            admissionId?: string;
+            note?: string;
+            /** Format: date-time */
+            createdAt?: string;
+        };
+        ApiResponseAdmissionRequestView: {
+            data?: components["schemas"]["AdmissionRequestView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        AdmissionRequestCompleteDto: {
+            /** Format: uuid */
+            bedId?: string;
+            /** Format: uuid */
+            wardId?: string;
+            /** Format: uuid */
+            roomId?: string;
+            admissionType?: string;
+            /** Format: uuid */
+            attendingDoctorId?: string;
+            admissionDiagnosis?: string;
+            isolationType?: string;
+            note?: string;
+        };
+        AdmissionRequestCancelDto: {
+            note?: string;
+        };
+        ApiResponseListAdmissionRequestView: {
+            data?: components["schemas"]["AdmissionRequestView"][];
             success: boolean;
             meta: {
                 [key: string]: unknown;
@@ -42876,5 +42987,103 @@ export interface operations {
             };
         };
     };
+    listAdmissionRequests: {
+        parameters: {
+            query?: {
+                status?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListAdmissionRequestView"];
+                };
+            };
+        };
+    };
+    requestAdmission: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdmissionRequestCreateDto"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseAdmissionRequestView"];
+                };
+            };
+        };
+    };
+    completeAdmissionRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdmissionRequestCompleteDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseAdmissionView"];
+                };
+            };
+        };
+    };
+    cancelAdmissionRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["AdmissionRequestCancelDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseAdmissionRequestView"];
+                };
+            };
+        };
+    };
 }
-// openapi snapshot sha256: 51ac38fb9b55fb45841fa3773a2ec14f1e600836d3e1780931218d0e8e47fd72
+// openapi snapshot sha256: 567c14b12bc5ef75fa8b99629eb4809ba1a1751a176c553159523ef7ba2b39d6

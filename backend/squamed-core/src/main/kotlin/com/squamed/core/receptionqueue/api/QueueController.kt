@@ -104,8 +104,9 @@ class QueueController(
 
   // 01.09 emergency fast-path: walk-in triage-lite tag boosts the live queue entry
   // (red -> emergency + queue.bumped + queue.urgent_arrival, yellow -> urgent, green -> no change).
+  // Triage is its own right: the nurse who tags a walk-in is not the clerk who calls the queue.
   @PostMapping("/entries/{queueType}/{tokenNumber}/triage-lite")
-  @RequiresPermission("queue:manage:queue")
+  @RequiresPermission("queue:triage:queue")
   @Transactional
   fun triageLite(
     @PathVariable queueType: String,

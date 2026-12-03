@@ -75,6 +75,26 @@ foreach ($code in $hospitalIds.Keys) {
   Api POST "/group/groups/$($group.id)/hospitals/$($hospitalIds[$code])" @{} $adminToken | Out-Null
 }
 
+# --- one ward with beds, so an admission has somewhere to land -----------------
+$demoHospitalId = $hospitalIds['DEMO']
+$wards = (Api GET "/hospital-config/hospitals/$demoHospitalId/wards" $null $adminToken).data
+$ward = $wards | Where-Object { $_.code -eq 'W-A' } | Select-Object -First 1
+if (-not $ward) {
+  $ward = (Api POST "/hospital-config/hospitals/$demoHospitalId/wards" @{
+      name = 'Medical Ward A'; code = 'W-A'; type = 'general'; roomCount = 5; bedCount = 10
+    } $adminToken).data
+  Write-Output 'Created ward W-A'
+}
+$beds = (Api GET "/hospital-config/hospitals/$demoHospitalId/beds" $null $adminToken).data
+if (-not ($beds | Where-Object { $_.wardId -eq $ward.id })) {
+  for ($b = 1; $b -le 10; $b++) {
+    Api POST "/hospital-config/hospitals/$demoHospitalId/beds" @{
+      wardId = $ward.id; label = ('B-{0:D2}' -f $b); type = 'standard'
+    } $adminToken | Out-Null
+  }
+  Write-Output 'Created 10 beds in ward W-A'
+}
+
 # --- people ------------------------------------------------------------------
 $firstNames = @('Ahmed', 'Fatima', 'Mohammed', 'Noura', 'Khalid', 'Aisha', 'Yousef', 'Mariam', 'Hassan', 'Sara',
   'Ali', 'Hind', 'Omar', 'Reem', 'Jassim', 'Dana', 'Tariq', 'Layla', 'Faisal', 'Noor')

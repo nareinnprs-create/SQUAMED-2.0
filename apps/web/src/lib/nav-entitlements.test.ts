@@ -43,6 +43,11 @@ describe('role-aware navigation', () => {
     expect(visibleNavItems(nav, null, admin).map((i) => i.id)).toEqual(['dashboard', 'patients', 'billing', 'settings']);
   });
 
+  it('shows a module when the role holds any of its permissions', () => {
+    expect(visibleNavItems([{ id: 'ward' }], null, ['ipd:write:admission']).map((i) => i.id)).toEqual(['ward']);
+    expect(visibleNavItems([{ id: 'ward' }], null, ['ipd:read:admission']).map((i) => i.id)).toEqual(['ward']);
+    expect(visibleNavItems([{ id: 'ward' }], null, ['patient:read:patient']).map((i) => i.id)).toEqual([]);
+  });
   it('fails open when permissions are unknown, like the entitlement call does', () => {
     expect(visibleNavItems(nav, null, []).map((i) => i.id)).toEqual(['dashboard', 'patients', 'billing', 'settings']);
     expect(visibleNavItems(nav, null, null).map((i) => i.id)).toEqual(['dashboard', 'patients', 'billing', 'settings']);

@@ -34,6 +34,42 @@ class AdmissionController(
     @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ApiResponse<AdmissionView> = ApiResponse.ok(admissionService.admit(dto.copy(hospitalId = tenantResolver.pin(principal, dto.hospitalId)), principal.userId))
 
+  // A doctor asks for an admission; reception or administration completes it.
+  @PostMapping("/requests")
+  @ResponseStatus(HttpStatus.CREATED)
+  @RequiresPermission("ipd:request:admission")
+  @Transactional
+  fun requestAdmission(
+    @RequestBody dto: AdmissionRequestCreateDto,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<AdmissionRequestView> = ApiResponse.ok(admissionService.requestAdmission(dto, principal.userId, tenantResolver.pinOrDefault(principal, null)))
+
+  @GetMapping("/requests")
+  @RequiresPermission("ipd:read:admission")
+  @Transactional(readOnly = true)
+  fun listAdmissionRequests(
+    @RequestParam(name = "status", required = false) status: String?,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<List<AdmissionRequestView>> = ApiResponse.ok(admissionService.listAdmissionRequests(principal.hospitalId, status))
+
+  @PostMapping("/requests/{id}/complete")
+  @RequiresPermission("ipd:write:admission")
+  @Transactional
+  fun completeAdmissionRequest(
+    @PathVariable id: UUID,
+    @RequestBody dto: AdmissionRequestCompleteDto,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<AdmissionView> = ApiResponse.ok(admissionService.completeAdmissionRequest(id, dto, principal.userId, principal.hospitalId))
+
+  @PostMapping("/requests/{id}/cancel")
+  @RequiresPermission("ipd:write:admission")
+  @Transactional
+  fun cancelAdmissionRequest(
+    @PathVariable id: UUID,
+    @RequestBody(required = false) dto: AdmissionRequestCancelDto?,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<AdmissionRequestView> = ApiResponse.ok(admissionService.cancelAdmissionRequest(id, principal.userId, principal.hospitalId, dto?.note))
+
   @GetMapping
   @RequiresPermission("ipd:read:admission")
   @Transactional(readOnly = true)

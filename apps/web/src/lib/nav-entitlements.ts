@@ -35,7 +35,7 @@ const NAV_PERMISSION: Record<string, string | string[]> = {
   integrations: 'integration:read:integration',
   developer: 'developer:read:app',
   marketplace: 'marketplace:read:listing',
-  ai: 'ai:governance:read',
+  ai: 'ai:chat:agent',
   scribe: 'ai:read:agent',
   'master-data': 'master-data:read:catalog',
   'hospital-config': 'hospital-config:read:hospital',
@@ -55,6 +55,7 @@ const NAV_PERMISSION: Record<string, string | string[]> = {
   coding: 'him:read:coding',
   cx: 'cx:read:cx',
   telemedicine: 'telemedicine:read:consult',
+  'imaging-ai': 'imaging:read:ai',
 };
 
 export interface EntitledNavItem {

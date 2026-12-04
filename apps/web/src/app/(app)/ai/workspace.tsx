@@ -1,0 +1,384 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import {
+  Badge,
+  Button,
+  ContentPanel,
+  Input,
+  PageHeader,
+  Stack,
+  StatusIndicator,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@squamed/ui';
+import { DataTable } from '@/components/data-table';
+
+type Row = Record<string, unknown>;
+
+interface Message {
+  role: 'user' | 'assistant';
+  content: string;
+}
+
+interface Reply {
+  reply: string;
+  modelName: string;
+  intent: string;
+  tokensUsed: number | null;
+  redacted: boolean;
+}
+
+const TABS = ['Chat', 'Approvals', 'Agents', 'Voice', 'Governance'] as const;
+type Tab = (typeof TABS)[number];
+
+/** The AI workspace: talk to the assistant, approve what it drafts, run agents, and review governance. */
+export function AiWorkspace({
+  apiFetch,
+  canGovern = false,
+}: {
+  apiFetch: <T>(p: string, o?: RequestInit) => Promise<T>;
+  // Governance is admin-only; everyone else gets the assistant, approvals, agents and voice.
+  canGovern?: boolean;
+}) {
+  // Governance is admin-only; everyone else gets the assistant, approvals, agents and voice.
+  const tabs = canGovern ? TABS : TABS.filter((entry) => entry !== 'Governance');
+  const [tab, setTab] = useState<Tab>('Chat');
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  // --- chat -----------------------------------------------------------------
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [input, setInput] = useState('');
+  const [sending, setSending] = useState(false);
+
+  async function send() {
+    const text = input.trim();
+    if (!text) return;
+    setSending(true);
+    setError(null);
+    const next: Message[] = [...messages, { role: 'user', content: text }];
+    setMessages(next);
+    setInput('');
+    try {
+      const reply = await apiFetch<Reply>('/ai/chat', {
+        method: 'POST',
+        body: JSON.stringify({ messages: next.map((m) => ({ role: m.role, content: m.content })) }),
+      });
+      setMessages([...next, { role: 'assistant', content: reply?.reply ?? '(no reply)' }]);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'The assistant did not answer');
+    } finally {
+      setSending(false);
+    }
+  }
+
+  // --- approvals ------------------------------------------------------------
+  const [actions, setActions] = useState<Row[]>([]);
+  const [busy, setBusy] = useState<string | null>(null);
+
+  const loadActions = useCallback(async () => {
+    try {
+      setActions((await apiFetch<Row[]>('/ai/actions')) ?? []);
+    } catch {
+      setActions([]);
+    }
+  }, [apiFetch]);
+
+  async function decide(action: Row, decision: 'approve' | 'reject') {
+    const id = String(action.id);
+    setBusy(id);
+    try {
+      await apiFetch(`/ai/actions/${id}/${decision}`, { method: 'POST', body: '{}' });
+      setNotice(`Action ${decision}d`);
+      await loadActions();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : `Failed to ${decision}`);
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  // --- agents ---------------------------------------------------------------
+  const [agents, setAgents] = useState<Row[]>([]);
+
+  const loadAgents = useCallback(async () => {
+    try {
+      setAgents((await apiFetch<Row[]>('/agent-sdk/agents')) ?? []);
+    } catch {
+      setAgents([]);
+    }
+  }, [apiFetch]);
+
+  async function agentAction(agent: Row, action: 'activate' | 'suspend') {
+    const id = String(agent.id);
+    setBusy(id);
+    try {
+      await apiFetch(`/agent-sdk/agents/${id}/${action}`, { method: 'POST', body: '{}' });
+      setNotice(`Agent ${action}d`);
+      await loadAgents();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : `Failed to ${action}`);
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  // --- voice ----------------------------------------------------------------
+  const [voice, setVoice] = useState<Row[]>([]);
+
+  const loadVoice = useCallback(async () => {
+    try {
+      setVoice((await apiFetch<Row[]>('/ai/voice/commands')) ?? []);
+    } catch {
+      setVoice([]);
+    }
+  }, [apiFetch]);
+
+  async function voiceDecide(command: Row, decision: 'approve' | 'reject') {
+    const id = String(command.id);
+    setBusy(id);
+    try {
+      await apiFetch(`/ai/voice/commands/${id}/${decision}`, { method: 'POST', body: '{}' });
+      setNotice(`Voice command ${decision}d`);
+      await loadVoice();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : `Failed to ${decision}`);
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  // --- governance -----------------------------------------------------------
+  const [costs, setCosts] = useState<Row | null>(null);
+  const [incidents, setIncidents] = useState<Row[]>([]);
+  const [evals, setEvals] = useState<Row[]>([]);
+  const [rail, setRail] = useState<Row[]>([]);
+  const [logs, setLogs] = useState<Row[]>([]);
+
+  const loadGovernance = useCallback(async () => {
+    const [c, i, e, r, l] = await Promise.all([
+      apiFetch<Row>('/ai/governance/costs').catch(() => null),
+      apiFetch<Row[]>('/ai/governance/incidents').catch(() => [] as Row[]),
+      apiFetch<Row[]>('/ai/governance/evals').catch(() => [] as Row[]),
+      apiFetch<Row[]>('/ai/rail/items').catch(() => [] as Row[]),
+      apiFetch<Row[]>('/ai/logs').catch(() => [] as Row[]),
+    ]);
+    setCosts(c);
+    setIncidents(i ?? []);
+    setEvals(e ?? []);
+    setRail(r ?? []);
+    setLogs(l ?? []);
+  }, [apiFetch]);
+
+  useEffect(() => {
+    if (tab === 'Approvals') void loadActions();
+    if (tab === 'Agents') void loadAgents();
+    if (tab === 'Voice') void loadVoice();
+    if (tab === 'Governance') void loadGovernance();
+  }, [tab, loadActions, loadAgents, loadVoice, loadGovernance]);
+
+  return (
+    <div style={{ padding: 24 }}>
+      <PageHeader title="AI" description="Ask the assistant, approve what it drafts, and review how it behaves." />
+
+      {error ? <StatusIndicator tone="critical" label={error} /> : null}
+      {notice ? <StatusIndicator tone="success" label={notice} /> : null}
+
+      <div style={{ display: 'flex', gap: 8, margin: '12px 0 16px', flexWrap: 'wrap' }}>
+        {tabs.map((entry) => (
+          <Button key={entry} variant={tab === entry ? 'primary' : 'outline'} size="sm" onClick={() => setTab(entry)}>
+            {entry}
+          </Button>
+        ))}
+      </div>
+
+      {tab === 'Chat' ? (
+        <ContentPanel>
+          <div style={{ display: 'grid', gap: 12, maxHeight: 460, overflowY: 'auto', marginBottom: 12 }}>
+            {messages.length === 0 ? (
+              <span style={{ fontSize: 13, color: 'var(--sq-fg-muted)' }}>
+                Ask about a patient, a ward, a bill, or say what you need to do.
+              </span>
+            ) : null}
+            {messages.map((message, index) => (
+              <div
+                key={index}
+                style={{
+                  alignSelf: message.role === 'user' ? 'flex-end' : 'flex-start',
+                  background: message.role === 'user' ? 'var(--sq-primary-soft)' : 'var(--sq-secondary)',
+                  borderRadius: 8,
+                  padding: '8px 12px',
+                  maxWidth: '80%',
+                  whiteSpace: 'pre-wrap',
+                }}
+              >
+                {message.content}
+              </div>
+            ))}
+          </div>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end' }}>
+            <div style={{ flex: 1 }}>
+              <Input label="Message" value={input} onChange={(e) => setInput(e.target.value)} placeholder="Ask SQUAMED…" />
+            </div>
+            <Button loading={sending} disabled={!input.trim()} onClick={() => void send()}>
+              Send
+            </Button>
+          </div>
+        </ContentPanel>
+      ) : null}
+
+      {tab === 'Approvals' ? (
+        <ContentPanel>
+          <Table>
+            <TableHead>
+              <TableRow>
+                <TableHeader>Type</TableHeader>
+                <TableHeader>Summary</TableHeader>
+                <TableHeader>Status</TableHeader>
+                <TableHeader />
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {actions.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={4}>Nothing waiting for approval.</TableCell>
+                </TableRow>
+              ) : null}
+              {actions.map((action) => (
+                <TableRow key={String(action.id)}>
+                  <TableCell>{String(action.actionType ?? '—')}</TableCell>
+                  <TableCell>{String(action.summary ?? '—')}</TableCell>
+                  <TableCell>
+                    <Badge variant={action.status === 'approved' ? 'success' : action.status === 'rejected' ? 'critical' : 'warning'}>
+                      {String(action.status ?? 'draft')}
+                    </Badge>
+                  </TableCell>
+                  <TableCell>
+                    {action.status === 'draft' || action.status === 'proposed' ? (
+                      <div style={{ display: 'flex', gap: 6 }}>
+                        <Button size="sm" disabled={busy === String(action.id)} onClick={() => void decide(action, 'approve')}>
+                          Approve
+                        </Button>
+                        <Button size="sm" variant="outline" disabled={busy === String(action.id)} onClick={() => void decide(action, 'reject')}>
+                          Reject
+                        </Button>
+                      </div>
+                    ) : null}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </ContentPanel>
+      ) : null}
+
+      {tab === 'Agents' ? (
+        <ContentPanel>
+          <Table>
+            <TableHead>
+              <TableRow>
+                <TableHeader>Code</TableHeader>
+                <TableHeader>Name</TableHeader>
+                <TableHeader>Status</TableHeader>
+                <TableHeader />
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {agents.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={4}>No agents registered.</TableCell>
+                </TableRow>
+              ) : null}
+              {agents.map((agent) => (
+                <TableRow key={String(agent.id)}>
+                  <TableCell>{String(agent.code ?? '—')}</TableCell>
+                  <TableCell>{String(agent.name ?? '—')}</TableCell>
+                  <TableCell>
+                    <Badge variant={agent.status === 'active' ? 'success' : 'neutral'}>{String(agent.status ?? '—')}</Badge>
+                  </TableCell>
+                  <TableCell>
+                    <div style={{ display: 'flex', gap: 6 }}>
+                      <Button size="sm" variant="outline" disabled={busy === String(agent.id)} onClick={() => void agentAction(agent, 'activate')}>
+                        Activate
+                      </Button>
+                      <Button size="sm" variant="outline" disabled={busy === String(agent.id)} onClick={() => void agentAction(agent, 'suspend')}>
+                        Suspend
+                      </Button>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </ContentPanel>
+      ) : null}
+
+      {tab === 'Voice' ? (
+        <ContentPanel>
+          <Table>
+            <TableHead>
+              <TableRow>
+                <TableHeader>Transcript</TableHeader>
+                <TableHeader>Status</TableHeader>
+                <TableHeader />
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {voice.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={3}>No voice commands.</TableCell>
+                </TableRow>
+              ) : null}
+              {voice.map((command) => (
+                <TableRow key={String(command.id)}>
+                  <TableCell>{String(command.transcript ?? '—')}</TableCell>
+                  <TableCell>{String(command.status ?? '—')}</TableCell>
+                  <TableCell>
+                    <div style={{ display: 'flex', gap: 6 }}>
+                      <Button size="sm" disabled={busy === String(command.id)} onClick={() => void voiceDecide(command, 'approve')}>
+                        Approve
+                      </Button>
+                      <Button size="sm" variant="outline" disabled={busy === String(command.id)} onClick={() => void voiceDecide(command, 'reject')}>
+                        Reject
+                      </Button>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </ContentPanel>
+      ) : null}
+
+      {tab === 'Governance' ? (
+        <Stack gap={16}>
+          <ContentPanel>
+            <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Costs</h2>
+            <DataTable rows={costs} empty="No cost data." />
+          </ContentPanel>
+          <ContentPanel>
+            <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Incidents</h2>
+            <DataTable rows={incidents} empty="No incidents." />
+          </ContentPanel>
+          <ContentPanel>
+            <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Evals</h2>
+            <DataTable rows={evals} empty="No evals." />
+          </ContentPanel>
+          <ContentPanel>
+            <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Rail</h2>
+            <DataTable rows={rail} empty="Nothing on the rail." />
+          </ContentPanel>
+          <ContentPanel>
+            <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Recent interactions</h2>
+            <DataTable rows={logs.slice(0, 10)} empty="No interactions." />
+          </ContentPanel>
+        </Stack>
+      ) : null}
+    </div>
+  );
+}

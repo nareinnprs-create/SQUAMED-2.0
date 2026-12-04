@@ -44,7 +44,7 @@
     "role": "ANAESTHESIOLOGIST",
     "department": "Anaesthesia",
     "landing": "/patients",
-    "offered": 9,
+    "offered": 10,
     "verdict": "PASS",
     "detail": "",
     "consoleErrors": [
@@ -67,6 +67,12 @@
       },
       {
         "route": "/surgery",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/icu",
         "status": 200,
         "ok": true,
         "detail": ""
@@ -622,7 +628,7 @@
     "role": "DOCTOR",
     "department": "Internal medicine",
     "landing": "/patients",
-    "offered": 17,
+    "offered": 18,
     "verdict": "PASS",
     "detail": "",
     "consoleErrors": [
@@ -651,6 +657,12 @@
       },
       {
         "route": "/surgery",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/icu",
         "status": 200,
         "ok": true,
         "detail": ""
@@ -1254,7 +1266,7 @@
     "role": "NURSE",
     "department": "Ward nursing",
     "landing": "/patients",
-    "offered": 15,
+    "offered": 16,
     "verdict": "PASS",
     "detail": "",
     "consoleErrors": [
@@ -1283,6 +1295,12 @@
       },
       {
         "route": "/surgery",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/icu",
         "status": 200,
         "ok": true,
         "detail": ""
@@ -1416,8 +1434,6 @@
     "verdict": "PASS",
     "detail": "",
     "consoleErrors": [
-      "Failed to load resource: the server responded with a status of 403 ()",
-      "Failed to load resource: the server responded with a status of 403 ()",
       "Failed to load resource: the server responded with a status of 403 ()"
     ],
     "routes": [
@@ -1916,7 +1932,7 @@
     "role": "SURGEON",
     "department": "Surgery / OT",
     "landing": "/patients",
-    "offered": 9,
+    "offered": 10,
     "verdict": "PASS",
     "detail": "",
     "consoleErrors": [
@@ -1939,6 +1955,12 @@
       },
       {
         "route": "/surgery",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/icu",
         "status": 200,
         "ok": true,
         "detail": ""
@@ -1986,7 +2008,7 @@
     "role": "SYSTEM_ADMIN",
     "department": "IT / system administration",
     "landing": "/dashboard",
-    "offered": 29,
+    "offered": 30,
     "verdict": "PASS",
     "detail": "",
     "consoleErrors": [
@@ -2021,6 +2043,12 @@
       },
       {
         "route": "/surgery",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/icu",
         "status": 200,
         "ok": true,
         "detail": ""

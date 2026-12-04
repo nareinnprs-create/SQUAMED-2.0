@@ -43,6 +43,7 @@ const NAV_PERMISSION: Record<string, string | string[]> = {
   ward: ['ipd:read:admission', 'ipd:write:admission'],
   nursing: 'nursing:read:nursing',
   surgery: 'surgery:read:surgery',
+  icu: 'icu:read:icu',
 };
 
 export interface EntitledNavItem {

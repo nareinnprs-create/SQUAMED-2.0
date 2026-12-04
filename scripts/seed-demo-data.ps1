@@ -297,6 +297,36 @@ if (-not $existingTheatre -or $existingTheatre.Count -eq 0) {
   }
 }
 
+# --- ICU: charted observations for the first inpatient -------------------------
+$existingIcu = (Api GET '/icu/vitals' $null $nurseToken).data
+if (-not $existingIcu -or $existingIcu.Count -eq 0) {
+  $icuPatient = $nursingPatients[0]
+  Api POST '/icu/vitals' @{
+    patientId = $icuPatient; systolic = 96; diastolic = 58; heartRate = 112
+    respiratoryRate = 24; temperature = 38.2; oxygenSaturation = 88
+  } $nurseToken | Out-Null
+  Api POST '/icu/fluid-balance' @{ patientId = $icuPatient; inputMl = 500; outputMl = 300 } $nurseToken | Out-Null
+  Api POST '/icu/ventilation' @{
+    patientId = $icuPatient; mode = 'SIMV'; fio2Percent = 50; peep = 8; tidalVolumeMl = 450
+  } $nurseToken | Out-Null
+  Api POST '/icu/infusions' @{
+    patientId = $icuPatient; drugName = 'Noradrenaline'; dose = '0.1 mcg/kg/min'; rateMlPerHour = 6; route = 'IV'
+  } $nurseToken | Out-Null
+  Write-Output 'ICU data seeded'
+}
+
+$existingIcuAlerts = (Api GET '/icu/alerts' $null $nurseToken).data
+if (-not $existingIcuAlerts -or $existingIcuAlerts.Count -eq 0) {
+  $icuVitals = (Api GET '/icu/vitals' $null $nurseToken).data
+  if ($icuVitals) {
+    Api POST '/icu/alerts' @{
+      patientId = $icuVitals[0].patientId; alertType = 'desaturation'; severity = 'high'
+      message = 'SpO2 88% on FiO2 50% - review ventilation'
+    } $nurseToken | Out-Null
+    Write-Output 'ICU alert seeded'
+  }
+}
+
 # --- emergency department: bays, a triage scale, and live arrivals -------------
 $scales = (Api GET '/ops/ed/triage-scales' $null $adminToken).data
 if (-not ($scales | Where-Object { $_.code -eq 'ESI' })) {

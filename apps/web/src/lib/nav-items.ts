@@ -8,6 +8,7 @@ export const navItems: SidebarItem[] = [
   { id: 'ward', label: 'Ward', href: '/ward' },
   { id: 'nursing', label: 'Nursing', href: '/nursing' },
   { id: 'surgery', label: 'Theatre', href: '/surgery' },
+  { id: 'icu', label: 'ICU', href: '/icu' },
   { id: 'empi', label: 'EMPI Review', href: '/empi' },
   { id: 'tasks', label: 'Task Inbox', href: '/tasks' },
   { id: 'audit', label: 'Audit Viewer', href: '/audit' },

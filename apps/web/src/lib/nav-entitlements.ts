@@ -52,6 +52,9 @@ const NAV_PERMISSION: Record<string, string | string[]> = {
   finance: 'finance:read:finance',
   group: 'group:read:group',
   bi: 'bi:read:bi',
+  coding: 'him:read:coding',
+  cx: 'cx:read:cx',
+  telemedicine: 'telemedicine:read:consult',
 };
 
 export interface EntitledNavItem {

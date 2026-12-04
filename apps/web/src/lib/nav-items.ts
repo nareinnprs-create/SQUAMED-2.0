@@ -13,6 +13,8 @@ export const navItems: SidebarItem[] = [
   { id: 'cssd', label: 'CSSD', href: '/cssd' },
   { id: 'kitchen', label: 'Kitchen', href: '/kitchen' },
   { id: 'therapy', label: 'Therapy', href: '/therapy' },
+  { id: 'insurance', label: 'Insurance', href: '/insurance' },
+  { id: 'finance', label: 'Finance', href: '/finance' },
   { id: 'empi', label: 'EMPI Review', href: '/empi' },
   { id: 'tasks', label: 'Task Inbox', href: '/tasks' },
   { id: 'audit', label: 'Audit Viewer', href: '/audit' },

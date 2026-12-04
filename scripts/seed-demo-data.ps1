@@ -419,6 +419,48 @@ if (-not $existingReferrals -or $existingReferrals.Count -eq 0) {
   Write-Output 'Therapy referral seeded'
 }
 
+# --- finance and insurance: a journal, a payable, a payer and a policy --------
+$financeLogin = (Api POST '/auth/login' @{ username = 'finance@demo.squamed.local'; password = $Password } $null)
+$financeToken = $financeLogin.data.accessToken
+$accounts = (Api GET '/finance/accounts' $null $financeToken).data
+if (-not $accounts -or $accounts.Count -eq 0) {
+  Api POST '/finance/accounts/seed' @{} $financeToken | Out-Null
+  $accounts = (Api GET '/finance/accounts' $null $financeToken).data
+}
+$journalPeriod = (Get-Date).ToString('yyyy-MM')
+$trial = (Api GET "/finance/reports/trial-balance?period=$journalPeriod" $null $financeToken).data
+if (-not $trial -or @($trial).Count -eq 0) {
+  Api POST '/finance/journals' @{
+    entryDate = (Get-Date).ToString('yyyy-MM-dd')
+    description = 'Demo opening entries'
+    lines = @(
+      @{ accountCode = '1000'; debitQar = 25000; creditQar = 0; description = 'Cash' },
+      @{ accountCode = '4000'; debitQar = 0; creditQar = 25000; description = 'Patient revenue' }
+    )
+  } $financeToken | Out-Null
+}
+$ap = (Api GET '/finance/ap/invoices' $null $financeToken).data
+if (-not $ap -or $ap.Count -eq 0) {
+  Api POST '/finance/ap/invoices' @{
+    vendorName = 'Gulf Medical Supplies'; number = 'AP-1001'
+    invoiceDate = (Get-Date).ToString('yyyy-MM-dd'); amountQar = 12500
+  } $financeToken | Out-Null
+}
+
+$insuranceLogin = (Api POST '/auth/login' @{ username = 'billing@demo.squamed.local'; password = $Password } $null)
+$insuranceToken = $insuranceLogin.data.accessToken
+$payers = (Api GET '/insurance/payers' $null $insuranceToken).data
+if (-not $payers -or $payers.Count -eq 0) {
+  $payer = (Api POST '/insurance/payers' @{ code = 'QIC'; name = 'Qatar Insurance Company'; payerType = 'CORPORATE' } $insuranceToken).data
+  if ($payer) {
+    Api POST '/insurance/policies' @{
+      patientId = $nursingPatients[0]; payerId = $payer.id; policyNumber = 'POL-1001'
+      validFrom = (Get-Date).ToString('yyyy-MM-dd'); coverageLimit = 50000
+    } $insuranceToken | Out-Null
+  }
+  Write-Output 'Insurance payer and policy seeded'
+}
+
 # --- emergency department: bays, a triage scale, and live arrivals -------------
 $scales = (Api GET '/ops/ed/triage-scales' $null $adminToken).data
 if (-not ($scales | Where-Object { $_.code -eq 'ESI' })) {

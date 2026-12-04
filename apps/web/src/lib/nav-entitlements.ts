@@ -48,6 +48,8 @@ const NAV_PERMISSION: Record<string, string | string[]> = {
   cssd: 'ops:read:ops',
   kitchen: 'kitchen:read:kitchen',
   therapy: 'allied:read:therapy',
+  insurance: 'insurance:read:claim',
+  finance: 'finance:read:finance',
 };
 
 export interface EntitledNavItem {

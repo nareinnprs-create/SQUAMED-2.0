@@ -507,8 +507,8 @@
     "email": "coo@demo.squamed.local",
     "role": "COO",
     "department": "Executive - operations",
-    "landing": "/tasks",
-    "offered": 5,
+    "landing": "/cssd",
+    "offered": 6,
     "verdict": "PASS",
     "detail": "",
     "consoleErrors": [
@@ -517,6 +517,12 @@
       "Failed to load resource: the server responded with a status of 403 ()"
     ],
     "routes": [
+      {
+        "route": "/cssd",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
       {
         "route": "/tasks",
         "status": 200,
@@ -554,7 +560,7 @@
     "role": "CSSD_TECHNICIAN",
     "department": "CSSD / sterile services",
     "landing": "/surgery",
-    "offered": 4,
+    "offered": 5,
     "verdict": "PASS",
     "detail": "",
     "consoleErrors": [
@@ -565,6 +571,12 @@
     "routes": [
       {
         "route": "/surgery",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/cssd",
         "status": 200,
         "ok": true,
         "detail": ""
@@ -634,7 +646,7 @@
     "role": "DOCTOR",
     "department": "Internal medicine",
     "landing": "/patients",
-    "offered": 19,
+    "offered": 21,
     "verdict": "PASS",
     "detail": "",
     "consoleErrors": [
@@ -675,6 +687,18 @@
       },
       {
         "route": "/blood-bank",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/cssd",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/therapy",
         "status": 200,
         "ok": true,
         "detail": ""
@@ -763,8 +787,8 @@
     "email": "facilities@demo.squamed.local",
     "role": "FACILITIES_OFFICER",
     "department": "Facilities",
-    "landing": "/tasks",
-    "offered": 4,
+    "landing": "/cssd",
+    "offered": 5,
     "verdict": "PASS",
     "detail": "",
     "consoleErrors": [
@@ -773,6 +797,12 @@
       "Failed to load resource: the server responded with a status of 403 ()"
     ],
     "routes": [
+      {
+        "route": "/cssd",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
       {
         "route": "/tasks",
         "status": 200,
@@ -942,7 +972,7 @@
     "role": "HOSPITAL_ADMIN",
     "department": "Hospital administration",
     "landing": "/patients",
-    "offered": 17,
+    "offered": 19,
     "verdict": "PASS",
     "detail": "",
     "consoleErrors": [
@@ -971,6 +1001,18 @@
       },
       {
         "route": "/blood-bank",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/kitchen",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/therapy",
         "status": 200,
         "ok": true,
         "detail": ""
@@ -1134,7 +1176,7 @@
     "role": "KITCHEN_STAFF",
     "department": "Kitchen / dietary",
     "landing": "/patients",
-    "offered": 5,
+    "offered": 6,
     "verdict": "PASS",
     "detail": "",
     "consoleErrors": [
@@ -1151,6 +1193,12 @@
       },
       {
         "route": "/ward",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/kitchen",
         "status": 200,
         "ok": true,
         "detail": ""
@@ -1290,7 +1338,7 @@
     "role": "NURSE",
     "department": "Ward nursing",
     "landing": "/patients",
-    "offered": 17,
+    "offered": 19,
     "verdict": "PASS",
     "detail": "",
     "consoleErrors": [
@@ -1331,6 +1379,18 @@
       },
       {
         "route": "/blood-bank",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/cssd",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/kitchen",
         "status": 200,
         "ok": true,
         "detail": ""
@@ -1408,7 +1468,7 @@
     "role": "PATHOLOGIST",
     "department": "Pathology",
     "landing": "/patients",
-    "offered": 6,
+    "offered": 7,
     "verdict": "PASS",
     "detail": "",
     "consoleErrors": [
@@ -1419,6 +1479,12 @@
     "routes": [
       {
         "route": "/patients",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/blood-bank",
         "status": 200,
         "ok": true,
         "detail": ""
@@ -1613,8 +1679,8 @@
     "email": "procurement@demo.squamed.local",
     "role": "PROCUREMENT_OFFICER",
     "department": "Procurement",
-    "landing": "/tasks",
-    "offered": 4,
+    "landing": "/cssd",
+    "offered": 5,
     "verdict": "PASS",
     "detail": "",
     "consoleErrors": [
@@ -1623,6 +1689,12 @@
       "Failed to load resource: the server responded with a status of 403 ()"
     ],
     "routes": [
+      {
+        "route": "/cssd",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
       {
         "route": "/tasks",
         "status": 200,
@@ -2044,7 +2116,7 @@
     "role": "SYSTEM_ADMIN",
     "department": "IT / system administration",
     "landing": "/dashboard",
-    "offered": 31,
+    "offered": 34,
     "verdict": "PASS",
     "detail": "",
     "consoleErrors": [
@@ -2091,6 +2163,24 @@
       },
       {
         "route": "/blood-bank",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/cssd",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/kitchen",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/therapy",
         "status": 200,
         "ok": true,
         "detail": ""
@@ -2246,7 +2336,7 @@
     "role": "THERAPIST",
     "department": "Physiotherapy",
     "landing": "/patients",
-    "offered": 7,
+    "offered": 8,
     "verdict": "PASS",
     "detail": "",
     "consoleErrors": [
@@ -2257,6 +2347,12 @@
     "routes": [
       {
         "route": "/patients",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/therapy",
         "status": 200,
         "ok": true,
         "detail": ""

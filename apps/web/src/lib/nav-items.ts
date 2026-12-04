@@ -5,6 +5,7 @@ import type { SidebarItem } from '@squamed/ui';
 export const navItems: SidebarItem[] = [
   { id: 'dashboard', label: 'Dashboard', href: '/dashboard' },
   { id: 'patients', label: 'Patients', href: '/patients' },
+  { id: 'ward', label: 'Ward', href: '/ward' },
   { id: 'empi', label: 'EMPI Review', href: '/empi' },
   { id: 'tasks', label: 'Task Inbox', href: '/tasks' },
   { id: 'audit', label: 'Audit Viewer', href: '/audit' },

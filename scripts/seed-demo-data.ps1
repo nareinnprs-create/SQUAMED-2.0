@@ -201,6 +201,31 @@ foreach ($patientId in @($demoPatients | Select-Object -First 10)) {
 }
 Write-Output "Encounters: $encounters, lab orders: $labOrders, radiology orders: $radOrders, prescriptions: $prescriptions"
 
+# --- inpatients: two patients on the ward --------------------------------------
+$reception = (Api POST '/auth/login' @{ username = 'reception@demo.squamed.local'; password = $Password } $null)
+$receptionToken = $reception.data.accessToken
+$wardBeds = (Api GET "/hospital-config/hospitals/$demoHospitalId/beds" $null $adminToken).data | Where-Object { $_.wardId -eq $ward.id }
+$activeAdmissions = (Api GET '/admissions?status=admitted' $null $receptionToken).data
+$alreadyAdmitted = @($activeAdmissions | ForEach-Object { $_.patientId })
+$toAdmit = @($demoPatients | Where-Object { $_ -notin $alreadyAdmitted } | Select-Object -First ([Math]::Max(0, 2 - $alreadyAdmitted.Count)))
+if ($toAdmit.Count -gt 0) {
+  $admitIndex = 0
+  $freeBeds = @($wardBeds | Where-Object { $_.id -notin @($activeAdmissions | ForEach-Object { $_.bedId }) })
+  foreach ($patientId in $toAdmit) {
+    $bed = $freeBeds[$admitIndex]
+    if (-not $bed) { break }
+    $admitIndex++
+    Api POST '/admissions' @{
+      patientId = $patientId
+      bedId = $bed.id
+      admissionType = 'elective'
+      admissionDiagnosis = if ($admitIndex -eq 1) { 'Community-acquired pneumonia' } else { 'Diabetic foot infection' }
+      source = 'opd'
+    } $receptionToken | Out-Null
+  }
+  Write-Output "Inpatients admitted: $admitIndex"
+}
+
 # --- emergency department: bays, a triage scale, and live arrivals -------------
 $scales = (Api GET '/ops/ed/triage-scales' $null $adminToken).data
 if (-not ($scales | Where-Object { $_.code -eq 'ESI' })) {

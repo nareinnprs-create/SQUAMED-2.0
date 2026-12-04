@@ -1,0 +1,596 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import {
+  Badge,
+  Button,
+  ContentPanel,
+  Input,
+  Modal,
+  PageHeader,
+  Select,
+  Stack,
+  StatusIndicator,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@squamed/ui';
+import type { BadgeVariant } from '@squamed/ui';
+
+interface BedRow {
+  bedId: string;
+  label: string;
+  wardId: string | null;
+  status: string;
+  isolationType: string;
+  admissionId: string | null;
+  patientId: string | null;
+  admittedAt: string | null;
+}
+
+interface Admission {
+  id: string;
+  patientId: string;
+  admissionType: string;
+  status: string;
+  bedId: string | null;
+  wardId: string | null;
+  admissionDiagnosis: string | null;
+  admittedAt: string | null;
+}
+
+interface AdmissionRequest {
+  id: string;
+  patientId: string;
+  reason: string | null;
+  priority: string;
+  status: string;
+  createdAt: string | null;
+}
+
+interface PatientSummary {
+  id: string;
+  firstName: string | null;
+  lastName: string | null;
+  mrn: string | null;
+}
+
+type ApiFetch = <T>(path: string, options?: RequestInit) => Promise<T>;
+
+const fullName = (p: PatientSummary | null | undefined) =>
+  p ? [p.firstName, p.lastName].filter(Boolean).join(' ') || p.mrn || p.id : '';
+
+function bedTone(status: string): BadgeVariant {
+  if (status === 'available') return 'success';
+  if (status === 'occupied') return 'warning';
+  if (status === 'cleaning') return 'information';
+  return 'neutral';
+}
+
+/**
+ * Ward / IPD: the live bed board, the admissions list, the requests doctors raise, and the
+ * transfer/discharge/checklist/diet actions reception and administration run.
+ */
+export function WardWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
+  const [beds, setBeds] = useState<BedRow[]>([]);
+  const [admissions, setAdmissions] = useState<Admission[]>([]);
+  const [requests, setRequests] = useState<AdmissionRequest[]>([]);
+  const [names, setNames] = useState<Record<string, string>>({});
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(async () => {
+    try {
+      const [board, active, openRequests] = await Promise.all([
+        apiFetch<BedRow[]>('/beds/board').catch(() => [] as BedRow[]),
+        apiFetch<Admission[]>('/admissions?status=admitted').catch(() => [] as Admission[]),
+        apiFetch<AdmissionRequest[]>('/admissions/requests?status=requested').catch(() => [] as AdmissionRequest[]),
+      ]);
+      setBeds(board ?? []);
+      setAdmissions(active ?? []);
+      setRequests(openRequests ?? []);
+      setError(null);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to load the ward');
+    }
+  }, [apiFetch]);
+
+  useEffect(() => {
+    void load();
+    const timer = setInterval(() => void load(), 15000);
+    return () => clearInterval(timer);
+  }, [load]);
+
+  useEffect(() => {
+    const ids = [...new Set([...admissions.map((a) => a.patientId), ...requests.map((r) => r.patientId), ...beds.map((b) => b.patientId ?? '')])].filter(
+      (id) => id && !names[id],
+    );
+    if (ids.length === 0) return;
+    let cancelled = false;
+    void Promise.all(
+      ids.slice(0, 25).map((id) =>
+        apiFetch<PatientSummary>(`/patients/${id}`)
+          .then((p) => [id, fullName(p)] as const)
+          .catch(() => [id, id.slice(0, 8)] as const),
+      ),
+    ).then((pairs) => {
+      if (!cancelled) setNames((current) => ({ ...current, ...Object.fromEntries(pairs) }));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [apiFetch, admissions, requests, beds, names]);
+
+  const availableBeds = beds.filter((b) => b.status === 'available');
+
+  // --- admit a request ------------------------------------------------------
+  const [requestBed, setRequestBed] = useState<Record<string, string>>({});
+
+  async function completeRequest(request: AdmissionRequest) {
+    setBusy(true);
+    setError(null);
+    try {
+      await apiFetch(`/admissions/requests/${request.id}/complete`, {
+        method: 'POST',
+        body: JSON.stringify({ admissionType: 'elective', bedId: requestBed[request.id] || undefined }),
+      });
+      setNotice(`${names[request.patientId] ?? 'Patient'} admitted`);
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to complete the admission');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function cancelRequest(request: AdmissionRequest) {
+    setBusy(true);
+    try {
+      await apiFetch(`/admissions/requests/${request.id}/cancel`, { method: 'POST', body: '{}' });
+      setNotice('Request cancelled');
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to cancel the request');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  // --- direct admission -----------------------------------------------------
+  const [admitOpen, setAdmitOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const [results, setResults] = useState<PatientSummary[]>([]);
+  const [patient, setPatient] = useState<PatientSummary | null>(null);
+  const [admitBed, setAdmitBed] = useState('');
+  const [admitType, setAdmitType] = useState('elective');
+  const [diagnosis, setDiagnosis] = useState('');
+
+  async function searchPatients() {
+    if (query.trim().length < 2) return setResults([]);
+    try {
+      setResults((await apiFetch<PatientSummary[]>(`/patients?query=${encodeURIComponent(query.trim())}&size=8`)) ?? []);
+    } catch {
+      setResults([]);
+    }
+  }
+
+  async function admitPatient() {
+    if (!patient) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await apiFetch('/admissions', {
+        method: 'POST',
+        body: JSON.stringify({
+          patientId: patient.id,
+          bedId: admitBed || undefined,
+          admissionType: admitType,
+          admissionDiagnosis: diagnosis || undefined,
+          source: 'reception',
+        }),
+      });
+      setAdmitOpen(false);
+      setPatient(null);
+      setQuery('');
+      setResults([]);
+      setDiagnosis('');
+      setNotice(`${fullName(patient)} admitted`);
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to admit the patient');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  // --- transfer / discharge / checklist / diet ------------------------------
+  const [transferTarget, setTransferTarget] = useState<Admission | null>(null);
+  const [transferBed, setTransferBed] = useState('');
+  const [transferReason, setTransferReason] = useState('');
+
+  async function transfer() {
+    if (!transferTarget) return;
+    setBusy(true);
+    try {
+      await apiFetch(`/admissions/${transferTarget.id}/transfer`, {
+        method: 'POST',
+        body: JSON.stringify({ toBedId: transferBed, reason: transferReason || undefined }),
+      });
+      setTransferTarget(null);
+      setTransferBed('');
+      setNotice('Patient transferred');
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to transfer');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const [dischargeTarget, setDischargeTarget] = useState<Admission | null>(null);
+  const [dischargeType, setDischargeType] = useState('routine');
+  const [dischargeNotes, setDischargeNotes] = useState('');
+  const [summaryText, setSummaryText] = useState('');
+  const [pharmacyReturn, setPharmacyReturn] = useState(false);
+  const [finalBill, setFinalBill] = useState(false);
+
+  async function discharge() {
+    if (!dischargeTarget) return;
+    setBusy(true);
+    setError(null);
+    try {
+      if (summaryText) {
+        await apiFetch(`/admissions/${dischargeTarget.id}/discharge-summary`, {
+          method: 'PUT',
+          body: JSON.stringify({ summaryText, followUpPlan: null }),
+        });
+      }
+      if (pharmacyReturn) {
+        await apiFetch(`/admissions/${dischargeTarget.id}/checklist/pharmacy_return`, { method: 'POST', body: '{}' });
+      }
+      if (finalBill) {
+        await apiFetch(`/admissions/${dischargeTarget.id}/checklist/final_bill`, { method: 'POST', body: '{}' });
+      }
+      await apiFetch(`/admissions/${dischargeTarget.id}/discharge`, {
+        method: 'POST',
+        body: JSON.stringify({ dischargeType, dischargeNotes: dischargeNotes || undefined }),
+      });
+      setDischargeTarget(null);
+      setDischargeNotes('');
+      setSummaryText('');
+      setNotice('Patient discharged');
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to discharge');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const [dietTarget, setDietTarget] = useState<Admission | null>(null);
+  const [dietType, setDietType] = useState('regular');
+  const [restrictions, setRestrictions] = useState('');
+
+  async function orderDiet() {
+    if (!dietTarget) return;
+    setBusy(true);
+    try {
+      await apiFetch(`/admissions/${dietTarget.id}/diet-orders`, {
+        method: 'POST',
+        body: JSON.stringify({ dietType, restrictions: restrictions || undefined }),
+      });
+      setDietTarget(null);
+      setRestrictions('');
+      setNotice('Diet order placed');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to place the diet order');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function setBedStatus(bed: BedRow, status: 'cleaning' | 'available') {
+    setBusy(true);
+    try {
+      await apiFetch(`/beds/${bed.bedId}/${status}`, { method: 'POST', body: '{}' });
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : `Failed to mark the bed ${status}`);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div style={{ padding: 24 }}>
+      <PageHeader
+        title="Ward"
+        description="Bed board, admissions, transfers and discharge."
+        actions={
+          <div style={{ display: 'flex', gap: 8 }}>
+            <Button variant="outline" onClick={() => void load()}>
+              Refresh
+            </Button>
+            <Button onClick={() => setAdmitOpen(true)}>Admit patient</Button>
+          </div>
+        }
+      />
+
+      {error ? <StatusIndicator tone="critical" label={error} /> : null}
+      {notice ? <StatusIndicator tone="success" label={notice} /> : null}
+
+      <Stack gap={16}>
+        <ContentPanel>
+          <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Bed board</h2>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 10 }}>
+            {beds.length === 0 ? <span style={{ fontSize: 13, color: 'var(--sq-fg-muted)' }}>No beds configured.</span> : null}
+            {beds.map((bed) => (
+              <div
+                key={bed.bedId}
+                style={{ border: '1px solid var(--sq-border)', borderRadius: 8, padding: 10, display: 'grid', gap: 4 }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <strong>{bed.label}</strong>
+                  <Badge variant={bedTone(bed.status)}>{bed.status}</Badge>
+                </div>
+                <div style={{ fontSize: 13, minHeight: 18 }}>{bed.patientId ? names[bed.patientId] ?? bed.patientId.slice(0, 8) : '—'}</div>
+                <div style={{ display: 'flex', gap: 6 }}>
+                  <Button size="sm" variant="outline" disabled={busy || bed.status === 'cleaning'} onClick={() => void setBedStatus(bed, 'cleaning')}>
+                    Clean
+                  </Button>
+                  <Button size="sm" variant="outline" disabled={busy || bed.status === 'available'} onClick={() => void setBedStatus(bed, 'available')}>
+                    Ready
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </ContentPanel>
+
+        {requests.length > 0 ? (
+          <ContentPanel>
+            <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Admission requests</h2>
+            <Table>
+              <TableHead>
+                <TableRow>
+                  <TableHeader>Patient</TableHeader>
+                  <TableHeader>Reason</TableHeader>
+                  <TableHeader>Priority</TableHeader>
+                  <TableHeader>Bed</TableHeader>
+                  <TableHeader />
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {requests.map((request) => (
+                  <TableRow key={request.id}>
+                    <TableCell>{names[request.patientId] ?? request.patientId.slice(0, 8)}</TableCell>
+                    <TableCell>{request.reason ?? '—'}</TableCell>
+                    <TableCell>{request.priority}</TableCell>
+                    <TableCell>
+                      <Select
+                        label="Bed"
+                        value={requestBed[request.id] ?? ''}
+                        onChange={(e) => setRequestBed((current) => ({ ...current, [request.id]: e.target.value }))}
+                      >
+                        <option value="">Auto-allocate</option>
+                        {availableBeds.map((bed) => (
+                          <option key={bed.bedId} value={bed.bedId}>
+                            {bed.label}
+                          </option>
+                        ))}
+                      </Select>
+                    </TableCell>
+                    <TableCell>
+                      <div style={{ display: 'flex', gap: 6 }}>
+                        <Button size="sm" disabled={busy} onClick={() => void completeRequest(request)}>
+                          Admit
+                        </Button>
+                        <Button size="sm" variant="outline" disabled={busy} onClick={() => void cancelRequest(request)}>
+                          Cancel
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </ContentPanel>
+        ) : null}
+
+        <ContentPanel>
+          <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Admitted patients</h2>
+          <Table>
+            <TableHead>
+              <TableRow>
+                <TableHeader>Patient</TableHeader>
+                <TableHeader>Type</TableHeader>
+                <TableHeader>Bed</TableHeader>
+                <TableHeader>Since</TableHeader>
+                <TableHeader>Diagnosis</TableHeader>
+                <TableHeader />
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {admissions.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={6}>No patients admitted.</TableCell>
+                </TableRow>
+              ) : null}
+              {admissions.map((admission) => (
+                <TableRow key={admission.id}>
+                  <TableCell>{names[admission.patientId] ?? admission.patientId.slice(0, 8)}</TableCell>
+                  <TableCell>{admission.admissionType}</TableCell>
+                  <TableCell>{beds.find((b) => b.bedId === admission.bedId)?.label ?? '—'}</TableCell>
+                  <TableCell>{admission.admittedAt ? new Date(admission.admittedAt).toLocaleString() : '—'}</TableCell>
+                  <TableCell>{admission.admissionDiagnosis ?? '—'}</TableCell>
+                  <TableCell>
+                    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                      <Button size="sm" variant="outline" disabled={busy} onClick={() => setTransferTarget(admission)}>
+                        Transfer
+                      </Button>
+                      <Button size="sm" variant="outline" disabled={busy} onClick={() => setDietTarget(admission)}>
+                        Diet
+                      </Button>
+                      <Button size="sm" disabled={busy} onClick={() => setDischargeTarget(admission)}>
+                        Discharge
+                      </Button>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </ContentPanel>
+      </Stack>
+
+      <Modal
+        open={admitOpen}
+        onClose={() => setAdmitOpen(false)}
+        title="Admit patient"
+        description="Search the patient and allocate a bed."
+        footer={
+          <>
+            <Button variant="outline" onClick={() => setAdmitOpen(false)}>
+              Cancel
+            </Button>
+            <Button loading={busy} disabled={!patient} onClick={() => void admitPatient()}>
+              Admit
+            </Button>
+          </>
+        }
+      >
+        <Stack gap={12}>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end' }}>
+            <div style={{ flex: 1 }}>
+              <Input label="Patient search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Name, MRN or phone" />
+            </div>
+            <Button variant="outline" onClick={() => void searchPatients()}>
+              Search
+            </Button>
+          </div>
+          {results.length > 0 ? (
+            <div style={{ display: 'grid', gap: 6 }}>
+              {results.map((p) => (
+                <Button key={p.id} variant={patient?.id === p.id ? 'primary' : 'outline'} onClick={() => setPatient(p)}>
+                  {fullName(p)} · {p.mrn ?? p.id.slice(0, 8)}
+                </Button>
+              ))}
+            </div>
+          ) : null}
+          <Select label="Bed" value={admitBed} onChange={(e) => setAdmitBed(e.target.value)}>
+            <option value="">Auto-allocate</option>
+            {availableBeds.map((bed) => (
+              <option key={bed.bedId} value={bed.bedId}>
+                {bed.label}
+              </option>
+            ))}
+          </Select>
+          <Select label="Admission type" value={admitType} onChange={(e) => setAdmitType(e.target.value)}>
+            <option value="elective">Elective</option>
+            <option value="emergency">Emergency</option>
+            <option value="day_care">Day care</option>
+            <option value="observation">Observation</option>
+          </Select>
+          <Input label="Admission diagnosis" value={diagnosis} onChange={(e) => setDiagnosis(e.target.value)} />
+        </Stack>
+      </Modal>
+
+      <Modal
+        open={Boolean(transferTarget)}
+        onClose={() => setTransferTarget(null)}
+        title="Transfer patient"
+        description={transferTarget ? names[transferTarget.patientId] ?? transferTarget.patientId.slice(0, 8) : undefined}
+        footer={
+          <>
+            <Button variant="outline" onClick={() => setTransferTarget(null)}>
+              Cancel
+            </Button>
+            <Button loading={busy} disabled={!transferBed} onClick={() => void transfer()}>
+              Transfer
+            </Button>
+          </>
+        }
+      >
+        <Stack gap={12}>
+          <Select label="To bed" value={transferBed} onChange={(e) => setTransferBed(e.target.value)}>
+            <option value="">Choose a bed</option>
+            {availableBeds.map((bed) => (
+              <option key={bed.bedId} value={bed.bedId}>
+                {bed.label}
+              </option>
+            ))}
+          </Select>
+          <Input label="Reason" value={transferReason} onChange={(e) => setTransferReason(e.target.value)} />
+        </Stack>
+      </Modal>
+
+      <Modal
+        open={Boolean(dischargeTarget)}
+        onClose={() => setDischargeTarget(null)}
+        title="Discharge patient"
+        description={dischargeTarget ? names[dischargeTarget.patientId] ?? dischargeTarget.patientId.slice(0, 8) : undefined}
+        footer={
+          <>
+            <Button variant="outline" onClick={() => setDischargeTarget(null)}>
+              Cancel
+            </Button>
+            <Button loading={busy} onClick={() => void discharge()}>
+              Discharge
+            </Button>
+          </>
+        }
+      >
+        <Stack gap={12}>
+          <Input label="Discharge summary" value={summaryText} onChange={(e) => setSummaryText(e.target.value)} placeholder="Course, outcome, follow-up" />
+          <Select label="Discharge type" value={dischargeType} onChange={(e) => setDischargeType(e.target.value)}>
+            <option value="routine">Routine</option>
+            <option value="against_advice">Against advice</option>
+            <option value="transfer">Transfer</option>
+            <option value="deceased">Deceased</option>
+          </Select>
+          <Input label="Notes" value={dischargeNotes} onChange={(e) => setDischargeNotes(e.target.value)} />
+          <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 14 }}>
+            <input type="checkbox" checked={pharmacyReturn} onChange={(e) => setPharmacyReturn(e.target.checked)} />
+            Pharmacy return complete
+          </label>
+          <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 14 }}>
+            <input type="checkbox" checked={finalBill} onChange={(e) => setFinalBill(e.target.checked)} />
+            Final bill settled
+          </label>
+        </Stack>
+      </Modal>
+
+      <Modal
+        open={Boolean(dietTarget)}
+        onClose={() => setDietTarget(null)}
+        title="Diet order"
+        description={dietTarget ? names[dietTarget.patientId] ?? dietTarget.patientId.slice(0, 8) : undefined}
+        footer={
+          <>
+            <Button variant="outline" onClick={() => setDietTarget(null)}>
+              Cancel
+            </Button>
+            <Button loading={busy} onClick={() => void orderDiet()}>
+              Place order
+            </Button>
+          </>
+        }
+      >
+        <Stack gap={12}>
+          <Select label="Diet type" value={dietType} onChange={(e) => setDietType(e.target.value)}>
+            <option value="regular">Regular</option>
+            <option value="diabetic">Diabetic</option>
+            <option value="renal">Renal</option>
+            <option value="soft">Soft</option>
+            <option value="npo">Nil by mouth</option>
+          </Select>
+          <Input label="Restrictions" value={restrictions} onChange={(e) => setRestrictions(e.target.value)} placeholder="e.g. no added salt" />
+        </Stack>
+      </Modal>
+    </div>
+  );
+}

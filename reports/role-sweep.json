@@ -510,7 +510,7 @@
     "role": "CONTACT_CENTRE_AGENT",
     "department": "Contact centre",
     "landing": "/patients",
-    "offered": 6,
+    "offered": 8,
     "verdict": "PASS",
     "detail": "",
     "consoleErrors": [
@@ -521,6 +521,18 @@
     "routes": [
       {
         "route": "/patients",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/cx",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/telemedicine",
         "status": 200,
         "ok": true,
         "detail": ""
@@ -706,7 +718,7 @@
     "role": "DOCTOR",
     "department": "Internal medicine",
     "landing": "/patients",
-    "offered": 21,
+    "offered": 22,
     "verdict": "PASS",
     "detail": "",
     "consoleErrors": [
@@ -759,6 +771,12 @@
       },
       {
         "route": "/therapy",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/telemedicine",
         "status": 200,
         "ok": true,
         "detail": ""
@@ -1068,12 +1086,12 @@
     "role": "HOSPITAL_ADMIN",
     "department": "Hospital administration",
     "landing": "/patients",
-    "offered": 22,
+    "offered": 25,
     "verdict": "PASS",
     "detail": "",
     "consoleErrors": [
-      "Failed to load resource: the server responded with a status of 403 ()",
-      "Failed to load resource: the server responded with a status of 403 ()",
+      "Failed to load resource: the server responded with a status of 404 ()",
+      "Failed to load resource: the server responded with a status of 400 ()",
       "Failed to load resource: the server responded with a status of 403 ()"
     ],
     "routes": [
@@ -1127,6 +1145,24 @@
       },
       {
         "route": "/bi",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/coding",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/cx",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/telemedicine",
         "status": 200,
         "ok": true,
         "detail": ""
@@ -1400,7 +1436,7 @@
     "role": "MEDICAL_CODER",
     "department": "Medical coding",
     "landing": "/patients",
-    "offered": 6,
+    "offered": 7,
     "verdict": "PASS",
     "detail": "",
     "consoleErrors": [
@@ -1411,6 +1447,12 @@
     "routes": [
       {
         "route": "/patients",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/coding",
         "status": 200,
         "ok": true,
         "detail": ""
@@ -1644,6 +1686,8 @@
     "verdict": "PASS",
     "detail": "",
     "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Failed to load resource: the server responded with a status of 403 ()",
       "Failed to load resource: the server responded with a status of 403 ()"
     ],
     "routes": [
@@ -1702,7 +1746,7 @@
     "role": "PATIENT_EXPERIENCE_OFFICER",
     "department": "Patient experience",
     "landing": "/patients",
-    "offered": 4,
+    "offered": 5,
     "verdict": "PASS",
     "detail": "",
     "consoleErrors": [
@@ -1713,6 +1757,12 @@
     "routes": [
       {
         "route": "/patients",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/cx",
         "status": 200,
         "ok": true,
         "detail": ""
@@ -2242,7 +2292,7 @@
     "role": "SYSTEM_ADMIN",
     "department": "IT / system administration",
     "landing": "/dashboard",
-    "offered": 38,
+    "offered": 41,
     "verdict": "PASS",
     "detail": "",
     "consoleErrors": [
@@ -2331,6 +2381,24 @@
       },
       {
         "route": "/bi",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/coding",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/cx",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/telemedicine",
         "status": 200,
         "ok": true,
         "detail": ""

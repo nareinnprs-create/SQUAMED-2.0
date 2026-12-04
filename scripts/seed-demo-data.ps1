@@ -461,6 +461,62 @@ if (-not $payers -or $payers.Count -eq 0) {
   Write-Output 'Insurance payer and policy seeded'
 }
 
+# --- records, patient experience and telemedicine ------------------------------
+$coderLogin = (Api POST '/auth/login' @{ username = 'coder@demo.squamed.local'; password = $Password } $null)
+$coderToken = $coderLogin.data.accessToken
+$existingQueries = (Api GET '/him/queries' $null $coderToken).data
+if (-not $existingQueries -or $existingQueries.Count -eq 0) {
+  $queue = (Api GET '/him/coding-queue' $null $coderToken).data
+  if ($queue -and $queue.Count -gt 0) {
+    Api POST '/him/queries' @{ encounterId = $queue[0].encounterId; question = 'Confirm the principal diagnosis for this encounter.' } $coderToken | Out-Null
+    Write-Output 'Coding query seeded'
+  }
+}
+
+$cxLogin = (Api POST '/auth/login' @{ username = 'patient.experience@demo.squamed.local'; password = $Password } $null)
+$cxToken = $cxLogin.data.accessToken
+$existingFeedback = (Api GET '/cx/feedback' $null $cxToken).data
+if (-not $existingFeedback -or $existingFeedback.Count -eq 0) {
+  Api POST '/cx/feedback' @{
+    patientId = $nursingPatients[0]; score = 9; category = 'care'
+    comment = 'Nursing staff were attentive and explained everything clearly.'
+  } $cxToken | Out-Null
+  Api POST '/cx/interactions' @{
+    patientId = $nursingPatients[0]; channel = 'phone'; direction = 'inbound'
+    subject = 'Question about discharge medication'
+  } $cxToken | Out-Null
+  Api POST '/cx/intl-cases' @{
+    patientId = $nursingPatients[0]; country = 'India'; language = 'Hindi'; interpreterNeeded = $true
+    notes = 'Patient prefers Hindi for consent discussions'
+  } $cxToken | Out-Null
+  Write-Output 'Patient experience data seeded'
+}
+
+$teleLogin = (Api POST '/auth/login' @{ username = 'doctor@demo.squamed.local'; password = $Password } $null)
+$teleToken = $teleLogin.data.accessToken
+$teleUserId = (Api GET '/auth/me' $null $teleToken).data.userId
+# Telemedicine needs an RMP employee claimed by the doctor's login. Seed the employee once.
+$employees = (Api GET '/master-data/employees' $null $adminToken).data
+$rmp = $employees | Where-Object { $_.licenseNumber -eq 'RMP-1001' } | Select-Object -First 1
+if (-not $rmp) {
+  $rmp = (Api POST '/master-data/employees' @{
+      code = 'DOC-1'; firstName = 'Yousef'; lastName = 'Haddad'; designation = 'Consultant'
+      department = 'Internal medicine'; licenseNumber = 'RMP-1001'
+      licenseExpiry = (Get-Date).AddYears(2).ToString('yyyy-MM-dd')
+      userId = $teleUserId; hospitalId = $demoHospitalId
+    } $adminToken).data
+}
+$existingConsults = (Api GET '/telemedicine/consults' $null $teleToken).data
+if ((-not $existingConsults -or $existingConsults.Count -eq 0) -and $rmp) {
+  Api POST '/telemedicine/consults' @{
+    patientId = $nursingPatients[0]; doctorUserId = $teleUserId; rmpEmployeeId = $rmp.id
+    consultType = 'follow_up'; mode = 'video'
+    scheduledAt = (Get-Date).AddHours(2).ToUniversalTime().ToString('o')
+    meetingRef = 'demo-room-1'
+  } $teleToken | Out-Null
+  Write-Output 'Telemedicine consult seeded'
+}
+
 # --- emergency department: bays, a triage scale, and live arrivals -------------
 $scales = (Api GET '/ops/ed/triage-scales' $null $adminToken).data
 if (-not ($scales | Where-Object { $_.code -eq 'ESI' })) {

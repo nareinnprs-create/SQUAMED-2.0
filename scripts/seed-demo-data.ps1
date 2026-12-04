@@ -226,6 +226,56 @@ if ($toAdmit.Count -gt 0) {
   Write-Output "Inpatients admitted: $admitIndex"
 }
 
+# --- nursing: medication round, observations, handover, assessment, care plan ---
+$nurseLogin = (Api POST '/auth/login' @{ username = 'nurse@demo.squamed.local'; password = $Password } $null)
+$nurseToken = $nurseLogin.data.accessToken
+$nursingPatients = @($demoPatients | Select-Object -First 2)
+$existingMar = (Api GET '/nursing/mar' $null $nurseToken).data
+if (-not $existingMar -or $existingMar.Count -eq 0) {
+  $medIndex = 0
+  foreach ($patientId in $nursingPatients) {
+    $medIndex++
+    Api POST '/nursing/mar' @{
+      patientId = $patientId
+      medicationName = if ($medIndex -eq 1) { 'Amoxicillin' } else { 'Paracetamol' }
+      dose = if ($medIndex -eq 1) { '500 mg' } else { '1 g' }
+      route = 'oral'
+      scheduledAt = (Get-Date).AddHours(1).ToString('o')
+    } $nurseToken | Out-Null
+    Api POST '/nursing/vitals' @{
+      patientId = $patientId
+      systolic = 118 + $medIndex; diastolic = 76 + $medIndex
+      heartRate = 78 + $medIndex; respiratoryRate = 16
+      temperature = 37.1; oxygenSaturation = 97
+    } $nurseToken | Out-Null
+  }
+  Api POST '/nursing/handovers' @{
+    shift = 'morning'; situation = 'Two inpatients stable on the medical ward'
+    background = 'Pneumonia and diabetic foot infection, both on IV antibiotics'
+    assessment = 'Afebrile, observations within range'
+    recommendation = 'Continue antibiotics, review wound dressing in the morning'
+  } $nurseToken | Out-Null
+  Api POST '/nursing/assessments' @{
+    patientId = $nursingPatients[0]; assessmentType = 'nursing'; findings = 'Chest clear, no distress'; riskLevel = 'low'
+  } $nurseToken | Out-Null
+  Api POST '/nursing/careplans' @{
+    patientId = $nursingPatients[0]; title = 'Infection control'; problem = 'Community-acquired pneumonia'
+    goal = 'Afebrile within 48 hours'; interventions = 'IV antibiotics, 4-hourly observations, encourage fluids'
+  } $nurseToken | Out-Null
+  Write-Output 'Nursing data seeded'
+}
+
+$existingHandovers = (Api GET '/nursing/handovers' $null $nurseToken).data
+if (-not $existingHandovers -or $existingHandovers.Count -eq 0) {
+  Api POST '/nursing/handovers' @{
+    shift = 'morning'; situation = 'Two inpatients stable on the medical ward'
+    background = 'Pneumonia and diabetic foot infection, both on IV antibiotics'
+    assessment = 'Afebrile, observations within range'
+    recommendation = 'Continue antibiotics, review wound dressing in the morning'
+  } $nurseToken | Out-Null
+  Write-Output 'Handover seeded'
+}
+
 # --- emergency department: bays, a triage scale, and live arrivals -------------
 $scales = (Api GET '/ops/ed/triage-scales' $null $adminToken).data
 if (-not ($scales | Where-Object { $_.code -eq 'ESI' })) {

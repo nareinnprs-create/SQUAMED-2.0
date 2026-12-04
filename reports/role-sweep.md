@@ -16,7 +16,7 @@ Web http://localhost:3000 · API http://localhost:8080 · 37 roles · 0 failing
 | COO | /tasks | 5 | PASS |  |
 | CSSD_TECHNICIAN | /tasks | 3 | PASS |  |
 | DEPARTMENT_ADMIN | /patients | 4 | PASS |  |
-| DOCTOR | /patients | 15 | PASS |  |
+| DOCTOR | /patients | 16 | PASS |  |
 | FACILITIES_OFFICER | /tasks | 4 | PASS |  |
 | FINANCE_MANAGER | /tasks | 5 | PASS |  |
 | GROUP_ADMIN | /tasks | 5 | PASS |  |
@@ -27,7 +27,7 @@ Web http://localhost:3000 · API http://localhost:8080 · 37 roles · 0 failing
 | KITCHEN_STAFF | /patients | 5 | PASS |  |
 | LAB_TECHNICIAN | /patients | 6 | PASS |  |
 | MEDICAL_CODER | /patients | 6 | PASS |  |
-| NURSE | /patients | 13 | PASS |  |
+| NURSE | /patients | 14 | PASS |  |
 | PATHOLOGIST | /patients | 6 | PASS |  |
 | PATIENT | - | 0 | PASS |  |
 | PATIENT_EXPERIENCE_OFFICER | /patients | 4 | PASS |  |
@@ -39,5 +39,5 @@ Web http://localhost:3000 · API http://localhost:8080 · 37 roles · 0 failing
 | READ_ONLY_VIEWER | /patients | 9 | PASS |  |
 | RECEPTIONIST | /patients | 11 | PASS |  |
 | SURGEON | /patients | 8 | PASS |  |
-| SYSTEM_ADMIN | /dashboard | 27 | PASS |  |
+| SYSTEM_ADMIN | /dashboard | 28 | PASS |  |
 | THERAPIST | /patients | 7 | PASS |  |

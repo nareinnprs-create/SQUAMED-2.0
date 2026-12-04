@@ -41,6 +41,7 @@ const NAV_PERMISSION: Record<string, string | string[]> = {
   'hospital-config': 'hospital-config:read:hospital',
   // The ward is entered by whoever reads or admits: nursing and doctors read, reception admits.
   ward: ['ipd:read:admission', 'ipd:write:admission'],
+  nursing: 'nursing:read:nursing',
 };
 
 export interface EntitledNavItem {

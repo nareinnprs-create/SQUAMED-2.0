@@ -75,6 +75,26 @@ foreach ($code in $hospitalIds.Keys) {
   Api POST "/group/groups/$($group.id)/hospitals/$($hospitalIds[$code])" @{} $adminToken | Out-Null
 }
 
+# --- one ward with beds, so an admission has somewhere to land -----------------
+$demoHospitalId = $hospitalIds['DEMO']
+$wards = (Api GET "/hospital-config/hospitals/$demoHospitalId/wards" $null $adminToken).data
+$ward = $wards | Where-Object { $_.code -eq 'W-A' } | Select-Object -First 1
+if (-not $ward) {
+  $ward = (Api POST "/hospital-config/hospitals/$demoHospitalId/wards" @{
+      name = 'Medical Ward A'; code = 'W-A'; type = 'general'; roomCount = 5; bedCount = 10
+    } $adminToken).data
+  Write-Output 'Created ward W-A'
+}
+$beds = (Api GET "/hospital-config/hospitals/$demoHospitalId/beds" $null $adminToken).data
+if (-not ($beds | Where-Object { $_.wardId -eq $ward.id })) {
+  for ($b = 1; $b -le 10; $b++) {
+    Api POST "/hospital-config/hospitals/$demoHospitalId/beds" @{
+      wardId = $ward.id; label = ('B-{0:D2}' -f $b); type = 'standard'
+    } $adminToken | Out-Null
+  }
+  Write-Output 'Created 10 beds in ward W-A'
+}
+
 # --- people ------------------------------------------------------------------
 $firstNames = @('Ahmed', 'Fatima', 'Mohammed', 'Noura', 'Khalid', 'Aisha', 'Yousef', 'Mariam', 'Hassan', 'Sara',
   'Ali', 'Hind', 'Omar', 'Reem', 'Jassim', 'Dana', 'Tariq', 'Layla', 'Faisal', 'Noor')
@@ -180,6 +200,135 @@ foreach ($patientId in @($demoPatients | Select-Object -First 10)) {
   }
 }
 Write-Output "Encounters: $encounters, lab orders: $labOrders, radiology orders: $radOrders, prescriptions: $prescriptions"
+
+# --- inpatients: two patients on the ward --------------------------------------
+$reception = (Api POST '/auth/login' @{ username = 'reception@demo.squamed.local'; password = $Password } $null)
+$receptionToken = $reception.data.accessToken
+$wardBeds = (Api GET "/hospital-config/hospitals/$demoHospitalId/beds" $null $adminToken).data | Where-Object { $_.wardId -eq $ward.id }
+$activeAdmissions = (Api GET '/admissions?status=admitted' $null $receptionToken).data
+$alreadyAdmitted = @($activeAdmissions | ForEach-Object { $_.patientId })
+$toAdmit = @($demoPatients | Where-Object { $_ -notin $alreadyAdmitted } | Select-Object -First ([Math]::Max(0, 2 - $alreadyAdmitted.Count)))
+if ($toAdmit.Count -gt 0) {
+  $admitIndex = 0
+  $freeBeds = @($wardBeds | Where-Object { $_.id -notin @($activeAdmissions | ForEach-Object { $_.bedId }) })
+  foreach ($patientId in $toAdmit) {
+    $bed = $freeBeds[$admitIndex]
+    if (-not $bed) { break }
+    $admitIndex++
+    Api POST '/admissions' @{
+      patientId = $patientId
+      bedId = $bed.id
+      admissionType = 'elective'
+      admissionDiagnosis = if ($admitIndex -eq 1) { 'Community-acquired pneumonia' } else { 'Diabetic foot infection' }
+      source = 'opd'
+    } $receptionToken | Out-Null
+  }
+  Write-Output "Inpatients admitted: $admitIndex"
+}
+
+# --- nursing: medication round, observations, handover, assessment, care plan ---
+$nurseLogin = (Api POST '/auth/login' @{ username = 'nurse@demo.squamed.local'; password = $Password } $null)
+$nurseToken = $nurseLogin.data.accessToken
+$nursingPatients = @($demoPatients | Select-Object -First 2)
+$existingMar = (Api GET '/nursing/mar' $null $nurseToken).data
+if (-not $existingMar -or $existingMar.Count -eq 0) {
+  $medIndex = 0
+  foreach ($patientId in $nursingPatients) {
+    $medIndex++
+    Api POST '/nursing/mar' @{
+      patientId = $patientId
+      medicationName = if ($medIndex -eq 1) { 'Amoxicillin' } else { 'Paracetamol' }
+      dose = if ($medIndex -eq 1) { '500 mg' } else { '1 g' }
+      route = 'oral'
+      scheduledAt = (Get-Date).AddHours(1).ToString('o')
+    } $nurseToken | Out-Null
+    Api POST '/nursing/vitals' @{
+      patientId = $patientId
+      systolic = 118 + $medIndex; diastolic = 76 + $medIndex
+      heartRate = 78 + $medIndex; respiratoryRate = 16
+      temperature = 37.1; oxygenSaturation = 97
+    } $nurseToken | Out-Null
+  }
+  Api POST '/nursing/handovers' @{
+    shift = 'morning'; situation = 'Two inpatients stable on the medical ward'
+    background = 'Pneumonia and diabetic foot infection, both on IV antibiotics'
+    assessment = 'Afebrile, observations within range'
+    recommendation = 'Continue antibiotics, review wound dressing in the morning'
+  } $nurseToken | Out-Null
+  Api POST '/nursing/assessments' @{
+    patientId = $nursingPatients[0]; assessmentType = 'nursing'; findings = 'Chest clear, no distress'; riskLevel = 'low'
+  } $nurseToken | Out-Null
+  Api POST '/nursing/careplans' @{
+    patientId = $nursingPatients[0]; title = 'Infection control'; problem = 'Community-acquired pneumonia'
+    goal = 'Afebrile within 48 hours'; interventions = 'IV antibiotics, 4-hourly observations, encourage fluids'
+  } $nurseToken | Out-Null
+  Write-Output 'Nursing data seeded'
+}
+
+$existingHandovers = (Api GET '/nursing/handovers' $null $nurseToken).data
+if (-not $existingHandovers -or $existingHandovers.Count -eq 0) {
+  Api POST '/nursing/handovers' @{
+    shift = 'morning'; situation = 'Two inpatients stable on the medical ward'
+    background = 'Pneumonia and diabetic foot infection, both on IV antibiotics'
+    assessment = 'Afebrile, observations within range'
+    recommendation = 'Continue antibiotics, review wound dressing in the morning'
+  } $nurseToken | Out-Null
+  Write-Output 'Handover seeded'
+}
+
+# --- emergency department: bays, a triage scale, and live arrivals -------------
+$scales = (Api GET '/ops/ed/triage-scales' $null $adminToken).data
+if (-not ($scales | Where-Object { $_.code -eq 'ESI' })) {
+  Api POST '/ops/ed/triage-scales' @{ code = 'ESI'; name = 'Emergency Severity Index'; maxLevel = 5 } $adminToken | Out-Null
+}
+$bays = (Api GET '/ops/ed/bays' $null $adminToken).data
+if (-not ($bays | Where-Object { $_.code -eq 'BAY-1' })) {
+  foreach ($bay in @(@{ code = 'BAY-1'; name = 'Resus 1'; type = 'resus' }, @{ code = 'BAY-2'; name = 'Acute 1'; type = 'acute' }, @{ code = 'BAY-3'; name = 'Acute 2'; type = 'acute' })) {
+    Api POST '/ops/ed/bays' $bay $adminToken | Out-Null
+  }
+}
+$existingEd = (Api GET '/emergency/registrations' $null $adminToken).data
+if (-not $existingEd -or $existingEd.Count -eq 0) {
+  $edIndex = 0
+  foreach ($patientId in @($demoPatients | Select-Object -First 3)) {
+    $edIndex++
+    $arrival = (Api POST '/emergency/registrations' @{
+        patientId = $patientId
+        hospitalId = $demoHospitalId
+        arrivalMode = if ($edIndex -eq 1) { 'ambulance' } else { 'walk_in' }
+        presentingComplaint = if ($edIndex -eq 1) { 'Chest pain' } elseif ($edIndex -eq 2) { 'Shortness of breath' } else { 'Abdominal pain' }
+      } $adminToken).data
+    if (-not $arrival) { continue }
+    if ($edIndex -le 2) {
+      $esi = if ($edIndex -eq 1) { 2 } else { 3 }
+      Api POST "/emergency/registrations/$($arrival.id)/triage" @{
+        esiLevel = $esi; triageCategory = if ($esi -eq 2) { 'emergency' } else { 'urgent' }
+        painScale = if ($esi -eq 2) { 8 } else { 5 }; vitalTriggers = $esi -eq 2
+        acuityNotes = 'Seeded demo triage'
+      } $adminToken | Out-Null
+      Api POST '/ops/ed/encounters' @{
+        patientId = $patientId; triageLevel = $esi
+        chiefComplaint = if ($esi -eq 2) { 'Chest pain' } else { 'Shortness of breath' }
+      } $adminToken | Out-Null
+    }
+  }
+  Write-Output "Emergency arrivals seeded: $edIndex"
+}
+
+# Triage opens the ED encounter the board and bays work on. Created as the nurse: an unpinned admin
+# would fall back to the first hospital ever created, not this one.
+$nurseLogin = (Api POST '/auth/login' @{ username = 'nurse@demo.squamed.local'; password = $Password } $null)
+$nurseToken = $nurseLogin.data.accessToken
+$triaged = (Api GET '/emergency/registrations?status=triaged' $null $adminToken).data
+$edEncounters = (Api GET '/ops/ed/encounters' $null $nurseToken).data
+foreach ($registration in @($triaged)) {
+  if ($edEncounters | Where-Object { $_.patientId -eq $registration.patientId }) { continue }
+  Api POST '/ops/ed/encounters' @{
+    patientId = $registration.patientId
+    triageLevel = $registration.triageEsi
+    chiefComplaint = $registration.presentingComplaint
+  } $nurseToken | Out-Null
+}
 
 # --- invoices -----------------------------------------------------------------
 $billing = (Api POST '/auth/login' @{ username = 'billing@demo.squamed.local'; password = $Password } $null).data.accessToken

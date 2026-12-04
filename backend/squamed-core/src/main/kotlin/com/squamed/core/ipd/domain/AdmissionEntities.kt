@@ -129,3 +129,33 @@ class Attendant(
   @Column(name = "notes")
   var notes: String? = null,
 ) : BaseEntity()
+
+// A doctor asks for an admission; reception or hospital administration completes it by allocating a
+// bed. Keeping the request separate means an admission number is never consumed by a request and the
+// admissions list only shows real admissions.
+@Entity
+@Table(name = "admission_request", schema = "ipd")
+class AdmissionRequest(
+  @Column(name = "hospital_id", nullable = false)
+  var hospitalId: UUID,
+  @Column(name = "patient_id", nullable = false)
+  var patientId: UUID,
+  @Column(name = "encounter_id")
+  var encounterId: UUID? = null,
+  @Column(name = "reason")
+  var reason: String? = null,
+  @Column(name = "priority", nullable = false, length = 20)
+  var priority: String = "routine",
+  @Column(name = "status", nullable = false, length = 20)
+  var status: String = "requested",
+  @Column(name = "requested_by", nullable = false)
+  var requestedBy: UUID,
+  @Column(name = "decided_by")
+  var decidedBy: UUID? = null,
+  @Column(name = "decided_at")
+  var decidedAt: Instant? = null,
+  @Column(name = "admission_id")
+  var admissionId: UUID? = null,
+  @Column(name = "note")
+  var note: String? = null,
+) : BaseEntity()

@@ -1806,6 +1806,80 @@ class PlatformIntegrationTests {
       return `data`(login)["accessToken"].asText()
     }
 
+    @Test
+    fun admissionRequestIsRaisedByDoctorAndCompletedByReception() {
+      val admin = adminToken()
+      val s = suffix()
+      val hospital =
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/hospital-config/hospitals",
+            json("name" to "AR $s", "code" to "AR-$s", "country" to "Qatar"),
+            admin,
+          ),
+        )["id"].asText()
+      val doctor = hospitalLogin(registerDoctor(hospital))
+      val reception = hospitalLogin(registerRole(hospital, "RECEPTIONIST", "rec"))
+      val patientId = createPatient(doctor)["id"].asText()
+
+      // Admission is a front-desk act: the doctor is refused the admission itself.
+      assertEquals(
+        403,
+        api(HttpMethod.POST, "/api/v1/admissions", json("patientId" to patientId, "hospitalId" to hospital), doctor).status,
+        "a doctor must request admission, not admit",
+      )
+
+      val request =
+        `data`(api(HttpMethod.POST, "/api/v1/admissions/requests", json("patientId" to patientId, "reason" to "IV antibiotics"), doctor))
+      assertEquals("requested", request["status"].asText(), "request starts open: $request")
+
+      // A second request for the same patient returns the open one instead of queuing a duplicate.
+      val duplicate = `data`(api(HttpMethod.POST, "/api/v1/admissions/requests", json("patientId" to patientId), doctor))
+      assertEquals(request["id"].asText(), duplicate["id"].asText(), "one open request per patient")
+
+      val open = `data`(api(HttpMethod.GET, "/api/v1/admissions/requests?status=requested", token = reception))
+      assertTrue(open.any { it["id"].asText() == request["id"].asText() }, "reception sees the request: $open")
+
+      // An admission needs a bed: configure one ward with one bed for this hospital.
+      assert2xx(
+        api(
+          HttpMethod.POST,
+          "/api/v1/hospital-config/hospitals/$hospital/wards",
+          json("name" to "Ward A", "code" to "WA-$s", "type" to "general", "roomCount" to 1, "bedCount" to 1),
+          admin,
+        ),
+        "create ward",
+      )
+      val wardId =
+        `data`(api(HttpMethod.GET, "/api/v1/hospital-config/hospitals/$hospital/wards", token = admin))
+          .first { it["code"].asText() == "WA-$s" }["id"]
+          .asText()
+      assert2xx(
+        api(
+          HttpMethod.POST,
+          "/api/v1/hospital-config/hospitals/$hospital/beds",
+          json("wardId" to wardId, "label" to "B-01", "type" to "standard"),
+          admin,
+        ),
+        "create bed",
+      )
+
+      val admission =
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/admissions/requests/${request["id"].asText()}/complete",
+            json("admissionType" to "elective"),
+            reception,
+          ),
+        )
+      assertEquals(patientId, admission["patientId"].asText(), "admission created for the requested patient")
+
+      val admitted = `data`(api(HttpMethod.GET, "/api/v1/admissions/requests?status=admitted", token = reception))
+      assertTrue(admitted.any { it["id"].asText() == request["id"].asText() }, "request closed as admitted: $admitted")
+    }
+
     private fun registerDoctor(hospitalId: String): String {
       val s = suffix()
       val email = "doctor-$s@test.local"
@@ -1823,6 +1897,30 @@ class PlatformIntegrationTests {
           ),
         )
       assert2xx(register, "register doctor $email: ${register.body.take(300)}")
+      return email
+    }
+
+    private fun registerRole(
+      hospitalId: String,
+      role: String,
+      prefix: String,
+    ): String {
+      val s = suffix()
+      val email = "$prefix-$s@test.local"
+      val register =
+        api(
+          HttpMethod.POST,
+          "/api/v1/auth/register",
+          json(
+            "email" to email,
+            "password" to "Passw0rd!123",
+            "firstName" to prefix.replaceFirstChar { it.uppercase() },
+            "lastName" to "Ten$s",
+            "roles" to listOf(role),
+            "hospitalId" to hospitalId,
+          ),
+        )
+      assert2xx(register, "register $role $email: ${register.body.take(300)}")
       return email
     }
 
@@ -2008,23 +2106,23 @@ class PlatformIntegrationTests {
         api(HttpMethod.POST, "/api/v1/queue/entries", json("queueType" to queueType, "patientId" to foreignPatientId), doc2).status,
         "U10: queue add must be denied for hospital-bound user",
       )
+      // U10: the board is readable by the front line (reception, nursing, doctors); adding a patient
+      // stays a queue-management right. A hospital user without queue:read is still refused.
+      assert2xx(api(HttpMethod.GET, "/api/v1/queue/board?queueType=$queueType", token = doc1), "U10: doctor reads the queue board")
+      val pharm1 = hospitalLogin(registerRole(h1, "PHARMACIST", "pharm"))
       assertEquals(
         403,
-        api(HttpMethod.GET, "/api/v1/queue/board?queueType=$queueType", token = doc1).status,
-        "U10: queue board must be denied for hospital-bound user",
+        api(HttpMethod.GET, "/api/v1/queue/board?queueType=$queueType", token = pharm1).status,
+        "U10: queue board must be denied for a hospital-bound user without queue:read",
       )
       assert2xx(api(HttpMethod.GET, "/api/v1/queue/board?queueType=$queueType", token = admin), "U10: queue board allowed for platform admin")
 
       assertEquals(
         403,
-        api(HttpMethod.POST, "/api/v1/scribe/sessions", json("patientId" to foreignPatientId, "patientName" to p2["lastName"].asText()), doc2).status,
-        "U20: scribe create must be denied for hospital-bound user",
+        api(HttpMethod.POST, "/api/v1/scribe/sessions", json("patientId" to foreignPatientId, "patientName" to p2["lastName"].asText()), pharm1).status,
+        "U20: scribe create must be denied without the scribe right",
       )
-      assertEquals(
-        403,
-        api(HttpMethod.GET, "/api/v1/scribe/sessions", token = doc1).status,
-        "U20: scribe list must be denied for hospital-bound user",
-      )
+      assert2xx(api(HttpMethod.GET, "/api/v1/scribe/sessions", token = doc1), "U20: doctor lists their scribe sessions")
       assert2xx(api(HttpMethod.GET, "/api/v1/scribe/sessions", token = admin), "U20: scribe list allowed for platform admin")
     }
   }
@@ -14529,7 +14627,8 @@ class PlatformIntegrationTests {
       }
       val govAdmin = user("SYSTEM_ADMIN", "govadmin")
       val doctor = user("DOCTOR", "govdoc")
-      val nurse = user("NURSE", "govnurse")
+      // A role without patient read: the assistant inherits the caller's ABAC.
+      val noPatientRead = user("HR_ADMIN", "govhr")
 
       // Redaction + full trace: identifiers never reach the provider or the log.
       val chat =
@@ -14565,8 +14664,8 @@ class PlatformIntegrationTests {
       // Effective scopes: the assistant inherits the caller's ABAC.
       val doctorCount = `data`(api(HttpMethod.POST, "/api/v1/ai/command", json("query" to "how many patients?"), doctor))
       assertEquals("count", doctorCount["intent"].asText(), "doctor count allowed")
-      val nurseDenied = api(HttpMethod.POST, "/api/v1/ai/command", json("query" to "how many patients?"), nurse)
-      assertEquals(403, nurseDenied.status, "nurse lacks patient read: ${nurseDenied.body.take(200)}")
+      val nurseDenied = api(HttpMethod.POST, "/api/v1/ai/command", json("query" to "how many patients?"), noPatientRead)
+      assertEquals(403, nurseDenied.status, "a role without patient read is refused: ${nurseDenied.body.take(200)}")
       assertTrue(nurseDenied.body.contains("AI_SCOPE_DENIED"), "scope guard code")
 
       // Kill switch: chat off -> blocked, on -> allowed.

@@ -13,7 +13,7 @@ const NAV_FEATURE: Record<string, string> = {
  * The permission named here is the read permission of the module's landing page. `settings` and the
  * public surfaces (display, kiosk, announcements) deliberately have none.
  */
-const NAV_PERMISSION: Record<string, string> = {
+const NAV_PERMISSION: Record<string, string | string[]> = {
   dashboard: 'report:read:report',
   patients: 'patient:read:patient',
   empi: 'patient:merge:patient',
@@ -35,10 +35,13 @@ const NAV_PERMISSION: Record<string, string> = {
   integrations: 'integration:read:integration',
   developer: 'developer:read:app',
   marketplace: 'marketplace:read:listing',
-  ai: 'ai:read:agent',
+  ai: 'ai:governance:read',
   scribe: 'ai:read:agent',
   'master-data': 'master-data:read:catalog',
   'hospital-config': 'hospital-config:read:hospital',
+  // The ward is entered by whoever reads or admits: nursing and doctors read, reception admits.
+  ward: ['ipd:read:admission', 'ipd:write:admission'],
+  nursing: 'nursing:read:nursing',
 };
 
 export interface EntitledNavItem {
@@ -59,9 +62,11 @@ export function visibleNavItems<T extends EntitledNavItem>(
   return items.filter((item) => {
     const feature = NAV_FEATURE[item.id];
     if (features !== null && feature !== undefined && !features.includes(feature)) return false;
-    const permission = NAV_PERMISSION[item.id];
-    if (permission !== undefined && permissions != null && permissions.length > 0 && !permissions.includes(permission)) {
-      return false;
+    const required = NAV_PERMISSION[item.id];
+    if (required !== undefined && permissions != null && permissions.length > 0) {
+      // A module may be entered by any of several rights (ward read or ward write).
+      const list = Array.isArray(required) ? required : [required];
+      if (!list.some((permission) => permissions.includes(permission))) return false;
     }
     return true;
   });

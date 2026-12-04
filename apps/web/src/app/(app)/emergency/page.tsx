@@ -4,18 +4,15 @@ import { ContentPanel, PageHeader, StatusIndicator } from '@squamed/ui';
 import { useApi } from '../../../lib/use-api';
 import { EmergencyWorkspace } from './workspace';
 
-export default function EmergencyFastPathPage() {
+export default function EmergencyPage() {
   const { apiFetch, isReady } = useApi();
 
   if (!isReady) {
     return (
       <div style={{ padding: 24 }}>
-        <PageHeader
-          title="Emergency fast-path"
-          description="Tag walk-ins red, yellow or green at triage — red boosts the token to emergency priority on every display."
-        />
+        <PageHeader title="Emergency" description="Arrivals, triage and the ED board." />
         <ContentPanel>
-          <StatusIndicator tone="information" label="Loading fast-path..." />
+          <StatusIndicator tone="information" label="Loading the emergency board..." />
         </ContentPanel>
       </div>
     );

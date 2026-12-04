@@ -183,6 +183,9 @@ export default function ConsultBoardPage() {
 
   const [vitalsOpen, setVitalsOpen] = useState(false);
   const [savingVitals, setSavingVitals] = useState(false);
+  const [admissionOpen, setAdmissionOpen] = useState(false);
+  const [admissionReason, setAdmissionReason] = useState('');
+  const [requestingAdmission, setRequestingAdmission] = useState(false);
   const [vitals, setVitals] = useState({
     heartRate: '',
     bloodPressureSystolic: '',
@@ -340,6 +343,32 @@ export default function ConsultBoardPage() {
       setError(e instanceof Error ? e.message : 'Failed to record vitals');
     } finally {
       setSavingVitals(false);
+    }
+  }
+
+  // The doctor does not admit: this raises a request that reception or hospital administration
+  // completes by allocating a bed.
+  async function requestAdmission() {
+    if (!selectedPatient?.id) return;
+    setRequestingAdmission(true);
+    setError(null);
+    try {
+      await apiFetch('/admissions/requests', {
+        method: 'POST',
+        body: JSON.stringify({
+          patientId: selectedPatient.id,
+          encounterId: encounterId ?? undefined,
+          reason: admissionReason || undefined,
+          priority: 'routine',
+        }),
+      });
+      setAdmissionOpen(false);
+      setAdmissionReason('');
+      setNotice({ tone: 'success', label: 'Admission requested - reception will allocate a bed' });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to request admission');
+    } finally {
+      setRequestingAdmission(false);
     }
   }
 
@@ -535,6 +564,9 @@ export default function ConsultBoardPage() {
             <>
               <Button variant="outline" onClick={() => router.push('/appointments')}>
                 Book follow-up
+              </Button>
+              <Button variant="outline" onClick={() => setAdmissionOpen(true)}>
+                Request admission
               </Button>
               <Button variant="outline" loading={completing} onClick={() => void completeEncounter()}>
                 Complete encounter
@@ -1016,6 +1048,35 @@ export default function ConsultBoardPage() {
           ) : null}
         </>
       ) : null}
+
+      <Modal
+        open={admissionOpen}
+        onClose={() => setAdmissionOpen(false)}
+        title="Request admission"
+        description={selectedPatient ? `${fullName(selectedPatient)} - MRN ${selectedPatient.mrn ?? '-'}` : undefined}
+        footer={
+          <>
+            <Button variant="outline" onClick={() => setAdmissionOpen(false)}>
+              Cancel
+            </Button>
+            <Button loading={requestingAdmission} onClick={() => void requestAdmission()}>
+              Send to reception
+            </Button>
+          </>
+        }
+      >
+        <Stack gap={12}>
+          <Input
+            label="Reason for admission"
+            value={admissionReason}
+            onChange={(e) => setAdmissionReason(e.target.value)}
+            placeholder="e.g. IV antibiotics, observation, planned surgery"
+          />
+          <span style={{ fontSize: 13, color: 'var(--sq-fg-muted)' }}>
+            Reception or hospital administration allocates the bed and completes the admission.
+          </span>
+        </Stack>
+      </Modal>
 
       <Modal
         open={vitalsOpen}

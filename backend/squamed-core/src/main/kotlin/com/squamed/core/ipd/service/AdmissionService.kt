@@ -12,6 +12,9 @@ import com.squamed.core.hospitalconfig.repository.BedRepository
 import com.squamed.core.identity.security.SquamedPrincipal
 import com.squamed.core.ipd.api.AdmissionCreateDto
 import com.squamed.core.ipd.api.AdmissionDischargeDto
+import com.squamed.core.ipd.api.AdmissionRequestCompleteDto
+import com.squamed.core.ipd.api.AdmissionRequestCreateDto
+import com.squamed.core.ipd.api.AdmissionRequestView
 import com.squamed.core.ipd.api.AdmissionTransferDto
 import com.squamed.core.ipd.api.AdmissionTransferView
 import com.squamed.core.ipd.api.AdmissionView
@@ -28,11 +31,13 @@ import com.squamed.core.ipd.api.PlanDischargeDto
 import com.squamed.core.ipd.api.RoomChargeRequestDto
 import com.squamed.core.ipd.api.SummarySignDto
 import com.squamed.core.ipd.domain.Admission
+import com.squamed.core.ipd.domain.AdmissionRequest
 import com.squamed.core.ipd.domain.AdmissionTransfer
 import com.squamed.core.ipd.domain.Attendant
 import com.squamed.core.ipd.domain.DischargeChecklist
 import com.squamed.core.ipd.domain.DischargeSummary
 import com.squamed.core.ipd.repository.AdmissionRepository
+import com.squamed.core.ipd.repository.AdmissionRequestRepository
 import com.squamed.core.ipd.repository.AdmissionTransferRepository
 import com.squamed.core.ipd.repository.AttendantRepository
 import com.squamed.core.ipd.repository.DischargeChecklistRepository
@@ -48,6 +53,7 @@ import java.util.UUID
 @Service
 class AdmissionService(
   private val admissionRepository: AdmissionRepository,
+  private val admissionRequestRepository: AdmissionRequestRepository,
   private val transferRepository: AdmissionTransferRepository,
   private val dischargeSummaryRepository: DischargeSummaryRepository,
   private val attendantRepository: AttendantRepository,
@@ -644,11 +650,97 @@ class AdmissionService(
       )
     }
 
+  @Transactional
+  fun requestAdmission(
+    dto: AdmissionRequestCreateDto,
+    actorId: UUID,
+    hospitalId: UUID?,
+  ): AdmissionRequestView {
+    val patientId = dto.patientId ?: throw IllegalArgumentException("ADMISSION_PATIENT_REQUIRED")
+    val hid = hospitalId ?: throw IllegalArgumentException("ADMISSION_HOSPITAL_REQUIRED")
+    val priority = (dto.priority ?: "routine").lowercase()
+    if (priority !in REQUEST_PRIORITIES) throw IllegalArgumentException("ADMISSION_REQUEST_INVALID_PRIORITY")
+    // One open request per patient: a second click must not queue a duplicate for reception.
+    val open = admissionRequestRepository.findByPatientIdOrderByCreatedAtDesc(patientId).firstOrNull { it.status == "requested" }
+    if (open != null) return AdmissionRequestView.from(open)
+    val saved =
+      admissionRequestRepository.save(
+        AdmissionRequest(
+          hospitalId = hid,
+          patientId = patientId,
+          encounterId = dto.encounterId,
+          reason = dto.reason,
+          priority = priority,
+          requestedBy = actorId,
+        ),
+      )
+    return AdmissionRequestView.from(saved)
+  }
+
+  @Transactional(readOnly = true)
+  fun listAdmissionRequests(
+    hospitalId: UUID?,
+    status: String?,
+  ): List<AdmissionRequestView> = admissionRequestRepository.list(hospitalId, status).map(AdmissionRequestView::from)
+
+  @Transactional
+  fun completeAdmissionRequest(
+    id: UUID,
+    dto: AdmissionRequestCompleteDto,
+    actorId: UUID,
+    hospitalId: UUID?,
+  ): AdmissionView {
+    val request = admissionRequestRepository.findById(id).orElseThrow { IllegalArgumentException("ADMISSION_REQUEST_NOT_FOUND") }
+    if (hospitalId != null && request.hospitalId != hospitalId) throw IllegalArgumentException("ADMISSION_REQUEST_NOT_FOUND")
+    if (request.status != "requested") throw IllegalArgumentException("ADMISSION_REQUEST_NOT_OPEN")
+    val admission =
+      admit(
+        AdmissionCreateDto(
+          hospitalId = request.hospitalId,
+          patientId = request.patientId,
+          admissionType = dto.admissionType ?: "elective",
+          bedId = dto.bedId,
+          wardId = dto.wardId,
+          roomId = dto.roomId,
+          attendingDoctorId = dto.attendingDoctorId,
+          admissionDiagnosis = dto.admissionDiagnosis ?: request.reason,
+          source = "opd",
+          isolationType = dto.isolationType,
+        ),
+        actorId,
+      )
+    request.status = "admitted"
+    request.admissionId = admission.id
+    request.decidedBy = actorId
+    request.decidedAt = Instant.now()
+    request.note = dto.note
+    admissionRequestRepository.save(request)
+    return admission
+  }
+
+  @Transactional
+  fun cancelAdmissionRequest(
+    id: UUID,
+    actorId: UUID,
+    hospitalId: UUID?,
+    note: String?,
+  ): AdmissionRequestView {
+    val request = admissionRequestRepository.findById(id).orElseThrow { IllegalArgumentException("ADMISSION_REQUEST_NOT_FOUND") }
+    if (hospitalId != null && request.hospitalId != hospitalId) throw IllegalArgumentException("ADMISSION_REQUEST_NOT_FOUND")
+    if (request.status != "requested") throw IllegalArgumentException("ADMISSION_REQUEST_NOT_OPEN")
+    request.status = "cancelled"
+    request.decidedBy = actorId
+    request.decidedAt = Instant.now()
+    request.note = note
+    return AdmissionRequestView.from(admissionRequestRepository.save(request))
+  }
+
   private fun findAdmission(id: UUID): Admission = admissionRepository.findById(id).orElseThrow { IllegalArgumentException("ADMISSION_NOT_FOUND") }
 
   companion object {
     val ADMISSION_TYPES = setOf("emergency", "elective", "day_care", "transfer", "observation")
     val ADMISSION_SOURCES = setOf("reception", "er", "opd", "transfer")
     val ISOLATION_TYPES = setOf("NONE", "CONTACT", "DROPLET", "AIRBORNE")
+    val REQUEST_PRIORITIES = setOf("routine", "urgent", "emergency")
   }
 }

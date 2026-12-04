@@ -74,6 +74,14 @@ Seeded: 3 ED arrivals (2 triaged, one ESI 2), 3 bays, an ESI triage scale. The b
 
 Verified in the browser as the nurse: Waiting 1, Resus 1, arrivals with names, triage modal, ESI submit creating the ED encounter. 2 component tests.
 
+## P2 — Ward / IPD (this PR)
+
+`/ward`: live **bed board** (status, occupant, clean/ready), **admitted patients** with type, bed, since and diagnosis, **admission requests** from doctors completed by reception/admin with a chosen or auto-allocated bed, **direct admission** (patient search + bed + type + diagnosis), **transfer**, **discharge** (summary + pharmacy-return/final-bill checklist, gated by the server), **diet orders**, and bed cleaning/ready transitions. Seeded: 2 inpatients in ward W-A.
+
+## P3 — Nursing / eMAR (this PR)
+
+`/nursing`: the **medication round** with the barcode safety check (patient MRN + medicine barcode, exactly as the server enforces), administer/omit with a reason code, **observations** with recording, **handover** (SBAR), **assessments** and **care plans**. Seeded: 2 scheduled doses, observations, a handover, an assessment and a care plan.
+
 ## Next
 
-P2 — Ward / IPD (bed board, admit/transfer/discharge, checklist, diet, attendants).
+P4 — OT / Surgery + Anaesthesia, then ICU, blood bank, support departments, enterprise, AI wiring and the whole-journey test.

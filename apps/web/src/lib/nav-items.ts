@@ -15,6 +15,8 @@ export const navItems: SidebarItem[] = [
   { id: 'therapy', label: 'Therapy', href: '/therapy' },
   { id: 'insurance', label: 'Insurance', href: '/insurance' },
   { id: 'finance', label: 'Finance', href: '/finance' },
+  { id: 'group', label: 'Group', href: '/group' },
+  { id: 'bi', label: 'Executive View', href: '/bi' },
   { id: 'empi', label: 'EMPI Review', href: '/empi' },
   { id: 'tasks', label: 'Task Inbox', href: '/tasks' },
   { id: 'audit', label: 'Audit Viewer', href: '/audit' },

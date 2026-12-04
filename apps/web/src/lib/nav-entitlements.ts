@@ -50,6 +50,8 @@ const NAV_PERMISSION: Record<string, string | string[]> = {
   therapy: 'allied:read:therapy',
   insurance: 'insurance:read:claim',
   finance: 'finance:read:finance',
+  group: 'group:read:group',
+  bi: 'bi:read:bi',
 };
 
 export interface EntitledNavItem {

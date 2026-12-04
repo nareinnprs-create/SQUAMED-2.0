@@ -300,7 +300,7 @@
     "role": "CEO",
     "department": "Executive - chief executive",
     "landing": "/patients",
-    "offered": 8,
+    "offered": 9,
     "verdict": "PASS",
     "detail": "",
     "consoleErrors": [
@@ -317,6 +317,18 @@
       },
       {
         "route": "/finance",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/group",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/bi",
         "status": 200,
         "ok": true,
         "detail": ""
@@ -346,12 +358,6 @@
         "detail": ""
       },
       {
-        "route": "/hospital-config",
-        "status": 200,
-        "ok": true,
-        "detail": ""
-      },
-      {
         "route": "/settings",
         "status": 200,
         "ok": true,
@@ -364,7 +370,7 @@
     "role": "CFO",
     "department": "Executive - finance",
     "landing": "/finance",
-    "offered": 6,
+    "offered": 8,
     "verdict": "PASS",
     "detail": "",
     "consoleErrors": [
@@ -375,6 +381,18 @@
     "routes": [
       {
         "route": "/finance",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/group",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/bi",
         "status": 200,
         "ok": true,
         "detail": ""
@@ -416,7 +434,7 @@
     "role": "CMO",
     "department": "Executive - medical",
     "landing": "/patients",
-    "offered": 9,
+    "offered": 10,
     "verdict": "PASS",
     "detail": "",
     "consoleErrors": [
@@ -427,6 +445,12 @@
     "routes": [
       {
         "route": "/patients",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/bi",
         "status": 200,
         "ok": true,
         "detail": ""
@@ -560,6 +584,12 @@
         "detail": ""
       },
       {
+        "route": "/bi",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
         "route": "/tasks",
         "status": 200,
         "ok": true,
@@ -573,12 +603,6 @@
       },
       {
         "route": "/communication",
-        "status": 200,
-        "ok": true,
-        "detail": ""
-      },
-      {
-        "route": "/hospital-config",
         "status": 200,
         "ok": true,
         "detail": ""
@@ -824,7 +848,7 @@
     "role": "FACILITIES_OFFICER",
     "department": "Facilities",
     "landing": "/cssd",
-    "offered": 5,
+    "offered": 4,
     "verdict": "PASS",
     "detail": "",
     "consoleErrors": [
@@ -852,12 +876,6 @@
         "detail": ""
       },
       {
-        "route": "/hospital-config",
-        "status": 200,
-        "ok": true,
-        "detail": ""
-      },
-      {
         "route": "/settings",
         "status": 200,
         "ok": true,
@@ -870,7 +888,7 @@
     "role": "FINANCE_MANAGER",
     "department": "Finance",
     "landing": "/finance",
-    "offered": 6,
+    "offered": 7,
     "verdict": "PASS",
     "detail": "",
     "consoleErrors": [
@@ -881,6 +899,12 @@
     "routes": [
       {
         "route": "/finance",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/group",
         "status": 200,
         "ok": true,
         "detail": ""
@@ -922,7 +946,7 @@
     "role": "GROUP_ADMIN",
     "department": "Group administration",
     "landing": "/finance",
-    "offered": 6,
+    "offered": 7,
     "verdict": "PASS",
     "detail": "",
     "consoleErrors": [
@@ -933,6 +957,18 @@
     "routes": [
       {
         "route": "/finance",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/group",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/bi",
         "status": 200,
         "ok": true,
         "detail": ""
@@ -956,12 +992,6 @@
         "detail": ""
       },
       {
-        "route": "/hospital-config",
-        "status": 200,
-        "ok": true,
-        "detail": ""
-      },
-      {
         "route": "/settings",
         "status": 200,
         "ok": true,
@@ -974,7 +1004,7 @@
     "role": "GROUP_AUDITOR",
     "department": "Group audit",
     "landing": "/finance",
-    "offered": 6,
+    "offered": 8,
     "verdict": "PASS",
     "detail": "",
     "consoleErrors": [
@@ -985,6 +1015,18 @@
     "routes": [
       {
         "route": "/finance",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/group",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/bi",
         "status": 200,
         "ok": true,
         "detail": ""
@@ -1026,7 +1068,7 @@
     "role": "HOSPITAL_ADMIN",
     "department": "Hospital administration",
     "landing": "/patients",
-    "offered": 21,
+    "offered": 22,
     "verdict": "PASS",
     "detail": "",
     "consoleErrors": [
@@ -1079,6 +1121,12 @@
       },
       {
         "route": "/finance",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/bi",
         "status": 200,
         "ok": true,
         "detail": ""
@@ -2194,7 +2242,7 @@
     "role": "SYSTEM_ADMIN",
     "department": "IT / system administration",
     "landing": "/dashboard",
-    "offered": 36,
+    "offered": 38,
     "verdict": "PASS",
     "detail": "",
     "consoleErrors": [
@@ -2271,6 +2319,18 @@
       },
       {
         "route": "/finance",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/group",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/bi",
         "status": 200,
         "ok": true,
         "detail": ""

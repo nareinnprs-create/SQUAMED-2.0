@@ -1,0 +1,182 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import { Button, ContentPanel, Input, PageHeader, Select, Stack, StatusIndicator } from '@squamed/ui';
+import { DataTable } from '@/components/data-table';
+
+type Row = Record<string, unknown>;
+
+export function InsuranceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: RequestInit) => Promise<T> }) {
+  const [payers, setPayers] = useState<Row[]>([]);
+  const [policies, setPolicies] = useState<Row[]>([]);
+  const [preauth, setPreauth] = useState<Row[]>([]);
+  const [claims, setClaims] = useState<Row[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(async () => {
+    try {
+      const [payerList, policyList, preauthList, claimList] = await Promise.all([
+        apiFetch<Row[]>('/insurance/payers').catch(() => [] as Row[]),
+        apiFetch<Row[]>('/insurance/policies').catch(() => [] as Row[]),
+        apiFetch<Row[]>('/insurance/preauth').catch(() => [] as Row[]),
+        apiFetch<Row[]>('/insurance/claims').catch(() => [] as Row[]),
+      ]);
+      setPayers(payerList ?? []);
+      setPolicies(policyList ?? []);
+      setPreauth(preauthList ?? []);
+      setClaims(claimList ?? []);
+      setError(null);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to load insurance');
+    }
+  }, [apiFetch]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  async function post(path: string, body: unknown, done: string) {
+    setBusy(true);
+    setError(null);
+    try {
+      await apiFetch(path, { method: 'POST', body: JSON.stringify(body) });
+      setNotice(done);
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : done);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const [payer, setPayer] = useState({ code: '', name: '', payerType: 'TPA' });
+  const [policy, setPolicy] = useState({ patientId: '', payerId: '', policyNumber: '', validFrom: new Date().toISOString().slice(0, 10), coverageLimit: '50000' });
+  const [preauthForm, setPreauthForm] = useState({ policyId: '', requestedAmount: '5000' });
+  const [claimForm, setClaimForm] = useState({ policyId: '', invoiceId: '' });
+
+  return (
+    <div style={{ padding: 24 }}>
+      <PageHeader
+        title="Insurance"
+        description="Payers, policies, pre-authorisation and claims."
+        actions={
+          <Button variant="outline" onClick={() => void load()}>
+            Refresh
+          </Button>
+        }
+      />
+
+      {error ? <StatusIndicator tone="critical" label={error} /> : null}
+      {notice ? <StatusIndicator tone="success" label={notice} /> : null}
+
+      <Stack gap={16}>
+        <ContentPanel>
+          <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Payers</h2>
+          <DataTable rows={payers} empty="No payers." />
+          <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end', marginTop: 12, flexWrap: 'wrap' }}>
+            <div style={{ width: 120 }}>
+              <Input label="Code" value={payer.code} onChange={(e) => setPayer({ ...payer, code: e.target.value })} />
+            </div>
+            <div style={{ flex: 1, minWidth: 180 }}>
+              <Input label="Name" value={payer.name} onChange={(e) => setPayer({ ...payer, name: e.target.value })} />
+            </div>
+            <div style={{ width: 140 }}>
+              <Select label="Type" value={payer.payerType} onChange={(e) => setPayer({ ...payer, payerType: e.target.value })}>
+                <option value="TPA">TPA</option>
+                <option value="CORPORATE">Corporate</option>
+                <option value="GOVERNMENT">Government</option>
+                <option value="PMJAY">PMJAY</option>
+              </Select>
+            </div>
+            <Button variant="outline" disabled={busy || !payer.code || !payer.name} onClick={() => void post('/insurance/payers', payer, 'Payer added')}>
+              Add payer
+            </Button>
+          </div>
+        </ContentPanel>
+
+        <ContentPanel>
+          <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Policies</h2>
+          <DataTable rows={policies} empty="No policies." />
+          <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end', marginTop: 12, flexWrap: 'wrap' }}>
+            <div style={{ width: 260 }}>
+              <Input label="Patient id" value={policy.patientId} onChange={(e) => setPolicy({ ...policy, patientId: e.target.value })} />
+            </div>
+            <div style={{ width: 260 }}>
+              <Input label="Payer id" value={policy.payerId} onChange={(e) => setPolicy({ ...policy, payerId: e.target.value })} />
+            </div>
+            <div style={{ width: 160 }}>
+              <Input label="Policy number" value={policy.policyNumber} onChange={(e) => setPolicy({ ...policy, policyNumber: e.target.value })} />
+            </div>
+            <div style={{ width: 150 }}>
+              <Input label="Valid from" type="date" value={policy.validFrom} onChange={(e) => setPolicy({ ...policy, validFrom: e.target.value })} />
+            </div>
+            <div style={{ width: 140 }}>
+              <Input label="Cover limit" type="number" value={policy.coverageLimit} onChange={(e) => setPolicy({ ...policy, coverageLimit: e.target.value })} />
+            </div>
+            <Button
+              variant="outline"
+              disabled={busy || !policy.patientId || !policy.payerId || !policy.policyNumber}
+              onClick={() =>
+                void post(
+                  '/insurance/policies',
+                  {
+                    patientId: policy.patientId,
+                    payerId: policy.payerId,
+                    policyNumber: policy.policyNumber,
+                    validFrom: policy.validFrom,
+                    coverageLimit: Number(policy.coverageLimit),
+                  },
+                  'Policy added',
+                )
+              }
+            >
+              Add policy
+            </Button>
+          </div>
+        </ContentPanel>
+
+        <ContentPanel>
+          <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Pre-authorisation</h2>
+          <DataTable rows={preauth} empty="No pre-authorisation requests." />
+          <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end', marginTop: 12, flexWrap: 'wrap' }}>
+            <div style={{ width: 260 }}>
+              <Input label="Policy id" value={preauthForm.policyId} onChange={(e) => setPreauthForm({ ...preauthForm, policyId: e.target.value })} />
+            </div>
+            <div style={{ width: 160 }}>
+              <Input label="Amount" type="number" value={preauthForm.requestedAmount} onChange={(e) => setPreauthForm({ ...preauthForm, requestedAmount: e.target.value })} />
+            </div>
+            <Button
+              variant="outline"
+              disabled={busy || !preauthForm.policyId}
+              onClick={() => void post('/insurance/preauth', { policyId: preauthForm.policyId, requestedAmount: Number(preauthForm.requestedAmount) }, 'Pre-authorisation requested')}
+            >
+              Request
+            </Button>
+          </div>
+        </ContentPanel>
+
+        <ContentPanel>
+          <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Claims</h2>
+          <DataTable rows={claims} empty="No claims." />
+          <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end', marginTop: 12, flexWrap: 'wrap' }}>
+            <div style={{ width: 260 }}>
+              <Input label="Policy id" value={claimForm.policyId} onChange={(e) => setClaimForm({ ...claimForm, policyId: e.target.value })} />
+            </div>
+            <div style={{ width: 260 }}>
+              <Input label="Invoice id" value={claimForm.invoiceId} onChange={(e) => setClaimForm({ ...claimForm, invoiceId: e.target.value })} />
+            </div>
+            <Button
+              variant="outline"
+              disabled={busy || !claimForm.policyId || !claimForm.invoiceId}
+              onClick={() => void post('/insurance/claims/assemble', { policyId: claimForm.policyId, invoiceId: claimForm.invoiceId }, 'Claim assembled')}
+            >
+              Assemble claim
+            </Button>
+          </div>
+        </ContentPanel>
+      </Stack>
+    </div>
+  );
+}

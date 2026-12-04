@@ -370,6 +370,97 @@ if (-not $existingUnits -or $existingUnits.Count -eq 0) {
   Write-Output "Blood bank seeded: $($createdUnits.Count) units"
 }
 
+# --- support departments: CSSD, kitchen and therapy ---------------------------
+$cssdLogin = (Api POST '/auth/login' @{ username = 'cssd@demo.squamed.local'; password = $Password } $null)
+$cssdToken = $cssdLogin.data.accessToken
+$existingTrays = (Api GET '/ops/cssd/trays' $null $cssdToken).data
+if (-not $existingTrays -or $existingTrays.Count -eq 0) {
+  $trayIndex = 0
+  foreach ($trayName in @('Laparotomy set', 'Minor surgery set')) {
+    $trayIndex++
+    $tray = (Api POST '/ops/cssd/trays' @{ code = "TRAY-$trayIndex"; name = $trayName } $cssdToken).data
+    if ($tray) {
+      $cycle = (Api POST "/ops/cssd/trays/$($tray.id)/cycles" @{} $cssdToken).data
+      if ($cycle) { Api POST "/ops/cssd/cycles/$($cycle.id)/complete" @{ result = 'pass' } $cssdToken | Out-Null }
+    }
+  }
+  Write-Output "CSSD trays seeded: $trayIndex"
+}
+
+$kitchenLogin = (Api POST '/auth/login' @{ username = 'kitchen@demo.squamed.local'; password = $Password } $null)
+$kitchenToken = $kitchenLogin.data.accessToken
+$todayIso = (Get-Date).ToString('yyyy-MM-dd')
+$existingMenu = (Api GET '/kitchen/menu-items?meal=lunch' $null $kitchenToken).data
+if (-not $existingMenu -or $existingMenu.Count -eq 0) {
+  Api POST '/kitchen/menu-items' @{ dietType = 'regular'; meal = 'lunch'; name = 'Chicken biryani'; allergens = 'none' } $kitchenToken | Out-Null
+  Api POST '/kitchen/menu-items' @{ dietType = 'diabetic'; meal = 'lunch'; name = 'Grilled fish with vegetables' } $kitchenToken | Out-Null
+  $plan = (Api POST '/kitchen/production/plan' @{ productionDate = $todayIso; meal = 'lunch' } $kitchenToken).data
+  if ($plan) {
+    Api POST "/kitchen/production/$($plan.id)/start" @{} $kitchenToken | Out-Null
+    Api POST "/kitchen/production/$($plan.id)/ready" @{} $kitchenToken | Out-Null
+  }
+  Write-Output 'Kitchen menu and production seeded'
+}
+
+$therapyLogin = (Api POST '/auth/login' @{ username = 'therapist@demo.squamed.local'; password = $Password } $null)
+$therapyToken = $therapyLogin.data.accessToken
+$existingReferrals = (Api GET '/allied/referrals' $null $therapyToken).data
+if (-not $existingReferrals -or $existingReferrals.Count -eq 0) {
+  $referral = (Api POST '/allied/referrals' @{
+      patientId = $nursingPatients[0]; discipline = 'PHYSIO'
+      reason = 'Post-operative mobilisation'; sessionsPlanned = 4
+    } $therapyToken).data
+  if ($referral) {
+    Api POST "/allied/referrals/$($referral.id)/start" @{} $therapyToken | Out-Null
+    Api POST "/allied/referrals/$($referral.id)/sessions" @{
+      sessionAt = (Get-Date).ToUniversalTime().ToString('o'); durationMinutes = 45; notes = 'First mobilisation session'
+    } $therapyToken | Out-Null
+  }
+  Write-Output 'Therapy referral seeded'
+}
+
+# --- finance and insurance: a journal, a payable, a payer and a policy --------
+$financeLogin = (Api POST '/auth/login' @{ username = 'finance@demo.squamed.local'; password = $Password } $null)
+$financeToken = $financeLogin.data.accessToken
+$accounts = (Api GET '/finance/accounts' $null $financeToken).data
+if (-not $accounts -or $accounts.Count -eq 0) {
+  Api POST '/finance/accounts/seed' @{} $financeToken | Out-Null
+  $accounts = (Api GET '/finance/accounts' $null $financeToken).data
+}
+$journalPeriod = (Get-Date).ToString('yyyy-MM')
+$trial = (Api GET "/finance/reports/trial-balance?period=$journalPeriod" $null $financeToken).data
+if (-not $trial -or @($trial).Count -eq 0) {
+  Api POST '/finance/journals' @{
+    entryDate = (Get-Date).ToString('yyyy-MM-dd')
+    description = 'Demo opening entries'
+    lines = @(
+      @{ accountCode = '1000'; debitQar = 25000; creditQar = 0; description = 'Cash' },
+      @{ accountCode = '4000'; debitQar = 0; creditQar = 25000; description = 'Patient revenue' }
+    )
+  } $financeToken | Out-Null
+}
+$ap = (Api GET '/finance/ap/invoices' $null $financeToken).data
+if (-not $ap -or $ap.Count -eq 0) {
+  Api POST '/finance/ap/invoices' @{
+    vendorName = 'Gulf Medical Supplies'; number = 'AP-1001'
+    invoiceDate = (Get-Date).ToString('yyyy-MM-dd'); amountQar = 12500
+  } $financeToken | Out-Null
+}
+
+$insuranceLogin = (Api POST '/auth/login' @{ username = 'billing@demo.squamed.local'; password = $Password } $null)
+$insuranceToken = $insuranceLogin.data.accessToken
+$payers = (Api GET '/insurance/payers' $null $insuranceToken).data
+if (-not $payers -or $payers.Count -eq 0) {
+  $payer = (Api POST '/insurance/payers' @{ code = 'QIC'; name = 'Qatar Insurance Company'; payerType = 'CORPORATE' } $insuranceToken).data
+  if ($payer) {
+    Api POST '/insurance/policies' @{
+      patientId = $nursingPatients[0]; payerId = $payer.id; policyNumber = 'POL-1001'
+      validFrom = (Get-Date).ToString('yyyy-MM-dd'); coverageLimit = 50000
+    } $insuranceToken | Out-Null
+  }
+  Write-Output 'Insurance payer and policy seeded'
+}
+
 # --- emergency department: bays, a triage scale, and live arrivals -------------
 $scales = (Api GET '/ops/ed/triage-scales' $null $adminToken).data
 if (-not ($scales | Where-Object { $_.code -eq 'ESI' })) {

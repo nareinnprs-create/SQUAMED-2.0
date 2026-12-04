@@ -44,7 +44,7 @@
     "role": "ANAESTHESIOLOGIST",
     "department": "Anaesthesia",
     "landing": "/patients",
-    "offered": 8,
+    "offered": 9,
     "verdict": "PASS",
     "detail": "",
     "consoleErrors": [
@@ -61,6 +61,12 @@
       },
       {
         "route": "/ward",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/surgery",
         "status": 200,
         "ok": true,
         "detail": ""
@@ -535,8 +541,8 @@
     "email": "cssd@demo.squamed.local",
     "role": "CSSD_TECHNICIAN",
     "department": "CSSD / sterile services",
-    "landing": "/tasks",
-    "offered": 3,
+    "landing": "/surgery",
+    "offered": 4,
     "verdict": "PASS",
     "detail": "",
     "consoleErrors": [
@@ -545,6 +551,12 @@
       "Failed to load resource: the server responded with a status of 403 ()"
     ],
     "routes": [
+      {
+        "route": "/surgery",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
       {
         "route": "/tasks",
         "status": 200,
@@ -610,7 +622,7 @@
     "role": "DOCTOR",
     "department": "Internal medicine",
     "landing": "/patients",
-    "offered": 16,
+    "offered": 17,
     "verdict": "PASS",
     "detail": "",
     "consoleErrors": [
@@ -633,6 +645,12 @@
       },
       {
         "route": "/nursing",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/surgery",
         "status": 200,
         "ok": true,
         "detail": ""
@@ -900,7 +918,7 @@
     "role": "HOSPITAL_ADMIN",
     "department": "Hospital administration",
     "landing": "/patients",
-    "offered": 15,
+    "offered": 16,
     "verdict": "PASS",
     "detail": "",
     "consoleErrors": [
@@ -917,6 +935,12 @@
       },
       {
         "route": "/ward",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/surgery",
         "status": 200,
         "ok": true,
         "detail": ""
@@ -1230,7 +1254,7 @@
     "role": "NURSE",
     "department": "Ward nursing",
     "landing": "/patients",
-    "offered": 14,
+    "offered": 15,
     "verdict": "PASS",
     "detail": "",
     "consoleErrors": [
@@ -1253,6 +1277,12 @@
       },
       {
         "route": "/nursing",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/surgery",
         "status": 200,
         "ok": true,
         "detail": ""
@@ -1381,8 +1411,8 @@
     "email": "patient@demo.squamed.local",
     "role": "PATIENT",
     "department": "Patient portal",
-    "landing": null,
-    "offered": 0,
+    "landing": "/portal",
+    "offered": 8,
     "verdict": "PASS",
     "detail": "",
     "consoleErrors": [
@@ -1390,7 +1420,56 @@
       "Failed to load resource: the server responded with a status of 403 ()",
       "Failed to load resource: the server responded with a status of 403 ()"
     ],
-    "routes": []
+    "routes": [
+      {
+        "route": "/portal",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/portal/appointments",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/portal/reports",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/portal/prescriptions",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/portal/bills",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/portal/records",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/portal/notifications",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/portal/profile",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      }
+    ]
   },
   {
     "email": "patient.experience@demo.squamed.local",
@@ -1837,7 +1916,7 @@
     "role": "SURGEON",
     "department": "Surgery / OT",
     "landing": "/patients",
-    "offered": 8,
+    "offered": 9,
     "verdict": "PASS",
     "detail": "",
     "consoleErrors": [
@@ -1854,6 +1933,12 @@
       },
       {
         "route": "/ward",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/surgery",
         "status": 200,
         "ok": true,
         "detail": ""
@@ -1901,7 +1986,7 @@
     "role": "SYSTEM_ADMIN",
     "department": "IT / system administration",
     "landing": "/dashboard",
-    "offered": 28,
+    "offered": 29,
     "verdict": "PASS",
     "detail": "",
     "consoleErrors": [
@@ -1930,6 +2015,12 @@
       },
       {
         "route": "/nursing",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/surgery",
         "status": 200,
         "ok": true,
         "detail": ""

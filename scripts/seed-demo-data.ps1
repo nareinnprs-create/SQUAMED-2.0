@@ -327,6 +327,49 @@ if (-not $existingIcuAlerts -or $existingIcuAlerts.Count -eq 0) {
   }
 }
 
+# --- blood bank: a donor, units, crossmatch, issue and transfusion ------------
+$existingUnits = (Api GET '/blood-bank/units' $null $nurseToken).data
+if (-not $existingUnits -or $existingUnits.Count -eq 0) {
+  $donor = (Api POST '/blood-bank/donors' @{
+      fullName = 'Khalid Al-Mansoori'; bloodGroup = 'O-'; gender = 'male'; phone = '55512345'
+    } $nurseToken).data
+  $unitIndex = 0
+  $createdUnits = @()
+  foreach ($group in @('O-', 'A+', 'B+')) {
+    $unitIndex++
+    $unit = (Api POST '/blood-bank/units' @{
+        unitNumber = "BU-$unitIndex"; bloodGroup = $group; component = 'prbc'
+        collectionDate = (Get-Date).ToString('yyyy-MM-dd')
+        expiryDate = (Get-Date).AddDays(35).ToString('yyyy-MM-dd'); volumeMl = 450
+        donorId = if ($unitIndex -eq 1 -and $donor) { $donor.id } else { $null }
+      } $nurseToken).data
+    if ($unit) { $createdUnits += $unit }
+  }
+  $bloodPatient = $nursingPatients[0]
+  $mrn = (Api GET "/patients/$bloodPatient" $null $nurseToken).data.mrn
+  if ($createdUnits.Count -gt 0) {
+    $crossmatch = (Api POST '/blood-bank/crossmatch' @{
+        patientId = $bloodPatient; unitId = $createdUnits[0].id; technique = 'gel'
+      } $nurseToken).data
+    if ($crossmatch) {
+      Api PATCH "/blood-bank/crossmatch/$($crossmatch.id)/result" @{ compatibility = 'compatible'; resultNote = 'Demo crossmatch' } $nurseToken | Out-Null
+      foreach ($createdUnit in $createdUnits) {
+        Api POST "/blood-bank/units/$($createdUnit.id)/screening" @{ ttiResult = 'CLEARED'; natResult = 'CLEARED' } $nurseToken | Out-Null
+      }
+      $issue = (Api POST '/blood-bank/issues' @{
+          patientId = $bloodPatient; unitId = $createdUnits[0].id
+          patientBarcode = $mrn; confirmPatientName = 'Fatima Al-Sulaiti'
+        } $nurseToken).data
+      if ($issue) {
+        Api POST '/blood-bank/transfusions' @{
+          patientId = $bloodPatient; unitId = $createdUnits[0].id; volumeMl = 450; startRateMlPerHour = 100
+        } $nurseToken | Out-Null
+      }
+    }
+  }
+  Write-Output "Blood bank seeded: $($createdUnits.Count) units"
+}
+
 # --- emergency department: bays, a triage scale, and live arrivals -------------
 $scales = (Api GET '/ops/ed/triage-scales' $null $adminToken).data
 if (-not ($scales | Where-Object { $_.code -eq 'ESI' })) {

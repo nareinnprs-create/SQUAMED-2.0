@@ -44,6 +44,7 @@ const NAV_PERMISSION: Record<string, string | string[]> = {
   nursing: 'nursing:read:nursing',
   surgery: 'surgery:read:surgery',
   icu: 'icu:read:icu',
+  'blood-bank': 'bloodbank:read:bloodbank',
 };
 
 export interface EntitledNavItem {

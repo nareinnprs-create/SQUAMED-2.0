@@ -276,6 +276,27 @@ if (-not $existingHandovers -or $existingHandovers.Count -eq 0) {
   Write-Output 'Handover seeded'
 }
 
+# --- theatre: a room, a booked case and the WHO checklist ----------------------
+$existingTheatre = (Api GET '/surgery/schedules' $null $nurseToken).data
+if (-not $existingTheatre -or $existingTheatre.Count -eq 0) {
+  $otRooms = (Api GET '/surgery/ot-rooms' $null $nurseToken).data
+  if (-not ($otRooms | Where-Object { $_.code -eq 'OT-1' })) {
+    Api POST '/surgery/ot-rooms' @{ name = 'Theatre 1'; code = 'OT-1' } $nurseToken | Out-Null
+  }
+  $caseStart = (Get-Date).Date.AddDays(1).AddHours(9)
+  $case = (Api POST '/surgery/schedules' @{
+      patientId = $nursingPatients[0]
+      procedureName = 'Laparoscopic cholecystectomy'
+      specialty = 'General surgery'
+      scheduledStartAt = $caseStart.ToUniversalTime().ToString('o')
+      scheduledEndAt = $caseStart.AddHours(2).ToUniversalTime().ToString('o')
+    } $nurseToken).data
+  if ($case) {
+    Api POST "/surgery/schedules/$($case.id)/checklist/who" @{} $nurseToken | Out-Null
+    Write-Output 'Theatre case seeded'
+  }
+}
+
 # --- emergency department: bays, a triage scale, and live arrivals -------------
 $scales = (Api GET '/ops/ed/triage-scales' $null $adminToken).data
 if (-not ($scales | Where-Object { $_.code -eq 'ESI' })) {

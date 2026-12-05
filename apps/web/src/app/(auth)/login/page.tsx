@@ -28,7 +28,18 @@ export default function LoginPage() {
     } else if (result.step === 'mfa_required') {
       setMfaToken(result.mfaToken);
     } else {
-      setError('Invalid credentials. Please check your username and password.');
+      // A hosted UI can be up while its API is not: say so instead of blaming the password.
+      let apiReachable = true;
+      try {
+        await fetch(`${process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://localhost:8080/api/v1'}/health`, { method: 'GET' });
+      } catch {
+        apiReachable = false;
+      }
+      setError(
+        apiReachable
+          ? 'Invalid credentials. Please check your username and password.'
+          : 'The API is not reachable yet. The demo backend is not connected to this URL.',
+      );
     }
   }
 

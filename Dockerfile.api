@@ -1,0 +1,40 @@
+# The demo appliance: PostgreSQL and the Spring Boot API in one image, so the whole demo lives on
+# Cloudflare Containers. A container's disk is ephemeral, so the entrypoint initialises the database
+# and re-seeds the demo hospital on every start.
+#
+# Build the bootable jar first (the Docker build does not run Gradle: no dependency downloads here):
+#   backend/squamed-core/gradlew.bat bootJar -x test
+#   docker build -f Dockerfile.api -t squamed-api:latest .
+FROM eclipse-temurin:21-jre-jammy
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends postgresql postgresql-client redis-server curl ca-certificates wget \
+  && rm -rf /var/lib/apt/lists/*
+
+# PowerShell runs the same seed scripts the demo uses locally - no second seed implementation.
+# The .deb lets apt resolve its native dependencies (libicu) instead of pinning a version.
+RUN wget -q https://github.com/PowerShell/PowerShell/releases/download/v7.4.6/powershell_7.4.6-1.deb_amd64.deb -O /tmp/pwsh.deb \
+  && apt-get update \
+  && apt-get install -y /tmp/pwsh.deb unzip \
+  && rm /tmp/pwsh.deb \
+  && rm -rf /var/lib/apt/lists/*
+
+# rclone serves the S3 API the app expects for photos, documents, lab reports and the audit store.
+# MinIO's public binary download is gone (410), so rclone is the smallest S3 server that still ships.
+RUN curl -sSL https://downloads.rclone.org/rclone-current-linux-amd64.zip -o /tmp/rclone.zip \
+  && unzip -j /tmp/rclone.zip '*/rclone' -d /usr/local/bin \
+  && chmod +x /usr/local/bin/rclone \
+  && rm /tmp/rclone.zip \
+  && mkdir -p /data/s3
+
+WORKDIR /app
+COPY backend/squamed-core/build/libs/squamed-core-1.0.0.jar app.jar
+COPY scripts ./scripts
+COPY docker/api-entrypoint.sh ./entrypoint.sh
+# The users seeder writes its roster here; a missing directory would fail it at the last step.
+RUN mkdir -p /app/docs \
+  && sed -i 's/\r$//' ./entrypoint.sh \
+  && chmod +x ./entrypoint.sh
+
+EXPOSE 8080
+ENTRYPOINT ["/app/entrypoint.sh"]

@@ -6,7 +6,7 @@
  * API traffic. Bump VERSION to invalidate every old cache on activate.
  */
 // Bump on every deploy: a cached chunk from an older build hides new shell behaviour.
-const VERSION = 'squamed-offline-v2';
+const VERSION = 'squamed-offline-v3';
 const OFFLINE_URL = '/offline';
 
 self.addEventListener('install', (event) => {
@@ -49,6 +49,22 @@ self.addEventListener('fetch', (event) => {
       url.pathname.startsWith('/icons') ||
       url.pathname.startsWith('/images'));
   if (!cacheable) return;
+
+  // Build assets are network-first: after a deploy the old chunks are gone from the server, and a
+  // cache-first answer leaves the page with JS that no longer matches its HTML, so nothing hydrates
+  // (the login button stops working). Offline still falls back to the cached copy.
+  if (url.pathname.startsWith('/_next/static')) {
+    event.respondWith(
+      fetch(request)
+        .then((response) => {
+          const copy = response.clone();
+          caches.open(VERSION).then((cache) => cache.put(request, copy));
+          return response;
+        })
+        .catch(() => caches.match(request)),
+    );
+    return;
+  }
 
   event.respondWith(
     caches.match(request).then(

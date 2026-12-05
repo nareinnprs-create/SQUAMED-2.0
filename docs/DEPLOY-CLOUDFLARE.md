@@ -1,54 +1,55 @@
 # Deploying the demo to Cloudflare
 
-## What is already live
+Everything runs on the account: the web app as a Worker, the API as a Container with PostgreSQL
+inside it.
+
+## The web app — live
 
 | Piece | Where |
 |---|---|
-| **Web app** (Next 15 via OpenNext) | Worker `squamed-web` |
+| Worker | `squamed-web` (Next 15 via OpenNext) |
 | URL | **https://www.squamed-2.opraiz.com** → 301 → https://squamed-2.opraiz.com |
 | Build | `apps/web`: `npx opennextjs-cloudflare build` then `npx wrangler deploy` |
-| Config | `apps/web/open-next.config.ts`, `apps/web/wrangler.jsonc` (custom domains, assets, nodejs_compat) |
-| DNS | two proxied `AAAA 100::` records created by the Worker custom domains |
+| Config | `apps/web/open-next.config.ts`, `apps/web/wrangler.jsonc` |
+| DNS | proxied `AAAA 100::` records created by the Worker custom domains |
 
-The zone has a "Redirect from WWW to root" rule (`www.*` → apex), so the `www` URL redirects to the apex, which is also attached to the Worker. Both names serve the app.
+The zone redirects `www.*` to the apex, so both names are attached to the Worker.
 
-## What is not live: the API
+## The API — a demo appliance in one container
 
-The UI is built with `NEXT_PUBLIC_API_BASE_URL=https://api.squamed-2.opraiz.com/api/v1`, which does not exist yet. Login fails until the API is hosted.
+| Piece | Detail |
+|---|---|
+| Image | `Dockerfile.api` at the repo root: Gradle build → JRE 21 + PostgreSQL + PowerShell |
+| Entrypoint | `docker/api-entrypoint.sh`: initdb, create the `squamed` role and database, start the API, then run the **same seed scripts** the local demo uses |
+| Worker | `wrangler.api.jsonc`: container `SquamedApi`, Durable Object binding, custom domain `api.squamed-2.opraiz.com` |
+| Deploy | `npx wrangler deploy --config wrangler.api.jsonc` |
 
-The API is a Spring Boot JVM with a **PostgreSQL** requirement (Flyway migrations, `jsonb`). Cloudflare Workers cannot run it; Cloudflare **Containers** can, but a container has no persistent disk, so the database must be an external managed Postgres.
+### The trade-off you must know
 
-### The one input needed
+A Cloudflare container's disk is **ephemeral** (Cloudflare docs: "All disk is ephemeral by default…
+a fresh disk from the container image"). This appliance therefore **rebuilds and reseeds the demo on
+every start**: first request after a sleep pays a cold start (database init + Flyway + seeds, a few
+minutes), then the hospital is fully populated again.
 
-A Postgres connection string. Neon's free tier takes about two minutes:
+What survives: nothing created during a session. What does not break: the demo itself, because the
+seeds restore it.
 
-1. Create a project at neon.tech (or Supabase, or any managed Postgres).
-2. Copy the pooled connection string.
-3. Set it as `SPRING_DATASOURCE_URL` / `SPRING_DATASOURCE_USERNAME` / `SPRING_DATASOURCE_PASSWORD` for the API container.
+If you later want durable data, two options exist without changing the app:
 
-With that, the remaining steps are:
+- a managed Postgres (Neon free tier) and drop the database from the image — two minutes to set up;
+- an R2 FUSE mount for the Postgres data directory — persistent, but Postgres on FUSE is slower and
+  needs care.
 
-```powershell
-# build and push the API image, then deploy the container Worker
-cd backend
-npx wrangler containers build --tag squamed-api:latest .
-npx wrangler deploy
-```
+## Environment inside the container
 
-and point `api.squamed-2.opraiz.com` at the container Worker (a custom domain on that Worker).
-
-### Interim option
-
-If the demo is sooner than a managed database, a **Cloudflare Tunnel** from this machine serves the API at `api.squamed-2.opraiz.com` in about fifteen minutes:
-
-```powershell
-cloudflared tunnel --url http://localhost:8080
-```
-
-It dies when this machine sleeps — fine for a rehearsed session, not for an unattended link.
+| Variable | Value |
+|---|---|
+| `DB_URL` | `jdbc:postgresql://127.0.0.1:5432/squamed` |
+| `DB_USERNAME` / `DB_PASSWORD` | `squamed` / `squamed` |
+| `SPRING_PROFILES_ACTIVE` | `dev` (bootstraps the platform admin) |
+| `SQUAMED_CORS_ALLOWED_ORIGINS` | the two public hostnames |
 
 ## What the account already proves
 
-- Workers Paid and R2 are active.
-- The API token can deploy Workers, attach custom domains and write DNS (this deploy used it).
-- The account already runs three container applications, so Containers is enabled.
+- Workers Paid and R2 are active; three container applications already run.
+- The API token can deploy Workers, attach custom domains and write DNS (used for this deploy).

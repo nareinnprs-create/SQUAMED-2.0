@@ -430,7 +430,7 @@ if (-not $accounts -or $accounts.Count -eq 0) {
 }
 $journalPeriod = (Get-Date).ToString('yyyy-MM')
 $trial = (Api GET "/finance/reports/trial-balance?period=$journalPeriod" $null $financeToken).data
-if (-not $trial -or @($trial).Count -eq 0) {
+if (-not $trial -or @($trial.rows).Count -eq 0) {
   Api POST '/finance/journals' @{
     entryDate = (Get-Date).ToString('yyyy-MM-dd')
     description = 'Demo opening entries'
@@ -446,6 +446,37 @@ if (-not $ap -or $ap.Count -eq 0) {
     vendorName = 'Gulf Medical Supplies'; number = 'AP-1001'
     invoiceDate = (Get-Date).ToString('yyyy-MM-dd'); amountQar = 12500
   } $financeToken | Out-Null
+}
+
+# The branch hospital's ledger, so group consolidation shows more than one hospital with numbers.
+$wakrahId = $hospitalIds['DEMO-WAKRAH']
+$wakrahEmail = 'finance.wakrah@demo.squamed.local'
+$wakrahLogin = (Api POST '/auth/login' @{ username = $wakrahEmail; password = $Password } $null)
+if (-not $wakrahLogin) {
+  Api POST '/auth/register' @{
+    email = $wakrahEmail; password = $Password; firstName = 'Branch'; lastName = 'Finance'
+    roles = @('FINANCE_MANAGER'); hospitalId = $wakrahId
+  } $null | Out-Null
+  $wakrahLogin = (Api POST '/auth/login' @{ username = $wakrahEmail; password = $Password } $null)
+}
+$wakrahToken = $wakrahLogin.data.accessToken
+if ($wakrahToken) {
+  $wakrahAccounts = (Api GET '/finance/accounts' $null $wakrahToken).data
+  if (-not $wakrahAccounts -or $wakrahAccounts.Count -eq 0) {
+    Api POST '/finance/accounts/seed' @{} $wakrahToken | Out-Null
+  }
+  $wakrahTrial = (Api GET "/finance/reports/trial-balance?period=$journalPeriod" $null $wakrahToken).data
+  if (-not $wakrahTrial -or @($wakrahTrial.rows).Count -eq 0) {
+    Api POST '/finance/journals' @{
+      entryDate = (Get-Date).ToString('yyyy-MM-dd')
+      description = 'Branch opening entries'
+      lines = @(
+        @{ accountCode = '1000'; debitQar = 12000; creditQar = 0; description = 'Cash' },
+        @{ accountCode = '4000'; debitQar = 0; creditQar = 12000; description = 'Patient revenue' }
+      )
+    } $wakrahToken | Out-Null
+    Write-Output 'Branch ledger seeded'
+  }
 }
 
 $insuranceLogin = (Api POST '/auth/login' @{ username = 'billing@demo.squamed.local'; password = $Password } $null)

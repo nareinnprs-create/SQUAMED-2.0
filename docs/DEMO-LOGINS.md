@@ -11,6 +11,8 @@ Re-running either is safe: existing accounts are verified, existing data is skip
 Every account lands on the first module its role can actually read. Nothing is hidden that the role
 can use, and nothing is offered that it cannot.
 
+**Branch finance:** `finance.wakrah@demo.squamed.local` is a second finance seat, pinned to DEMO-WAKRAH, so group consolidation shows two hospitals with real numbers (25,000 + 12,000 QAR).
+
 **Analytics and the live queue board are platform-administrator only** (tenant sweep U2/U10). A
 hospital role gets its own module instead of a refused dashboard; `sysadmin@demo.squamed.local` is the
 seat that opens the operations dashboard and the queue board.

@@ -25,20 +25,48 @@ export DB_URL='jdbc:postgresql://127.0.0.1:5432/squamed'
 export DB_USERNAME=squamed
 export DB_PASSWORD=squamed
 export SPRING_PROFILES_ACTIVE=dev
-export SQUAMED_CORS_ALLOWED_ORIGINS='https://squamed-2.opraiz.com,https://www.squamed-2.opraiz.com,http://localhost:3000'
+export CORS_ALLOWED_ORIGINS='https://squamed-2.opraiz.com,https://www.squamed-2.opraiz.com,http://localhost:3000'
+export MANAGEMENT_OTLP_TRACING_EXPORT_ENABLED=false
 
-java -jar /app/app.jar &
+# Realtime events ride Redis pub/sub; the listener refuses to start without it.
+redis-server --port 6380 --bind 127.0.0.1 --save '' --appendonly no --daemonize yes
+for _ in $(seq 1 30); do
+  redis-cli -p 6380 ping >/dev/null 2>&1 && break
+  sleep 1
+done
+
+# The app fails fast at startup when its object store is missing: photos, documents, lab reports
+# and the audit store all talk S3. rclone serves that API from local disk.
+rclone serve s3 /data/s3 --addr 127.0.0.1:9000 --auth-key squamed,squamed_dev_password >/var/log/s3.log 2>&1 &
+for _ in $(seq 1 60); do
+  # Any HTTP answer means the server is listening; unauthenticated S3 requests get 403.
+  curl -s -o /dev/null http://127.0.0.1:9000/ && break
+  sleep 1
+done
+
+# Audit WORM needs S3 Object Lock, which the local S3 server does not implement (501). The demo
+# keeps the audit log in PostgreSQL and leaves the immutable-archive export off.
+java -Dsquamed.audit-worm.enabled=false -jar /app/app.jar &
 APP_PID=$!
 
 # Wait for the API before seeding; the port is open before Flyway finishes, so probe a read.
+ready=0
 for _ in $(seq 1 300); do
   if curl -sf http://127.0.0.1:8080/api-docs >/dev/null 2>&1; then
+    ready=1
     break
+  fi
+  # Fail fast on a startup crash instead of waiting the full ten minutes.
+  if ! kill -0 "$APP_PID" 2>/dev/null; then
+    echo "The API exited before it became ready" >&2
+    exit 1
   fi
   sleep 2
 done
 
-pwsh -NoProfile -File /app/scripts/seed-demo-users.ps1 -Base http://127.0.0.1:8080 || true
-pwsh -NoProfile -File /app/scripts/seed-demo-data.ps1 -Base http://127.0.0.1:8080 || true
+if [ "$ready" = 1 ]; then
+  pwsh -NoProfile -File /app/scripts/seed-demo-users.ps1 -Base http://127.0.0.1:8080 || true
+  pwsh -NoProfile -File /app/scripts/seed-demo-data.ps1 -Base http://127.0.0.1:8080 || true
+fi
 
 wait "$APP_PID"

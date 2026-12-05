@@ -151,6 +151,9 @@ export default function ScribePage() {
   const [createOpen, setCreateOpen] = useState(false)
   const [creating, setCreating] = useState(false)
   const [createForm, setCreateForm] = useState(emptyCreateForm)
+  const [patientQuery, setPatientQuery] = useState('')
+  const [patientResults, setPatientResults] = useState<Array<{ id: string; firstName?: string | null; lastName?: string | null; mrn?: string | null }>>([])
+  const [selectedPatient, setSelectedPatient] = useState<{ id: string; name: string } | null>(null)
 
   const [transcript, setTranscript] = useState('')
   const [draft, setDraft] = useState('')
@@ -205,12 +208,40 @@ export default function ScribePage() {
     setDraft(result.draft ?? '')
   }
 
+  async function searchPatients() {
+    if (patientQuery.trim().length < 2) return setPatientResults([])
+    try {
+      const rows = await apiFetch<Array<{ id: string; firstName?: string | null; lastName?: string | null; mrn?: string | null }>>(
+        '/patients?query=' + encodeURIComponent(patientQuery.trim()) + '&size=8',
+      )
+      setPatientResults(Array.isArray(rows) ? rows : [])
+    } catch {
+      setPatientResults([])
+    }
+  }
+
   async function createSession() {
     setCreating(true)
     try {
+      // Recording a consultation needs the treatment consent on the session (05.05).
+      let consentId: string | undefined
+      if (selectedPatient) {
+        const consent = await apiFetch<{ id: string }>('/consents', {
+          method: 'POST',
+          body: JSON.stringify({
+            patientId: selectedPatient.id,
+            purpose: 'treatment',
+            scope: 'ai_scribe',
+            signedByName: selectedPatient.name,
+          }),
+        })
+        consentId = consent?.id
+      }
       const session = await apiFetch<ScribeSession>('/scribe/sessions', {
         method: 'POST',
         body: JSON.stringify({
+          patientId: selectedPatient?.id,
+          consentId,
           patientName: createForm.patientName.trim() || undefined,
           chiefComplaint: createForm.chiefComplaint.trim() || undefined,
         }),
@@ -543,13 +574,45 @@ export default function ScribePage() {
             <Button variant="outline" onClick={() => setCreateOpen(false)}>
               Cancel
             </Button>
-            <Button loading={creating} disabled={!createForm.patientName.trim()} onClick={() => void createSession()}>
+            <Button loading={creating} disabled={!selectedPatient} onClick={() => void createSession()}>
               Create
             </Button>
           </>
         }
       >
         <Stack gap={12}>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end' }}>
+            <div style={{ flex: 1 }}>
+              <Input
+                label="Patient search"
+                value={patientQuery}
+                onChange={(e) => setPatientQuery(e.target.value)}
+                placeholder="Name, MRN or phone"
+              />
+            </div>
+            <Button variant="outline" onClick={() => void searchPatients()}>
+              Search
+            </Button>
+          </div>
+          {patientResults.length > 0 ? (
+            <div style={{ display: 'grid', gap: 6 }}>
+              {patientResults.map((entry) => {
+                const name = [entry.firstName, entry.lastName].filter(Boolean).join(' ') || entry.mrn || entry.id
+                return (
+                  <Button
+                    key={entry.id}
+                    variant={selectedPatient?.id === entry.id ? 'primary' : 'outline'}
+                    onClick={() => {
+                      setSelectedPatient({ id: entry.id, name })
+                      setCreateForm({ ...createForm, patientName: name })
+                    }}
+                  >
+                    {name} · {entry.mrn ?? entry.id.slice(0, 8)}
+                  </Button>
+                )
+              })}
+            </div>
+          ) : null}
           <Input
             label="Patient name"
             required

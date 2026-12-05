@@ -81,13 +81,13 @@ $wards = (Api GET "/hospital-config/hospitals/$demoHospitalId/wards" $null $admi
 $ward = $wards | Where-Object { $_.code -eq 'W-A' } | Select-Object -First 1
 if (-not $ward) {
   $ward = (Api POST "/hospital-config/hospitals/$demoHospitalId/wards" @{
-      name = 'Medical Ward A'; code = 'W-A'; type = 'general'; roomCount = 5; bedCount = 10
+      name = 'Medical Ward A'; code = 'W-A'; type = 'general'; roomCount = 10; bedCount = 20
     } $adminToken).data
   Write-Output 'Created ward W-A'
 }
 $beds = (Api GET "/hospital-config/hospitals/$demoHospitalId/beds" $null $adminToken).data
 if (-not ($beds | Where-Object { $_.wardId -eq $ward.id })) {
-  for ($b = 1; $b -le 10; $b++) {
+  for ($b = 1; $b -le 20; $b++) {
     Api POST "/hospital-config/hospitals/$demoHospitalId/beds" @{
       wardId = $ward.id; label = ('B-{0:D2}' -f $b); type = 'standard'
     } $adminToken | Out-Null

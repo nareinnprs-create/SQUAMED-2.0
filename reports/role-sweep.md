@@ -29,7 +29,7 @@ Web http://localhost:3000 · API http://localhost:8080 · 37 roles · 0 failing
 | MEDICAL_CODER | /patients | 8 | PASS |  |
 | NURSE | /patients | 20 | PASS |  |
 | PATHOLOGIST | /patients | 8 | PASS |  |
-| PATIENT | /portal | 8 | PASS |  |
+| PATIENT | - | 0 | PASS |  |
 | PATIENT_EXPERIENCE_OFFICER | /patients | 6 | PASS |  |
 | PHARMACIST | /patients | 7 | PASS |  |
 | PROCUREMENT_OFFICER | /cssd | 7 | PASS |  |

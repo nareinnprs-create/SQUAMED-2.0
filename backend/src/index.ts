@@ -18,6 +18,11 @@ export class SquamedApi extends DurableObject<Env> {
       await container.setInactivityTimeout(IDLE_KEEPALIVE_MS);
     }
 
+    // The container port speaks HTTP only; the incoming URL is https on the public hostname.
+    const url = new URL(request.url);
+    url.protocol = 'http:';
+    url.host = 'container';
+
     // The disk is ephemeral: a cold start initialises PostgreSQL, runs Flyway and seeds the demo,
     // so the first request waits for the app instead of failing on a closed port.
     const port = container.getTcpPort(8080);
@@ -26,7 +31,7 @@ export class SquamedApi extends DurableObject<Env> {
     while (Date.now() < deadline) {
       try {
         const probe = await port.fetch('http://container/api-docs', { method: 'GET' });
-        if (probe.ok) return port.fetch(request);
+        if (probe.ok) return port.fetch(new Request(url, request));
         lastError = `app answered ${probe.status}`;
       } catch (error) {
         lastError = String(error);

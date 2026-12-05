@@ -43,6 +43,23 @@ export const AXE_ONLY_ROUTES = [
   { path: '/settings', label: 'settings' },
   { path: '/tasks', label: 'tasks' },
   { path: '/workflow', label: 'workflow' },
+// The department screens built for the demo: axe covers them even though the visual gate does not.
+  { path: '/ward', label: 'ward' },
+  { path: '/nursing', label: 'nursing' },
+  { path: '/surgery', label: 'surgery' },
+  { path: '/icu', label: 'icu' },
+  { path: '/blood-bank', label: 'blood-bank' },
+  { path: '/cssd', label: 'cssd' },
+  { path: '/kitchen', label: 'kitchen' },
+  { path: '/therapy', label: 'therapy' },
+  { path: '/insurance', label: 'insurance' },
+  { path: '/finance', label: 'finance' },
+  { path: '/group', label: 'group' },
+  { path: '/bi', label: 'bi' },
+  { path: '/coding', label: 'coding' },
+  { path: '/cx', label: 'cx' },
+  { path: '/telemedicine', label: 'telemedicine' },
+  { path: '/imaging-ai', label: 'imaging-ai' },
 ];
 
 const SCAN_TOKENS = { access: 'scan-access-token', refresh: 'scan-refresh-token' };

@@ -5,7 +5,8 @@ FROM eclipse-temurin:21-jdk AS build
 WORKDIR /app
 COPY backend/squamed-core/gradlew backend/squamed-core/settings.gradle.kts backend/squamed-core/build.gradle.kts ./
 COPY backend/squamed-core/gradle ./gradle
-RUN chmod +x gradlew
+# The Windows checkout carries CRLF in gradlew; the kernel reads the shebang literally.
+RUN sed -i 's/\r$//' gradlew && chmod +x gradlew
 COPY backend/squamed-core/src ./src
 RUN ./gradlew bootJar --no-daemon -x test
 

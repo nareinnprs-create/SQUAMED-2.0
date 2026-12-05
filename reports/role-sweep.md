@@ -1,6 +1,6 @@
 # Role sweep
 
-Web http://localhost:3000 · API http://localhost:8080 · 37 roles · 0 failing
+Web https://squamed-2.opraiz.com · API https://api.squamed-2.opraiz.com · 37 roles · 0 failing
 
 | Role | Landing | Routes offered | Verdict | Detail |
 |---|---|---|---|---|

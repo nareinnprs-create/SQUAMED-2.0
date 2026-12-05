@@ -89,7 +89,7 @@ export default {
   // A cold container takes about two minutes (PostgreSQL init + Flyway + seeds). A ten-minute
   // heartbeat keeps the demo warm so a click never lands on that window.
   async scheduled(_event: ScheduledController, env: Env): Promise<void> {
-    const stub = env.SQUAMED_API.get(env.SQUAMED_API.idFromName('api'));
-    await stub.fetch('https://warm.internal/api-docs').catch(() => undefined);
+    const instance = env.SQUAMED_API.get(env.SQUAMED_API.idFromName('api'));
+    await instance.fetch('https://warm.internal/api-docs').catch(() => undefined);
   },
 };

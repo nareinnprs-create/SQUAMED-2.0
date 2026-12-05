@@ -21,18 +21,18 @@ seat that opens the operations dashboard and the queue board.
 | Hospital administration | `hospital.admin@demo.squamed.local` | HOSPITAL_ADMIN | Patients | Config, staff, billing, reports, scheduling |
 | Department administration | `dept.admin@demo.squamed.local` | DEPARTMENT_ADMIN | Patients | Department, staff, patients |
 | Chief executive | `ceo@demo.squamed.local` | CEO | Patients | Analytics, finance, group, audit |
-| Chief financial officer | `cfo@demo.squamed.local` | CFO | Task Inbox | Finance, billing, group consolidation |
+| Chief financial officer | `cfo@demo.squamed.local` | CFO | /finance | Finance, billing, group consolidation |
 | Chief medical officer | `cmo@demo.squamed.local` | CMO | Patients | Analytics, lab, radiology, pharmacy, quality |
-| Chief operating officer | `coo@demo.squamed.local` | COO | Task Inbox | Operations, quality, hospital config |
-| Group administration | `group.admin@demo.squamed.local` | GROUP_ADMIN | Task Inbox | 3 hospitals, consolidation, referrals |
-| Group audit | `group.auditor@demo.squamed.local` | GROUP_AUDITOR | Task Inbox | Group, finance, audit, billing |
+| Chief operating officer | `coo@demo.squamed.local` | COO | /cssd | Operations, quality, hospital config |
+| Group administration | `group.admin@demo.squamed.local` | GROUP_ADMIN | /finance | 3 hospitals, consolidation, referrals |
+| Group audit | `group.auditor@demo.squamed.local` | GROUP_AUDITOR | /finance | Group, finance, audit, billing |
 | Reception & triage | `reception@demo.squamed.local` | RECEPTIONIST | Patients | Registration, appointments, queue, billing |
 | Contact centre | `contact.centre@demo.squamed.local` | CONTACT_CENTRE_AGENT | Patients | Patients, appointments, visits |
 | Patient experience | `patient.experience@demo.squamed.local` | PATIENT_EXPERIENCE_OFFICER | Patients | Patients, messages, complaints |
 | Internal medicine | `doctor@demo.squamed.local` | DOCTOR | Patients | Patients, encounters, orders, results, prescriptions |
 | Surgery / OT | `surgeon@demo.squamed.local` | SURGEON | Patients | OT, checklist, operative notes, orders |
 | Anaesthesia | `anaesthetist@demo.squamed.local` | ANAESTHESIOLOGIST | Patients | Anaesthesia, ICU, surgery, orders |
-| Ward nursing | `nurse@demo.squamed.local` | NURSE | Task Inbox | Tasks, eMAR, vitals, ICU, emergency, communication |
+| Ward nursing | `nurse@demo.squamed.local` | NURSE | Patients | Tasks, eMAR, vitals, ICU, emergency, communication |
 | Physiotherapy | `therapist@demo.squamed.local` | THERAPIST | Patients | Therapy referrals and sessions |
 | Laboratory | `lab@demo.squamed.local` | LAB_TECHNICIAN | Patients | Worklist, collection, results entry |
 | Pathology | `pathologist@demo.squamed.local` | PATHOLOGIST | Patients | Verification, release, cultures |
@@ -43,12 +43,12 @@ seat that opens the operations dashboard and the queue board.
 | Billing | `billing@demo.squamed.local` | BILLING_STAFF | Patients | Charges, invoices, payments |
 | Billing supervision | `billing.supervisor@demo.squamed.local` | BILLING_SUPERVISOR | Patients | Billing, discounts, credit notes, audit |
 | Cashier | `cashier@demo.squamed.local` | CASHIER | Patients | Invoices, payments |
-| Finance | `finance@demo.squamed.local` | FINANCE_MANAGER | Task Inbox | Ledger, period close, GST, consolidation |
+| Finance | `finance@demo.squamed.local` | FINANCE_MANAGER | /finance | Ledger, period close, GST, consolidation |
 | Human resources | `hr@demo.squamed.local` | HR_ADMIN | Task Inbox | Staff records, rosters, leave |
-| Procurement | `procurement@demo.squamed.local` | PROCUREMENT_OFFICER | Task Inbox | Requisitions, purchase orders, receipts |
-| CSSD | `cssd@demo.squamed.local` | CSSD_TECHNICIAN | Task Inbox | Sterile cycles, trays, instruments |
+| Procurement | `procurement@demo.squamed.local` | PROCUREMENT_OFFICER | /cssd | Requisitions, purchase orders, receipts |
+| CSSD | `cssd@demo.squamed.local` | CSSD_TECHNICIAN | /surgery | Sterile cycles, trays, instruments |
 | Quality & safety | `qms@demo.squamed.local` | QMS_OFFICER | Patients | Incidents, audits, compliance |
-| Facilities | `facilities@demo.squamed.local` | FACILITIES_OFFICER | Task Inbox | Beds, buildings, downtime windows |
+| Facilities | `facilities@demo.squamed.local` | FACILITIES_OFFICER | /cssd | Beds, buildings, downtime windows |
 | Kitchen / dietary | `kitchen@demo.squamed.local` | KITCHEN_STAFF | Patients | Diet manifests, admissions |
 | Read-only access | `viewer@demo.squamed.local` | READ_ONLY_VIEWER | Patients | Reads every clinical surface, writes nothing |
 | Self-service kiosk | `kiosk@demo.squamed.local` | KIOSK | Patients | Kiosk check-in, payment, report collection |
@@ -79,6 +79,14 @@ The API refuses every other patient's data: each portal read is scoped to the ac
 - 10 encounters with prescriptions
 - 8 laboratory orders, 4 radiology orders
 - 6 invoices, 2 with partial payments
+- A ward with 20 beds and 2 inpatients; 3 emergency arrivals (2 triaged) with 3 bays
+- A medication round, observations, a handover, an assessment and a care plan
+- A theatre case with the WHO checklist; an ICU chart, ventilation, infusion and a desaturation alert
+- A donor, 3 screened blood units, a compatible crossmatch, an issued unit and a transfusion
+- 2 sterile CSSD trays with completed cycles; a lunch menu, a ready production and the diet manifest
+- A physiotherapy referral with a session; a payer, a policy and a pre-auth
+- A finance journal, a payable; a coding queue row and an open clinician query
+- Patient feedback, a contact interaction, an international case; an RMP employee and a video consult
 - The patient portal account linked to a real patient record
 
 ## Rebuilding from nothing
@@ -97,3 +105,48 @@ node scripts/verify-roles.mjs
 
 `verify-roles.mjs` writes `reports/role-sweep.md` and exits non-zero if any role is offered a page
 that refuses it, errors, or 404s. The last run: **37/37 roles pass**.
+
+## The screens
+
+| Screen | What a hospital does on it |
+|---|---|
+| Patients | register, search, open the chart, allergies, identifiers |
+| Ward | bed board, admit (direct or from a request), transfer, discharge, checklist, diet, bed cleaning |
+| Nursing | medication round with barcode check, observations, handover, assessments, care plans |
+| Theatre | book a case, WHO checklist, consumables, intra-op, post-op, anaesthesia record |
+| ICU | flowsheet, charting (vitals, fluid, ventilation, infusion, severity), critical alerts |
+| Blood bank | stock, donors, crossmatch, bedside issue, transfusion, reactions |
+| CSSD | trays, cycles, issue/return, traceability |
+| Kitchen | menu, production, trays, ward diet manifest |
+| Therapy | referrals, sessions, outcome |
+| Emergency | arrivals, ESI triage, ED board, bays, disposition, mass casualty |
+| Laboratory | orders, collection, results, verification, release |
+| Radiology | worklist, studies, reporting, critical findings |
+| Pharmacy | dispensing, stock, interactions |
+| Orders | every clinical order in one list |
+| Consultation | OPD encounter: vitals, notes, diagnoses, prescriptions, orders |
+| Appointments / Reception / Queue | booking, walk-in registration, tokens |
+| Billing / Insurance / Finance | charges, invoices, payments, payers, policies, pre-auth, claims, ledger, P&L, GST, close |
+| Group / Executive view | consolidation, intercompany, referrals, KPIs, role dashboard |
+| Coding | coding queue, assignments, clinician queries |
+| Patient experience | feedback, interactions, international cases |
+| Telemedicine | remote consults |
+| Imaging AI | routes, dispatches, findings |
+| AI | assistant chat, approvals, agents, voice, governance |
+| Patient portal | the patient's own appointments, results, prescriptions, bills, records |
+
+## Prove it
+
+```powershell
+# one patient through every department, by the right role at each step
+cd apps/web; npx playwright test --config playwright.config.ts -g "one patient through every department"
+
+# every role, every route it is offered, in a real browser
+node scripts/verify-roles.mjs
+
+# from nothing
+pwsh scripts/demo-db-reset.ps1          # API stopped
+$env:SPRING_PROFILES_ACTIVE='dev'; cd backend/squamed-core; .\gradlew.bat bootRun
+pwsh scripts/seed-demo-users.ps1
+pwsh scripts/seed-demo-data.ps1
+```

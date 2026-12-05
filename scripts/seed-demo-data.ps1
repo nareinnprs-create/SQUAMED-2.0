@@ -178,6 +178,7 @@ $prescriptions = 0
 foreach ($patientId in @($demoPatients | Select-Object -First 10)) {
   $encounter = (Api POST '/encounters' @{ patientId = $patientId; chiefComplaint = 'fever and cough'; reason = 'walk-in' } $doctorToken).data
   if (-not $encounter) { continue }
+  if (-not $script:firstEncounterId) { $script:firstEncounterId = $encounter.id }
   $encounters++
   $mrn = ((Api GET "/patients/$patientId" $null $doctorToken).data).mrn
   Api POST "/encounters/$($encounter.id)/prescriptions" @{
@@ -466,6 +467,7 @@ $coderLogin = (Api POST '/auth/login' @{ username = 'coder@demo.squamed.local'; 
 $coderToken = $coderLogin.data.accessToken
 $existingQueries = (Api GET '/him/queries' $null $coderToken).data
 if (-not $existingQueries -or $existingQueries.Count -eq 0) {
+  if ($script:firstEncounterId) { Api PATCH "/encounters/$script:firstEncounterId/complete" @{} $doctorToken | Out-Null }
   $queue = (Api GET '/him/coding-queue' $null $coderToken).data
   if ($queue -and $queue.Count -gt 0) {
     Api POST '/him/queries' @{ encounterId = $queue[0].encounterId; question = 'Confirm the principal diagnosis for this encounter.' } $coderToken | Out-Null

@@ -2,7 +2,7 @@ import { test, expect, type APIRequestContext } from '@playwright/test';
 
 // One patient through the departments, each step performed by the role that owns it, against the
 // running stack. This is the demo's spine: if a step breaks, the hospital cannot run the day.
-const API = 'http://localhost:8080/api/v1';
+const API = process.env.JOURNEY_API ?? 'http://localhost:8080/api/v1';
 const PASSWORD = 'Demo@12345';
 
 async function login(request: APIRequestContext, username: string): Promise<Record<string, string>> {

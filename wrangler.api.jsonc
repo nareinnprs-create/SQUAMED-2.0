@@ -8,12 +8,13 @@
       "class_name": "SquamedApi",
       "image": "./Dockerfile.api",
       "max_instances": 1,
-      "instance_type": "standard-1"
+      "instance_type": "standard-2"
     }
   ],
   "durable_objects": {
     "bindings": [{ "name": "SQUAMED_API", "class_name": "SquamedApi" }]
   },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["SquamedApi"] }],
+  "triggers": { "crons": ["*/10 * * * *"] },
   "routes": [{ "pattern": "api.squamed-2.opraiz.com", "custom_domain": true }]
 }

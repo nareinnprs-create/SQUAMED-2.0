@@ -1,6 +1,6 @@
 import { DurableObject } from 'cloudflare:workers';
 
-const WARM_TIMEOUT_MS = 180_000;
+const WARM_TIMEOUT_MS = 300_000;
 const IDLE_KEEPALIVE_MS = 3 * 60 * 60 * 1000;
 const ALLOWED_ORIGINS = [
   'https://squamed-2.opraiz.com',
@@ -29,6 +29,15 @@ function corsHeaders(request: Request): Record<string, string> {
 
 // One always-on API instance behind a Durable Object; every request is forwarded to the Spring app.
 export class SquamedApi extends DurableObject<Env> {
+  constructor(ctx: DurableObjectState, env: Env) {
+    super(ctx, env);
+    // The inactivity timeout belongs to the Durable Object instance: after a restart (a deploy, an
+    // eviction) it is gone, and the container would stop minutes into a quiet demo.
+    if (ctx.container?.running) {
+      void ctx.blockConcurrencyWhile(() => ctx.container!.setInactivityTimeout(IDLE_KEEPALIVE_MS));
+    }
+  }
+
   async fetch(request: Request): Promise<Response> {
     if (request.method === 'OPTIONS') {
       return new Response(null, { status: 204, headers: corsHeaders(request) });
@@ -75,5 +84,12 @@ export class SquamedApi extends DurableObject<Env> {
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     return env.SQUAMED_API.get(env.SQUAMED_API.idFromName('api')).fetch(request);
+  },
+
+  // A cold container takes about two minutes (PostgreSQL init + Flyway + seeds). A ten-minute
+  // heartbeat keeps the demo warm so a click never lands on that window.
+  async scheduled(_event: ScheduledController, env: Env): Promise<void> {
+    const stub = env.SQUAMED_API.get(env.SQUAMED_API.idFromName('api'));
+    await stub.fetch('https://warm.internal/api-docs').catch(() => undefined);
   },
 };

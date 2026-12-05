@@ -21,7 +21,23 @@ The zone redirects `www.*` to the apex, so both names are attached to the Worker
 | Entrypoint | `docker/api-entrypoint.sh`: start PostgreSQL and Redis, serve S3 on :9000, start the API, then run the **same seed scripts** the local demo uses |
 | Worker | `wrangler.api.jsonc`: container `SquamedApi`, Durable Object binding, custom domain `api.squamed-2.opraiz.com` |
 | Deploy | build the jar first, then `npx wrangler deploy --config wrangler.api.jsonc` |
-| Size | `standard-1` (1/2 vCPU, 4 GiB, 8 GB disk) |
+| Size | `standard-2` (1 vCPU, 6 GiB, 12 GB disk) |
+
+### Keeping the demo warm
+
+A cold start is PostgreSQL init + Flyway + seeds, roughly **two to four minutes**. Two things keep a
+click from landing in that window:
+
+- the Worker holds a request for up to 300 seconds while the app boots, then answers
+  `503 {"warming":true}` with CORS headers so the login page can say so;
+- a Cron Trigger (`*/10 * * * *` in `wrangler.api.jsonc`) pings the container every ten minutes.
+
+The container also gets a three-hour inactivity timeout, re-armed whenever the Durable Object
+restarts (a deploy or an eviction loses it otherwise).
+
+The cron keeps the container billed continuously. To stop paying for idle time, delete the
+`triggers` block and accept a cold first request; to halve the cost, set `instance_type` back to
+`standard-1` and accept a slower boot.
 
 ### Build the jar before deploying
 

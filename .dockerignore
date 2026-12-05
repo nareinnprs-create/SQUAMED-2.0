@@ -1,0 +1,20 @@
+node_modules
+**/node_modules
+.git
+**/.next
+**/.open-next
+**/.wrangler
+**/build
+**/dist
+**/test-results
+**/playwright-report
+reports
+docs
+apps
+packages
+infrastructure
+tests
+scripts/demo-*.ps1
+# The API image needs the bootable jar; the rest of build/ stays out of the context.
+!backend/squamed-core/build/libs/
+!backend/squamed-core/build/libs/squamed-core-1.0.0.jar

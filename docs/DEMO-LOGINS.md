@@ -8,6 +8,20 @@ Re-running either is safe: existing accounts are verified, existing data is skip
 **Password for every account below:** `Demo@12345`
 **Platform admin:** `admin@squamed.local` / `Admin@12345`
 
+## Where the demo runs
+
+| Environment | Web | API |
+|---|---|---|
+| **Hosted (Cloudflare)** | **https://www.squamed-2.opraiz.com** (redirects to `squamed-2.opraiz.com`) | `https://api.squamed-2.opraiz.com` |
+| Local | `http://localhost:3000` | `http://localhost:8080` |
+
+The hosted API runs in a Cloudflare Container with PostgreSQL, Redis and S3 inside the image. The
+container's disk is ephemeral, so it **reseeds itself on every cold start**. Before a demo, open
+`https://api.squamed-2.opraiz.com/api-docs` and wait for `200` (about two minutes) so the first login
+is instant; the container then stays warm for three hours.
+
+Every account below exists in both environments.
+
 Every account lands on the first module its role can actually read. Nothing is hidden that the role
 can use, and nothing is offered that it cannot.
 

@@ -69,3 +69,5 @@ logs/
 
 # Storybook build output (packages/ui)
 packages/ui/storybook-static/
+.open-next/
+.wrangler/

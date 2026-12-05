@@ -21,14 +21,31 @@ export default function LoginPage() {
     event.preventDefault();
     setSubmitting(true);
     setError(null);
-    const result = await login(username, password);
-    setSubmitting(false);
-    if (result.step === 'success') {
-      router.push(landingPath(navItems, result.user.permissions, result.user.roles));
-    } else if (result.step === 'mfa_required') {
-      setMfaToken(result.mfaToken);
-    } else {
-      setError('Invalid credentials. Please check your username and password.');
+    try {
+      const result = await login(username, password);
+      if (result.step === 'success') {
+        router.push(landingPath(navItems, result.user.permissions, result.user.roles));
+      } else if (result.step === 'mfa_required') {
+        setMfaToken(result.mfaToken);
+      } else {
+        // A hosted UI can be up while its API is not: say so instead of blaming the password.
+        let apiReachable = true;
+        try {
+          await fetch(`${process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://localhost:8080/api/v1'}/health`, { method: 'GET' });
+        } catch {
+          apiReachable = false;
+        }
+        setError(
+          apiReachable
+            ? 'Invalid credentials. Please check your username and password.'
+            : 'The API is not reachable yet. The demo backend is not connected to this URL.',
+        );
+      }
+    } catch {
+      // A thrown fetch (cold backend, network failure) must not leave the button spinning.
+      setError('The demo backend is waking up or unreachable. Wait a minute and try again.');
+    } finally {
+      setSubmitting(false);
     }
   }
 
@@ -37,12 +54,17 @@ export default function LoginPage() {
     if (!mfaToken) return;
     setSubmitting(true);
     setError(null);
-    const result = await verifyMfa(mfaToken, mfaCode);
-    setSubmitting(false);
-    if (result.step === 'success') {
-      router.push(landingPath(navItems, result.user.permissions, result.user.roles));
-    } else {
-      setError('Invalid verification code.');
+    try {
+      const result = await verifyMfa(mfaToken, mfaCode);
+      if (result.step === 'success') {
+        router.push(landingPath(navItems, result.user.permissions, result.user.roles));
+      } else {
+        setError('Invalid verification code.');
+      }
+    } catch {
+      setError('The demo backend is waking up or unreachable. Wait a minute and try again.');
+    } finally {
+      setSubmitting(false);
     }
   }
 

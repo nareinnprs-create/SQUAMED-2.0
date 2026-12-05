@@ -2,14 +2,38 @@ import { DurableObject } from 'cloudflare:workers';
 
 const WARM_TIMEOUT_MS = 180_000;
 const IDLE_KEEPALIVE_MS = 3 * 60 * 60 * 1000;
+const ALLOWED_ORIGINS = [
+  'https://squamed-2.opraiz.com',
+  'https://www.squamed-2.opraiz.com',
+  'http://localhost:3000',
+];
 
 interface Env {
   SQUAMED_API: DurableObjectNamespace;
 }
 
+// Preflight must not wait for a cold container: a browser gives up long before the API is up, and
+// its error ("no Access-Control-Allow-Origin") hides the real cause.
+function corsHeaders(request: Request): Record<string, string> {
+  const origin = request.headers.get('Origin') ?? '';
+  if (!ALLOWED_ORIGINS.includes(origin)) return {};
+  return {
+    'Access-Control-Allow-Origin': origin,
+    'Access-Control-Allow-Methods': 'GET,POST,PUT,PATCH,DELETE,OPTIONS',
+    'Access-Control-Allow-Headers': request.headers.get('Access-Control-Request-Headers') ?? 'authorization,content-type',
+    'Access-Control-Allow-Credentials': 'true',
+    'Access-Control-Max-Age': '3600',
+    Vary: 'Origin',
+  };
+}
+
 // One always-on API instance behind a Durable Object; every request is forwarded to the Spring app.
 export class SquamedApi extends DurableObject<Env> {
   async fetch(request: Request): Promise<Response> {
+    if (request.method === 'OPTIONS') {
+      return new Response(null, { status: 204, headers: corsHeaders(request) });
+    }
+
     const container = this.ctx.container;
     if (!container) return new Response('No container is configured', { status: 500 });
 
@@ -40,7 +64,10 @@ export class SquamedApi extends DurableObject<Env> {
     }
     return Response.json(
       { warming: true, detail: lastError },
-      { status: 503, headers: { 'Retry-After': '30' } },
+      {
+        status: 503,
+        headers: { ...corsHeaders(request), 'Retry-After': '30' },
+      },
     );
   }
 }

@@ -1,0 +1,33 @@
+# The demo appliance: PostgreSQL and the Spring Boot API in one image, so the whole demo lives on
+# Cloudflare Containers. The container's disk is ephemeral, so the entrypoint initialises the database
+# and re-seeds the demo hospital on every start.
+FROM eclipse-temurin:21-jdk AS build
+WORKDIR /app
+COPY backend/squamed-core/gradlew backend/squamed-core/settings.gradle.kts backend/squamed-core/build.gradle.kts ./
+COPY backend/squamed-core/gradle ./gradle
+RUN chmod +x gradlew
+COPY backend/squamed-core/src ./src
+RUN ./gradlew bootJar --no-daemon -x test
+
+FROM eclipse-temurin:21-jre
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends postgresql postgresql-client curl ca-certificates libicu70 wget \
+  && rm -rf /var/lib/apt/lists/*
+
+# PowerShell runs the same seed scripts the demo uses locally - no second seed implementation.
+RUN wget -q https://github.com/PowerShell/PowerShell/releases/download/v7.4.6/powershell-7.4.6-linux-x64.tar.gz -O /tmp/pwsh.tgz \
+  && mkdir -p /opt/microsoft/powershell/7 \
+  && tar zxf /tmp/pwsh.tgz -C /opt/microsoft/powershell/7 \
+  && chmod +x /opt/microsoft/powershell/7/pwsh \
+  && ln -sf /opt/microsoft/powershell/7/pwsh /usr/bin/pwsh \
+  && rm /tmp/pwsh.tgz
+
+WORKDIR /app
+COPY --from=build /app/build/libs/*.jar app.jar
+COPY scripts ./scripts
+COPY docker/api-entrypoint.sh ./entrypoint.sh
+RUN chmod +x ./entrypoint.sh
+
+EXPOSE 8080
+ENTRYPOINT ["/app/entrypoint.sh"]

@@ -20,6 +20,7 @@ export const navItems: SidebarItem[] = [
   { id: 'coding', label: 'Coding', href: '/coding' },
   { id: 'cx', label: 'Patient Experience', href: '/cx' },
   { id: 'telemedicine', label: 'Telemedicine', href: '/telemedicine' },
+  { id: 'imaging-ai', label: 'Imaging AI', href: '/imaging-ai' },
   { id: 'empi', label: 'EMPI Review', href: '/empi' },
   { id: 'tasks', label: 'Task Inbox', href: '/tasks' },
   { id: 'audit', label: 'Audit Viewer', href: '/audit' },

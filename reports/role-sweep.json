@@ -4,7 +4,7 @@
     "role": "AI_AGENT",
     "department": "AI agent (service account)",
     "landing": "/tasks",
-    "offered": 4,
+    "offered": 3,
     "verdict": "PASS",
     "detail": "",
     "consoleErrors": [
@@ -15,12 +15,6 @@
     "routes": [
       {
         "route": "/tasks",
-        "status": 200,
-        "ok": true,
-        "detail": ""
-      },
-      {
-        "route": "/ai",
         "status": 200,
         "ok": true,
         "detail": ""
@@ -44,7 +38,7 @@
     "role": "ANAESTHESIOLOGIST",
     "department": "Anaesthesia",
     "landing": "/patients",
-    "offered": 11,
+    "offered": 12,
     "verdict": "PASS",
     "detail": "",
     "consoleErrors": [
@@ -114,6 +108,12 @@
         "detail": ""
       },
       {
+        "route": "/ai",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
         "route": "/settings",
         "status": 200,
         "ok": true,
@@ -125,6 +125,140 @@
     "email": "billing@demo.squamed.local",
     "role": "BILLING_STAFF",
     "department": "Billing",
+    "landing": "/patients",
+    "offered": 8,
+    "verdict": "PASS",
+    "detail": "",
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Failed to load resource: the server responded with a status of 403 ()"
+    ],
+    "routes": [
+      {
+        "route": "/patients",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/insurance",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/tasks",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/consult",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/billing",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/communication",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/ai",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/settings",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      }
+    ]
+  },
+  {
+    "email": "billing.supervisor@demo.squamed.local",
+    "role": "BILLING_SUPERVISOR",
+    "department": "Billing supervision",
+    "landing": "/patients",
+    "offered": 9,
+    "verdict": "PASS",
+    "detail": "",
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Failed to load resource: the server responded with a status of 403 ()"
+    ],
+    "routes": [
+      {
+        "route": "/patients",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/insurance",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/tasks",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/audit",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/consult",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/billing",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/communication",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/ai",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/settings",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      }
+    ]
+  },
+  {
+    "email": "cashier@demo.squamed.local",
+    "role": "CASHIER",
+    "department": "Cashier desk",
     "landing": "/patients",
     "offered": 7,
     "verdict": "PASS",
@@ -154,12 +288,6 @@
         "detail": ""
       },
       {
-        "route": "/consult",
-        "status": 200,
-        "ok": true,
-        "detail": ""
-      },
-      {
         "route": "/billing",
         "status": 200,
         "ok": true,
@@ -172,117 +300,7 @@
         "detail": ""
       },
       {
-        "route": "/settings",
-        "status": 200,
-        "ok": true,
-        "detail": ""
-      }
-    ]
-  },
-  {
-    "email": "billing.supervisor@demo.squamed.local",
-    "role": "BILLING_SUPERVISOR",
-    "department": "Billing supervision",
-    "landing": "/patients",
-    "offered": 8,
-    "verdict": "PASS",
-    "detail": "",
-    "consoleErrors": [
-      "Failed to load resource: the server responded with a status of 403 ()",
-      "Failed to load resource: the server responded with a status of 403 ()",
-      "Failed to load resource: the server responded with a status of 403 ()"
-    ],
-    "routes": [
-      {
-        "route": "/patients",
-        "status": 200,
-        "ok": true,
-        "detail": ""
-      },
-      {
-        "route": "/insurance",
-        "status": 200,
-        "ok": true,
-        "detail": ""
-      },
-      {
-        "route": "/tasks",
-        "status": 200,
-        "ok": true,
-        "detail": ""
-      },
-      {
-        "route": "/audit",
-        "status": 200,
-        "ok": true,
-        "detail": ""
-      },
-      {
-        "route": "/consult",
-        "status": 200,
-        "ok": true,
-        "detail": ""
-      },
-      {
-        "route": "/billing",
-        "status": 200,
-        "ok": true,
-        "detail": ""
-      },
-      {
-        "route": "/communication",
-        "status": 200,
-        "ok": true,
-        "detail": ""
-      },
-      {
-        "route": "/settings",
-        "status": 200,
-        "ok": true,
-        "detail": ""
-      }
-    ]
-  },
-  {
-    "email": "cashier@demo.squamed.local",
-    "role": "CASHIER",
-    "department": "Cashier desk",
-    "landing": "/patients",
-    "offered": 6,
-    "verdict": "PASS",
-    "detail": "",
-    "consoleErrors": [
-      "Failed to load resource: the server responded with a status of 403 ()",
-      "Failed to load resource: the server responded with a status of 403 ()",
-      "Failed to load resource: the server responded with a status of 403 ()"
-    ],
-    "routes": [
-      {
-        "route": "/patients",
-        "status": 200,
-        "ok": true,
-        "detail": ""
-      },
-      {
-        "route": "/insurance",
-        "status": 200,
-        "ok": true,
-        "detail": ""
-      },
-      {
-        "route": "/tasks",
-        "status": 200,
-        "ok": true,
-        "detail": ""
-      },
-      {
-        "route": "/billing",
-        "status": 200,
-        "ok": true,
-        "detail": ""
-      },
-      {
-        "route": "/communication",
+        "route": "/ai",
         "status": 200,
         "ok": true,
         "detail": ""
@@ -300,7 +318,7 @@
     "role": "CEO",
     "department": "Executive - chief executive",
     "landing": "/patients",
-    "offered": 9,
+    "offered": 10,
     "verdict": "PASS",
     "detail": "",
     "consoleErrors": [
@@ -347,6 +365,12 @@
       },
       {
         "route": "/communication",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/ai",
         "status": 200,
         "ok": true,
         "detail": ""
@@ -370,7 +394,7 @@
     "role": "CFO",
     "department": "Executive - finance",
     "landing": "/finance",
-    "offered": 8,
+    "offered": 9,
     "verdict": "PASS",
     "detail": "",
     "consoleErrors": [
@@ -422,6 +446,12 @@
         "detail": ""
       },
       {
+        "route": "/ai",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
         "route": "/settings",
         "status": 200,
         "ok": true,
@@ -434,7 +464,7 @@
     "role": "CMO",
     "department": "Executive - medical",
     "landing": "/patients",
-    "offered": 10,
+    "offered": 11,
     "verdict": "PASS",
     "detail": "",
     "consoleErrors": [
@@ -498,6 +528,12 @@
         "detail": ""
       },
       {
+        "route": "/ai",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
         "route": "/settings",
         "status": 200,
         "ok": true,
@@ -510,7 +546,7 @@
     "role": "CONTACT_CENTRE_AGENT",
     "department": "Contact centre",
     "landing": "/patients",
-    "offered": 8,
+    "offered": 9,
     "verdict": "PASS",
     "detail": "",
     "consoleErrors": [
@@ -562,6 +598,12 @@
         "detail": ""
       },
       {
+        "route": "/ai",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
         "route": "/settings",
         "status": 200,
         "ok": true,
@@ -574,7 +616,7 @@
     "role": "COO",
     "department": "Executive - operations",
     "landing": "/cssd",
-    "offered": 7,
+    "offered": 8,
     "verdict": "PASS",
     "detail": "",
     "consoleErrors": [
@@ -620,6 +662,12 @@
         "detail": ""
       },
       {
+        "route": "/ai",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
         "route": "/settings",
         "status": 200,
         "ok": true,
@@ -632,7 +680,7 @@
     "role": "CSSD_TECHNICIAN",
     "department": "CSSD / sterile services",
     "landing": "/surgery",
-    "offered": 5,
+    "offered": 6,
     "verdict": "PASS",
     "detail": "",
     "consoleErrors": [
@@ -666,6 +714,12 @@
         "detail": ""
       },
       {
+        "route": "/ai",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
         "route": "/settings",
         "status": 200,
         "ok": true,
@@ -678,7 +732,7 @@
     "role": "DEPARTMENT_ADMIN",
     "department": "Department administration",
     "landing": "/patients",
-    "offered": 4,
+    "offered": 5,
     "verdict": "PASS",
     "detail": "",
     "consoleErrors": [
@@ -706,6 +760,12 @@
         "detail": ""
       },
       {
+        "route": "/ai",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
         "route": "/settings",
         "status": 200,
         "ok": true,
@@ -718,7 +778,7 @@
     "role": "DOCTOR",
     "department": "Internal medicine",
     "landing": "/patients",
-    "offered": 22,
+    "offered": 23,
     "verdict": "PASS",
     "detail": "",
     "consoleErrors": [
@@ -848,6 +908,12 @@
         "detail": ""
       },
       {
+        "route": "/ai",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
         "route": "/scribe",
         "status": 200,
         "ok": true,
@@ -866,7 +932,7 @@
     "role": "FACILITIES_OFFICER",
     "department": "Facilities",
     "landing": "/cssd",
-    "offered": 4,
+    "offered": 5,
     "verdict": "PASS",
     "detail": "",
     "consoleErrors": [
@@ -894,6 +960,12 @@
         "detail": ""
       },
       {
+        "route": "/ai",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
         "route": "/settings",
         "status": 200,
         "ok": true,
@@ -906,7 +978,7 @@
     "role": "FINANCE_MANAGER",
     "department": "Finance",
     "landing": "/finance",
-    "offered": 7,
+    "offered": 8,
     "verdict": "PASS",
     "detail": "",
     "consoleErrors": [
@@ -952,6 +1024,12 @@
         "detail": ""
       },
       {
+        "route": "/ai",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
         "route": "/settings",
         "status": 200,
         "ok": true,
@@ -963,64 +1041,6 @@
     "email": "group.admin@demo.squamed.local",
     "role": "GROUP_ADMIN",
     "department": "Group administration",
-    "landing": "/finance",
-    "offered": 7,
-    "verdict": "PASS",
-    "detail": "",
-    "consoleErrors": [
-      "Failed to load resource: the server responded with a status of 403 ()",
-      "Failed to load resource: the server responded with a status of 403 ()",
-      "Failed to load resource: the server responded with a status of 403 ()"
-    ],
-    "routes": [
-      {
-        "route": "/finance",
-        "status": 200,
-        "ok": true,
-        "detail": ""
-      },
-      {
-        "route": "/group",
-        "status": 200,
-        "ok": true,
-        "detail": ""
-      },
-      {
-        "route": "/bi",
-        "status": 200,
-        "ok": true,
-        "detail": ""
-      },
-      {
-        "route": "/tasks",
-        "status": 200,
-        "ok": true,
-        "detail": ""
-      },
-      {
-        "route": "/audit",
-        "status": 200,
-        "ok": true,
-        "detail": ""
-      },
-      {
-        "route": "/communication",
-        "status": 200,
-        "ok": true,
-        "detail": ""
-      },
-      {
-        "route": "/settings",
-        "status": 200,
-        "ok": true,
-        "detail": ""
-      }
-    ]
-  },
-  {
-    "email": "group.auditor@demo.squamed.local",
-    "role": "GROUP_AUDITOR",
-    "department": "Group audit",
     "landing": "/finance",
     "offered": 8,
     "verdict": "PASS",
@@ -1062,6 +1082,70 @@
         "detail": ""
       },
       {
+        "route": "/communication",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/ai",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/settings",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      }
+    ]
+  },
+  {
+    "email": "group.auditor@demo.squamed.local",
+    "role": "GROUP_AUDITOR",
+    "department": "Group audit",
+    "landing": "/finance",
+    "offered": 9,
+    "verdict": "PASS",
+    "detail": "",
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Failed to load resource: the server responded with a status of 403 ()"
+    ],
+    "routes": [
+      {
+        "route": "/finance",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/group",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/bi",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/tasks",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/audit",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
         "route": "/billing",
         "status": 200,
         "ok": true,
@@ -1069,6 +1153,12 @@
       },
       {
         "route": "/communication",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/ai",
         "status": 200,
         "ok": true,
         "detail": ""
@@ -1086,13 +1176,13 @@
     "role": "HOSPITAL_ADMIN",
     "department": "Hospital administration",
     "landing": "/patients",
-    "offered": 25,
+    "offered": 27,
     "verdict": "PASS",
     "detail": "",
     "consoleErrors": [
-      "Failed to load resource: the server responded with a status of 404 ()",
-      "Failed to load resource: the server responded with a status of 400 ()",
-      "Failed to load resource: the server responded with a status of 403 ()"
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Failed to load resource: the server responded with a status of 500 ()",
+      "Failed to load resource: the server responded with a status of 500 ()"
     ],
     "routes": [
       {
@@ -1168,6 +1258,12 @@
         "detail": ""
       },
       {
+        "route": "/imaging-ai",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
         "route": "/tasks",
         "status": 200,
         "ok": true,
@@ -1234,6 +1330,12 @@
         "detail": ""
       },
       {
+        "route": "/ai",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
         "route": "/master-data",
         "status": 200,
         "ok": true,
@@ -1252,7 +1354,7 @@
     "role": "HR_ADMIN",
     "department": "Human resources",
     "landing": "/tasks",
-    "offered": 3,
+    "offered": 4,
     "verdict": "PASS",
     "detail": "",
     "consoleErrors": [
@@ -1269,6 +1371,12 @@
       },
       {
         "route": "/communication",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/ai",
         "status": 200,
         "ok": true,
         "detail": ""
@@ -1326,7 +1434,7 @@
     "role": "KITCHEN_STAFF",
     "department": "Kitchen / dietary",
     "landing": "/patients",
-    "offered": 6,
+    "offered": 7,
     "verdict": "PASS",
     "detail": "",
     "consoleErrors": [
@@ -1366,6 +1474,12 @@
         "detail": ""
       },
       {
+        "route": "/ai",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
         "route": "/settings",
         "status": 200,
         "ok": true,
@@ -1378,7 +1492,7 @@
     "role": "LAB_TECHNICIAN",
     "department": "Laboratory",
     "landing": "/patients",
-    "offered": 7,
+    "offered": 8,
     "verdict": "PASS",
     "detail": "",
     "consoleErrors": [
@@ -1424,6 +1538,12 @@
         "detail": ""
       },
       {
+        "route": "/ai",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
         "route": "/settings",
         "status": 200,
         "ok": true,
@@ -1436,7 +1556,7 @@
     "role": "MEDICAL_CODER",
     "department": "Medical coding",
     "landing": "/patients",
-    "offered": 7,
+    "offered": 8,
     "verdict": "PASS",
     "detail": "",
     "consoleErrors": [
@@ -1482,6 +1602,12 @@
         "detail": ""
       },
       {
+        "route": "/ai",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
         "route": "/settings",
         "status": 200,
         "ok": true,
@@ -1494,7 +1620,7 @@
     "role": "NURSE",
     "department": "Ward nursing",
     "landing": "/patients",
-    "offered": 19,
+    "offered": 20,
     "verdict": "PASS",
     "detail": "",
     "consoleErrors": [
@@ -1606,6 +1732,12 @@
         "detail": ""
       },
       {
+        "route": "/ai",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
         "route": "/scribe",
         "status": 200,
         "ok": true,
@@ -1624,7 +1756,7 @@
     "role": "PATHOLOGIST",
     "department": "Pathology",
     "landing": "/patients",
-    "offered": 7,
+    "offered": 8,
     "verdict": "PASS",
     "detail": "",
     "consoleErrors": [
@@ -1670,6 +1802,12 @@
         "detail": ""
       },
       {
+        "route": "/ai",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
         "route": "/settings",
         "status": 200,
         "ok": true,
@@ -1687,8 +1825,7 @@
     "detail": "",
     "consoleErrors": [
       "Failed to load resource: the server responded with a status of 403 ()",
-      "Failed to load resource: the server responded with a status of 403 ()",
-      "Failed to load resource: the server responded with a status of 403 ()"
+      "Failed to load resource: the server responded with a status of 500 ()"
     ],
     "routes": [
       {
@@ -1746,7 +1883,7 @@
     "role": "PATIENT_EXPERIENCE_OFFICER",
     "department": "Patient experience",
     "landing": "/patients",
-    "offered": 5,
+    "offered": 6,
     "verdict": "PASS",
     "detail": "",
     "consoleErrors": [
@@ -1780,6 +1917,12 @@
         "detail": ""
       },
       {
+        "route": "/ai",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
         "route": "/settings",
         "status": 200,
         "ok": true,
@@ -1792,7 +1935,7 @@
     "role": "PHARMACIST",
     "department": "Pharmacy",
     "landing": "/patients",
-    "offered": 6,
+    "offered": 7,
     "verdict": "PASS",
     "detail": "",
     "consoleErrors": [
@@ -1832,6 +1975,12 @@
         "detail": ""
       },
       {
+        "route": "/ai",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
         "route": "/settings",
         "status": 200,
         "ok": true,
@@ -1844,7 +1993,7 @@
     "role": "PROCUREMENT_OFFICER",
     "department": "Procurement",
     "landing": "/cssd",
-    "offered": 6,
+    "offered": 7,
     "verdict": "PASS",
     "detail": "",
     "consoleErrors": [
@@ -1878,6 +2027,12 @@
         "detail": ""
       },
       {
+        "route": "/ai",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
         "route": "/master-data",
         "status": 200,
         "ok": true,
@@ -1896,7 +2051,7 @@
     "role": "QMS_OFFICER",
     "department": "Quality and safety",
     "landing": "/patients",
-    "offered": 5,
+    "offered": 6,
     "verdict": "PASS",
     "detail": "",
     "consoleErrors": [
@@ -1930,6 +2085,12 @@
         "detail": ""
       },
       {
+        "route": "/ai",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
         "route": "/settings",
         "status": 200,
         "ok": true,
@@ -1942,7 +2103,7 @@
     "role": "RADIOLOGIST",
     "department": "Radiology",
     "landing": "/patients",
-    "offered": 7,
+    "offered": 9,
     "verdict": "PASS",
     "detail": "",
     "consoleErrors": [
@@ -1953,6 +2114,12 @@
     "routes": [
       {
         "route": "/patients",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/imaging-ai",
         "status": 200,
         "ok": true,
         "detail": ""
@@ -1988,6 +2155,12 @@
         "detail": ""
       },
       {
+        "route": "/ai",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
         "route": "/settings",
         "status": 200,
         "ok": true,
@@ -2000,7 +2173,7 @@
     "role": "RADIOLOGY_TECHNICIAN",
     "department": "Radiography",
     "landing": "/patients",
-    "offered": 6,
+    "offered": 7,
     "verdict": "PASS",
     "detail": "",
     "consoleErrors": [
@@ -2040,6 +2213,12 @@
         "detail": ""
       },
       {
+        "route": "/ai",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
         "route": "/settings",
         "status": 200,
         "ok": true,
@@ -2052,7 +2231,7 @@
     "role": "READ_ONLY_VIEWER",
     "department": "Read-only access",
     "landing": "/patients",
-    "offered": 9,
+    "offered": 10,
     "verdict": "PASS",
     "detail": "",
     "consoleErrors": [
@@ -2110,6 +2289,12 @@
         "detail": ""
       },
       {
+        "route": "/ai",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
         "route": "/settings",
         "status": 200,
         "ok": true,
@@ -2122,7 +2307,7 @@
     "role": "RECEPTIONIST",
     "department": "Reception and triage",
     "landing": "/patients",
-    "offered": 12,
+    "offered": 13,
     "verdict": "PASS",
     "detail": "",
     "consoleErrors": [
@@ -2198,6 +2383,12 @@
         "detail": ""
       },
       {
+        "route": "/ai",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
         "route": "/settings",
         "status": 200,
         "ok": true,
@@ -2210,7 +2401,7 @@
     "role": "SURGEON",
     "department": "Surgery / OT",
     "landing": "/patients",
-    "offered": 11,
+    "offered": 12,
     "verdict": "PASS",
     "detail": "",
     "consoleErrors": [
@@ -2280,6 +2471,12 @@
         "detail": ""
       },
       {
+        "route": "/ai",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
         "route": "/settings",
         "status": 200,
         "ok": true,
@@ -2292,7 +2489,7 @@
     "role": "SYSTEM_ADMIN",
     "department": "IT / system administration",
     "landing": "/dashboard",
-    "offered": 41,
+    "offered": 42,
     "verdict": "PASS",
     "detail": "",
     "consoleErrors": [
@@ -2399,6 +2596,12 @@
       },
       {
         "route": "/telemedicine",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/imaging-ai",
         "status": 200,
         "ok": true,
         "detail": ""
@@ -2554,7 +2757,7 @@
     "role": "THERAPIST",
     "department": "Physiotherapy",
     "landing": "/patients",
-    "offered": 8,
+    "offered": 9,
     "verdict": "PASS",
     "detail": "",
     "consoleErrors": [
@@ -2595,6 +2798,12 @@
       },
       {
         "route": "/communication",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/ai",
         "status": 200,
         "ok": true,
         "detail": ""

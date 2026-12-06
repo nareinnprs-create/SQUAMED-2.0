@@ -5,7 +5,8 @@ import { useState } from 'react';
 import { useAuth } from '@squamed/auth';
 import { landingPath } from '@/lib/nav-entitlements';
 import { navItems } from '@/lib/nav-items';
-import { Button, Card, CardContent, Input, StatusIndicator } from '@squamed/ui';
+import { Button, Card, CardContent, Input, Select, StatusIndicator } from '@squamed/ui';
+import { DEMO_LOGINS, DEMO_PASSWORD } from '@/lib/demo-logins';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -16,6 +17,8 @@ export default function LoginPage() {
   const [mfaCode, setMfaCode] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [demoSeat, setDemoSeat] = useState('');
+  const demoMode = process.env.NEXT_PUBLIC_DEMO_LOGINS === '1';
 
   async function handleLogin(event: React.FormEvent) {
     event.preventDefault();
@@ -114,6 +117,26 @@ export default function LoginPage() {
             </form>
           ) : (
             <form onSubmit={handleLogin} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+              {demoMode ? (
+                <Select
+                  label="Demo seat"
+                  value={demoSeat}
+                  onChange={(e) => {
+                    const seat = DEMO_LOGINS.find((item) => item.email === e.target.value);
+                    setDemoSeat(e.target.value);
+                    setUsername(seat?.email ?? '');
+                    setPassword(seat ? DEMO_PASSWORD : '');
+                  }}
+                  size="md"
+                >
+                  <option value="">Sign in as…</option>
+                  {DEMO_LOGINS.map((item) => (
+                    <option key={item.email} value={item.email}>
+                      {item.department} — {item.role}
+                    </option>
+                  ))}
+                </Select>
+              ) : null}
               <Input
                 label="Email or phone"
                 value={username}
@@ -136,7 +159,9 @@ export default function LoginPage() {
                 {submitting ? 'Signing in...' : 'Sign in'}
               </Button>
               <div style={{ fontSize: 12, color: 'var(--sq-fg-muted)', textAlign: 'center' }}>
-                Default dev account: admin@squamed.local
+                {demoMode
+                  ? 'Every demo seat uses the password Demo@12345'
+                  : 'Default dev account: admin@squamed.local'}
               </div>
             </form>
           )}

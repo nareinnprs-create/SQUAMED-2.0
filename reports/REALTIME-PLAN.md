@@ -24,8 +24,8 @@ The append-only log at the bottom records each session.
 | W4.2 | Scenarios: OPD rush, mass casualty, night shift; 1×/4×; pause/reset | IN PROGRESS | opd/casualty/night/mixed + `--speed`/`--minutes` done; reset pending |
 | W4.3 | 8-hour unattended soak | TODO | |
 | W5.1 | `/display` wallboard: rotating panels, clock, event ticker | IN PROGRESS | new `/wallboard`: ED waiting/treatment/resus, beds occupied, theatre, live event ticker, clock; nav for clinical seats |
-| W5.2 | Presenter runbook `docs/DEMO-REALTIME.md` | TODO | |
-| W5.3 | Warm-up script; cold start → moving wall < 5 min | TODO | |
+| W5.2 | Presenter runbook `docs/DEMO-REALTIME.md` | DONE | warm-up, five windows, three shift scenarios, what to point at, troubleshooting table, limits |
+| W5.3 | Warm-up script; cold start → moving wall < 5 min | IN PROGRESS | `scripts/demo-warm.mjs` prints `ready in 8s: doctor seat signed in, 55 permissions`; a full cold-start rehearsal is still to be timed |
 | W6.1 | Locale: INR, en-IN, IST, dd-MM-yyyy | IN PROGRESS | demo hospitals now created as country India / INR / Asia/Kolkata |
 | W6.2 | Identity: ABHA number/address, masked Aadhaar with consent, +91 | TODO | |
 | W6.3 | Billing: GST invoice (HSN/SAC), CGHS/PM-JAY rate cards | TODO | |
@@ -82,6 +82,13 @@ The append-only log at the bottom records each session.
   Squamed Delhi Clinic**; patients `Aarav Sharma`, `Aman Bose`, `Neha Bhatt`; phone `9100000060`;
   the `DEMO` hospital record reads country **India**, currency **INR**, timezone **Asia/Kolkata**.
 - PR #273: backend, frontend, accessibility, gate-parity and zero-stub green; integration running.
+
+### Session 7
+- W5.2: presenter runbook `docs/DEMO-REALTIME.md` (warm-up, five windows, scenarios, troubleshooting,
+  limits).
+- W5.3: `scripts/demo-warm.mjs` — proved against the hosted API: `ready in 8s: doctor seat signed in,
+  55 permissions`. A timed cold-start rehearsal remains.
+- Next: W3 role write matrix (needs a payload pass per domain), then W6.1–6.5.
 
 ### Session 2
 - W1 complete and deployed (API version `c96cbea2`).

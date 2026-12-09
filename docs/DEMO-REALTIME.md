@@ -1,0 +1,79 @@
+# Running the realtime demo
+
+The demo hospital is a Cloudflare Container that reseeds itself on every cold start. Warm it before
+anyone is watching, then let the shift run.
+
+## 1. Five minutes before
+
+```powershell
+node scripts/demo-warm.mjs
+```
+
+It prints `ready in Ns: doctor seat signed in, 55 permissions`. If it prints `not ready`, wait a
+minute and run it again — the container is still seeding.
+
+## 2. Open the windows
+
+| Window | URL | What the room watches |
+|---|---|---|
+| 1. Wallboard (TV/projector) | `https://squamed-2.opraiz.com/wallboard` | ED waiting / resus, beds, theatre, live event ticker |
+| 2. Emergency | `/emergency` | arrivals appearing, triage, disposition |
+| 3. Ward | `/ward` | beds filling and emptying |
+| 4. Queue | `/queue` | tokens called |
+| 5. A role seat (optional) | `/patients` | the doctor's or nurse's own screen |
+
+Sign in once per window with **Demo seat** on the login page.
+
+Each screen shows a **LIVE** badge in the top bar. Green means the socket is up and another seat's
+write lands in under a second. Red (`RECONNECTING`) means it fell back to polling — it still moves,
+just every 5–15 s.
+
+## 3. Start the shift
+
+```powershell
+# steady outpatient flow
+node scripts/demo-live.mjs --scenario opd --speed 2
+
+# emergency pressure
+node scripts/demo-live.mjs --scenario casualty --speed 4 --minutes 10
+
+# slow night with admissions
+node scripts/demo-live.mjs --scenario night --speed 1
+```
+
+The script signs in as seven real seats and performs real writes: registration, triage, consultation,
+lab order → collection → result → release, dispense, charge → invoice → payment, admission request →
+bed, eMAR dose with the barcode check, discharge summary and the four discharge gates.
+
+Nothing is faked: every action is in the audit trail and every event reaches the screens.
+
+## 4. What to point at
+
+1. **Wallboard** — "ED waiting" changes while you talk; the ticker names the event.
+2. **Emergency** — an arrival appears, the nurse triages it, the row moves.
+3. **Ward** — beds go from available to occupied on admission, back on discharge.
+4. **Queue** — tokens are called in order.
+5. **A critical alert** — the red toast appears on every signed-in screen (ICU threshold, transfusion
+   reaction, trauma activation).
+
+## 5. If something looks stuck
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| Badge says RECONNECTING | socket dropped (proxy, laptop sleep) | wait 5 s; it reconnects with backoff |
+| A board does not move | that module's event type is not wired yet | press Refresh; note the module for W2.2 |
+| Login is slow (2–4 min) | container was cold | it is reseeding; the warm-up script prevents this |
+| Everything is empty | seeds still running | wait for `demo-warm` to print `ready` |
+| Data from the last session is gone | container restarted | expected until the managed database lands (W7.3) |
+
+## 6. After the demo
+
+Nothing to clean up. The next cold start reseeds the hospital. Do not put real patient data in it —
+the banner says so and the disk is ephemeral.
+
+## Limits you should know before promising anything
+
+- One container, one hospital: every viewer shares the same demo tenant (per-hospital tenants are W7).
+- Audit WORM export is off; the audit log itself is in PostgreSQL.
+- Photos and documents work; the immutable audit archive does not.
+- The container sleeps after three idle hours; the ten-minute cron keeps it warm.

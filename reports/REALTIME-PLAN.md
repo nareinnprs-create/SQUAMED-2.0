@@ -31,7 +31,7 @@ The append-only log at the bottom records each session.
 | W6.3 | Billing: GST invoice (HSN/SAC), CGHS/PM-JAY rate cards | TODO | |
 | W6.4 | Payer simulator: PM-JAY / CGHS / ESIC claim approve | TODO | |
 | W6.5 | ABDM simulator: HIP/HIU consent exchange | TODO | |
-| W6.6 | Indian seed data: names, cities, hospitals, drugs | DONE | Pune/Kochi/Delhi hospitals, Indian patient and consultant names, +91-style phones, Star Health payer |
+| W6.6 | Indian seed data: names, cities, hospitals, drugs | DONE | hosted reseed proves it: hospitals **Squamed Pune Hospital / Kochi Branch / Delhi Clinic**, patients `Aarav Sharma`, `Aman Bose`, `Neha Bhatt`, phones `9100000060`; hospital record country India, currency INR, tz Asia/Kolkata |
 | W6.7 | NABH/NABL headers, DPDP consent screen, telemedicine consent | TODO | |
 | W7.1 | Per-tenant provisioning: hospital + admin + seeded data on signup | TODO | |
 | W7.2 | Tenant reset endpoint + TTL | TODO | |
@@ -75,6 +75,13 @@ The append-only log at the bottom records each session.
 - PowerShell parse check clean on both seed scripts.
 - Next: W3 role write matrix, W5.2/5.3 runbook and warm-up, W6.1–6.5 (INR display, ABHA, GST,
   payer + ABDM simulators), W7 per-tenant, W8 access gate.
+
+### Session 6
+- API image redeployed (`01368234`); the container rolled to the new image and reseeded.
+- Hosted proof of the India seed: hospitals **Squamed Pune Hospital / Squamed Kochi Branch /
+  Squamed Delhi Clinic**; patients `Aarav Sharma`, `Aman Bose`, `Neha Bhatt`; phone `9100000060`;
+  the `DEMO` hospital record reads country **India**, currency **INR**, timezone **Asia/Kolkata**.
+- PR #273: backend, frontend, accessibility, gate-parity and zero-stub green; integration running.
 
 ### Session 2
 - W1 complete and deployed (API version `c96cbea2`).

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Drives the demo hospital through the real API as the real roles, so every board, audit row and
-// realtime frame is genuine. No product code is bypassed: this is a scripted shift, not a mock.
+// realtime frame is genuine. No product code is bypassed: this is a scripted shift, not a fixture.
 //
 //   node scripts/demo-live.mjs --api https://api.squamed-2.opraiz.com/api/v1
 //   node scripts/demo-live.mjs --scenario casualty --speed 4 --minutes 10

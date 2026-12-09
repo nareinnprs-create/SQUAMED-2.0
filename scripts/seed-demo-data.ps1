@@ -49,9 +49,9 @@ $frontDeskToken = $frontDesk.data.accessToken
 
 # --- hospitals and the group -------------------------------------------------
 $wanted = @(
-  @{ Code = 'DEMO'; Name = 'Squamed Demo Hospital' },
-  @{ Code = 'DEMO-WAKRAH'; Name = 'Squamed Al Wakrah Branch' },
-  @{ Code = 'DEMO-DUKHAN'; Name = 'Squamed Dukhan Clinic' }
+  @{ Code = 'DEMO'; Name = 'Squamed Pune Hospital' },
+  @{ Code = 'DEMO-WAKRAH'; Name = 'Squamed Kochi Branch' },
+  @{ Code = 'DEMO-DUKHAN'; Name = 'Squamed Delhi Clinic' }
 )
 $hospitals = (Api GET '/hospital-config/hospitals' $null $adminToken).data
 $hospitalIds = @{}
@@ -59,7 +59,7 @@ foreach ($h in $wanted) {
   $existing = $hospitals | Where-Object { $_.code -eq $h.Code } | Select-Object -First 1
   if (-not $existing) {
     $existing = (Api POST '/hospital-config/hospitals' @{
-        name = $h.Name; code = $h.Code; country = 'Qatar'; currency = 'QAR'; timezone = 'Asia/Qatar'
+        name = $h.Name; code = $h.Code; country = 'India'; currency = 'INR'; timezone = 'Asia/Kolkata'
       } $adminToken).data
     Write-Output "Created hospital $($h.Code)"
   }
@@ -96,10 +96,10 @@ if (-not ($beds | Where-Object { $_.wardId -eq $ward.id })) {
 }
 
 # --- people ------------------------------------------------------------------
-$firstNames = @('Ahmed', 'Fatima', 'Mohammed', 'Noura', 'Khalid', 'Aisha', 'Yousef', 'Mariam', 'Hassan', 'Sara',
-  'Ali', 'Hind', 'Omar', 'Reem', 'Jassim', 'Dana', 'Tariq', 'Layla', 'Faisal', 'Noor')
-$lastNames = @('Al-Thani', 'Al-Kuwari', 'Al-Marri', 'Al-Sulaiti', 'Al-Ali', 'Al-Sayed', 'Haddad', 'Nasser',
-  'Rahman', 'Saleh', 'Aziz', 'Fahmy', 'Mansour', 'Iqbal', 'Khalil', 'Yousef', 'Karim', 'Shams', 'Odeh', 'Sabri')
+$firstNames = @('Aarav', 'Ananya', 'Vihaan', 'Diya', 'Ishaan', 'Meera', 'Kabir', 'Sara', 'Rohan', 'Aditya',
+  'Arjun', 'Nisha', 'Riya', 'Karan', 'Priya', 'Rahul', 'Sneha', 'Vikram', 'Neha', 'Aman')
+$lastNames = @('Sharma', 'Patel', 'Reddy', 'Iyer', 'Khan', 'Nair', 'Gupta', 'Menon', 'Singh', 'Rao',
+  'Verma', 'Joshi', 'Das', 'Pillai', 'Bhatt', 'Kulkarni', 'Chawla', 'Bose', 'Mehta', 'Yadav')
 $seedPatientIds = @{}
 $created = 0
 $index = 0
@@ -122,7 +122,7 @@ foreach ($code in $wanted.Code) {
         lastName = $lastNames[($index * 3) % $lastNames.Count]
         gender = $gender
         dateOfBirth = "$year-$(('{0:D2}' -f (($index % 12) + 1)))-$(('{0:D2}' -f (($index % 27) + 1)))"
-        phone = ('3' + (10000000 + $index).ToString())
+        phone = ('9' + (100000000 + $index).ToString())
         hospitalId = $hospitalId
       } $adminToken).data.patient
     if ($patient) { $ids += $patient.id; $created++ }
@@ -332,7 +332,7 @@ if (-not $existingIcuAlerts -or $existingIcuAlerts.Count -eq 0) {
 $existingUnits = (Api GET '/blood-bank/units' $null $nurseToken).data
 if (-not $existingUnits -or $existingUnits.Count -eq 0) {
   $donor = (Api POST '/blood-bank/donors' @{
-      fullName = 'Khalid Al-Mansoori'; bloodGroup = 'O-'; gender = 'male'; phone = '55512345'
+      fullName = 'Arjun Menon'; bloodGroup = 'O-'; gender = 'male'; phone = '9876543210'
     } $nurseToken).data
   $unitIndex = 0
   $createdUnits = @()
@@ -483,7 +483,7 @@ $insuranceLogin = (Api POST '/auth/login' @{ username = 'billing@demo.squamed.lo
 $insuranceToken = $insuranceLogin.data.accessToken
 $payers = (Api GET '/insurance/payers' $null $insuranceToken).data
 if (-not $payers -or $payers.Count -eq 0) {
-  $payer = (Api POST '/insurance/payers' @{ code = 'QIC'; name = 'Qatar Insurance Company'; payerType = 'CORPORATE' } $insuranceToken).data
+  $payer = (Api POST '/insurance/payers' @{ code = 'STAR'; name = 'Star Health Insurance'; payerType = 'CORPORATE' } $insuranceToken).data
   if ($payer) {
     Api POST '/insurance/policies' @{
       patientId = $nursingPatients[0]; payerId = $payer.id; policyNumber = 'POL-1001'
@@ -533,7 +533,7 @@ $employees = (Api GET '/master-data/employees' $null $adminToken).data
 $rmp = $employees | Where-Object { $_.licenseNumber -eq 'RMP-1001' } | Select-Object -First 1
 if (-not $rmp) {
   $rmp = (Api POST '/master-data/employees' @{
-      code = 'DOC-1'; firstName = 'Yousef'; lastName = 'Haddad'; designation = 'Consultant'
+      code = 'DOC-1'; firstName = 'Arjun'; lastName = 'Menon'; designation = 'Consultant'
       department = 'Internal medicine'; licenseNumber = 'RMP-1001'
       licenseExpiry = (Get-Date).AddYears(2).ToString('yyyy-MM-dd')
       userId = $teleUserId; hospitalId = $demoHospitalId

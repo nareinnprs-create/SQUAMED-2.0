@@ -3,8 +3,9 @@
 Created by `scripts/seed-demo-users.ps1`; the hospital and its work by `scripts/seed-demo-data.ps1`.
 Re-running either is safe: existing accounts are verified, existing data is skipped.
 
-**Hospital:** Squamed Demo Hospital (code `DEMO`), part of **Squamed Health Group** with
-`DEMO-WAKRAH` and `DEMO-DUKHAN`.
+**Hospital:** Squamed Pune Hospital (code `DEMO`), part of **Squamed Health Group** with
+`DEMO-WAKRAH` (Kochi branch) and `DEMO-DUKHAN` (Delhi clinic). Country India, currency INR,
+timezone Asia/Kolkata.
 **Password for every account below:** `Demo@12345`
 **Platform admin:** `admin@squamed.local` / `Admin@12345`
 

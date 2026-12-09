@@ -9,7 +9,7 @@
 param(
   [string]$Base = 'http://localhost:8080',
   [string]$HospitalCode = 'DEMO',
-  [string]$HospitalName = 'Squamed Demo Hospital',
+  [string]$HospitalName = 'Squamed Pune Hospital',
   [string]$Password = 'Demo@12345'
 )
 
@@ -39,7 +39,7 @@ $hospitals = (Api GET '/api/v1/hospital-config/hospitals' $null $adminToken).dat
 $hospital = $hospitals | Where-Object { $_.code -eq $HospitalCode } | Select-Object -First 1
 if (-not $hospital) {
   $hospital = (Api POST '/api/v1/hospital-config/hospitals' @{
-      name = $HospitalName; code = $HospitalCode; country = 'Qatar'; currency = 'QAR'; timezone = 'Asia/Qatar'
+      name = $HospitalName; code = $HospitalCode; country = 'India'; currency = 'INR'; timezone = 'Asia/Kolkata'
     } $adminToken).data
   Write-Output "Created hospital $HospitalCode"
 } else {

@@ -26,12 +26,12 @@ The append-only log at the bottom records each session.
 | W5.1 | `/display` wallboard: rotating panels, clock, event ticker | IN PROGRESS | new `/wallboard`: ED waiting/treatment/resus, beds occupied, theatre, live event ticker, clock; nav for clinical seats |
 | W5.2 | Presenter runbook `docs/DEMO-REALTIME.md` | TODO | |
 | W5.3 | Warm-up script; cold start → moving wall < 5 min | TODO | |
-| W6.1 | Locale: INR, en-IN, IST, dd-MM-yyyy | TODO | |
+| W6.1 | Locale: INR, en-IN, IST, dd-MM-yyyy | IN PROGRESS | demo hospitals now created as country India / INR / Asia/Kolkata |
 | W6.2 | Identity: ABHA number/address, masked Aadhaar with consent, +91 | TODO | |
 | W6.3 | Billing: GST invoice (HSN/SAC), CGHS/PM-JAY rate cards | TODO | |
 | W6.4 | Payer simulator: PM-JAY / CGHS / ESIC claim approve | TODO | |
 | W6.5 | ABDM simulator: HIP/HIU consent exchange | TODO | |
-| W6.6 | Indian seed data: names, cities, hospitals, drugs | TODO | |
+| W6.6 | Indian seed data: names, cities, hospitals, drugs | DONE | Pune/Kochi/Delhi hospitals, Indian patient and consultant names, +91-style phones, Star Health payer |
 | W6.7 | NABH/NABL headers, DPDP consent screen, telemedicine consent | TODO | |
 | W7.1 | Per-tenant provisioning: hospital + admin + seeded data on signup | TODO | |
 | W7.2 | Tenant reset endpoint + TTL | TODO | |
@@ -65,6 +65,16 @@ The append-only log at the bottom records each session.
   ticker and clock; refetches on emergency/ops/admission/patient/surgery/anaesthesia/icu frames.
 - Nav: `Wallboard` entry gated on any of emergency / bed-management / surgery read.
 - Web rebuild + deploy in flight.
+
+### Session 5
+- W2.3 + W5.1 deployed (`1f7e5835`) and verified on the hosted site: the wallboard shows ED waiting /
+  in treatment / resus / beds 20-20 / theatre, and a synthetic `icu.critical_alert` rendered as a
+  red toast plus a ticker line.
+- W6.6: seeds now Indian — Pune / Kochi / Delhi hospitals, Indian patient and consultant names,
+  10-digit +91-style phones, Star Health payer, country India / INR / Asia-Kolkata.
+- PowerShell parse check clean on both seed scripts.
+- Next: W3 role write matrix, W5.2/5.3 runbook and warm-up, W6.1–6.5 (INR display, ABHA, GST,
+  payer + ABDM simulators), W7 per-tenant, W8 access gate.
 
 ### Session 2
 - W1 complete and deployed (API version `c96cbea2`).

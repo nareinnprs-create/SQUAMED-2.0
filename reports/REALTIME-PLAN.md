@@ -16,12 +16,12 @@ The append-only log at the bottom records each session.
 | W1.3 | WebSocket reconnect with backoff + heartbeat | DONE | `RealtimeProvider`: capped backoff, 25 s heartbeat |
 | W1.4 | Two-session proof: action in seat A reaches seat B in < 1 s | DONE | browser probe: patient created in 893 ms, frame at **933 ms** (40 ms after the response) |
 | W2.1 | LIVE badge + last-updated on every board | DONE | `LiveBadge` in the shell topbar (LIVE / RECONNECTING) |
-| W2.2 | Event subscriptions on all 42 nav modules | IN PROGRESS | 14 modules wired: emergency, queue, ward, nursing, icu, surgery, blood-bank, cssd, laboratory, pharmacy, radiology, appointments, tasks, dashboard |
+| W2.2 | Event subscriptions on all 42 nav modules | IN PROGRESS | 14 modules wired: emergency, queue, ward, nursing, icu, surgery, blood-bank, cssd, laboratory, pharmacy, radiology, appointments, tasks, dashboard. Proved on the hosted ED board: rows appeared while the shift driver ran, no reload, LIVE badge green |
 | W2.3 | Critical-alert toasts (NEWS2, critical lab, blood request) | TODO | |
 | W3.1 | Role × core-action matrix (37 roles) | TODO | |
 | W3.2 | verify-roles: one write + one realtime assertion per role | TODO | |
-| W4.1 | Shift simulator `scripts/demo-live.mjs` (real API, real roles) | TODO | |
-| W4.2 | Scenarios: OPD rush, mass casualty, night shift; 1×/4×; pause/reset | TODO | |
+| W4.1 | Shift simulator `scripts/demo-live.mjs` (real API, real roles) | DONE | 3-minute OPD run: registrations, consults, lab orders/releases, dispense, billing, admissions, MAR, discharges — all accepted by the API |
+| W4.2 | Scenarios: OPD rush, mass casualty, night shift; 1×/4×; pause/reset | IN PROGRESS | opd/casualty/night/mixed + `--speed`/`--minutes` done; reset pending |
 | W4.3 | 8-hour unattended soak | TODO | |
 | W5.1 | `/display` wallboard: rotating panels, clock, event ticker | TODO | |
 | W5.2 | Presenter runbook `docs/DEMO-REALTIME.md` | TODO | |
@@ -49,10 +49,18 @@ The append-only log at the bottom records each session.
   container (no broker) stops burning the outbox and stalling 60 s per event.
 - Added WebSocket reconnect to the client.
 
+### Session 3
+- Web deployed (`fdd846da`) with the reconnect, the shell LIVE badge and 14 wired modules.
+- Hosted proof: nurse signed in on the real site, the ED board repainted with new arrivals **without a
+  reload** while `demo-live.mjs --scenario casualty` ran; badge stayed LIVE.
+- `scripts/demo-live.mjs` written and run against the hosted API: 3-minute OPD shift (registrations,
+  consults, lab order → release, dispense, billing, admission, MAR, discharge) plus a 1-minute
+  casualty shift; every call accepted.
+- Next: W2.3 alert toasts, W5 wallboard, W3 role write matrix, then W6 India pack and W7 per-tenant.
+
 ### Session 2
 - W1 complete and deployed (API version `c96cbea2`).
 - Proved end to end in a real browser: `patient.created` reached a second session **40 ms** after the
   API answered (893 ms round trip, frame at 933 ms).
 - W2 started: `useRealtimeRefresh` hook (debounced, prefix-matched) wired into 14 modules, plus a
   shell-level LIVE/RECONNECTING badge.
-- Web rebuild in flight; the board repaint proof follows the deploy.

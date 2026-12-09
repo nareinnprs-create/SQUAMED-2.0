@@ -17,13 +17,13 @@ The append-only log at the bottom records each session.
 | W1.4 | Two-session proof: action in seat A reaches seat B in < 1 s | DONE | browser probe: patient created in 893 ms, frame at **933 ms** (40 ms after the response) |
 | W2.1 | LIVE badge + last-updated on every board | DONE | `LiveBadge` in the shell topbar (LIVE / RECONNECTING) |
 | W2.2 | Event subscriptions on all 42 nav modules | IN PROGRESS | 14 modules wired: emergency, queue, ward, nursing, icu, surgery, blood-bank, cssd, laboratory, pharmacy, radiology, appointments, tasks, dashboard. Proved on the hosted ED board: rows appeared while the shift driver ran, no reload, LIVE badge green |
-| W2.3 | Critical-alert toasts (NEWS2, critical lab, blood request) | TODO | |
+| W2.3 | Critical-alert toasts (NEWS2, critical lab, blood request) | DONE | `AlertToaster` in the shell: ICU critical, transfusion reaction, trauma activation, mass casualty, audit chain, AI incident |
 | W3.1 | Role × core-action matrix (37 roles) | TODO | |
 | W3.2 | verify-roles: one write + one realtime assertion per role | TODO | |
 | W4.1 | Shift simulator `scripts/demo-live.mjs` (real API, real roles) | DONE | 3-minute OPD run: registrations, consults, lab orders/releases, dispense, billing, admissions, MAR, discharges — all accepted by the API |
 | W4.2 | Scenarios: OPD rush, mass casualty, night shift; 1×/4×; pause/reset | IN PROGRESS | opd/casualty/night/mixed + `--speed`/`--minutes` done; reset pending |
 | W4.3 | 8-hour unattended soak | TODO | |
-| W5.1 | `/display` wallboard: rotating panels, clock, event ticker | TODO | |
+| W5.1 | `/display` wallboard: rotating panels, clock, event ticker | IN PROGRESS | new `/wallboard`: ED waiting/treatment/resus, beds occupied, theatre, live event ticker, clock; nav for clinical seats |
 | W5.2 | Presenter runbook `docs/DEMO-REALTIME.md` | TODO | |
 | W5.3 | Warm-up script; cold start → moving wall < 5 min | TODO | |
 | W6.1 | Locale: INR, en-IN, IST, dd-MM-yyyy | TODO | |
@@ -57,6 +57,14 @@ The append-only log at the bottom records each session.
   consults, lab order → release, dispense, billing, admission, MAR, discharge) plus a 1-minute
   casualty shift; every call accepted.
 - Next: W2.3 alert toasts, W5 wallboard, W3 role write matrix, then W6 India pack and W7 per-tenant.
+
+### Session 4
+- W2.3: `AlertToaster` mounted in the shell (ICU critical, transfusion reaction, trauma, mass casualty,
+  audit chain, AI incident), 10 s auto-dismiss, max 3, deduplicated.
+- W5.1: `/wallboard` route — ED waiting/treatment/resus, beds occupied, theatre cases, live event
+  ticker and clock; refetches on emergency/ops/admission/patient/surgery/anaesthesia/icu frames.
+- Nav: `Wallboard` entry gated on any of emergency / bed-management / surgery read.
+- Web rebuild + deploy in flight.
 
 ### Session 2
 - W1 complete and deployed (API version `c96cbea2`).

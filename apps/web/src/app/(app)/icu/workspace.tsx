@@ -18,6 +18,7 @@ import {
   TableRow,
 } from '@squamed/ui';
 import type { BadgeVariant } from '@squamed/ui';
+import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 
 interface FlowsheetRow {
   hourStart: string;
@@ -94,6 +95,9 @@ export function IcuWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
     const timer = setInterval(() => void loadAlerts(), 15000);
     return () => clearInterval(timer);
   }, [loadAlerts]);
+
+  // Realtime: another seat's write repaints this board without waiting for the poll.
+  useRealtimeRefresh(['icu', 'nursing'], loadAlerts);
 
   useEffect(() => {
     void loadFlowsheet();

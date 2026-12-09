@@ -19,6 +19,7 @@ import {
   TableRow,
 } from '@squamed/ui';
 import type { BadgeVariant } from '@squamed/ui';
+import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 
 interface Registration {
   id: string;
@@ -134,6 +135,9 @@ export function EmergencyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
     const timer = setInterval(() => void load(), 10000);
     return () => clearInterval(timer);
   }, [load]);
+
+  // Realtime: an arrival or triage anywhere in the hospital repaints this board immediately.
+  useRealtimeRefresh(['emergency', 'ops'], load);
 
   // Resolve patient names for the rows on screen (the registration view carries ids only).
   useEffect(() => {

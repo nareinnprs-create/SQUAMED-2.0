@@ -1,0 +1,50 @@
+# Realtime demo — plan and live status
+
+Goal: the hosted demo feels like a running hospital — every module live, every role able to do its
+job, India-ready, one isolated demo tenant per hospital. Approved scope: per-tenant isolation,
+English only, roadshow + India pack in parallel.
+
+This file is the tracking board. Every work item has a status and the evidence that closed it.
+The append-only log at the bottom records each session.
+
+## Status board
+
+| ID | Item | Status | Evidence |
+|---|---|---|---|
+| W1.1 | Realtime leg independent of Kafka (Redis first, Kafka switchable) | IN PROGRESS | |
+| W1.2 | Kafka fail-fast so a missing broker cannot stall the dispatcher | IN PROGRESS | |
+| W1.3 | WebSocket reconnect with backoff + heartbeat | IN PROGRESS | |
+| W1.4 | Two-session proof: action in seat A reaches seat B in < 1 s | TODO | |
+| W2.1 | LIVE badge + last-updated on every board | TODO | |
+| W2.2 | Event subscriptions on all 42 nav modules | TODO | |
+| W2.3 | Critical-alert toasts (NEWS2, critical lab, blood request) | TODO | |
+| W3.1 | Role × core-action matrix (37 roles) | TODO | |
+| W3.2 | verify-roles: one write + one realtime assertion per role | TODO | |
+| W4.1 | Shift simulator `scripts/demo-live.mjs` (real API, real roles) | TODO | |
+| W4.2 | Scenarios: OPD rush, mass casualty, night shift; 1×/4×; pause/reset | TODO | |
+| W4.3 | 8-hour unattended soak | TODO | |
+| W5.1 | `/display` wallboard: rotating panels, clock, event ticker | TODO | |
+| W5.2 | Presenter runbook `docs/DEMO-REALTIME.md` | TODO | |
+| W5.3 | Warm-up script; cold start → moving wall < 5 min | TODO | |
+| W6.1 | Locale: INR, en-IN, IST, dd-MM-yyyy | TODO | |
+| W6.2 | Identity: ABHA number/address, masked Aadhaar with consent, +91 | TODO | |
+| W6.3 | Billing: GST invoice (HSN/SAC), CGHS/PM-JAY rate cards | TODO | |
+| W6.4 | Payer simulator: PM-JAY / CGHS / ESIC claim approve | TODO | |
+| W6.5 | ABDM simulator: HIP/HIU consent exchange | TODO | |
+| W6.6 | Indian seed data: names, cities, hospitals, drugs | TODO | |
+| W6.7 | NABH/NABL headers, DPDP consent screen, telemedicine consent | TODO | |
+| W7.1 | Per-tenant provisioning: hospital + admin + seeded data on signup | TODO | |
+| W7.2 | Tenant reset endpoint + TTL | TODO | |
+| W7.3 | Managed Postgres (removes ephemeral data) | BLOCKED — needs a database URL | |
+| W7.4 | APAC placement for India latency | TODO | |
+| W7.5 | Scale test: 50 concurrent browsers, p95 API < 300 ms | TODO | |
+| W8.1 | Cloudflare Access per invited hospital | TODO | |
+| W8.2 | "Demo data — not for clinical use" banner + DPDP notice | TODO | |
+
+## Log
+
+### Session 1
+- Approved: per-tenant demo, English only, roadshow + India pack in parallel.
+- Started W1: dispatcher must publish to Redis before Kafka; Kafka becomes switchable so the
+  container (no broker) stops burning the outbox and stalling 60 s per event.
+- Added WebSocket reconnect to the client.

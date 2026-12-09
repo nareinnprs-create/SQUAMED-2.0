@@ -3,6 +3,7 @@ package com.squamed.core.events
 import com.fasterxml.jackson.databind.ObjectMapper
 import io.micrometer.core.instrument.MeterRegistry
 import org.slf4j.LoggerFactory
+import org.springframework.beans.factory.annotation.Value
 import org.springframework.data.domain.PageRequest
 import org.springframework.data.redis.core.StringRedisTemplate
 import org.springframework.kafka.core.KafkaTemplate
@@ -25,6 +26,7 @@ class EventDispatcher(
   private val cursorService: EventCursorService,
   private val meterRegistry: MeterRegistry,
   private val claimer: OutboxClaimer,
+  @Value("\${squamed.events.kafka-enabled:true}") private val kafkaEnabled: Boolean,
 ) {
   private val logger = LoggerFactory.getLogger(EventDispatcher::class.java)
 
@@ -62,11 +64,15 @@ class EventDispatcher(
     var row = event
     try {
       val json = objectMapper.writeValueAsString(row.toWire(objectMapper))
-      kafkaTemplate.send("squamed.domain-events", row.eventType, json)
-      EventCatalog.perTypeTopic(row.eventType)?.let { topic ->
-        kafkaTemplate.send(topic, row.eventType, json)
-      }
+      // Realtime first. The browser leg must not depend on the Kafka broker: with Kafka down the
+      // old order never reached Redis, so every live screen silently fell back to polling.
       redis.convertAndSend("squamed.events", json)
+      if (kafkaEnabled) {
+        kafkaTemplate.send("squamed.domain-events", row.eventType, json)
+        EventCatalog.perTypeTopic(row.eventType)?.let { topic ->
+          kafkaTemplate.send(topic, row.eventType, json)
+        }
+      }
       row.status = "SENT"
       row.dispatchedAt = Instant.now()
       row = outboxRepository.save(row)

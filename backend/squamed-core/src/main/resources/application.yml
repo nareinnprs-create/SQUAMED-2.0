@@ -44,6 +44,12 @@ spring:
       value-serializer: org.apache.kafka.common.serialization.StringSerializer
       acks: all
       retries: 3
+      # A missing broker must fail fast: the outbox dispatcher also feeds the realtime leg, and a
+      # 60s metadata block would freeze every live screen behind it.
+      properties:
+        max.block.ms: 1000
+        delivery.timeout.ms: 5000
+        request.timeout.ms: 3000
     consumer:
       group-id: squamed-core
       key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
@@ -91,6 +97,10 @@ springdoc:
     path: /swagger-ui.html
 
 squamed:
+  events:
+    # The realtime leg is Redis; Kafka is the durable fan-out for consumers outside this app. A
+    # deployment without a broker (the demo container) sets this false instead of filling the DLQ.
+    kafka-enabled: ${EVENTS_KAFKA_ENABLED:true}
   security:
     jwt:
       secret: ${JWT_SECRET:dev-only-secret-key-change-in-production-0123456789abcdef}

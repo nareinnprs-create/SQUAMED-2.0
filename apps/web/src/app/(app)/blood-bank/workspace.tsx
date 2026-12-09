@@ -19,6 +19,7 @@ import {
   TableRow,
 } from '@squamed/ui';
 import type { BadgeVariant } from '@squamed/ui';
+import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 
 interface Unit {
   id: string;
@@ -124,6 +125,9 @@ export function BloodBankWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
     const timer = setInterval(() => void load(), 20000);
     return () => clearInterval(timer);
   }, [load]);
+
+  // Realtime: another seat's write repaints this board without waiting for the poll.
+  useRealtimeRefresh(['bloodbank', 'ipd'], load);
 
   useEffect(() => {
     const ids = [

@@ -22,6 +22,10 @@ is instant; the container then stays warm for three hours.
 
 Every account below exists in both environments.
 
+**Signing in without the sheet:** on the hosted login page, pick a **Demo seat** and press Sign in —
+it fills the email and the shared password. The picker only renders when the build sets
+`NEXT_PUBLIC_DEMO_LOGINS=1`, so a production build never lists accounts.
+
 Every account lands on the first module its role can actually read. Nothing is hidden that the role
 can use, and nothing is offered that it cannot.
 

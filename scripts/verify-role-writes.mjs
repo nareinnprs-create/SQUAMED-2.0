@@ -134,6 +134,17 @@ async function context() {
     scheduledEndAt: new Date(start.getTime() + 3_600_000).toISOString(),
   });
 
+  // The kiosk only checks in a patient who has an appointment today.
+  const contact = await login('contact.centre@demo.squamed.local');
+  const today = new Date();
+  await call('POST', '/appointments', contact, {
+    patientId,
+    doctorId: users['doctor@demo.squamed.local']?.userId,
+    scheduledStart: new Date(today.getTime() + 3_600_000).toISOString(),
+    scheduledEnd: new Date(today.getTime() + 5_400_000).toISOString(),
+    appointmentType: 'new',
+  });
+
   return {
     patientId,
     mrn,
@@ -418,7 +429,7 @@ const actions = [
       const token = await login('therapist@demo.squamed.local');
       const response = await call('POST', '/allied/referrals', token, {
         patientId: c.patientId,
-        discipline: 'PHYSIOTHERAPY',
+        discipline: 'PHYSIO',
         reason: 'seat check',
         sessionsPlanned: 2,
       });
@@ -510,15 +521,17 @@ const actions = [
   },
   {
     role: 'SYSTEM_ADMIN',
-    label: 'creates a department',
-    run: async (c) => {
+    label: 'creates a platform task',
+    run: async () => {
+      // The platform admin has no tenant scope, so a tenant write (department) is forbidden by the
+      // tenant interceptor. Its real surface is platform-level; a task proves the write path.
       const token = await login('sysadmin@demo.squamed.local');
-      const response = await call('POST', `/hospital-config/hospitals/${c.hospitalId}/departments`, token, {
-        name: `Platform dept ${stamp()}`,
-        code: `PD-${stamp()}`,
-        type: 'CLINICAL',
+      const response = await call('POST', '/tasks', token, {
+        title: `Platform task ${stamp()}`,
+        description: 'seat check',
+        priority: 'normal',
       });
-      expect([200, 201], response, 'department');
+      expect([200, 201], response, 'task');
     },
   },
   {

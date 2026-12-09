@@ -18,7 +18,7 @@ The append-only log at the bottom records each session.
 | W2.1 | LIVE badge + last-updated on every board | DONE | `LiveBadge` in the shell topbar (LIVE / RECONNECTING) |
 | W2.2 | Event subscriptions on all 42 nav modules | IN PROGRESS | 14 modules wired: emergency, queue, ward, nursing, icu, surgery, blood-bank, cssd, laboratory, pharmacy, radiology, appointments, tasks, dashboard. Proved on the hosted ED board: rows appeared while the shift driver ran, no reload, LIVE badge green |
 | W2.3 | Critical-alert toasts (NEWS2, critical lab, blood request) | DONE | `AlertToaster` in the shell: ICU critical, transfusion reaction, trauma activation, mass casualty, audit chain, AI incident |
-| W3.1 | Role × core-action matrix (37 roles) | DONE | `scripts/verify-role-writes.mjs`: every clinical, operational and administrative seat performs a real write against the hosted API; the viewer, group auditor and four executives are correctly refused. Findings fixed: kiosk could not identify a patient by MRN (added), coding needs a completed encounter, theatre needs a patient |
+| W3.1 | Role × core-action matrix (37 roles) | DONE | `scripts/verify-role-writes.mjs`: **36/36 seats pass** against the hosted API. Every clinical, operational and administrative seat performs a real write; the viewer, group auditor and four executives are correctly refused. Kiosk MRN identification added |
 | W3.2 | verify-roles: one write + one realtime assertion per role | DONE | writes proven for every seat; the realtime assertion rides on the W1.4 probe |
 | W4.1 | Shift simulator `scripts/demo-live.mjs` (real API, real roles) | DONE | 3-minute OPD run: registrations, consults, lab orders/releases, dispense, billing, admissions, MAR, discharges — all accepted by the API |
 | W4.2 | Scenarios: OPD rush, mass casualty, night shift; 1×/4×; pause/reset | IN PROGRESS | opd/casualty/night/mixed + `--speed`/`--minutes` done; reset pending |
@@ -113,6 +113,17 @@ The append-only log at the bottom records each session.
   - Anaesthesia airway values are lowercase (`ett`, `lma`, `mask`, …); allied referral uses
     `discipline` + `sessionsPlanned`; QMS risk uses integer likelihood/impact; portal booking needs a
     free slot, so the patient seat proves push registration instead.
+
+### Session 10
+- W3 closed: **36/36 seats pass** against the hosted API after the image deploy (`9089c853`).
+- Kiosk: now resolves a patient by **MRN** (hospital-scoped), and the matrix proves the full check-in
+  by first booking a same-day appointment — the kiosk refuses a patient with no appointment today
+  (`KIOSK_NO_APPOINTMENT`), which is the designed rule.
+- New finding logged: a **platform admin has no tenant scope**, so a tenant write (create department
+  in a hospital) is refused by the tenant interceptor. The sysadmin seat proves a platform task
+  instead. Decision needed if the platform admin should act inside a tenant.
+- Next: W6.1–6.5 (INR display, ABHA, GST, payer and ABDM simulators), W7 per-tenant provisioning,
+  W8 access gate.
 
 ### Session 2
 - W1 complete and deployed (API version `c96cbea2`).

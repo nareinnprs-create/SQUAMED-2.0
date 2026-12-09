@@ -35,9 +35,9 @@ async function call(method, path, token, body) {
 
 const tokens = {};
 const users = {};
-async function login(username) {
+async function login(username, password = PASSWORD) {
   if (tokens[username]) return tokens[username];
-  const response = await call('POST', '/auth/login', null, { username, password: PASSWORD });
+  const response = await call('POST', '/auth/login', null, { username, password });
   const token = response.body?.data?.accessToken;
   if (!token) throw new Error(`login failed for ${username} (${response.status})`);
   tokens[username] = token;
@@ -117,6 +117,23 @@ async function context() {
     payerClass: 'general',
   });
 
+  // Hospitals: the main demo tenant and a branch (group referral target).
+  const admin = await login('admin@squamed.local', 'Admin@12345');
+  const hospitals = await call('GET', '/hospital-config/hospitals', admin);
+  const list = hospitals.body?.data ?? [];
+  const mainHospital = list.find((hospital) => hospital.code === 'DEMO');
+  const branchHospital = list.find((hospital) => hospital.code === 'DEMO-WAKRAH');
+
+  // A theatre case the anaesthetist can attach a record to.
+  const surgeon = await login('surgeon@demo.squamed.local');
+  const start = new Date(Date.now() + 2 * 86_400_000);
+  const schedule = await call('POST', '/surgery/schedules', surgeon, {
+    patientId,
+    procedureName: `Context case ${stamp()}`,
+    scheduledStartAt: start.toISOString(),
+    scheduledEndAt: new Date(start.getTime() + 3_600_000).toISOString(),
+  });
+
   return {
     patientId,
     mrn,
@@ -125,6 +142,9 @@ async function context() {
     freshLabOrderId,
     chargeId: charge.body?.data?.id ?? null,
     invoiceId: invoice.body?.data?.invoice?.id ?? null,
+    hospitalId: mainHospital?.id ?? null,
+    branchHospitalId: branchHospital?.id ?? null,
+    surgeryScheduleId: schedule.body?.data?.id ?? null,
   };
 }
 
@@ -132,6 +152,18 @@ function expect(statuses, response, label) {
   if (!statuses.includes(response.status)) {
     throw new Error(`${label}: ${response.status} ${response.text.slice(0, 140)}`);
   }
+}
+
+// Executives and auditors read; they must not be able to write clinical data.
+async function expectRefused(username, c) {
+  const token = await login(username);
+  const response = await call('POST', '/patients', token, {
+    firstName: 'Should',
+    lastName: 'Fail',
+    gender: 'male',
+    dateOfBirth: '1990-01-01',
+  });
+  if (response.status < 400) throw new Error(`${username} was allowed to write a patient (${response.status})`);
 }
 
 const actions = [
@@ -364,6 +396,209 @@ const actions = [
       });
       expect([200, 201], response, 'task');
     },
+  },
+  {
+    role: 'ANAESTHESIOLOGIST',
+    label: 'opens an anaesthesia record',
+    run: async (c) => {
+      if (!c.surgeryScheduleId) throw new Error('no theatre case in context');
+      const token = await login('anaesthetist@demo.squamed.local');
+      const response = await call('POST', '/anaesthesia/records', token, {
+        surgeryScheduleId: c.surgeryScheduleId,
+        patientId: c.patientId,
+        airwayDevice: 'ett',
+      });
+      expect([200, 201], response, 'anaesthesia record');
+    },
+  },
+  {
+    role: 'THERAPIST',
+    label: 'raises an allied referral',
+    run: async (c) => {
+      const token = await login('therapist@demo.squamed.local');
+      const response = await call('POST', '/allied/referrals', token, {
+        patientId: c.patientId,
+        discipline: 'PHYSIOTHERAPY',
+        reason: 'seat check',
+        sessionsPlanned: 2,
+      });
+      expect([200, 201], response, 'allied referral');
+    },
+  },
+  {
+    role: 'KITCHEN_STAFF',
+    label: 'adds a menu item',
+    run: async () => {
+      const token = await login('kitchen@demo.squamed.local');
+      const response = await call('POST', '/kitchen/menu-items', token, {
+        name: `Seat check meal ${stamp()}`,
+        meal: 'LUNCH',
+        dietType: 'REGULAR',
+      });
+      expect([200, 201], response, 'menu item');
+    },
+  },
+  {
+    role: 'PROCUREMENT_OFFICER',
+    label: 'raises a requisition',
+    run: async () => {
+      const token = await login('procurement@demo.squamed.local');
+      const response = await call('POST', '/ops/procurement/requisitions', token, {
+        department: 'Pharmacy',
+        notes: 'seat check',
+        lines: [{ itemCode: 'PARA-500', itemName: 'Paracetamol 500 mg', quantity: 10, unitPriceQar: 2 }],
+      });
+      expect([200, 201], response, 'requisition');
+    },
+  },
+  {
+    role: 'FACILITIES_OFFICER',
+    label: 'registers an asset',
+    run: async () => {
+      const token = await login('facilities@demo.squamed.local');
+      const response = await call('POST', '/ops/facilities/assets', token, {
+        code: `AST-${stamp()}`,
+        name: 'Seat check pump',
+        category: 'infusion',
+      });
+      expect([200, 201], response, 'asset');
+    },
+  },
+  {
+    role: 'FINANCE_MANAGER',
+    label: 'posts a manual journal',
+    run: async () => {
+      const token = await login('finance@demo.squamed.local');
+      const response = await call('POST', '/finance/journals', token, {
+        entryDate: new Date().toISOString().slice(0, 10),
+        description: 'Seat check journal',
+        lines: [
+          { accountCode: '1000', debitQar: 100, creditQar: 0, description: 'Cash' },
+          { accountCode: '4000', debitQar: 0, creditQar: 100, description: 'Revenue' },
+        ],
+      });
+      expect([200, 201], response, 'journal');
+    },
+  },
+  {
+    role: 'BILLING_SUPERVISOR',
+    label: 'creates a tariff',
+    run: async () => {
+      const token = await login('billing.supervisor@demo.squamed.local');
+      const response = await call('POST', '/billing/tariffs', token, {
+        code: `TAR-${stamp()}`,
+        name: 'Seat check tariff',
+        priceQar: 100,
+      });
+      expect([200, 201], response, 'tariff');
+    },
+  },
+  {
+    role: 'HOSPITAL_ADMIN',
+    label: 'creates a task',
+    run: async () => {
+      // The hospital admin has no hospital-config:write:department (platform-only by design, V148),
+      // so the matrix proves a write the role actually owns.
+      const token = await login('hospital.admin@demo.squamed.local');
+      const response = await call('POST', '/tasks', token, {
+        title: `Admin task ${stamp()}`,
+        description: 'seat check',
+        priority: 'normal',
+      });
+      expect([200, 201], response, 'task');
+    },
+  },
+  {
+    role: 'SYSTEM_ADMIN',
+    label: 'creates a department',
+    run: async (c) => {
+      const token = await login('sysadmin@demo.squamed.local');
+      const response = await call('POST', `/hospital-config/hospitals/${c.hospitalId}/departments`, token, {
+        name: `Platform dept ${stamp()}`,
+        code: `PD-${stamp()}`,
+        type: 'CLINICAL',
+      });
+      expect([200, 201], response, 'department');
+    },
+  },
+  {
+    role: 'DEPARTMENT_ADMIN',
+    label: 'creates a task',
+    run: async () => {
+      const token = await login('dept.admin@demo.squamed.local');
+      const response = await call('POST', '/tasks', token, {
+        title: `Dept task ${stamp()}`,
+        description: 'seat check',
+        priority: 'normal',
+      });
+      expect([200, 201], response, 'task');
+    },
+  },
+  {
+    role: 'GROUP_ADMIN',
+    label: 'refers a patient to the branch',
+    run: async (c) => {
+      if (!c.branchHospitalId) throw new Error('no branch hospital in context');
+      const token = await login('group.admin@demo.squamed.local');
+      const response = await call('POST', '/group/referrals', token, {
+        patientId: c.patientId,
+        toHospitalId: c.branchHospitalId,
+        reason: 'seat check',
+      });
+      expect([200, 201], response, 'referral');
+    },
+  },
+  {
+    role: 'KIOSK',
+    label: 'checks a patient in',
+    run: async (c) => {
+      const token = await login('kiosk@demo.squamed.local');
+      const response = await call('POST', '/kiosk/check-in', token, {
+        identifier: c.mrn,
+        identifierType: 'mrn',
+        queueType: 'OPD',
+      });
+      expect([200, 201], response, 'kiosk check-in');
+    },
+  },
+  {
+    role: 'PATIENT',
+    label: 'registers for portal notifications',
+    run: async () => {
+      // Slot-based booking needs a free slot; push registration is a write every portal account owns.
+      const token = await login('patient@demo.squamed.local');
+      const response = await call('POST', '/portal/push/subscribe', token, {
+        endpoint: `https://example.invalid/demo/${stamp()}`,
+        p256dh: 'demo-p256dh',
+        auth: 'demo-auth',
+      });
+      expect([200, 201], response, 'push subscribe');
+    },
+  },
+  {
+    role: 'CEO',
+    label: 'is refused a clinical write',
+    run: async (c) => expectRefused('ceo@demo.squamed.local', c),
+  },
+  {
+    role: 'CFO',
+    label: 'is refused a clinical write',
+    run: async (c) => expectRefused('cfo@demo.squamed.local', c),
+  },
+  {
+    role: 'CMO',
+    label: 'is refused a clinical write',
+    run: async (c) => expectRefused('cmo@demo.squamed.local', c),
+  },
+  {
+    role: 'COO',
+    label: 'is refused a clinical write',
+    run: async (c) => expectRefused('coo@demo.squamed.local', c),
+  },
+  {
+    role: 'GROUP_AUDITOR',
+    label: 'is refused a clinical write',
+    run: async (c) => expectRefused('group.auditor@demo.squamed.local', c),
   },
   {
     role: 'READ_ONLY_VIEWER',

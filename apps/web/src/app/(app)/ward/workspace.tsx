@@ -107,7 +107,7 @@ export function WardWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
   }, [load]);
 
   // Realtime: admissions, transfers and discharges move beds immediately.
-  useRealtimeRefresh(['admission', 'ipd', 'patient'], load);
+  useRealtimeRefresh(['admission', 'patient', 'encounter'], load);
 
   useEffect(() => {
     const ids = [...new Set([...admissions.map((a) => a.patientId), ...requests.map((r) => r.patientId), ...beds.map((b) => b.patientId ?? '')])].filter(

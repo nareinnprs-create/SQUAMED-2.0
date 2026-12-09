@@ -80,7 +80,7 @@ export function CssdWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
   }, [load]);
 
   // Realtime: another seat's write repaints this board without waiting for the poll.
-  useRealtimeRefresh(['ops', 'cssd'], load);
+  useRealtimeRefresh(['ops'], load);
 
   async function act(path: string, body: unknown, key: string, done: string) {
     setBusy(key);

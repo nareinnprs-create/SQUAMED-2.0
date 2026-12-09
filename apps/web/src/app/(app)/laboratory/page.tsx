@@ -19,6 +19,7 @@ import {
   TableRow,
 } from '@squamed/ui';
 import type { BadgeVariant, StatusTone } from '@squamed/ui';
+import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 import { useApi } from '../../../lib/use-api';
 
 const STATUS_OPTIONS = ['all', 'ordered', 'collected', 'received', 'processing', 'resulted', 'rejected'];
@@ -129,6 +130,9 @@ export default function LaboratoryPage() {
   useEffect(() => {
     void loadOrders();
   }, [loadOrders]);
+
+  // Realtime: another seat's write repaints this screen without waiting for a reload.
+  useRealtimeRefresh(['lab', 'encounter'], loadOrders);
 
   async function searchPatients() {
     const term = patientQuery.trim();

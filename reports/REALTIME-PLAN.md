@@ -11,12 +11,12 @@ The append-only log at the bottom records each session.
 
 | ID | Item | Status | Evidence |
 |---|---|---|---|
-| W1.1 | Realtime leg independent of Kafka (Redis first, Kafka switchable) | IN PROGRESS | |
-| W1.2 | Kafka fail-fast so a missing broker cannot stall the dispatcher | IN PROGRESS | |
-| W1.3 | WebSocket reconnect with backoff + heartbeat | IN PROGRESS | |
-| W1.4 | Two-session proof: action in seat A reaches seat B in < 1 s | TODO | |
-| W2.1 | LIVE badge + last-updated on every board | TODO | |
-| W2.2 | Event subscriptions on all 42 nav modules | TODO | |
+| W1.1 | Realtime leg independent of Kafka (Redis first, Kafka switchable) | DONE | `EventDispatcher.send` publishes to Redis first; `EVENTS_KAFKA_ENABLED=false` in the container |
+| W1.2 | Kafka fail-fast so a missing broker cannot stall the dispatcher | DONE | `max.block.ms=1000`, `delivery.timeout.ms=5000` |
+| W1.3 | WebSocket reconnect with backoff + heartbeat | DONE | `RealtimeProvider`: capped backoff, 25 s heartbeat |
+| W1.4 | Two-session proof: action in seat A reaches seat B in < 1 s | DONE | browser probe: patient created in 893 ms, frame at **933 ms** (40 ms after the response) |
+| W2.1 | LIVE badge + last-updated on every board | DONE | `LiveBadge` in the shell topbar (LIVE / RECONNECTING) |
+| W2.2 | Event subscriptions on all 42 nav modules | IN PROGRESS | 14 modules wired: emergency, queue, ward, nursing, icu, surgery, blood-bank, cssd, laboratory, pharmacy, radiology, appointments, tasks, dashboard |
 | W2.3 | Critical-alert toasts (NEWS2, critical lab, blood request) | TODO | |
 | W3.1 | Role × core-action matrix (37 roles) | TODO | |
 | W3.2 | verify-roles: one write + one realtime assertion per role | TODO | |
@@ -48,3 +48,11 @@ The append-only log at the bottom records each session.
 - Started W1: dispatcher must publish to Redis before Kafka; Kafka becomes switchable so the
   container (no broker) stops burning the outbox and stalling 60 s per event.
 - Added WebSocket reconnect to the client.
+
+### Session 2
+- W1 complete and deployed (API version `c96cbea2`).
+- Proved end to end in a real browser: `patient.created` reached a second session **40 ms** after the
+  API answered (893 ms round trip, frame at 933 ms).
+- W2 started: `useRealtimeRefresh` hook (debounced, prefix-matched) wired into 14 modules, plus a
+  shell-level LIVE/RECONNECTING badge.
+- Web rebuild in flight; the board repaint proof follows the deploy.

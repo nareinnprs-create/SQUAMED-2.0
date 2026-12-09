@@ -18,6 +18,7 @@ import {
   TableRow,
 } from '@squamed/ui';
 import type { BadgeVariant, StatusTone } from '@squamed/ui';
+import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 import { useApi } from '../../../lib/use-api';
 
 const TABS = ['Stock', 'Dispensing'];
@@ -135,6 +136,9 @@ export default function PharmacyPage() {
   useEffect(() => {
     if (tab === 'Stock') void loadStock();
   }, [tab, loadStock]);
+
+  // Realtime: another seat's write repaints this screen without waiting for a reload.
+  useRealtimeRefresh(['prescription', 'encounter', 'patient'], loadStock);
 
   useEffect(() => {
     if (tab === 'Dispensing') void loadDispensations();

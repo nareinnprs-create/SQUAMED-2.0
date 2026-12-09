@@ -17,6 +17,7 @@ import {
   TableRow,
 } from '@squamed/ui';
 import type { BadgeVariant, StatusTone } from '@squamed/ui';
+import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 import { useApi } from '../../../lib/use-api';
 
 // 02.05 RIS-lite workspace: worklist, structured report (ICD/SNOMED), critical findings,
@@ -110,6 +111,9 @@ export default function RadiologyPage() {
     if (!isReady) return;
     void load().catch((e: Error) => setError(e.message));
   }, [isReady, load]);
+
+  // Realtime: a new order or a signed report repaints the worklist.
+  useRealtimeRefresh(['radiology', 'imaging', 'encounter'], load);
 
   const select = (order: RadOrder) => {
     setSelected(order);

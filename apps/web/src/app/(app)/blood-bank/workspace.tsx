@@ -127,7 +127,7 @@ export function BloodBankWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
   }, [load]);
 
   // Realtime: another seat's write repaints this board without waiting for the poll.
-  useRealtimeRefresh(['bloodbank', 'ipd'], load);
+  useRealtimeRefresh(['bloodbank'], load);
 
   useEffect(() => {
     const ids = [

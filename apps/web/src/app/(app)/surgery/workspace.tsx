@@ -117,7 +117,7 @@ export function SurgeryWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
   }, [load]);
 
   // Realtime: another seat's write repaints this board without waiting for the poll.
-  useRealtimeRefresh(['surgery', 'anaesthesia', 'ipd'], load);
+  useRealtimeRefresh(['anaesthesia', 'encounter'], load);
 
   useEffect(() => {
     const ids = [...new Set(schedules.map((s) => s.patientId))].filter((id) => id && !names[id]);

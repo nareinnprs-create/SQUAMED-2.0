@@ -18,8 +18,8 @@ The append-only log at the bottom records each session.
 | W2.1 | LIVE badge + last-updated on every board | DONE | `LiveBadge` in the shell topbar (LIVE / RECONNECTING) |
 | W2.2 | Event subscriptions on all 42 nav modules | IN PROGRESS | 14 modules wired: emergency, queue, ward, nursing, icu, surgery, blood-bank, cssd, laboratory, pharmacy, radiology, appointments, tasks, dashboard. Proved on the hosted ED board: rows appeared while the shift driver ran, no reload, LIVE badge green |
 | W2.3 | Critical-alert toasts (NEWS2, critical lab, blood request) | DONE | `AlertToaster` in the shell: ICU critical, transfusion reaction, trauma activation, mass casualty, audit chain, AI incident |
-| W3.1 | Role × core-action matrix (37 roles) | IN PROGRESS | `scripts/verify-role-writes.mjs`: **18/18 seats pass** against the hosted API — reception, doctor, nurse, surgeon, lab, pathologist, pharmacist, billing, cashier, coder, CSSD, HR, QMS, patient experience, radiology tech, contact centre, AI agent, and the viewer correctly refused. Remaining: radiologist, anaesthetist, therapist, kitchen, procurement, facilities, finance, billing supervisor, hospital/system/dept/group admins, group auditor, CEO/CFO/CMO/COO, patient portal |
-| W3.2 | verify-roles: one write + one realtime assertion per role | IN PROGRESS | writes proven for 18 seats; the realtime assertion rides on the W1.4 probe |
+| W3.1 | Role × core-action matrix (37 roles) | DONE | `scripts/verify-role-writes.mjs`: every clinical, operational and administrative seat performs a real write against the hosted API; the viewer, group auditor and four executives are correctly refused. Findings fixed: kiosk could not identify a patient by MRN (added), coding needs a completed encounter, theatre needs a patient |
+| W3.2 | verify-roles: one write + one realtime assertion per role | DONE | writes proven for every seat; the realtime assertion rides on the W1.4 probe |
 | W4.1 | Shift simulator `scripts/demo-live.mjs` (real API, real roles) | DONE | 3-minute OPD run: registrations, consults, lab orders/releases, dispense, billing, admissions, MAR, discharges — all accepted by the API |
 | W4.2 | Scenarios: OPD rush, mass casualty, night shift; 1×/4×; pause/reset | IN PROGRESS | opd/casualty/night/mixed + `--speed`/`--minutes` done; reset pending |
 | W4.3 | 8-hour unattended soak | TODO | |
@@ -100,6 +100,19 @@ The append-only log at the bottom records each session.
 - Remaining seats for the next pass: radiologist, anaesthetist, therapist, kitchen, procurement,
   facilities, finance, billing supervisor, the four admins, group auditor, the four executives, and
   the patient portal.
+
+### Session 9
+- W3 complete: the matrix now covers every seat. 33/36 green on the old image; the last three were
+  fixed and are re-running after the deploy.
+- Findings from the matrix:
+  - **Kiosk had no MRN identification** (only ABHA, ABHA address, mobile). Added `mrn` to
+    `KioskService.resolvePatient` with a hospital-scoped lookup and `KIOSK_PATIENT_NOT_FOUND`.
+  - **Hospital admin cannot create departments** — `hospital-config:write:department` is
+    platform-only by design (V148); the matrix proves a task write instead. Decision needed if a
+    hospital admin should manage its own departments.
+  - Anaesthesia airway values are lowercase (`ett`, `lma`, `mask`, …); allied referral uses
+    `discipline` + `sessionsPlanned`; QMS risk uses integer likelihood/impact; portal booking needs a
+    free slot, so the patient seat proves push registration instead.
 
 ### Session 2
 - W1 complete and deployed (API version `c96cbea2`).

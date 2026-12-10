@@ -372,7 +372,7 @@ export default function PharmacyPage() {
                         ) : null}
                       </TableCell>
                       <TableCell>{item.reorderLevel ?? '—'}</TableCell>
-                      <TableCell>{item.unitPrice != null ? `QAR ${item.unitPrice}` : '—'}</TableCell>
+                      <TableCell>{item.unitPrice != null ? `₹ ${item.unitPrice}` : '—'}</TableCell>
                       <TableCell>{item.location ?? '—'}</TableCell>
                     </TableRow>
                   ))
@@ -491,7 +491,7 @@ export default function PharmacyPage() {
                         </span>
                       </span>
                       <span style={{ fontSize: 12, color: 'var(--sq-fg-muted)' }}>
-                        {drug.unitPrice != null ? `QAR ${drug.unitPrice}` : ''} · {drug.batchNumber ?? 'no batch'}
+                        {drug.unitPrice != null ? `₹ ${drug.unitPrice}` : ''} · {drug.batchNumber ?? 'no batch'}
                       </span>
                     </button>
                   ))}
@@ -513,7 +513,7 @@ export default function PharmacyPage() {
                 </div>
                 <div style={{ width: 150 }}>
                   <Input
-                    label="Unit price (QAR)"
+                    label="Unit price (₹)"
                     type="number"
                     value={dispenseUnitPrice}
                     onChange={(e) => setDispenseUnitPrice(e.target.value)}
@@ -537,7 +537,7 @@ export default function PharmacyPage() {
               {dispensingResult ? (
                 <StatusIndicator
                   tone="success"
-                  label={`Dispensed — token total QAR ${dispensingResult.total}`}
+                  label={`Dispensed — token total ₹ ${dispensingResult.total}`}
                 />
               ) : null}
             </Stack>
@@ -569,8 +569,8 @@ export default function PharmacyPage() {
                         <strong>{d.drugName}</strong>
                       </TableCell>
                       <TableCell>{d.quantity}</TableCell>
-                      <TableCell>{d.unitPrice != null ? `QAR ${d.unitPrice}` : '—'}</TableCell>
-                      <TableCell>QAR {d.totalPrice}</TableCell>
+                      <TableCell>{d.unitPrice != null ? `₹ ${d.unitPrice}` : '—'}</TableCell>
+                      <TableCell>₹ {d.totalPrice}</TableCell>
                       <TableCell>
                         <Badge variant={dispenseStatusVariants[d.status] ?? 'neutral'}>{d.status}</Badge>
                       </TableCell>
@@ -671,7 +671,7 @@ export default function PharmacyPage() {
             </div>
             <div style={{ flex: 1 }}>
               <Input
-                label="Unit price (QAR)"
+                label="Unit price (₹)"
                 type="number"
                 value={newStock.unitPrice}
                 onChange={(e) => setNewStock({ ...newStock, unitPrice: e.target.value })}

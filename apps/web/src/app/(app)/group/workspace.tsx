@@ -60,7 +60,7 @@ export function GroupWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Requ
     void loadGroup();
   }, [loadGroup]);
 
-  const money = (value: unknown) => (typeof value === 'number' ? `${value.toFixed(2)} QAR` : '—');
+  const money = (value: unknown) => (typeof value === 'number' ? `${value.toFixed(2)} ₹` : '—');
 
   return (
     <div style={{ padding: 24 }}>

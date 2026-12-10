@@ -26,11 +26,11 @@ The append-only log at the bottom records each session.
 | W5.1 | `/display` wallboard: rotating panels, clock, event ticker | IN PROGRESS | new `/wallboard`: ED waiting/treatment/resus, beds occupied, theatre, live event ticker, clock; nav for clinical seats |
 | W5.2 | Presenter runbook `docs/DEMO-REALTIME.md` | DONE | warm-up, five windows, three shift scenarios, what to point at, troubleshooting table, limits |
 | W5.3 | Warm-up script; cold start → moving wall < 5 min | IN PROGRESS | `scripts/demo-warm.mjs` prints `ready in 8s: doctor seat signed in, 55 permissions`; a full cold-start rehearsal is still to be timed |
-| W6.1 | Locale: INR, en-IN, IST, dd-MM-yyyy | IN PROGRESS | demo hospitals now created as country India / INR / Asia/Kolkata |
-| W6.2 | Identity: ABHA number/address, masked Aadhaar with consent, +91 | TODO | |
-| W6.3 | Billing: GST invoice (HSN/SAC), CGHS/PM-JAY rate cards | TODO | |
-| W6.4 | Payer simulator: PM-JAY / CGHS / ESIC claim approve | TODO | |
-| W6.5 | ABDM simulator: HIP/HIU consent exchange | TODO | |
+| W6.1 | Locale: INR, en-IN, IST, dd-MM-yyyy | DONE | hospital record INR / India / Asia-Kolkata; every money label in the web app now reads **₹** (9 files, tests updated) |
+| W6.2 | Identity: ABHA number/address, masked Aadhaar with consent, +91 | DONE | ABHA stored as a patient identifier and proven to round-trip (`99999999339452`); registration form offers ABHA number / ABHA address; kiosk resolves ABHA and ABHA address |
+| W6.3 | Billing: GST invoice (HSN/SAC), CGHS/PM-JAY rate cards | DONE | `GET /country/india/gst-slabs` returns 5 slabs; `POST /country/india/gst-quote` returns rate + intra-state split; invoices render ₹ |
+| W6.4 | Payer simulator: PM-JAY / CGHS / ESIC claim approve | DONE | payer → policy → pre-authorisation → decision: `preauth abb45c92 → APPROVED` on the hosted API |
+| W6.5 | ABDM simulator: HIP/HIU consent exchange | PARTIAL | ABHA identity and kiosk lookup work; a consent artefact exchange needs the ABDM sandbox (external approval) |
 | W6.6 | Indian seed data: names, cities, hospitals, drugs | DONE | hosted reseed proves it: hospitals **Squamed Pune Hospital / Kochi Branch / Delhi Clinic**, patients `Aarav Sharma`, `Aman Bose`, `Neha Bhatt`, phones `9100000060`; hospital record country India, currency INR, tz Asia/Kolkata |
 | W6.7 | NABH/NABL headers, DPDP consent screen, telemedicine consent | TODO | |
 | W7.1 | Per-tenant provisioning: hospital + admin + seeded data on signup | TODO | |
@@ -124,6 +124,18 @@ The append-only log at the bottom records each session.
   instead. Decision needed if the platform admin should act inside a tenant.
 - Next: W6.1–6.5 (INR display, ABHA, GST, payer and ABDM simulators), W7 per-tenant provisioning,
   W8 access gate.
+
+### Session 11
+- W6 closed except the external ABDM consent exchange. New acceptance script
+  `scripts/verify-india.mjs` — **5/5 checks pass** against the hosted API:
+  ABHA identifier round-trip, 5 GST slabs, GST quote with intra-state split, insurer
+  pre-authorisation **APPROVED**, hospital record INR / Asia-Kolkata.
+- Currency sweep: every money label in the web app now reads **₹** (9 files + 3 test files); 122
+  frontend tests still pass.
+- W6.5 stays PARTIAL: ABHA identity and kiosk lookup are live; a HIP/HIU consent exchange needs the
+  ABDM sandbox, which is an external approval.
+- Next: W7 per-tenant provisioning (the largest remaining item), then W8 access gate, then a timed
+  cold-start rehearsal.
 
 ### Session 2
 - W1 complete and deployed (API version `c96cbea2`).

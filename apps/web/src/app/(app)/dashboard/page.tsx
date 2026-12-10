@@ -132,7 +132,7 @@ const statusColors: Record<string, string> = {
 }
 
 function formatQar(value: number): string {
-  return `${value.toLocaleString(undefined, { maximumFractionDigits: 0 })} QAR`
+  return `${value.toLocaleString(undefined, { maximumFractionDigits: 0 })} ₹`
 }
 
 function StatCard({ label, value }: { label: string; value: string | number }) {

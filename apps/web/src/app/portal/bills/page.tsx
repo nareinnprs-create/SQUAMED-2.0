@@ -24,7 +24,7 @@ interface Bill {
   issuedAt?: string | null;
 }
 
-const money = (value: number) => `${Number(value ?? 0).toFixed(2)} QAR`;
+const money = (value: number) => `${Number(value ?? 0).toFixed(2)} ₹`;
 
 export default function PortalBills() {
   const { apiFetch, isReady } = useApi();

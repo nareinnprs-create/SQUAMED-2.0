@@ -110,9 +110,9 @@ export const CATALOGS: CatalogSpec[] = [
     label: 'Charge items',
     details: [
       { key: 'category', label: 'Category' },
-      { key: 'priceQar', label: 'Price (QAR)' },
+      { key: 'priceQar', label: 'Price (₹)' },
     ],
-    fields: [CODE_FIELD, NAME_FIELD, { key: 'priceQar', label: 'Price (QAR)', kind: 'number' }],
+    fields: [CODE_FIELD, NAME_FIELD, { key: 'priceQar', label: 'Price (₹)', kind: 'number' }],
   },
   {
     key: 'vendors',

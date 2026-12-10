@@ -329,7 +329,7 @@ export default function BillingPage() {
           amountQar: Number(paymentAmount),
         }),
       });
-      setNotice({ tone: 'success', label: `Payment recorded (QAR ${data.amountQar})` });
+      setNotice({ tone: 'success', label: `Payment recorded (₹ ${data.amountQar})` });
       const updated = await apiFetch<InvoiceDetail>(`/billing/invoices/${detail.invoice.id}`);
       setDetail(updated);
       setPaymentAmount(updated.invoice.amountDueQar ? String(updated.invoice.amountDueQar) : '0');
@@ -495,8 +495,8 @@ export default function BillingPage() {
                       </TableCell>
                       <TableCell>{c.category ?? '—'}</TableCell>
                       <TableCell>{c.quantity}</TableCell>
-                      <TableCell>QAR {c.unitPriceQar}</TableCell>
-                      <TableCell>QAR {c.totalQar}</TableCell>
+                      <TableCell>₹ {c.unitPriceQar}</TableCell>
+                      <TableCell>₹ {c.totalQar}</TableCell>
                       <TableCell>
                         <Badge variant="neutral">{c.status}</Badge>
                       </TableCell>
@@ -592,9 +592,9 @@ export default function BillingPage() {
                       <TableCell>
                         <strong>{inv.invoiceNumber}</strong>
                       </TableCell>
-                      <TableCell>QAR {inv.totalQar}</TableCell>
-                      <TableCell>QAR {inv.amountPaidQar}</TableCell>
-                      <TableCell>QAR {inv.amountDueQar}</TableCell>
+                      <TableCell>₹ {inv.totalQar}</TableCell>
+                      <TableCell>₹ {inv.amountPaidQar}</TableCell>
+                      <TableCell>₹ {inv.amountDueQar}</TableCell>
                       <TableCell>
                         <Badge variant={invoiceStatusVariants[inv.status] ?? 'neutral'}>{inv.status}</Badge>
                       </TableCell>
@@ -639,7 +639,7 @@ export default function BillingPage() {
                   <TableHead>Code</TableHead>
                   <TableHead>Name</TableHead>
                   <TableHead>Category</TableHead>
-                  <TableHead>Price (QAR)</TableHead>
+                  <TableHead>Price (₹)</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -655,7 +655,7 @@ export default function BillingPage() {
                         <strong>{t.name}</strong>
                       </TableCell>
                       <TableCell>{t.category ?? '—'}</TableCell>
-                      <TableCell>QAR {t.priceQar}</TableCell>
+                      <TableCell>₹ {t.priceQar}</TableCell>
                     </TableRow>
                   ))
                 )}
@@ -701,7 +701,7 @@ export default function BillingPage() {
             </div>
             <div style={{ flex: 1 }}>
               <Input
-                label="Unit price (QAR)"
+                label="Unit price (₹)"
                 type="number"
                 value={chargeForm.unitPriceQar}
                 onChange={(e) => setChargeForm({ ...chargeForm, unitPriceQar: e.target.value })}
@@ -728,7 +728,7 @@ export default function BillingPage() {
         <Stack gap={12}>
           <StatusIndicator tone="success" label={invoicePatient ? fullName(invoicePatient) : 'No patient selected'} />
           <Input
-            label="Discount (QAR)"
+            label="Discount (₹)"
             type="number"
             value={discountQar}
             onChange={(e) => setDiscountQar(e.target.value)}
@@ -747,9 +747,9 @@ export default function BillingPage() {
         {detail ? (
           <Stack gap={14}>
             <Stack direction="row" gap={16} wrap>
-              <span>Total <strong>QAR {detail.invoice.totalQar}</strong></span>
-              <span>Paid <strong>QAR {detail.invoice.amountPaidQar}</strong></span>
-              <span>Due <strong>QAR {detail.invoice.amountDueQar}</strong></span>
+              <span>Total <strong>₹ {detail.invoice.totalQar}</strong></span>
+              <span>Paid <strong>₹ {detail.invoice.amountPaidQar}</strong></span>
+              <span>Due <strong>₹ {detail.invoice.amountDueQar}</strong></span>
               <Badge variant={invoiceStatusVariants[detail.invoice.status] ?? 'neutral'}>{detail.invoice.status}</Badge>
             </Stack>
 
@@ -774,8 +774,8 @@ export default function BillingPage() {
                       <TableRow key={line.id}>
                         <TableCell>{line.chargeName}</TableCell>
                         <TableCell>{line.quantity}</TableCell>
-                        <TableCell>QAR {line.unitPriceQar}</TableCell>
-                        <TableCell>QAR {line.totalQar}</TableCell>
+                        <TableCell>₹ {line.unitPriceQar}</TableCell>
+                        <TableCell>₹ {line.totalQar}</TableCell>
                       </TableRow>
                     ))
                   )}
@@ -802,7 +802,7 @@ export default function BillingPage() {
                     detail.payments.map((p) => (
                       <TableRow key={p.id}>
                         <TableCell>{p.method}</TableCell>
-                        <TableCell>QAR {p.amountQar}</TableCell>
+                        <TableCell>₹ {p.amountQar}</TableCell>
                         <TableCell>{p.reference ?? '—'}</TableCell>
                       </TableRow>
                     ))
@@ -826,7 +826,7 @@ export default function BillingPage() {
                   </div>
                   <div style={{ width: 160 }}>
                     <Input
-                      label="Amount (QAR)"
+                      label="Amount (₹)"
                       type="number"
                       value={paymentAmount}
                       onChange={(e) => setPaymentAmount(e.target.value)}
@@ -881,7 +881,7 @@ export default function BillingPage() {
             onChange={(e) => setTariffForm({ ...tariffForm, category: e.target.value })}
           />
           <Input
-            label="Price (QAR)"
+            label="Price (₹)"
             type="number"
             value={tariffForm.priceQar}
             onChange={(e) => setTariffForm({ ...tariffForm, priceQar: e.target.value })}

@@ -1,4 +1,4 @@
-export { AuthProvider, useAuth } from './AuthProvider';
+export { AuthProvider, useAuth, useOptionalAuth } from './AuthProvider';
 export { usePermission, usePermissions, useHasRole, useHasAnyRole } from './hooks';
 export { createHttpAuthClient } from './http-client';
 export { ProtectedRoute } from './ProtectedRoute';

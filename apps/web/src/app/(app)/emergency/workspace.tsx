@@ -19,6 +19,7 @@ import {
   TableRow,
 } from '@squamed/ui';
 import type { BadgeVariant } from '@squamed/ui';
+import { Can } from '@/components/can';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 
 interface Registration {
@@ -368,7 +369,9 @@ export function EmergencyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
             <Button variant="outline" onClick={() => void load()}>
               Refresh
             </Button>
-            <Button onClick={() => setArrivalOpen(true)}>Register arrival</Button>
+            <Can anyOf="emergency:write:emergency">
+              <Button onClick={() => setArrivalOpen(true)}>Register arrival</Button>
+            </Can>
           </div>
         }
       />

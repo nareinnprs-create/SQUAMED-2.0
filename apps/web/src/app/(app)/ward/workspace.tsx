@@ -19,6 +19,7 @@ import {
   TableRow,
 } from '@squamed/ui';
 import type { BadgeVariant } from '@squamed/ui';
+import { Can } from '@/components/can';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 
 interface BedRow {
@@ -319,7 +320,9 @@ export function WardWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
             <Button variant="outline" onClick={() => void load()}>
               Refresh
             </Button>
-            <Button onClick={() => setAdmitOpen(true)}>Admit patient</Button>
+            <Can anyOf="ipd:write:admission">
+              <Button onClick={() => setAdmitOpen(true)}>Admit patient</Button>
+            </Can>
           </div>
         }
       />

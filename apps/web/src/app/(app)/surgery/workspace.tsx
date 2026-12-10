@@ -19,6 +19,7 @@ import {
   TableRow,
 } from '@squamed/ui';
 import type { BadgeVariant } from '@squamed/ui';
+import { Can } from '@/components/can';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 
 interface OtRoom {
@@ -393,7 +394,9 @@ export function SurgeryWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
             <Button variant="outline" onClick={() => void load()}>
               Refresh
             </Button>
-            <Button onClick={() => setNewOpen(true)}>Book a case</Button>
+            <Can anyOf="surgery:write:surgery">
+              <Button onClick={() => setNewOpen(true)}>Book a case</Button>
+            </Can>
           </div>
         }
       />

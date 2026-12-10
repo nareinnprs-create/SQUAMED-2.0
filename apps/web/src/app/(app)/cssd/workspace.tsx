@@ -19,6 +19,7 @@ import {
   TableRow,
 } from '@squamed/ui';
 import type { BadgeVariant } from '@squamed/ui';
+import { Can } from '@/components/can';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 
 interface Tray {
@@ -133,7 +134,9 @@ export function CssdWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
             <Button variant="outline" onClick={() => void load()}>
               Refresh
             </Button>
-            <Button onClick={() => setTrayOpen(true)}>Register tray</Button>
+            <Can anyOf="ops:write:cssd">
+              <Button onClick={() => setTrayOpen(true)}>Register tray</Button>
+            </Can>
           </div>
         }
       />

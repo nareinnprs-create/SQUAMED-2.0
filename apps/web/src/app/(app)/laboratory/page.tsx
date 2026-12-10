@@ -19,6 +19,7 @@ import {
   TableRow,
 } from '@squamed/ui';
 import type { BadgeVariant, StatusTone } from '@squamed/ui';
+import { Can } from '@/components/can';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 import { useApi } from '../../../lib/use-api';
 
@@ -285,7 +286,11 @@ export default function LaboratoryPage() {
       <PageHeader
         title="Laboratory"
         description="Manage laboratory orders, sample workflows and results."
-        actions={<Button size="sm" onClick={() => setNewOpen(true)}>New lab order</Button>}
+        actions={
+        <Can anyOf="laboratory:write:lab">
+          <Button size="sm" onClick={() => setNewOpen(true)}>New lab order</Button>
+        </Can>
+      }
       />
 
       {notice ? <StatusIndicator tone={notice.tone} label={notice.label} /> : null}

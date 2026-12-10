@@ -18,6 +18,7 @@ import {
   TableRow,
 } from '@squamed/ui';
 import type { BadgeVariant, StatusTone } from '@squamed/ui';
+import { Can } from '@/components/can';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 import { useApi } from '../../../lib/use-api';
 
@@ -286,7 +287,11 @@ export default function PharmacyPage() {
       <PageHeader
         title="Pharmacy"
         description="Manage drug stock and outpatient dispensing."
-        actions={<Button size="sm" onClick={() => setAddOpen(true)}>Add stock</Button>}
+        actions={
+        <Can anyOf="pharmacy:write:stock">
+          <Button size="sm" onClick={() => setAddOpen(true)}>Add stock</Button>
+        </Can>
+      }
       />
 
       {notice ? <StatusIndicator tone={notice.tone} label={notice.label} /> : null}

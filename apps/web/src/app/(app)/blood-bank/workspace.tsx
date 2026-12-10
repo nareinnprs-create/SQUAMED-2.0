@@ -19,6 +19,7 @@ import {
   TableRow,
 } from '@squamed/ui';
 import type { BadgeVariant } from '@squamed/ui';
+import { Can } from '@/components/can';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 
 interface Unit {
@@ -353,10 +354,12 @@ export function BloodBankWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
             <Button variant="outline" onClick={() => void load()}>
               Refresh
             </Button>
-            <Button variant="outline" onClick={() => setDonorOpen(true)}>
-              Register donor
-            </Button>
-            <Button onClick={() => setUnitOpen(true)}>Add unit</Button>
+            <Can anyOf="bloodbank:write:bloodbank">
+              <Button variant="outline" onClick={() => setDonorOpen(true)}>
+                Register donor
+              </Button>
+              <Button onClick={() => setUnitOpen(true)}>Add unit</Button>
+            </Can>
           </div>
         }
       />

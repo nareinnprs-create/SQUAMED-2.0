@@ -175,3 +175,8 @@ export function useAuth(): AuthContextValue {
   }
   return ctx;
 }
+
+/** For presentational guards that must still render outside a provider (tests, embeds). */
+export function useOptionalAuth(): AuthContextValue | null {
+  return useContext(AuthContext) ?? null;
+}

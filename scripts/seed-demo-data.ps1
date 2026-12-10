@@ -638,3 +638,93 @@ Write-Output ''
 Write-Output "Hospitals: $($hospitalIds.Count), group: $($group.code)"
 Write-Output "Patients: $(($seedPatientIds.Values | ForEach-Object { $_.Count } | Measure-Object -Sum).Sum)"
 Write-Output "Appointments: $booked, encounters: $encounters, lab: $labOrders, radiology: $radOrders, invoices: $invoices"
+
+# --- AI demo surfaces --------------------------------------------------------
+# The imaging-AI screen, the eval tab and the incident register are empty on a fresh install: the
+# vendor listing has to be certified, published and installed before a route can exist. These are
+# demo rows, and the finding is labelled as such in the UI.
+$doctorLogin = (Api POST '/auth/login' @{ username = 'doctor@demo.squamed.local'; password = $Password } $null)
+$doctorToken = $doctorLogin.data.accessToken
+$hospitalAdminLogin = (Api POST '/auth/login' @{ username = 'hospital.admin@demo.squamed.local'; password = $Password } $null)
+$hospitalAdminToken = $hospitalAdminLogin.data.accessToken
+$demoHospitalId = $hospitalIds['DEMO']
+
+$developer = @((Api GET '/developer/accounts' $null $adminToken).data) | Where-Object { $_.email -eq 'imaging-lab@squamed.local' } | Select-Object -First 1
+if (-not $developer) {
+  $developer = (Api POST '/developer/accounts' @{ name = 'Squamed Imaging Lab'; email = 'imaging-lab@squamed.local'; organization = 'Squamed Labs' } $adminToken).data
+}
+
+$listing = @((Api GET '/marketplace/listings' $null $adminToken).data) | Where-Object { $_.code -eq 'CHEST-AI' } | Select-Object -First 1
+if (-not $listing) {
+  $listing = (Api POST '/marketplace/listings' @{
+      code = 'CHEST-AI'; name = 'Chest X-ray Triage AI'; listingType = 'IMAGING_AI'; developerId = $developer.id
+      description = 'Flags pneumothorax on chest radiographs'; version = '1.0.0'; listingFee = 0; countryCode = 'IN'; feeCurrency = 'INR'
+    } $adminToken).data
+  if ($listing) {
+    Api POST "/marketplace/listings/$($listing.id)/security-gate" @{ passed = $true; notes = 'demo review' } $adminToken | Out-Null
+    Api POST "/marketplace/listings/$($listing.id)/certify" @{} $adminToken | Out-Null
+    Api POST "/marketplace/listings/$($listing.id)/certification" @{
+      results = @{ security_review = $true; eval_passed = $true; docs_complete = $true; support_contact = $true }; notes = 'demo certification'
+    } $adminToken | Out-Null
+    Api POST "/marketplace/listings/$($listing.id)/publish" @{} $adminToken | Out-Null
+    Write-Output "Imaging AI listing $($listing.code) certified and published"
+  }
+}
+
+if ($listing) {
+  $installs = @((Api GET '/marketplace/installs' $null $adminToken).data)
+  if (-not ($installs | Where-Object { $_.listingId -eq $listing.id })) {
+    Api POST "/marketplace/listings/$($listing.id)/install" @{ hospitalId = $demoHospitalId } $adminToken | Out-Null
+  }
+  $routes = @((Api GET '/imaging/ai/routes' $null $hospitalAdminToken).data)
+  if (-not ($routes | Where-Object { $_.modality -eq 'DX' })) {
+    Api POST '/imaging/ai/routes' @{
+      listingId = $listing.id; modality = 'DX'; destinationAe = 'CHESTAI'; destinationHost = '127.0.0.1'; destinationPort = 4242
+    } $hospitalAdminToken | Out-Null
+  }
+  $dispatches = @((Api GET '/imaging/ai/dispatches' $null $hospitalAdminToken).data)
+  if (@($dispatches).Count -eq 0) {
+    $aiPatient = @($seedPatientIds['DEMO'])[0]
+    $aiEncounter = (Api POST '/encounters' @{ patientId = $aiPatient; chiefComplaint = 'cough'; reason = 'walk-in' } $doctorToken).data
+    $aiOrder = (Api POST '/radiology/orders' @{
+        patientId = $aiPatient; encounterId = $aiEncounter.id; hospitalId = $demoHospitalId
+        modality = 'DX'; bodyPart = 'CHEST'; priority = 'routine'; clinicalNote = 'AI triage demo'
+      } $doctorToken).data
+    if ($aiOrder) {
+      $dispatch = (Api POST '/imaging/ai/dispatches' @{ radOrderId = $aiOrder.id } $hospitalAdminToken).data
+      if ($dispatch) {
+        Api POST "/imaging/ai/dispatches/$($dispatch.id)/result" @{ status = 'SENT'; detail = 'demo delivery' } $hospitalAdminToken | Out-Null
+        Api POST "/imaging/ai/dispatches/$($dispatch.id)/findings" @{
+          summary = 'No pneumothorax. Mild bibasal atelectasis (simulated finding).'; confidence = 0.91; critical = $false
+        } $hospitalAdminToken | Out-Null
+        Write-Output "Imaging AI dispatch $($dispatch.id) with a simulated finding"
+      }
+    }
+  }
+}
+
+$dataset = @((Api GET '/ai/evals/datasets' $null $adminToken).data) | Where-Object { $_.code -eq 'COMMAND-SMOKE' } | Select-Object -First 1
+if (-not $dataset) {
+  $created = Api POST '/ai/evals/datasets' @{
+    code = 'COMMAND-SMOKE'; capability = 'command'; description = 'Seeded smoke set for the demo'
+    cases = @(
+      @{ input = 'how many patients'; expected = 'patients'; critical = $true },
+      @{ input = 'open laboratory'; expected = 'laboratory'; critical = $false }
+    )
+  } $adminToken
+  if ($created) {
+    Api POST '/ai/governance/evals' @{
+      capability = 'command'; subject = 'Squamed assistant'; suiteName = 'COMMAND-SMOKE'; casesPassed = 2; casesTotal = 2; notes = 'Seeded run'
+    } $adminToken | Out-Null
+    Write-Output 'AI eval dataset COMMAND-SMOKE seeded'
+  }
+}
+
+$incidents = @((Api GET '/ai/governance/incidents' $null $adminToken).data)
+if (@($incidents).Count -eq 0) {
+  Api POST '/ai/governance/incidents' @{
+    capability = 'chat'; severity = 'LOW'; summary = 'Redaction filter caught a phone number in a prompt'
+    detail = 'The identifier was removed before the provider call.'
+  } $adminToken | Out-Null
+  Write-Output 'AI incident register seeded'
+}

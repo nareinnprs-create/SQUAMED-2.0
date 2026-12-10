@@ -3,6 +3,12 @@
 # developer would. The container disk is ephemeral: every start rebuilds a clean, seeded demo.
 set -euo pipefail
 
+# Optional build-time secrets (the AI provider token). Gitignored; absent is fine.
+if [ -f /app/docker/ai.env ]; then
+  # shellcheck disable=SC1091
+  . /app/docker/ai.env
+fi
+
 PGBIN="$(ls -d /usr/lib/postgresql/*/bin | head -1)"
 PGDATA=/var/lib/postgresql/data
 mkdir -p "$PGDATA" /var/run/postgresql
@@ -68,6 +74,12 @@ for _ in $(seq 1 300); do
 done
 
 if [ "$ready" = 1 ]; then
+  # Generative assistant: the seeded model row is the one every persona points at. When a Workers AI
+  # token is supplied at build time, that row becomes a real model instead of the offline rules engine.
+  if [ -n "${CLOUDFLARE_AI_TOKEN:-}" ] && [ -n "${CLOUDFLARE_ACCOUNT_ID:-}" ]; then
+    su postgres -c "$PGBIN/psql -d squamed -c \"UPDATE ai.model_config SET provider='OPENAI', name='Cloudflare Llama 3.3 70B', model_name='@cf/meta/llama-3.3-70b-instruct-fp8-fast', base_url='https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/v1', api_key='$CLOUDFLARE_AI_TOKEN', temperature=0.3, max_tokens=700, updated_at=now() WHERE id='00000000-0000-0000-0000-00000000d001'\" >/dev/null" \
+      && echo "AI model switched to Cloudflare Workers AI"
+  fi
   pwsh -NoProfile -File /app/scripts/seed-demo-users.ps1 -Base http://127.0.0.1:8080 || true
   pwsh -NoProfile -File /app/scripts/seed-demo-data.ps1 -Base http://127.0.0.1:8080 || true
 fi

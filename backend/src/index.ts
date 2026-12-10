@@ -47,7 +47,8 @@ export class SquamedApi extends DurableObject<Env> {
     if (!container) return new Response('No container is configured', { status: 500 });
 
     if (!container.running) {
-      container.start();
+      // Outbound internet is off by default; the AI provider lives at api.cloudflare.com.
+      container.start({ enableInternet: true });
       await container.setInactivityTimeout(IDLE_KEEPALIVE_MS);
     }
 

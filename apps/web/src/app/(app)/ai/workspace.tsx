@@ -106,13 +106,15 @@ export function AiWorkspace({
 
   // --- agents ---------------------------------------------------------------
   const [agents, setAgents] = useState<Row[]>([]);
+  const [personas, setPersonas] = useState<Row[]>([]);
 
   const loadAgents = useCallback(async () => {
-    try {
-      setAgents((await apiFetch<Row[]>('/agent-sdk/agents')) ?? []);
-    } catch {
-      setAgents([]);
-    }
+    const [external, builtIn] = await Promise.all([
+      apiFetch<Row[]>('/agent-sdk/agents').catch(() => [] as Row[]),
+      apiFetch<Row[]>('/ai/agents').catch(() => [] as Row[]),
+    ]);
+    setAgents(external ?? []);
+    setPersonas(builtIn ?? []);
   }, [apiFetch]);
 
   async function agentAction(agent: Row, action: 'activate' | 'suspend') {
@@ -131,6 +133,7 @@ export function AiWorkspace({
 
   // --- voice ----------------------------------------------------------------
   const [voice, setVoice] = useState<Row[]>([]);
+  const [voiceText, setVoiceText] = useState('');
 
   const loadVoice = useCallback(async () => {
     try {
@@ -139,6 +142,26 @@ export function AiWorkspace({
       setVoice([]);
     }
   }, [apiFetch]);
+
+  async function createVoiceCommand() {
+    const text = voiceText.trim();
+    if (!text) return;
+    setBusy('voice-create');
+    setError(null);
+    try {
+      await apiFetch('/ai/voice/commands', {
+        method: 'POST',
+        body: JSON.stringify({ transcript: text, confidence: 0.95 }),
+      });
+      setVoiceText('');
+      setNotice('Command recorded — approve it to run');
+      await loadVoice();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to record the command');
+    } finally {
+      setBusy(null);
+    }
+  }
 
   async function voiceDecide(command: Row, decision: 'approve' | 'reject') {
     const id = String(command.id);
@@ -282,81 +305,141 @@ export function AiWorkspace({
       ) : null}
 
       {tab === 'Agents' ? (
-        <ContentPanel>
-          <Table>
-            <TableHead>
-              <TableRow>
-                <TableHeader>Code</TableHeader>
-                <TableHeader>Name</TableHeader>
-                <TableHeader>Status</TableHeader>
-                <TableHeader />
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {agents.length === 0 ? (
+        <>
+          <ContentPanel>
+            <div style={{ fontSize: 13, color: 'var(--sq-fg-muted)', marginBottom: 8 }}>
+              Built-in personas — each one carries its own system prompt and permission scopes.
+            </div>
+            <Table>
+              <TableHead>
                 <TableRow>
-                  <TableCell colSpan={4}>No agents registered.</TableCell>
+                  <TableHeader>Code</TableHeader>
+                  <TableHeader>Name</TableHeader>
+                  <TableHeader>Description</TableHeader>
                 </TableRow>
-              ) : null}
-              {agents.map((agent) => (
-                <TableRow key={String(agent.id)}>
-                  <TableCell>{String(agent.code ?? '—')}</TableCell>
-                  <TableCell>{String(agent.name ?? '—')}</TableCell>
-                  <TableCell>
-                    <Badge variant={agent.status === 'active' ? 'success' : 'neutral'}>{String(agent.status ?? '—')}</Badge>
-                  </TableCell>
-                  <TableCell>
-                    <div style={{ display: 'flex', gap: 6 }}>
-                      <Button size="sm" variant="outline" disabled={busy === String(agent.id)} onClick={() => void agentAction(agent, 'activate')}>
-                        Activate
-                      </Button>
-                      <Button size="sm" variant="outline" disabled={busy === String(agent.id)} onClick={() => void agentAction(agent, 'suspend')}>
-                        Suspend
-                      </Button>
-                    </div>
-                  </TableCell>
+              </TableHead>
+              <TableBody>
+                {personas.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={3}>No personas available.</TableCell>
+                  </TableRow>
+                ) : null}
+                {personas.map((persona) => (
+                  <TableRow key={String(persona.id)}>
+                    <TableCell>{String(persona.code ?? '-')}</TableCell>
+                    <TableCell>{String(persona.name ?? '-')}</TableCell>
+                    <TableCell>{String(persona.description ?? '-')}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </ContentPanel>
+
+          <div style={{ height: 16 }} />
+
+          <ContentPanel>
+            <div style={{ fontSize: 13, color: 'var(--sq-fg-muted)', marginBottom: 8 }}>
+              Registered external agents (Agent SDK).
+            </div>
+            <Table>
+              <TableHead>
+                <TableRow>
+                  <TableHeader>Code</TableHeader>
+                  <TableHeader>Name</TableHeader>
+                  <TableHeader>Status</TableHeader>
+                  <TableHeader />
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </ContentPanel>
+              </TableHead>
+              <TableBody>
+                {agents.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={4}>No external agents registered.</TableCell>
+                  </TableRow>
+                ) : null}
+                {agents.map((agent) => (
+                  <TableRow key={String(agent.id)}>
+                    <TableCell>{String(agent.code ?? '-')}</TableCell>
+                    <TableCell>{String(agent.name ?? '-')}</TableCell>
+                    <TableCell>
+                      <Badge variant={agent.status === 'active' ? 'success' : 'neutral'}>{String(agent.status ?? '-')}</Badge>
+                    </TableCell>
+                    <TableCell>
+                      <div style={{ display: 'flex', gap: 6 }}>
+                        <Button size="sm" variant="outline" disabled={busy === String(agent.id)} onClick={() => void agentAction(agent, 'activate')}>
+                          Activate
+                        </Button>
+                        <Button size="sm" variant="outline" disabled={busy === String(agent.id)} onClick={() => void agentAction(agent, 'suspend')}>
+                          Suspend
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </ContentPanel>
+        </>
       ) : null}
 
       {tab === 'Voice' ? (
-        <ContentPanel>
-          <Table>
-            <TableHead>
-              <TableRow>
-                <TableHeader>Transcript</TableHeader>
-                <TableHeader>Status</TableHeader>
-                <TableHeader />
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {voice.length === 0 ? (
+        <>
+          <ContentPanel>
+            <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end' }}>
+              <div style={{ flex: 1 }}>
+                <Input
+                  label="Spoken command"
+                  value={voiceText}
+                  onChange={(e) => setVoiceText(e.target.value)}
+                  placeholder="call the next patient in OPD"
+                />
+              </div>
+              <Button loading={busy === 'voice-create'} disabled={!voiceText.trim()} onClick={() => void createVoiceCommand()}>
+                Send command
+              </Button>
+            </div>
+            <div style={{ fontSize: 12, color: 'var(--sq-fg-muted)', marginTop: 6 }}>
+              The browser has no microphone in this demo: type what the clinician said. Each command waits for a human
+              approval before it runs.
+            </div>
+          </ContentPanel>
+
+          <div style={{ height: 16 }} />
+
+          <ContentPanel>
+            <Table>
+              <TableHead>
                 <TableRow>
-                  <TableCell colSpan={3}>No voice commands.</TableCell>
+                  <TableHeader>Transcript</TableHeader>
+                  <TableHeader>Status</TableHeader>
+                  <TableHeader />
                 </TableRow>
-              ) : null}
-              {voice.map((command) => (
-                <TableRow key={String(command.id)}>
-                  <TableCell>{String(command.transcript ?? '—')}</TableCell>
-                  <TableCell>{String(command.status ?? '—')}</TableCell>
-                  <TableCell>
-                    <div style={{ display: 'flex', gap: 6 }}>
-                      <Button size="sm" disabled={busy === String(command.id)} onClick={() => void voiceDecide(command, 'approve')}>
-                        Approve
-                      </Button>
-                      <Button size="sm" variant="outline" disabled={busy === String(command.id)} onClick={() => void voiceDecide(command, 'reject')}>
-                        Reject
-                      </Button>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))}
+              </TableHead>
+              <TableBody>
+                {voice.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={3}>No voice commands.</TableCell>
+                  </TableRow>
+                ) : null}
+                {voice.map((command) => (
+                  <TableRow key={String(command.id)}>
+                    <TableCell>{String(command.transcript ?? '-')}</TableCell>
+                    <TableCell>{String(command.status ?? '-')}</TableCell>
+                    <TableCell>
+                      <div style={{ display: 'flex', gap: 6 }}>
+                        <Button size="sm" disabled={busy === String(command.id)} onClick={() => void voiceDecide(command, 'approve')}>
+                          Approve
+                        </Button>
+                        <Button size="sm" variant="outline" disabled={busy === String(command.id)} onClick={() => void voiceDecide(command, 'reject')}>
+                          Reject
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
             </TableBody>
           </Table>
-        </ContentPanel>
+          </ContentPanel>
+        </>
       ) : null}
 
       {tab === 'Governance' ? (

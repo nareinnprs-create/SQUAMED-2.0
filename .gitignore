@@ -71,3 +71,4 @@ logs/
 packages/ui/storybook-static/
 .open-next/
 .wrangler/
+docker/ai.env

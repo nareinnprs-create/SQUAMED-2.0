@@ -30,6 +30,7 @@ RUN curl -sSL https://downloads.rclone.org/rclone-current-linux-amd64.zip -o /tm
 WORKDIR /app
 COPY backend/squamed-core/build/libs/squamed-core-1.0.0.jar app.jar
 COPY scripts ./scripts
+COPY docker ./docker
 COPY docker/api-entrypoint.sh ./entrypoint.sh
 # The users seeder writes its roster here; a missing directory would fail it at the last step.
 RUN mkdir -p /app/docs \

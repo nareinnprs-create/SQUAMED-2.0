@@ -83,7 +83,13 @@ main demo tenant's patients. Every row is scoped by hospital_id.
 
 ## Limits you should know before promising anything
 
-- One container, one hospital: every viewer shares the same demo tenant (per-hospital tenants are W7).
+- One container, one hospital: every viewer shares the same demo tenant unless you provision one per
+  hospital (section 6a).
+- Measured ceiling (`node scripts/load-test.mjs --users 50 --seconds 30`): **0 errors, 20.4 req/s,
+  p50 458 ms, p95 713 ms** from a single remote container. Fine for a room full of presenters; not a
+  load-test record.
 - Audit WORM export is off; the audit log itself is in PostgreSQL.
 - Photos and documents work; the immutable audit archive does not.
 - The container sleeps after three idle hours; the ten-minute cron keeps it warm.
+- Access control: the demo is open. `node scripts/demo-access.mjs --emails a@hospital.com` puts it
+  behind Cloudflare Access, but the API token needs **Access: Apps and Policies: Edit** first.

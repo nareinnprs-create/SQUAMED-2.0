@@ -39,26 +39,38 @@ async function main() {
     await new Promise((resolve) => setTimeout(resolve, POLL_MS));
   }
 
-  // The API answers before the seeds finish; a demo seat proves the hospital is populated.
+  // The API answers before the seeds finish; a demo seat proves the accounts exist, and the patient
+  // count proves the data seed finished. A demo that opens on an empty registry is not ready.
   const deadline = Date.now() + 240_000;
   while (Date.now() < deadline) {
     const response = await fetch(`${API}/auth/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username: 'doctor@demo.squamed.local', password: 'Demo@12345' }),
+      body: JSON.stringify({ username: 'admin@squamed.local', password: 'Admin@12345' }),
       signal: AbortSignal.timeout(20_000),
     }).catch(() => null);
 
     if (response?.ok) {
       const body = await response.json().catch(() => null);
-      if (body?.data?.status === 'SUCCESS') {
-        const permissions = body.data.user?.permissions?.length ?? 0;
-        console.log(`ready in ${elapsed()}: doctor seat signed in, ${permissions} permissions`);
-        console.log('open https://squamed-2.opraiz.com/login and pick a Demo seat');
-        return;
+      const token = body?.data?.accessToken;
+      if (token) {
+        const patients = await fetch(`${API}/patients?page=0&size=300`, {
+          headers: { Authorization: `Bearer ${token}` },
+          signal: AbortSignal.timeout(20_000),
+        })
+          .then((result) => (result.ok ? result.json() : null))
+          .catch(() => null);
+        const count = patients?.data?.length ?? 0;
+        if (count >= 50) {
+          console.log(`ready in ${elapsed()}: ${count} patients seeded, demo seats signed in`);
+          console.log('open https://squamed-2.opraiz.com/login and pick a Demo seat');
+          return;
+        }
+        console.log(`  ${elapsed()} ${count} patients seeded so far`);
       }
+    } else {
+      console.log(`  ${elapsed()} waiting for the demo seats`);
     }
-    console.log(`  ${elapsed()} waiting for the demo seats`);
     await new Promise((resolve) => setTimeout(resolve, POLL_MS));
   }
 

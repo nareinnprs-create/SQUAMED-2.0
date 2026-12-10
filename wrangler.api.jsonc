@@ -16,5 +16,6 @@
   },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["SquamedApi"] }],
   "triggers": { "crons": ["*/10 * * * *"] },
+
   "routes": [{ "pattern": "api.squamed-2.opraiz.com", "custom_domain": true }]
 }

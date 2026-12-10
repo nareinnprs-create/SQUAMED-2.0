@@ -25,7 +25,7 @@ The append-only log at the bottom records each session.
 | W4.3 | 8-hour unattended soak | TODO | |
 | W5.1 | `/display` wallboard: rotating panels, clock, event ticker | IN PROGRESS | new `/wallboard`: ED waiting/treatment/resus, beds occupied, theatre, live event ticker, clock; nav for clinical seats |
 | W5.2 | Presenter runbook `docs/DEMO-REALTIME.md` | DONE | warm-up, five windows, three shift scenarios, what to point at, troubleshooting table, limits |
-| W5.3 | Warm-up script; cold start → moving wall < 5 min | IN PROGRESS | `scripts/demo-warm.mjs` prints `ready in 8s: doctor seat signed in, 55 permissions`; a full cold-start rehearsal is still to be timed |
+| W5.3 | Warm-up script; cold start → moving wall < 5 min | DONE | measured twice from a stopped container: seats sign in at **113 s**, a fully seeded hospital (60 patients) at **143 s**; after a deploy rollout **224 s** to 60 patients. `demo-warm.mjs` now waits for the patient seed, not just the login — it caught a 0-patient window that a login-only check would have called ready |
 | W6.1 | Locale: INR, en-IN, IST, dd-MM-yyyy | DONE | hospital record INR / India / Asia-Kolkata; every money label in the web app now reads **₹** (9 files, tests updated) |
 | W6.2 | Identity: ABHA number/address, masked Aadhaar with consent, +91 | DONE | ABHA stored as a patient identifier and proven to round-trip (`99999999339452`); registration form offers ABHA number / ABHA address; kiosk resolves ABHA and ABHA address |
 | W6.3 | Billing: GST invoice (HSN/SAC), CGHS/PM-JAY rate cards | DONE | `GET /country/india/gst-slabs` returns 5 slabs; `POST /country/india/gst-quote` returns rate + intra-state split; invoices render ₹ |
@@ -183,6 +183,16 @@ The append-only log at the bottom records each session.
 - Note: two commits landed directly on `main` this session (the session log and the 22-screen wiring)
   because the working tree was on `main`; CI runs on pull requests only, so the next PR is the gate
   that validates them.
+
+### Session 18
+- W5.3 closed. Forced a real cold start (idle timeout 60 s, cron removed), then measured:
+  seats sign in at **113 s**, 60 patients at **143 s**; after a deploy rollout the full seed took
+  **224 s**. All under the five-minute acceptance.
+- The rehearsal found a readiness bug: a login-only warm-up called the demo ready while the registry
+  was still empty (0 patients). `demo-warm.mjs` now polls the patient count and only prints `ready`
+  once 50+ exist.
+- Restored the 3-hour idle timeout and the ten-minute cron (`f8b192c7`).
+- Next: W7.2/7.3/7.5 and the W8.1 access decision; W2.2 has 22 screens wired.
 
 ### Session 17
 - Web `3383d9bc` deployed with the 22 wired screens and the demo banner.

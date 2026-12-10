@@ -22,6 +22,7 @@ import {
 } from '@squamed/ui'
 import type { BadgeVariant, TimelineTone } from '@squamed/ui'
 import { useApi } from '@/lib/use-api'
+import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 
 interface WorkflowStepConfig {
   stepKey: string
@@ -363,6 +364,9 @@ export default function WorkflowPage() {
     void loadDefinitions()
     void loadPending()
   }, [isReady, loadDefinitions, loadPending])
+
+  // Realtime: an approval decision elsewhere repaints the workflow page.
+  useRealtimeRefresh(['notification', 'encounter', 'admission'], () => void loadDefinitions())
 
   useEffect(() => {
     if (!isReady) return

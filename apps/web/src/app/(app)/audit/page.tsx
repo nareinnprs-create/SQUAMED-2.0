@@ -16,6 +16,7 @@ import {
   TableHeader,
   TableRow,
 } from '@squamed/ui';
+import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 import { useApi } from '../../../lib/use-api';
 
 interface AuditLogView {
@@ -68,6 +69,9 @@ export default function AuditPage() {
   useEffect(() => {
     if (isReady) void load();
   }, [isReady, load]);
+
+  // Realtime: another seat's write repaints this screen without waiting for a reload.
+  useRealtimeRefresh(['audit', 'governance'], load);
 
   async function runVerify() {
     setBusy(true);

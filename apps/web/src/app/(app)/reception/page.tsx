@@ -20,6 +20,7 @@ import {
   Toggle,
   type BadgeVariant,
 } from '@squamed/ui';
+import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 import { useApi } from '@/lib/use-api';
 
 interface Visit {
@@ -351,6 +352,9 @@ export default function ReceptionPage() {
   useEffect(() => {
     if (isReady) void loadAdmissionRequests();
   }, [isReady, loadAdmissionRequests]);
+
+  // Realtime: another seat's write repaints this screen without waiting for a reload.
+  useRealtimeRefresh(['queue', 'patient', 'emergency', 'appointment'], loadAdmissionRequests);
 
   function openModal() {
     setForm(initialForm);

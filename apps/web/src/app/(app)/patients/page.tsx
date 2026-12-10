@@ -22,6 +22,7 @@ import {
 } from '@squamed/ui';
 import { useApi } from '../../../lib/use-api';
 import { buildRegistrationPayload, registrationRequired, type RegistrationForm } from './register-payload';
+import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 
 interface PatientSummary {
   id: string;
@@ -92,6 +93,9 @@ export default function PatientsPage() {
   useEffect(() => {
     if (isReady) void loadPatients('');
   }, [isReady, loadPatients]);
+
+  // Realtime: a registration or admission anywhere repaints the registry.
+  useRealtimeRefresh(['patient', 'admission', 'encounter'], () => void loadPatients(''));
 
   function updateForm(key: keyof RegistrationForm, value: string) {
     setForm((prev) => ({ ...prev, [key]: value }));

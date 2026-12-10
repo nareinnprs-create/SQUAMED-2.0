@@ -15,6 +15,7 @@ import {
 } from '@squamed/ui'
 import type { BadgeVariant } from '@squamed/ui'
 import { useApi } from '@/lib/use-api'
+import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 
 interface Segment {
   speaker: string
@@ -196,6 +197,9 @@ export default function ScribePage() {
     if (!isReady) return
     void loadSessions()
   }, [isReady, loadSessions])
+
+  // Realtime: a session started in another tab repaints the list.
+  useRealtimeRefresh(['ai', 'encounter'], () => void loadSessions())
 
   useEffect(() => {
     if (!isReady || !selectedId) return

@@ -20,6 +20,7 @@ import {
 } from '@squamed/ui'
 import type { BadgeVariant } from '@squamed/ui'
 import { useApi } from '@/lib/use-api'
+import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 
 interface FhirBundle {
   resourceType: string
@@ -355,6 +356,9 @@ export default function IntegrationsPage() {
     void loadConnections()
     void loadHl7Health()
   }, [isReady, loadFhir, loadMessages, loadConnections, loadHl7Health])
+
+  // Realtime: a new connection or an inbound HL7 message repaints the page.
+  useRealtimeRefresh(['config', 'device', 'message'], () => void loadFhir())
 
   async function parseMessage() {
     if (!raw.trim()) {

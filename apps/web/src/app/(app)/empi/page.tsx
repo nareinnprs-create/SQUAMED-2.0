@@ -16,6 +16,7 @@ import {
   TableHeader,
   TableRow,
 } from '@squamed/ui';
+import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 import { useApi } from '../../../lib/use-api';
 
 interface EmpiReview {
@@ -69,6 +70,9 @@ export default function EmpiPage() {
   useEffect(() => {
     if (isReady) void load();
   }, [isReady, load]);
+
+  // Realtime: another seat's write repaints this screen without waiting for a reload.
+  useRealtimeRefresh(['patient'], load);
 
   async function decide(reviewId: string, action: 'approve' | 'reject') {
     setBusyId(reviewId);

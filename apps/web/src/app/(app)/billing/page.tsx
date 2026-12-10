@@ -19,6 +19,7 @@ import {
   TableRow,
 } from '@squamed/ui';
 import type { BadgeVariant, StatusTone } from '@squamed/ui';
+import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 import { useApi } from '../../../lib/use-api';
 
 const TABS = ['Charges', 'Invoices', 'Tariffs'];
@@ -175,6 +176,9 @@ export default function BillingPage() {
   useEffect(() => {
     if (tab === 'Charges') void loadCharges();
   }, [tab, loadCharges]);
+
+  // Realtime: another seat's write repaints this screen without waiting for a reload.
+  useRealtimeRefresh(['billing', 'insurance'], loadCharges);
 
   useEffect(() => {
     if (tab === 'Invoices') void loadInvoices();

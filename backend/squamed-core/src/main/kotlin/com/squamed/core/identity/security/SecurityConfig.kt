@@ -21,6 +21,7 @@ import com.squamed.core.identity.security.JwtAuthenticationFilter as JwtFilter
 @EnableMethodSecurity
 class SecurityConfig(
   private val jwtFilter: JwtFilter,
+  private val authRateLimitFilter: AuthRateLimitFilter,
   private val apiKeyFilter: com.squamed.core.ecosystem.api.ApiKeyAuthenticationFilter,
   private val objectMapper: ObjectMapper,
 ) {
@@ -69,6 +70,7 @@ class SecurityConfig(
         }
       }.addFilterBefore(apiKeyFilter, UsernamePasswordAuthenticationFilter::class.java)
       .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter::class.java)
+      .addFilterBefore(authRateLimitFilter, JwtFilter::class.java)
     return http.build()
   }
 

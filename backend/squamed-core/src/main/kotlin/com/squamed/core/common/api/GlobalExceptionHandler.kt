@@ -8,6 +8,7 @@ import org.springframework.http.converter.HttpMessageNotReadableException
 import org.springframework.security.access.AccessDeniedException
 import org.springframework.validation.FieldError
 import org.springframework.web.bind.MethodArgumentNotValidException
+import org.springframework.web.bind.MissingServletRequestParameterException
 import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RestControllerAdvice
 import org.springframework.web.servlet.resource.NoResourceFoundException
@@ -47,6 +48,22 @@ class GlobalExceptionHandler {
     val body =
       ErrorBody(
         error = ErrorBody.ErrorInfo("VALIDATION_ERROR", ex.message ?: "Constraint violation"),
+        timestamp = Instant.now().toString(),
+      )
+    return ResponseEntity.badRequest().body(body)
+  }
+
+  // A missing required query/form parameter is the caller's mistake, not a server fault.
+  @ExceptionHandler(MissingServletRequestParameterException::class)
+  fun handleMissingParameter(ex: MissingServletRequestParameterException): ResponseEntity<ErrorBody> {
+    val body =
+      ErrorBody(
+        error =
+          ErrorBody.ErrorInfo(
+            "MISSING_PARAMETER",
+            "Required parameter '${ex.parameterName}' is missing",
+            listOf(mapOf("field" to ex.parameterName, "message" to "required")),
+          ),
         timestamp = Instant.now().toString(),
       )
     return ResponseEntity.badRequest().body(body)

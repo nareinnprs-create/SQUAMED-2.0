@@ -10,6 +10,7 @@ import { UserMenu } from '@/components/shell/user-menu';
 import { PatientContextBar } from '@/components/shell/patient-context-bar';
 import { NotificationBell } from '@/components/shell/notification-bell';
 import { LiveBadge } from '@/components/shell/live-badge';
+import { RequireModule } from '@/components/require-module';
 import { AlertToaster } from '@/components/shell/alert-toaster';
 import { CommandBar } from '@/components/ai/command-bar';
 import { useApi } from '@/lib/use-api';
@@ -95,7 +96,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     >
       <AlertToaster />
       <PatientContextBar />
-      {children}
+      <RequireModule>{children}</RequireModule>
       <CommandBar />
     </AppShell>
   );

@@ -11,10 +11,12 @@ import com.squamed.core.identity.repository.UserAccountRepository
 import com.squamed.core.identity.repository.UserProfileRepository
 import com.squamed.core.identity.repository.UserRoleRepository
 import com.squamed.core.identity.security.JwtService
+import com.squamed.core.identity.security.SquamedPrincipal
 import com.squamed.core.identity.security.TokenBlacklistService
 import com.squamed.core.identity.security.TotpService
 import io.github.oshai.kotlinlogging.KotlinLogging
 import org.springframework.beans.factory.annotation.Value
+import org.springframework.security.access.AccessDeniedException
 import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -24,6 +26,9 @@ import java.time.Instant
 import java.util.UUID
 
 private val logger = KotlinLogging.logger {}
+
+// Cross-tenant roles: only the platform administrator may assign them.
+private val PRIVILEGED_ROLES = setOf("SYSTEM_ADMIN", "GROUP_ADMIN", "GROUP_AUDITOR")
 
 @Service
 class AuthService(
@@ -79,9 +84,22 @@ class AuthService(
   )
 
   @Transactional
-  fun register(request: RegisterRequest): UserAccount {
+  fun register(
+    request: RegisterRequest,
+    caller: SquamedPrincipal,
+  ): UserAccount {
     if (userRepository.findByEmailIgnoreCase(request.email).isPresent) {
       throw IllegalStateException("EMAIL_ALREADY_EXISTS")
+    }
+    // A tenant-scoped caller can only create seats inside its own hospital, and never a privileged
+    // cross-tenant role (a hospital admin must not be able to mint a platform administrator).
+    val callerHospital = caller.hospitalId
+    val hospitalId = callerHospital ?: request.hospitalId
+    if (callerHospital != null) {
+      val privileged = request.roles.any { roleName -> roleName.uppercase() in PRIVILEGED_ROLES }
+      if (privileged) {
+        throw AccessDeniedException("SYSTEM_ROLE_NOT_ASSIGNABLE")
+      }
     }
     val user =
       UserAccount(
@@ -107,7 +125,7 @@ class AuthService(
             UserRole(
               userId = user.id ?: throw IllegalStateException("USER_ID_MISSING"),
               role = role,
-              hospitalId = request.hospitalId,
+              hospitalId = hospitalId,
             ),
           )
         }

@@ -1,6 +1,7 @@
 package com.squamed.core.identity.api
 
 import com.squamed.core.common.api.ApiResponse
+import com.squamed.core.identity.security.RequiresPermission
 import com.squamed.core.identity.security.SquamedPrincipal
 import com.squamed.core.identity.service.AuthService
 import com.squamed.core.identity.service.MfaService
@@ -25,10 +26,14 @@ class AuthController(
 ) {
   @PostMapping("/register")
   @ResponseStatus(HttpStatus.CREATED)
+  // Registration used to be open: anyone could create an account with any role. It is now an
+  // administrative action, and a tenant-scoped caller cannot mint a system role (see AuthService).
+  @RequiresPermission("identity:write:user")
   fun register(
     @Valid @RequestBody dto: RegisterDto,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ApiResponse<Map<String, Any>> {
-    val user = authService.register(dto.toRequest())
+    val user = authService.register(dto.toRequest(), principal)
     val userId = user.id ?: throw IllegalStateException("USER_ID_MISSING")
     return ApiResponse.ok(mapOf<String, Any>("userId" to userId.toString()))
   }

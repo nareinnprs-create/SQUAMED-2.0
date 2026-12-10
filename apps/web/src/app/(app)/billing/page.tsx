@@ -19,6 +19,7 @@ import {
   TableRow,
 } from '@squamed/ui';
 import type { BadgeVariant, StatusTone } from '@squamed/ui';
+import { Can } from '@/components/can';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 import { useApi } from '../../../lib/use-api';
 
@@ -371,14 +372,14 @@ export default function BillingPage() {
         title="Billing"
         description="Manage charges, invoices and tariff master data."
         actions={
-          <>
+          <Can anyOf="billing:write:invoice">
             <Button size="sm" variant="outline" onClick={() => setChargeOpen(true)}>
               New charge
             </Button>
             <Button size="sm" onClick={() => setInvoiceOpen(true)}>
               New invoice
             </Button>
-          </>
+          </Can>
         }
       />
 

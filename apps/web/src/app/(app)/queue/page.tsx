@@ -17,6 +17,7 @@ import {
   TableRow,
 } from '@squamed/ui';
 import type { BadgeVariant, StatusTone } from '@squamed/ui';
+import { Can } from '@/components/can';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 import { useApi } from '../../../lib/use-api';
 
@@ -158,9 +159,11 @@ export default function QueueBoardPage() {
             <Button variant="outline" onClick={() => void loadBoard()}>
               Refresh
             </Button>
-            <Button loading={callingNext} onClick={() => void callNext()}>
-              Call next
-            </Button>
+            <Can anyOf="queue:manage:queue">
+              <Button loading={callingNext} onClick={() => void callNext()}>
+                Call next
+              </Button>
+            </Can>
           </>
         }
       />

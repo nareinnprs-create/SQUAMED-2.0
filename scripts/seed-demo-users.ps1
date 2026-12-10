@@ -101,7 +101,7 @@ foreach ($a in $accounts) {
     email = $email; password = $Password
     firstName = $a.Name; lastName = $a.Surname
     roles = @($a.Role); hospitalId = $hospitalId
-  } $null
+  } $adminToken
   $login = (Api POST '/api/v1/auth/login' @{ username = $email; password = $Password } $null)
   $ok = $login -and $login.data.status -eq 'SUCCESS'
   $rows += [pscustomobject]@{ Email = $email; Password = $Password; Role = $a.Role; Department = $a.Dept; State = if ($ok) { 'created' } else { 'FAILED' } }

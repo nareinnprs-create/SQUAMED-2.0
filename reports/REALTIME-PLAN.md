@@ -1,4 +1,4 @@
-﻿# Realtime demo — plan and live status
+# Realtime demo — plan and live status
 
 Goal: the hosted demo feels like a running hospital — every module live, every role able to do its
 job, India-ready, one isolated demo tenant per hospital. Approved scope: per-tenant isolation,
@@ -212,4 +212,7 @@ The append-only log at the bottom records each session.
 - Live proof of the patients registry: signed in as the doctor, created a patient from the reception
   seat over the API, and four seconds later the registry showed `MQ-2026-0067 Repaint Proof174507` at
   the top **without a reload**; the LIVE badge stayed green and the banner is visible on every screen.
-
+### Session 18
+- RBAC audit (read-only) found: public registration with client-chosen roles, no route guard, 0/50 pages using usePermission, over-broad kitchen/doctor/admin grants, no auth rate limit, missing-parameter 500, hospital admin unable to create staff or departments.
+- Approved and implemented: register now requires identity:write:user (tenant callers cannot assign system roles); AuthRateLimitFilter (20/min per IP on login, register, MFA); missing parameter -> 400; V149 tightens kitchen/doctor/admin grants and gives the hospital admin identity:write:user + hospital-config:write:department; RequireModule guard in the shell; Can wrapper on the primary actions.
+- Seeders now register with the admin token.

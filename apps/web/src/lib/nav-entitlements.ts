@@ -1,3 +1,5 @@
+import { navItems } from './nav-items';
+
 // 01.10: a plan hides the modules it does not include. The API already refuses a gated module with
 // 403 ENTITLEMENT_REQUIRED, so the shell must not offer a link that can only fail.
 const NAV_FEATURE: Record<string, string> = {
@@ -101,4 +103,22 @@ export function landingPath<T extends EntitledNavItem & { href?: string }>(
   if (roles?.includes('PATIENT')) return '/portal';
   const visible = visibleNavItems(items, null, permissions);
   return visible.find((item) => item.href)?.href ?? '/dashboard';
+}
+
+/** Surfaces a patient, a kiosk or the TV board reaches without a staff seat. */
+const PUBLIC_PREFIXES = ['/portal', '/display', '/kiosk', '/offline', '/announcements'];
+
+/**
+ * The permission a path needs, from the same map the sidebar uses. Returns null for a path that is
+ * public or not a module, so the guard only refuses what the menu would also hide.
+ */
+export function permissionForPath(pathname: string): readonly string[] | null {
+  if (PUBLIC_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`))) return null;
+  const item = navItems.find(
+    (candidate) => candidate.href && (pathname === candidate.href || pathname.startsWith(`${candidate.href}/`)),
+  );
+  if (!item) return null;
+  const required = NAV_PERMISSION[item.id];
+  if (required === undefined) return null;
+  return Array.isArray(required) ? required : [required];
 }

@@ -98,7 +98,7 @@ async function main() {
       seats.push({ ...seat, email, state: 'existing' });
       continue;
     }
-    const created = await call('POST', '/auth/register', null, {
+    const created = await call('POST', '/auth/register', admin, {
       email,
       password: PASSWORD,
       firstName: seat.first,

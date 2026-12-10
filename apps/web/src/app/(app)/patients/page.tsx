@@ -23,6 +23,7 @@ import {
 import { useApi } from '../../../lib/use-api';
 import { buildRegistrationPayload, registrationRequired, type RegistrationForm } from './register-payload';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
+import { Can } from '@/components/can';
 
 interface PatientSummary {
   id: string;
@@ -132,7 +133,11 @@ export default function PatientsPage() {
       <PageHeader
         title="Patients"
         description="Search the patient registry and register new patients."
-        actions={<Button onClick={() => setRegisterOpen(true)}>Register patient</Button>}
+        actions={
+        <Can anyOf="patient:write:patient">
+          <Button onClick={() => setRegisterOpen(true)}>Register patient</Button>
+        </Can>
+      }
       />
 
       {error ? <StatusIndicator tone="critical" label={error} /> : null}

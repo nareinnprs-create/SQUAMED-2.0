@@ -38,8 +38,8 @@ The append-only log at the bottom records each session.
 | W7.3 | Managed Postgres (removes ephemeral data) | BLOCKED — needs a database URL | |
 | W7.4 | APAC placement for India latency | REVERTED | `constraints.regions=["APAC"]` accepted by the API but the container never started (API 500 then 000, instance stayed inactive); reverted to the default region |
 | W7.5 | Scale test: 50 concurrent browsers, p95 API < 300 ms | TODO | |
-| W8.1 | Cloudflare Access per invited hospital | TODO | |
-| W8.2 | "Demo data — not for clinical use" banner + DPDP notice | TODO | |
+| W8.1 | Cloudflare Access per invited hospital | TODO — needs your decision: gating the URL behind email OTP would block the open link you share with hospitals | |
+| W8.2 | "Demo data — not for clinical use" banner + DPDP notice | DONE | `DemoBanner` in the root layout under `NEXT_PUBLIC_DEMO_BANNER=1`: "Demo environment. Synthetic data only — do not enter real patient information." |
 
 ## Log
 
@@ -148,6 +148,15 @@ The append-only log at the bottom records each session.
   the demo recovered (`ready in 10s`, 36/36 seats, 5/5 India checks).
 - Note for the runbook: never run the seat matrix while the container is seeding — the first pass
   showed 13/36 only because the reseed replaced the ids mid-run; after the seed finished it was 36/36.
+
+### Session 13
+- W8.2: a demo banner in the root layout (flag `NEXT_PUBLIC_DEMO_BANNER=1`): "Demo environment.
+  Synthetic data only — do not enter real patient information."
+- W8.1 (Cloudflare Access) left open on purpose: putting the URL behind email OTP would block the
+  open link hospitals are being sent. It needs an explicit decision.
+- Provisioning a tenant for a hospital is now one command:
+  `node scripts/provision-demo-tenant.mjs --name "..." --code ... --patients 12`, then
+  `node scripts/verify-tenant-isolation.mjs --b-email reception@<code>.demo.squamed.local`.
 
 ### Session 2
 - W1 complete and deployed (API version `c96cbea2`).

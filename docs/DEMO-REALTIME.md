@@ -71,6 +71,16 @@ Nothing is faked: every action is in the audit trail and every event reaches the
 Nothing to clean up. The next cold start reseeds the hospital. Do not put real patient data in it —
 the banner says so and the disk is ephemeral.
 
+## 6a. Giving a hospital its own tenant
+
+```powershell
+node scripts/provision-demo-tenant.mjs --name "Squamed Apollo Chennai" --code APOLLO-CHN --patients 12
+node scripts/verify-tenant-isolation.mjs --b-email reception@apollochn.demo.squamed.local
+```
+
+The first command prints the seat table to hand over; the second proves the new tenant cannot see the
+main demo tenant's patients. Every row is scoped by hospital_id.
+
 ## Limits you should know before promising anything
 
 - One container, one hospital: every viewer shares the same demo tenant (per-hospital tenants are W7).

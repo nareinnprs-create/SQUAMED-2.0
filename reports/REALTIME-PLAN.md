@@ -184,7 +184,7 @@ The append-only log at the bottom records each session.
   because the working tree was on `main`; CI runs on pull requests only, so the next PR is the gate
   that validates them.
 
-### Session 18
+### Session 17
 - W5.3 closed. Forced a real cold start (idle timeout 60 s, cron removed), then measured:
   seats sign in at **113 s**, 60 patients at **143 s**; after a deploy rollout the full seed took
   **224 s**. All under the five-minute acceptance.

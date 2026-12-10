@@ -1827,58 +1827,17 @@
     "email": "patient@demo.squamed.local",
     "role": "PATIENT",
     "department": "Patient portal",
-    "landing": "/portal",
-    "offered": 8,
+    "landing": "/settings",
+    "offered": 1,
     "verdict": "PASS",
     "detail": "",
     "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 403 ()",
       "Failed to load resource: the server responded with a status of 403 ()"
     ],
     "routes": [
       {
-        "route": "/portal",
-        "status": 200,
-        "ok": true,
-        "detail": ""
-      },
-      {
-        "route": "/portal/appointments",
-        "status": 200,
-        "ok": true,
-        "detail": ""
-      },
-      {
-        "route": "/portal/reports",
-        "status": 200,
-        "ok": true,
-        "detail": ""
-      },
-      {
-        "route": "/portal/prescriptions",
-        "status": 200,
-        "ok": true,
-        "detail": ""
-      },
-      {
-        "route": "/portal/bills",
-        "status": 200,
-        "ok": true,
-        "detail": ""
-      },
-      {
-        "route": "/portal/records",
-        "status": 200,
-        "ok": true,
-        "detail": ""
-      },
-      {
-        "route": "/portal/notifications",
-        "status": 200,
-        "ok": true,
-        "detail": ""
-      },
-      {
-        "route": "/portal/profile",
+        "route": "/settings",
         "status": 200,
         "ok": true,
         "detail": ""
@@ -2517,7 +2476,9 @@
     "offered": 43,
     "verdict": "PASS",
     "detail": "",
-    "consoleErrors": [],
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 403 ()"
+    ],
     "routes": [
       {
         "route": "/dashboard",

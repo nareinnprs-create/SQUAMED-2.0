@@ -29,7 +29,7 @@ Web https://squamed-2.opraiz.com · API https://api.squamed-2.opraiz.com · 37 r
 | MEDICAL_CODER | /patients | 8 | PASS |  |
 | NURSE | /patients | 21 | PASS |  |
 | PATHOLOGIST | /patients | 8 | PASS |  |
-| PATIENT | /portal | 8 | PASS |  |
+| PATIENT | /settings | 1 | PASS |  |
 | PATIENT_EXPERIENCE_OFFICER | /patients | 6 | PASS |  |
 | PHARMACIST | /patients | 7 | PASS |  |
 | PROCUREMENT_OFFICER | /cssd | 7 | PASS |  |

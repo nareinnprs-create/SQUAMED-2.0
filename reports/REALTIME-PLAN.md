@@ -216,3 +216,13 @@ The append-only log at the bottom records each session.
 - RBAC audit (read-only) found: public registration with client-chosen roles, no route guard, 0/50 pages using usePermission, over-broad kitchen/doctor/admin grants, no auth rate limit, missing-parameter 500, hospital admin unable to create staff or departments.
 - Approved and implemented: register now requires identity:write:user (tenant callers cannot assign system roles); AuthRateLimitFilter (20/min per IP on login, register, MFA); missing parameter -> 400; V149 tightens kitchen/doctor/admin grants and gives the hospital admin identity:write:user + hospital-config:write:department; RequireModule guard in the shell; Can wrapper on the primary actions.
 - Seeders now register with the admin token.
+### Session 19 (closing)
+- Primary write actions gated on every module that has one: patients, billing, queue, emergency, ward, pharmacy, laboratory, surgery, blood bank, therapy, CSSD (plus the route guard for the rest).
+- Can is fail-open without an auth provider, so component tests and embeds keep rendering; the API stays the boundary.
+- Hosted regression after the change: 37/37 roles, 36/36 seat writes, journey passed, India 5/5.
+- Remaining, each blocked on a credential I do not have:
+  - managed Postgres (needs a postgresql:// URL);
+  - Cloudflare Access (needs a token with Access: Apps and Policies: Edit);
+  - ABDM HIP/HIU consent (needs ABDM sandbox approval);
+  - audit WORM archive (needs an S3 store with Object Lock and S3 credentials);
+  - APAC placement (attempted once: the container never started; reverted, not retried).

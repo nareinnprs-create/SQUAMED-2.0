@@ -19,6 +19,7 @@ import {
   TableRow,
 } from '@squamed/ui';
 import type { BadgeVariant } from '@squamed/ui';
+import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 
 interface MarRow {
   id: string;
@@ -137,6 +138,9 @@ export function NursingWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
     const timer = setInterval(() => void load(), 15000);
     return () => clearInterval(timer);
   }, [load]);
+
+  // Realtime: another seat's write repaints this board without waiting for the poll.
+  useRealtimeRefresh(['nursing', 'admission', 'encounter'], load);
 
   useEffect(() => {
     const ids = [...new Set([...mar, ...vitals, ...assessments, ...carePlans].map((r) => r.patientId))].filter((id) => id && !names[id]);

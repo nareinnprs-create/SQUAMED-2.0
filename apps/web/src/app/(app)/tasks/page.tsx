@@ -16,6 +16,7 @@ import {
   TableHeader,
   TableRow,
 } from '@squamed/ui';
+import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 import { useApi } from '../../../lib/use-api';
 
 interface TaskLink {
@@ -82,6 +83,9 @@ export default function TasksPage() {
   useEffect(() => {
     if (isReady) void load();
   }, [isReady, load]);
+
+  // Realtime: another seat's write repaints this screen without waiting for a reload.
+  useRealtimeRefresh(['notification', 'message', 'encounter', 'admission'], load);
 
   async function complete(taskId: string) {
     setBusyId(taskId);

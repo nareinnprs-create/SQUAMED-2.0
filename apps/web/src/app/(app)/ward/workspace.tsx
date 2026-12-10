@@ -19,6 +19,7 @@ import {
   TableRow,
 } from '@squamed/ui';
 import type { BadgeVariant } from '@squamed/ui';
+import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 
 interface BedRow {
   bedId: string;
@@ -104,6 +105,9 @@ export function WardWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
     const timer = setInterval(() => void load(), 15000);
     return () => clearInterval(timer);
   }, [load]);
+
+  // Realtime: admissions, transfers and discharges move beds immediately.
+  useRealtimeRefresh(['admission', 'patient', 'encounter'], load);
 
   useEffect(() => {
     const ids = [...new Set([...admissions.map((a) => a.patientId), ...requests.map((r) => r.patientId), ...beds.map((b) => b.patientId ?? '')])].filter(

@@ -27,6 +27,9 @@ export DB_PASSWORD=squamed
 export SPRING_PROFILES_ACTIVE=dev
 export CORS_ALLOWED_ORIGINS='https://squamed-2.opraiz.com,https://www.squamed-2.opraiz.com,http://localhost:3000'
 export MANAGEMENT_OTLP_TRACING_EXPORT_ENABLED=false
+# The demo image has no Kafka broker. The realtime leg is Redis, and the dispatcher now publishes
+# there first; without this flag every event would also wait on a broker that is not there.
+export EVENTS_KAFKA_ENABLED=false
 
 # Realtime events ride Redis pub/sub; the listener refuses to start without it.
 redis-server --port 6380 --bind 127.0.0.1 --save '' --appendonly no --daemonize yes

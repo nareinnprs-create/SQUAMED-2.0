@@ -19,6 +19,7 @@ import {
   TableRow,
 } from '@squamed/ui';
 import type { BadgeVariant } from '@squamed/ui';
+import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 
 interface Tray {
   id: string;
@@ -77,6 +78,9 @@ export function CssdWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
     const timer = setInterval(() => void load(), 20000);
     return () => clearInterval(timer);
   }, [load]);
+
+  // Realtime: another seat's write repaints this board without waiting for the poll.
+  useRealtimeRefresh(['ops'], load);
 
   async function act(path: string, body: unknown, key: string, done: string) {
     setBusy(key);

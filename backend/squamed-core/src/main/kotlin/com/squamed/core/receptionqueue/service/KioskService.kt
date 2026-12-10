@@ -93,6 +93,16 @@ class KioskService(
     hospitalId: UUID,
   ): PatientRecord =
     when (identifierType.lowercase()) {
+      // MRN is the identifier a reception desk and a kiosk slip both carry; without it the kiosk could
+      // only find a patient by ABHA or phone, which a walk-in patient does not have yet.
+      "mrn" -> {
+        val record =
+          patientRecordRepository.findByHospitalIdAndMrnIgnoreCase(hospitalId, identifier.trim())
+            ?: throw IllegalArgumentException("KIOSK_PATIENT_NOT_FOUND")
+        if (!usableIn(record, hospitalId)) throw IllegalArgumentException("KIOSK_PATIENT_NOT_FOUND")
+        record
+      }
+
       "abha" -> {
         if (!Regex("^\\d{14}$").matches(identifier.trim())) throw IllegalArgumentException("ABHA_NUMBER_INVALID")
         byIdentifiers("ABHA", identifier.trim(), hospitalId)

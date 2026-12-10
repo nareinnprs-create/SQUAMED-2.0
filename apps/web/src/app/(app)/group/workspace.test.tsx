@@ -18,7 +18,7 @@ describe('GroupWorkspace', () => {
     await flush();
     await flush();
     await flush();
-    expect(textIncludes(mounted.container, '25000.00 QAR')).toBe(true);
+    expect(textIncludes(mounted.container, '25000.00 ₹')).toBe(true);
     expect(textIncludes(mounted.container, 'Squamed Demo Hospital')).toBe(true);
     mounted.unmount();
   });

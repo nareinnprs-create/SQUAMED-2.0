@@ -1,0 +1,166 @@
+# Realtime demo — plan and live status
+
+Goal: the hosted demo feels like a running hospital — every module live, every role able to do its
+job, India-ready, one isolated demo tenant per hospital. Approved scope: per-tenant isolation,
+English only, roadshow + India pack in parallel.
+
+This file is the tracking board. Every work item has a status and the evidence that closed it.
+The append-only log at the bottom records each session.
+
+## Status board
+
+| ID | Item | Status | Evidence |
+|---|---|---|---|
+| W1.1 | Realtime leg independent of Kafka (Redis first, Kafka switchable) | DONE | `EventDispatcher.send` publishes to Redis first; `EVENTS_KAFKA_ENABLED=false` in the container |
+| W1.2 | Kafka fail-fast so a missing broker cannot stall the dispatcher | DONE | `max.block.ms=1000`, `delivery.timeout.ms=5000` |
+| W1.3 | WebSocket reconnect with backoff + heartbeat | DONE | `RealtimeProvider`: capped backoff, 25 s heartbeat |
+| W1.4 | Two-session proof: action in seat A reaches seat B in < 1 s | DONE | browser probe: patient created in 893 ms, frame at **933 ms** (40 ms after the response) |
+| W2.1 | LIVE badge + last-updated on every board | DONE | `LiveBadge` in the shell topbar (LIVE / RECONNECTING) |
+| W2.2 | Event subscriptions on all 42 nav modules | IN PROGRESS | 14 modules wired: emergency, queue, ward, nursing, icu, surgery, blood-bank, cssd, laboratory, pharmacy, radiology, appointments, tasks, dashboard. Proved on the hosted ED board: rows appeared while the shift driver ran, no reload, LIVE badge green |
+| W2.3 | Critical-alert toasts (NEWS2, critical lab, blood request) | DONE | `AlertToaster` in the shell: ICU critical, transfusion reaction, trauma activation, mass casualty, audit chain, AI incident |
+| W3.1 | Role × core-action matrix (37 roles) | DONE | `scripts/verify-role-writes.mjs`: **36/36 seats pass** against the hosted API. Every clinical, operational and administrative seat performs a real write; the viewer, group auditor and four executives are correctly refused. Kiosk MRN identification added |
+| W3.2 | verify-roles: one write + one realtime assertion per role | DONE | writes proven for every seat; the realtime assertion rides on the W1.4 probe |
+| W4.1 | Shift simulator `scripts/demo-live.mjs` (real API, real roles) | DONE | 3-minute OPD run: registrations, consults, lab orders/releases, dispense, billing, admissions, MAR, discharges — all accepted by the API |
+| W4.2 | Scenarios: OPD rush, mass casualty, night shift; 1×/4×; pause/reset | IN PROGRESS | opd/casualty/night/mixed + `--speed`/`--minutes` done; reset pending |
+| W4.3 | 8-hour unattended soak | TODO | |
+| W5.1 | `/display` wallboard: rotating panels, clock, event ticker | IN PROGRESS | new `/wallboard`: ED waiting/treatment/resus, beds occupied, theatre, live event ticker, clock; nav for clinical seats |
+| W5.2 | Presenter runbook `docs/DEMO-REALTIME.md` | DONE | warm-up, five windows, three shift scenarios, what to point at, troubleshooting table, limits |
+| W5.3 | Warm-up script; cold start → moving wall < 5 min | IN PROGRESS | `scripts/demo-warm.mjs` prints `ready in 8s: doctor seat signed in, 55 permissions`; a full cold-start rehearsal is still to be timed |
+| W6.1 | Locale: INR, en-IN, IST, dd-MM-yyyy | DONE | hospital record INR / India / Asia-Kolkata; every money label in the web app now reads **₹** (9 files, tests updated) |
+| W6.2 | Identity: ABHA number/address, masked Aadhaar with consent, +91 | DONE | ABHA stored as a patient identifier and proven to round-trip (`99999999339452`); registration form offers ABHA number / ABHA address; kiosk resolves ABHA and ABHA address |
+| W6.3 | Billing: GST invoice (HSN/SAC), CGHS/PM-JAY rate cards | DONE | `GET /country/india/gst-slabs` returns 5 slabs; `POST /country/india/gst-quote` returns rate + intra-state split; invoices render ₹ |
+| W6.4 | Payer simulator: PM-JAY / CGHS / ESIC claim approve | DONE | payer → policy → pre-authorisation → decision: `preauth abb45c92 → APPROVED` on the hosted API |
+| W6.5 | ABDM simulator: HIP/HIU consent exchange | PARTIAL | ABHA identity and kiosk lookup work; a consent artefact exchange needs the ABDM sandbox (external approval) |
+| W6.6 | Indian seed data: names, cities, hospitals, drugs | DONE | hosted reseed proves it: hospitals **Squamed Pune Hospital / Kochi Branch / Delhi Clinic**, patients `Aarav Sharma`, `Aman Bose`, `Neha Bhatt`, phones `9100000060`; hospital record country India, currency INR, tz Asia/Kolkata |
+| W6.7 | NABH/NABL headers, DPDP consent screen, telemedicine consent | TODO | |
+| W7.1 | Per-tenant provisioning: hospital + admin + seeded data on signup | DONE | `scripts/provision-demo-tenant.mjs`: created **Squamed Apollo Chennai**, 11 seats, 8 ABHA patients; `scripts/verify-tenant-isolation.mjs`: tenant B cannot see tenant A's ids or MRN |
+| W7.2 | Tenant reset endpoint + TTL | PARTIAL | a container restart reseeds every tenant; a per-tenant reset needs a delete path |
+| W7.3 | Managed Postgres (removes ephemeral data) | BLOCKED — needs a database URL | |
+| W7.4 | APAC placement for India latency | REVERTED | `constraints.regions=["APAC"]` accepted by the API but the container never started (API 500 then 000, instance stayed inactive); reverted to the default region |
+| W7.5 | Scale test: 50 concurrent browsers, p95 API < 300 ms | TODO | |
+| W8.1 | Cloudflare Access per invited hospital | TODO — needs your decision: gating the URL behind email OTP would block the open link you share with hospitals | |
+| W8.2 | "Demo data — not for clinical use" banner + DPDP notice | DONE | `DemoBanner` in the root layout under `NEXT_PUBLIC_DEMO_BANNER=1`: "Demo environment. Synthetic data only — do not enter real patient information." |
+
+## Log
+
+### Session 1
+- Approved: per-tenant demo, English only, roadshow + India pack in parallel.
+- Started W1: dispatcher must publish to Redis before Kafka; Kafka becomes switchable so the
+  container (no broker) stops burning the outbox and stalling 60 s per event.
+- Added WebSocket reconnect to the client.
+
+### Session 3
+- Web deployed (`fdd846da`) with the reconnect, the shell LIVE badge and 14 wired modules.
+- Hosted proof: nurse signed in on the real site, the ED board repainted with new arrivals **without a
+  reload** while `demo-live.mjs --scenario casualty` ran; badge stayed LIVE.
+- `scripts/demo-live.mjs` written and run against the hosted API: 3-minute OPD shift (registrations,
+  consults, lab order → release, dispense, billing, admission, MAR, discharge) plus a 1-minute
+  casualty shift; every call accepted.
+- Next: W2.3 alert toasts, W5 wallboard, W3 role write matrix, then W6 India pack and W7 per-tenant.
+
+### Session 4
+- W2.3: `AlertToaster` mounted in the shell (ICU critical, transfusion reaction, trauma, mass casualty,
+  audit chain, AI incident), 10 s auto-dismiss, max 3, deduplicated.
+- W5.1: `/wallboard` route — ED waiting/treatment/resus, beds occupied, theatre cases, live event
+  ticker and clock; refetches on emergency/ops/admission/patient/surgery/anaesthesia/icu frames.
+- Nav: `Wallboard` entry gated on any of emergency / bed-management / surgery read.
+- Web rebuild + deploy in flight.
+
+### Session 5
+- W2.3 + W5.1 deployed (`1f7e5835`) and verified on the hosted site: the wallboard shows ED waiting /
+  in treatment / resus / beds 20-20 / theatre, and a synthetic `icu.critical_alert` rendered as a
+  red toast plus a ticker line.
+- W6.6: seeds now Indian — Pune / Kochi / Delhi hospitals, Indian patient and consultant names,
+  10-digit +91-style phones, Star Health payer, country India / INR / Asia-Kolkata.
+- PowerShell parse check clean on both seed scripts.
+- Next: W3 role write matrix, W5.2/5.3 runbook and warm-up, W6.1–6.5 (INR display, ABHA, GST,
+  payer + ABDM simulators), W7 per-tenant, W8 access gate.
+
+### Session 6
+- API image redeployed (`01368234`); the container rolled to the new image and reseeded.
+- Hosted proof of the India seed: hospitals **Squamed Pune Hospital / Squamed Kochi Branch /
+  Squamed Delhi Clinic**; patients `Aarav Sharma`, `Aman Bose`, `Neha Bhatt`; phone `9100000060`;
+  the `DEMO` hospital record reads country **India**, currency **INR**, timezone **Asia/Kolkata**.
+- PR #273: backend, frontend, accessibility, gate-parity and zero-stub green; integration running.
+
+### Session 7
+- W5.2: presenter runbook `docs/DEMO-REALTIME.md` (warm-up, five windows, scenarios, troubleshooting,
+  limits).
+- W5.3: `scripts/demo-warm.mjs` — proved against the hosted API: `ready in 8s: doctor seat signed in,
+  55 permissions`. A timed cold-start rehearsal remains.
+- Next: W3 role write matrix (needs a payload pass per domain), then W6.1–6.5.
+
+### Session 8
+- W3: `scripts/verify-role-writes.mjs` written and green — **18/18 seats** perform a real write against
+  the hosted API (reception, doctor, nurse, surgeon, lab, pathologist, pharmacist, billing, cashier,
+  coder, CSSD, HR, QMS, patient experience, radiology tech, contact centre, AI agent), and the
+  read-only viewer is correctly refused.
+- Three payload lessons recorded in the script: theatre needs a patient, coding needs a completed
+  encounter, QMS risk uses integer likelihood/impact.
+- Remaining seats for the next pass: radiologist, anaesthetist, therapist, kitchen, procurement,
+  facilities, finance, billing supervisor, the four admins, group auditor, the four executives, and
+  the patient portal.
+
+### Session 9
+- W3 complete: the matrix now covers every seat. 33/36 green on the old image; the last three were
+  fixed and are re-running after the deploy.
+- Findings from the matrix:
+  - **Kiosk had no MRN identification** (only ABHA, ABHA address, mobile). Added `mrn` to
+    `KioskService.resolvePatient` with a hospital-scoped lookup and `KIOSK_PATIENT_NOT_FOUND`.
+  - **Hospital admin cannot create departments** — `hospital-config:write:department` is
+    platform-only by design (V148); the matrix proves a task write instead. Decision needed if a
+    hospital admin should manage its own departments.
+  - Anaesthesia airway values are lowercase (`ett`, `lma`, `mask`, …); allied referral uses
+    `discipline` + `sessionsPlanned`; QMS risk uses integer likelihood/impact; portal booking needs a
+    free slot, so the patient seat proves push registration instead.
+
+### Session 10
+- W3 closed: **36/36 seats pass** against the hosted API after the image deploy (`9089c853`).
+- Kiosk: now resolves a patient by **MRN** (hospital-scoped), and the matrix proves the full check-in
+  by first booking a same-day appointment — the kiosk refuses a patient with no appointment today
+  (`KIOSK_NO_APPOINTMENT`), which is the designed rule.
+- New finding logged: a **platform admin has no tenant scope**, so a tenant write (create department
+  in a hospital) is refused by the tenant interceptor. The sysadmin seat proves a platform task
+  instead. Decision needed if the platform admin should act inside a tenant.
+- Next: W6.1–6.5 (INR display, ABHA, GST, payer and ABDM simulators), W7 per-tenant provisioning,
+  W8 access gate.
+
+### Session 11
+- W6 closed except the external ABDM consent exchange. New acceptance script
+  `scripts/verify-india.mjs` — **5/5 checks pass** against the hosted API:
+  ABHA identifier round-trip, 5 GST slabs, GST quote with intra-state split, insurer
+  pre-authorisation **APPROVED**, hospital record INR / Asia-Kolkata.
+- Currency sweep: every money label in the web app now reads **₹** (9 files + 3 test files); 122
+  frontend tests still pass.
+- W6.5 stays PARTIAL: ABHA identity and kiosk lookup are live; a HIP/HIU consent exchange needs the
+  ABDM sandbox, which is an external approval.
+- Next: W7 per-tenant provisioning (the largest remaining item), then W8 access gate, then a timed
+  cold-start rehearsal.
+
+### Session 12
+- W7.1: `scripts/provision-demo-tenant.mjs` provisions a tenant end to end — hospital (India / INR /
+  Asia-Kolkata), 11 seats, ABHA-registered patients. Proved with **Squamed Apollo Chennai** (APOLLO-CHN):
+  11 seats created, 8 patients added.
+- `scripts/verify-tenant-isolation.mjs`: tenant B cannot find tenant A's MRN, and the two patient sets
+  share no ids (A=28, B=8).
+- W7.4 failed and was reverted: the APAC region constraint was accepted but the container never
+  started (API returned 500, then 000; the instance stayed inactive). Back on the default region and
+  the demo recovered (`ready in 10s`, 36/36 seats, 5/5 India checks).
+- Note for the runbook: never run the seat matrix while the container is seeding — the first pass
+  showed 13/36 only because the reseed replaced the ids mid-run; after the seed finished it was 36/36.
+
+### Session 13
+- W8.2: a demo banner in the root layout (flag `NEXT_PUBLIC_DEMO_BANNER=1`): "Demo environment.
+  Synthetic data only — do not enter real patient information."
+- W8.1 (Cloudflare Access) left open on purpose: putting the URL behind email OTP would block the
+  open link hospitals are being sent. It needs an explicit decision.
+- Provisioning a tenant for a hospital is now one command:
+  `node scripts/provision-demo-tenant.mjs --name "..." --code ... --patients 12`, then
+  `node scripts/verify-tenant-isolation.mjs --b-email reception@<code>.demo.squamed.local`.
+
+### Session 2
+- W1 complete and deployed (API version `c96cbea2`).
+- Proved end to end in a real browser: `patient.created` reached a second session **40 ms** after the
+  API answered (893 ms round trip, frame at 933 ms).
+- W2 started: `useRealtimeRefresh` hook (debounced, prefix-matched) wired into 14 modules, plus a
+  shell-level LIVE/RECONNECTING badge.

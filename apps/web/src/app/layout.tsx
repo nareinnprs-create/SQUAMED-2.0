@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { ThemeProvider } from '@squamed/ui';
 import { RootProviders } from '@/providers/RootProviders';
 import { ServiceWorkerRegistrar } from '@/components/service-worker-registrar';
+import { DemoBanner } from '@/components/demo-banner';
 import './fonts.css';
 import './globals.css';
 import './themes.css';
@@ -46,6 +47,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body>
+        <DemoBanner />
         <ThemeProvider>
           <RootProviders>
             {children}

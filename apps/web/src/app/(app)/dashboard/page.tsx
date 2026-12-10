@@ -132,7 +132,7 @@ const statusColors: Record<string, string> = {
 }
 
 function formatQar(value: number): string {
-  return `${value.toLocaleString(undefined, { maximumFractionDigits: 0 })} QAR`
+  return `${value.toLocaleString(undefined, { maximumFractionDigits: 0 })} ₹`
 }
 
 function StatCard({ label, value }: { label: string; value: string | number }) {
@@ -309,6 +309,12 @@ export default function DashboardPage() {
     if (isReady) void load()
   }, [isReady, load])
 
+  // Realtime: the operations dashboard follows every write in the hospital.
+  useRealtimeRefresh(
+    ['patient', 'encounter', 'admission', 'emergency', 'lab', 'billing', 'queue', 'nursing', 'icu'],
+    load,
+  )
+
   if (!isReady || (loading && !data)) {
     return (
       <div style={{ padding: 24, display: 'flex', alignItems: 'center', gap: 12 }}>
@@ -479,3 +485,4 @@ export default function DashboardPage() {
     </div>
   )
 }
+import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';

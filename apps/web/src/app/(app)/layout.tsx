@@ -9,6 +9,8 @@ import { UniversalSearch } from '@/components/shell/universal-search';
 import { UserMenu } from '@/components/shell/user-menu';
 import { PatientContextBar } from '@/components/shell/patient-context-bar';
 import { NotificationBell } from '@/components/shell/notification-bell';
+import { LiveBadge } from '@/components/shell/live-badge';
+import { AlertToaster } from '@/components/shell/alert-toaster';
 import { CommandBar } from '@/components/ai/command-bar';
 import { useApi } from '@/lib/use-api';
 import { visibleNavItems } from '@/lib/nav-entitlements';
@@ -84,12 +86,14 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         centerSlot: <UniversalSearch />,
         rightSlot: (
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <LiveBadge />
             <NotificationBell />
             <UserMenu />
           </div>
         ),
       }}
     >
+      <AlertToaster />
       <PatientContextBar />
       {children}
       <CommandBar />

@@ -17,6 +17,7 @@ import {
   TableRow,
 } from '@squamed/ui';
 import type { BadgeVariant, StatusTone } from '@squamed/ui';
+import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 import { useApi } from '../../../lib/use-api';
 
 const QUEUE_TYPES = ['registration', 'pharmacy', 'billing', 'consult'];
@@ -86,6 +87,9 @@ export default function QueueBoardPage() {
     const timer = setInterval(() => void loadBoard(), 5000);
     return () => clearInterval(timer);
   }, [isReady, loadBoard]);
+
+  // Realtime: a new token or a called patient repaints the board without waiting for the poll.
+  useRealtimeRefresh(['queue', 'encounter', 'appointment'], loadBoard);
 
   async function applyAction(tokenNumber: string, action: RowAction) {
     const key = `${action}:${tokenNumber}`;

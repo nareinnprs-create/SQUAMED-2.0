@@ -47,42 +47,72 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
 
     let disposed = false;
     let socket: WebSocket | null = null;
+    let retry = 0;
+    let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+    let heartbeat: ReturnType<typeof setInterval> | null = null;
 
-    try {
-      socket = new WebSocket(`${WS_BASE}?token=${accessToken}`);
-    } catch {
-      setConnected(false);
-      return;
-    }
-
-    socket.onopen = () => {
-      if (!disposed) setConnected(true);
+    const scheduleReconnect = () => {
+      if (disposed || reconnectTimer) return;
+      const delay = Math.min(30_000, 1_000 * 2 ** retry);
+      retry += 1;
+      reconnectTimer = setTimeout(() => {
+        reconnectTimer = null;
+        connect();
+      }, delay);
     };
 
-    socket.onmessage = (event: MessageEvent) => {
+    const connect = () => {
       if (disposed) return;
-      let parsed: unknown = null;
       try {
-        parsed = JSON.parse(event.data as string);
+        socket = new WebSocket(`${WS_BASE}?token=${accessToken}`);
       } catch {
+        setConnected(false);
+        scheduleReconnect();
         return;
       }
-      if (typeof parsed !== 'object' || parsed === null) return;
-      const frame = parsed as RealtimeFrame;
-      setLastEvent(frame);
-      window.dispatchEvent(new CustomEvent<RealtimeFrame>(REALTIME_EVENT, { detail: frame }));
+
+      socket.onopen = () => {
+        if (disposed) return;
+        retry = 0;
+        setConnected(true);
+      };
+
+      socket.onmessage = (event: MessageEvent) => {
+        if (disposed) return;
+        let parsed: unknown = null;
+        try {
+          parsed = JSON.parse(event.data as string);
+        } catch {
+          return;
+        }
+        if (typeof parsed !== 'object' || parsed === null) return;
+        const frame = parsed as RealtimeFrame;
+        setLastEvent(frame);
+        window.dispatchEvent(new CustomEvent<RealtimeFrame>(REALTIME_EVENT, { detail: frame }));
+      };
+
+      // A demo runs on hotel wifi and through proxies that idle-close sockets: reconnect forever,
+      // with capped backoff, or the wall stops moving mid-presentation.
+      socket.onclose = () => {
+        if (disposed) return;
+        setConnected(false);
+        scheduleReconnect();
+      };
+
+      socket.onerror = () => {
+        if (!disposed) setConnected(false);
+      };
     };
 
-    socket.onclose = () => {
-      if (!disposed) setConnected(false);
-    };
-
-    socket.onerror = () => {
-      if (!disposed) setConnected(false);
-    };
+    connect();
+    heartbeat = setInterval(() => {
+      if (socket?.readyState === WebSocket.OPEN) socket.send('{"type":"ping"}');
+    }, 25_000);
 
     return () => {
       disposed = true;
+      if (reconnectTimer) clearTimeout(reconnectTimer);
+      if (heartbeat) clearInterval(heartbeat);
       if (socket) socket.close();
     };
   }, [accessToken]);

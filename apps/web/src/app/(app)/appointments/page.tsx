@@ -22,6 +22,7 @@ import {
   t,
   type BadgeVariant,
 } from '@squamed/ui';
+import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 import { useApi } from '@/lib/use-api';
 
 interface Appointment {
@@ -252,6 +253,9 @@ export default function AppointmentsPage() {
   useEffect(() => {
     if (isReady) void loadAppointments();
   }, [isReady, loadAppointments]);
+
+  // Realtime: another seat's write repaints this screen without waiting for a reload.
+  useRealtimeRefresh(['appointment', 'patient'], loadAppointments);
 
   const [slots, setSlots] = useState<SlotOption[]>([]);
   const [slotsLoading, setSlotsLoading] = useState(false);

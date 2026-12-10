@@ -4,6 +4,7 @@ import type { SidebarItem } from '@squamed/ui';
 // same source: a nurse should not land on a dashboard their role cannot read.
 export const navItems: SidebarItem[] = [
   { id: 'dashboard', label: 'Dashboard', href: '/dashboard' },
+  { id: 'wallboard', label: 'Wallboard', href: '/wallboard' },
   { id: 'patients', label: 'Patients', href: '/patients' },
   { id: 'ward', label: 'Ward', href: '/ward' },
   { id: 'nursing', label: 'Nursing', href: '/nursing' },

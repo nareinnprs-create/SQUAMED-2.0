@@ -361,7 +361,7 @@ function computeAge(dob: string): string {
 
 function formatQar(value: number | null | undefined): string {
   if (value == null) return '—'
-  return `QAR ${value.toFixed(2)}`
+  return `₹ ${value.toFixed(2)}`
 }
 
 function formatVital(

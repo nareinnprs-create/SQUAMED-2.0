@@ -898,7 +898,7 @@ export default function ReceptionPage() {
               type="number"
               min="0.01"
               step="0.01"
-              label="Amount (QAR)"
+              label="Amount (₹)"
               placeholder="500"
               value={receiptForm.amount}
               onChange={(e) => setReceiptForm({ ...receiptForm, amount: e.target.value })}
@@ -935,7 +935,7 @@ export default function ReceptionPage() {
                   <TableRow key={receipt.id ?? receipt.receiptNumber}>
                     <TableCell>{receipt.receiptNumber}</TableCell>
                     <TableCell>
-                      {receipt.amountQar} QAR ({receipt.mode})
+                      {receipt.amountQar} ₹ ({receipt.mode})
                     </TableCell>
                     <TableCell>
                       <Badge variant={receipt.status === 'issued' ? 'success' : 'critical'}>{receipt.status}</Badge>

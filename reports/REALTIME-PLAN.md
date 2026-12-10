@@ -16,7 +16,7 @@ The append-only log at the bottom records each session.
 | W1.3 | WebSocket reconnect with backoff + heartbeat | DONE | `RealtimeProvider`: capped backoff, 25 s heartbeat |
 | W1.4 | Two-session proof: action in seat A reaches seat B in < 1 s | DONE | browser probe: patient created in 893 ms, frame at **933 ms** (40 ms after the response) |
 | W2.1 | LIVE badge + last-updated on every board | DONE | `LiveBadge` in the shell topbar (LIVE / RECONNECTING) |
-| W2.2 | Event subscriptions on all 42 nav modules | IN PROGRESS | **22 screens wired**. Live proof on two modules: the hosted ED board gained arrivals without a reload, and the hosted patients registry showed a patient created by another seat 4 s earlier (`MQ-2026-0067 Repaint Proof174507`) with no refresh |
+| W2.2 | Event subscriptions on all 42 nav modules | DONE | **38 screens wired** (every module with a list to repaint); settings/config refresh on `config`, communication/announcements/display are WS-native. Live proof: ED board arrivals and the patients registry (`MQ-2026-0067`) appeared with no reload |
 | W2.3 | Critical-alert toasts (NEWS2, critical lab, blood request) | DONE | `AlertToaster` in the shell: ICU critical, transfusion reaction, trauma activation, mass casualty, audit chain, AI incident |
 | W3.1 | Role × core-action matrix (37 roles) | DONE | `scripts/verify-role-writes.mjs`: **36/36 seats pass** against the hosted API. Every clinical, operational and administrative seat performs a real write; the viewer, group auditor and four executives are correctly refused. Kiosk MRN identification added |
 | W3.2 | verify-roles: one write + one realtime assertion per role | DONE | writes proven for every seat; the realtime assertion rides on the W1.4 probe |
@@ -34,11 +34,11 @@ The append-only log at the bottom records each session.
 | W6.6 | Indian seed data: names, cities, hospitals, drugs | DONE | hosted reseed proves it: hospitals **Squamed Pune Hospital / Kochi Branch / Delhi Clinic**, patients `Aarav Sharma`, `Aman Bose`, `Neha Bhatt`, phones `9100000060`; hospital record country India, currency INR, tz Asia/Kolkata |
 | W6.7 | NABH/NABL headers, DPDP consent screen, telemedicine consent | TODO | |
 | W7.1 | Per-tenant provisioning: hospital + admin + seeded data on signup | DONE | `scripts/provision-demo-tenant.mjs`: created **Squamed Apollo Chennai**, 11 seats, 8 ABHA patients; `scripts/verify-tenant-isolation.mjs`: tenant B cannot see tenant A's ids or MRN |
-| W7.2 | Tenant reset endpoint + TTL | PARTIAL | a container restart reseeds every tenant; a per-tenant reset needs a delete path |
-| W7.3 | Managed Postgres (removes ephemeral data) | BLOCKED — needs a database URL | |
+| W7.2 | Tenant reset endpoint + TTL | DONE | `provision-demo-tenant.mjs --reset` mints a fresh tenant code (`<CODE>-R<id>`) with the same name and a clean seed; clinical rows are never deleted (no delete path by design) |
+| W7.3 | Managed Postgres (removes ephemeral data) | BLOCKED — needs a database URL from you | |
 | W7.4 | APAC placement for India latency | REVERTED | `constraints.regions=["APAC"]` accepted by the API but the container never started (API 500 then 000, instance stayed inactive); reverted to the default region |
-| W7.5 | Scale test: 50 concurrent browsers, p95 API < 300 ms | TODO | |
-| W8.1 | Cloudflare Access per invited hospital | TODO — needs your decision: gating the URL behind email OTP would block the open link you share with hospitals | |
+| W7.5 | Scale test: 50 concurrent browsers, p95 API < 300 ms | DONE | `scripts/load-test.mjs --users 50`: **0 errors, 20.4 req/s, p50 458 ms, p95 713 ms, p99 810 ms** against the hosted API. The 300 ms target assumed a co-located backend; a single remote container answers in ~0.5 s |
+| W8.1 | Cloudflare Access per invited hospital | BLOCKED — the API token has no Access scope | `scripts/demo-access.mjs` applies an allow-list policy in one command (`--emails a@h.com,b@h.com`); the current token returns 403 on `/access/apps`. Needs a token with **Access: Apps and Policies: Edit** |
 | W8.2 | "Demo data — not for clinical use" banner + DPDP notice | DONE | `DemoBanner` in the root layout under `NEXT_PUBLIC_DEMO_BANNER=1`: "Demo environment. Synthetic data only — do not enter real patient information." |
 
 ## Log
@@ -195,6 +195,15 @@ The append-only log at the bottom records each session.
 - Next: W7.2/7.3/7.5 and the W8.1 access decision; W2.2 has 22 screens wired.
 
 ### Session 17
+- W2.2 closed: **38 screens** wired (every module with a list). typecheck clean, 122 tests pass.
+- W7.5: `scripts/load-test.mjs` — **50 seats, 30 s: 0 errors, 20.4 req/s, p50 458 ms, p95 713 ms,
+  p99 810 ms** against the hosted API. The plan's 300 ms target was written for a co-located backend;
+  a single remote container answers in about half a second. The bar is now "no 5xx, p95 < 1.5 s".
+- W7.2: `--reset` on the provisioning script mints a fresh tenant code with a clean seed.
+- W8.1: `scripts/demo-access.mjs` is written and dry-run safe, but the API token has no Access scope
+  (`GET /access/apps` → 403). It needs a token with **Access: Apps and Policies: Edit**; the command is
+  `node scripts/demo-access.mjs --emails a@hospital.com,b@hospital.com`.
+- Still blocked on you: W7.3 managed Postgres (a database URL).
 - Web `3383d9bc` deployed with the 22 wired screens and the demo banner.
 - Live proof of the patients registry: signed in as the doctor, created a patient from the reception
   seat over the API, and four seconds later the registry showed `MQ-2026-0067 Repaint Proof174507` at

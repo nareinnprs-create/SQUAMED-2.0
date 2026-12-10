@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { Button, ContentPanel, Input, PageHeader, Select, Stack, StatusIndicator } from '@squamed/ui';
+import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 import { DataTable } from '@/components/data-table';
 
 type Row = Record<string, unknown>;
@@ -32,6 +33,9 @@ export function GroupWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Requ
   useEffect(() => {
     void loadGroups();
   }, [loadGroups]);
+
+  // Realtime: another seat's write repaints this screen without waiting for a reload.
+  useRealtimeRefresh(['billing', 'admission', 'patient'], loadGroups);
 
   const loadGroup = useCallback(async () => {
     if (!groupId) return;

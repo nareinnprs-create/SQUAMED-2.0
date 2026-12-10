@@ -16,6 +16,7 @@ import {
   TableHeader,
   TableRow,
 } from '@squamed/ui';
+import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 import { DataTable } from '@/components/data-table';
 
 type Row = Record<string, unknown>;
@@ -181,6 +182,9 @@ export function AiWorkspace({
     if (tab === 'Voice') void loadVoice();
     if (tab === 'Governance') void loadGovernance();
   }, [tab, loadActions, loadAgents, loadVoice, loadGovernance]);
+
+  // Realtime: another seat's write repaints this screen without waiting for a reload.
+  useRealtimeRefresh(['ai'], loadActions);
 
   return (
     <div style={{ padding: 24 }}>

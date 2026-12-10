@@ -22,6 +22,7 @@ import {
   TabsList,
   TabsTrigger,
 } from '@squamed/ui';
+import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 
 export type CatalogKey =
   | 'drugs'
@@ -362,6 +363,9 @@ export function MasterDataWorkspace({ apiFetch }: MasterDataWorkspaceProps) {
   useEffect(() => {
     void load();
   }, [load]);
+
+  // Realtime: another seat's write repaints this screen without waiting for a reload.
+  useRealtimeRefresh(['config', 'patient'], load);
 
   async function toggleActive(row: CatalogRow) {
     setError(null);

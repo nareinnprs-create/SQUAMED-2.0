@@ -16,7 +16,12 @@ const args = Object.fromEntries(
 
 const API = (args.api ?? 'https://api.squamed-2.opraiz.com/api/v1').replace(/\/$/, '');
 const NAME = args.name ?? `Squamed Demo ${Date.now().toString(36).slice(-4).toUpperCase()}`;
-const CODE = (args.code ?? `TENANT-${Date.now().toString(36).slice(-5).toUpperCase()}`).toUpperCase();
+const RESET = args.reset === 'true';
+// A reset cannot delete clinical rows (there is no delete path, by design), so it mints a fresh
+// tenant code with the same name: the hospital gets an empty, seeded demo and the old rows stay
+// untouched until the container reseeds.
+const BASE_CODE = (args.code ?? `TENANT-${Date.now().toString(36).slice(-5).toUpperCase()}`).toUpperCase();
+const CODE = RESET ? `${BASE_CODE}-R${Date.now().toString(36).slice(-4).toUpperCase()}` : BASE_CODE;
 const CITY = args.city ?? 'Pune';
 const PATIENTS = Number(args.patients ?? 12);
 const PASSWORD = 'Demo@12345';

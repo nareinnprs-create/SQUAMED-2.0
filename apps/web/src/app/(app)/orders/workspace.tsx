@@ -21,6 +21,7 @@ import {
   type BadgeVariant,
 } from '@squamed/ui';
 import type { OrderEntryPayload, OrderEntryType } from '@squamed/ui';
+import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 
 export const ORDER_TYPES: OrderEntryType[] = ['lab', 'imaging', 'procedure', 'medication', 'referral'];
 
@@ -325,6 +326,11 @@ export function OrdersWorkspace({ apiFetch }: OrdersWorkspaceProps) {
     setQuery('');
     void loadPatientOrders(patient);
   }
+
+  // Realtime: an order placed or a result released elsewhere repaints the selected patient's orders.
+  useRealtimeRefresh(['encounter', 'prescription', 'lab', 'radiology'], () => {
+    if (selectedPatient) void loadPatientOrders(selectedPatient);
+  });
 
   const filtered = useMemo(() => items.filter((item) => orderMatchesFilters(item, typeFilter, statusFilter)), [items, typeFilter, statusFilter]);
   const statusList = useMemo(() => statusOptions(items), [items]);

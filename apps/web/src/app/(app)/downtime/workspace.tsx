@@ -22,6 +22,7 @@ import {
   TabsTrigger,
   Textarea,
 } from '@squamed/ui';
+import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 
 export type DowntimeWindow = {
   id: string;
@@ -135,6 +136,9 @@ export function DowntimeWorkspace({
   useEffect(() => {
     if (tab === 'log' && !windows) void loadWindows();
   }, [tab, windows, loadWindows]);
+
+  // Realtime: another seat's write repaints this screen without waiting for a reload.
+  useRealtimeRefresh(['ops', 'queue', 'config'], loadWindows);
 
   async function openWindow() {
     if (!reason.trim()) {

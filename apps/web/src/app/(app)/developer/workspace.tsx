@@ -23,6 +23,7 @@ import {
   TableRow,
 } from '@squamed/ui';
 import type { BadgeVariant } from '@squamed/ui';
+import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 
 export interface DeveloperDto {
   id: string;
@@ -181,6 +182,9 @@ export function DeveloperWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
   useEffect(() => {
     void load();
   }, [load]);
+
+  // Realtime: another seat's write repaints this screen without waiting for a reload.
+  useRealtimeRefresh(['config', 'notification'], load);
 
   const loadCredentials = useCallback(
     async (appId: string) => {

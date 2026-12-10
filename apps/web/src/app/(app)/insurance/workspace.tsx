@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { Button, ContentPanel, Input, PageHeader, Select, Stack, StatusIndicator } from '@squamed/ui';
+import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 import { DataTable } from '@/components/data-table';
 
 type Row = Record<string, unknown>;
@@ -36,6 +37,9 @@ export function InsuranceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
   useEffect(() => {
     void load();
   }, [load]);
+
+  // Realtime: another seat's write repaints this screen without waiting for a reload.
+  useRealtimeRefresh(['insurance', 'billing'], load);
 
   async function post(path: string, body: unknown, done: string) {
     setBusy(true);

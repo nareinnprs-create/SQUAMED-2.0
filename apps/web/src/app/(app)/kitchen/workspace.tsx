@@ -18,6 +18,7 @@ import {
   TableRow,
 } from '@squamed/ui';
 import type { BadgeVariant } from '@squamed/ui';
+import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 
 interface MenuItem {
   id: string;
@@ -93,6 +94,9 @@ export function KitchenWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
   useEffect(() => {
     void load();
   }, [load]);
+
+  // Realtime: another seat's write repaints this screen without waiting for a reload.
+  useRealtimeRefresh(['ops', 'admission', 'patient'], load);
 
   async function post(path: string, body: unknown, done: string) {
     setBusy(path);

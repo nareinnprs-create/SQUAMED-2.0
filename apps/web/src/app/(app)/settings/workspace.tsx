@@ -17,6 +17,7 @@ import {
   TableRow,
   type BadgeVariant,
 } from '@squamed/ui';
+import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 
 export interface UserSummaryDto {
   userId: string;
@@ -192,6 +193,9 @@ export function NotificationsPanel({ apiFetch }: NotificationsPanelProps) {
   useEffect(() => {
     void load();
   }, [load]);
+
+  // Realtime: another seat's write repaints this screen without waiting for a reload.
+  useRealtimeRefresh(['config', 'notification'], load);
 
   async function markRead(id: string) {
     setWorking(id);

@@ -22,6 +22,7 @@ import {
   TableRow,
 } from '@squamed/ui';
 import type { BadgeVariant } from '@squamed/ui';
+import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 
 export interface ListingDto {
   id: string;
@@ -178,6 +179,9 @@ export function MarketplaceWorkspace({
   useEffect(() => {
     void load();
   }, [load]);
+
+  // Realtime: another seat's write repaints this screen without waiting for a reload.
+  useRealtimeRefresh(['config', 'notification'], load);
 
   async function install(listingId: string) {
     setBusy(true);

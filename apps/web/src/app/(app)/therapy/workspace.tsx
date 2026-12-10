@@ -19,6 +19,7 @@ import {
   TableRow,
 } from '@squamed/ui';
 import type { BadgeVariant } from '@squamed/ui';
+import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 
 interface Referral {
   id: string;
@@ -70,6 +71,9 @@ export function TherapyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
   useEffect(() => {
     void load();
   }, [load]);
+
+  // Realtime: another seat's write repaints this screen without waiting for a reload.
+  useRealtimeRefresh(['encounter', 'nursing', 'admission'], load);
 
   useEffect(() => {
     const ids = [...new Set(referrals.map((r) => r.patientId))].filter((id) => id && !names[id]);

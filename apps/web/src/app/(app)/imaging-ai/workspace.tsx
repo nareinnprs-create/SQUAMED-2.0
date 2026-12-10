@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { Badge, Button, ContentPanel, Input, Modal, PageHeader, Stack, StatusIndicator, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@squamed/ui';
+import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 import { DataTable } from '@/components/data-table';
 
 type Row = Record<string, unknown>;
@@ -37,6 +38,9 @@ export function ImagingAiWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
   useEffect(() => {
     void load();
   }, [load]);
+
+  // Realtime: another seat's write repaints this screen without waiting for a reload.
+  useRealtimeRefresh(['imaging', 'radiology'], load);
 
   const [dispatchOpen, setDispatchOpen] = useState(false);
   const [radOrderId, setRadOrderId] = useState('');

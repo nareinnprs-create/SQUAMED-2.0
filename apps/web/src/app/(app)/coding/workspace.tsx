@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { Badge, Button, ContentPanel, Input, Modal, PageHeader, Stack, StatusIndicator, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@squamed/ui';
+import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 import { DataTable } from '@/components/data-table';
 
 type Row = Record<string, unknown>;
@@ -41,6 +42,9 @@ export function CodingWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Req
   useEffect(() => {
     void load();
   }, [load]);
+
+  // Realtime: another seat's write repaints this screen without waiting for a reload.
+  useRealtimeRefresh(['encounter', 'patient'], load);
 
   const [answerTarget, setAnswerTarget] = useState<Query | null>(null);
   const [answer, setAnswer] = useState('');

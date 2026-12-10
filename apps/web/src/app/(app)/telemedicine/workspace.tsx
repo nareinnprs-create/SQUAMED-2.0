@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { Badge, Button, ContentPanel, PageHeader, Stack, StatusIndicator, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@squamed/ui';
+import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 
 interface Consult {
   id: string;
@@ -32,6 +33,9 @@ export function TelemedicineWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o
   useEffect(() => {
     void load();
   }, [load]);
+
+  // Realtime: another seat's write repaints this screen without waiting for a reload.
+  useRealtimeRefresh(['encounter', 'appointment', 'patient'], load);
 
   async function act(consult: Consult, action: 'start' | 'complete' | 'cancel') {
     setBusy(consult.id);

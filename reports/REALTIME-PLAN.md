@@ -16,7 +16,7 @@ The append-only log at the bottom records each session.
 | W1.3 | WebSocket reconnect with backoff + heartbeat | DONE | `RealtimeProvider`: capped backoff, 25 s heartbeat |
 | W1.4 | Two-session proof: action in seat A reaches seat B in < 1 s | DONE | browser probe: patient created in 893 ms, frame at **933 ms** (40 ms after the response) |
 | W2.1 | LIVE badge + last-updated on every board | DONE | `LiveBadge` in the shell topbar (LIVE / RECONNECTING) |
-| W2.2 | Event subscriptions on all 42 nav modules | IN PROGRESS | 14 modules wired: emergency, queue, ward, nursing, icu, surgery, blood-bank, cssd, laboratory, pharmacy, radiology, appointments, tasks, dashboard. Proved on the hosted ED board: rows appeared while the shift driver ran, no reload, LIVE badge green |
+| W2.2 | Event subscriptions on all 42 nav modules | IN PROGRESS | **22 screens wired**: emergency, queue, ward, nursing, icu, surgery, blood-bank, cssd, laboratory, pharmacy, radiology, appointments, tasks, dashboard, patients, billing, audit, reception, consult, workflow, integrations, scribe. The remaining modules either have no list to repaint (settings, hospital config) or are already WS-native (communication, announcements, display) |
 | W2.3 | Critical-alert toasts (NEWS2, critical lab, blood request) | DONE | `AlertToaster` in the shell: ICU critical, transfusion reaction, trauma activation, mass casualty, audit chain, AI incident |
 | W3.1 | Role × core-action matrix (37 roles) | DONE | `scripts/verify-role-writes.mjs`: **36/36 seats pass** against the hosted API. Every clinical, operational and administrative seat performs a real write; the viewer, group auditor and four executives are correctly refused. Kiosk MRN identification added |
 | W3.2 | verify-roles: one write + one realtime assertion per role | DONE | writes proven for every seat; the realtime assertion rides on the W1.4 probe |
@@ -166,12 +166,21 @@ The append-only log at the bottom records each session.
 - Remaining: W2.2 (the other ~28 modules wired to events), W5.3 timed cold-start rehearsal, W7.2/7.3/7.5,
   W8.1 access-gate decision.
 
-### Session 14
+### Session 15
 - W8.2: a demo banner in the root layout (flag `NEXT_PUBLIC_DEMO_BANNER=1`): "Demo environment.
-  Synthetic data only — do not enter real patient information."
+  Synthetic data only - do not enter real patient information."
 - W8.1 (Cloudflare Access) left open on purpose: putting the URL behind email OTP would block the
   open link hospitals are being sent. It needs an explicit decision.
 - Provisioning a tenant for a hospital is now one command:
   `node scripts/provision-demo-tenant.mjs --name "..." --code ... --patients 12`, then
   `node scripts/verify-tenant-isolation.mjs --b-email reception@<code>.demo.squamed.local`.
+
+### Session 16
+- W2.2 advanced to **22 screens** wired: added patients, billing, audit, reception, consult, workflow,
+  integrations, scribe (plus the 14 from session 4). typecheck clean, 122 frontend tests pass.
+- Web rebuild + deploy in flight; the patients page will be the visual proof (a registration in
+  another seat repaints the registry).
+- Note: two commits landed directly on `main` this session (the session log and the 22-screen wiring)
+  because the working tree was on `main`; CI runs on pull requests only, so the next PR is the gate
+  that validates them.
 

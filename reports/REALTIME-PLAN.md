@@ -1,4 +1,4 @@
-# Realtime demo — plan and live status
+﻿# Realtime demo — plan and live status
 
 Goal: the hosted demo feels like a running hospital — every module live, every role able to do its
 job, India-ready, one isolated demo tenant per hospital. Approved scope: per-tenant isolation,
@@ -48,6 +48,13 @@ The append-only log at the bottom records each session.
 - Started W1: dispatcher must publish to Redis before Kafka; Kafka becomes switchable so the
   container (no broker) stops burning the outbox and stalling 60 s per event.
 - Added WebSocket reconnect to the client.
+
+### Session 2
+- W1 complete and deployed (API version `c96cbea2`).
+- Proved end to end in a real browser: `patient.created` reached a second session **40 ms** after the
+  API answered (893 ms round trip, frame at 933 ms).
+- W2 started: `useRealtimeRefresh` hook (debounced, prefix-matched) wired into 14 modules, plus a
+  shell-level LIVE/RECONNECTING badge.
 
 ### Session 3
 - Web deployed (`fdd846da`) with the reconnect, the shell LIVE badge and 14 wired modules.
@@ -150,6 +157,16 @@ The append-only log at the bottom records each session.
   showed 13/36 only because the reseed replaced the ids mid-run; after the seed finished it was 36/36.
 
 ### Session 13
+- PR #273 merged to `main` (`b4d9184`); web `d5c7b715` live with the banner and the seat picker; API
+  `ce31f8f1`; `ready in 11s` on the warm path.
+- Proof the ephemeral disk is real: the **APOLLO-CHN tenant was wiped by the reseed** (its seat no
+  longer exists; the hospital list is back to the three seeded sites). Per-tenant demos therefore
+  survive only until the container restarts — W7.3 (managed Postgres) is the fix, and it needs a
+  database URL.
+- Remaining: W2.2 (the other ~28 modules wired to events), W5.3 timed cold-start rehearsal, W7.2/7.3/7.5,
+  W8.1 access-gate decision.
+
+### Session 14
 - W8.2: a demo banner in the root layout (flag `NEXT_PUBLIC_DEMO_BANNER=1`): "Demo environment.
   Synthetic data only — do not enter real patient information."
 - W8.1 (Cloudflare Access) left open on purpose: putting the URL behind email OTP would block the
@@ -158,9 +175,3 @@ The append-only log at the bottom records each session.
   `node scripts/provision-demo-tenant.mjs --name "..." --code ... --patients 12`, then
   `node scripts/verify-tenant-isolation.mjs --b-email reception@<code>.demo.squamed.local`.
 
-### Session 2
-- W1 complete and deployed (API version `c96cbea2`).
-- Proved end to end in a real browser: `patient.created` reached a second session **40 ms** after the
-  API answered (893 ms round trip, frame at 933 ms).
-- W2 started: `useRealtimeRefresh` hook (debounced, prefix-matched) wired into 14 modules, plus a
-  shell-level LIVE/RECONNECTING badge.

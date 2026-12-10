@@ -166,7 +166,7 @@ The append-only log at the bottom records each session.
 - Remaining: W2.2 (the other ~28 modules wired to events), W5.3 timed cold-start rehearsal, W7.2/7.3/7.5,
   W8.1 access-gate decision.
 
-### Session 15
+### Session 14
 - W8.2: a demo banner in the root layout (flag `NEXT_PUBLIC_DEMO_BANNER=1`): "Demo environment.
   Synthetic data only - do not enter real patient information."
 - W8.1 (Cloudflare Access) left open on purpose: putting the URL behind email OTP would block the
@@ -175,7 +175,7 @@ The append-only log at the bottom records each session.
   `node scripts/provision-demo-tenant.mjs --name "..." --code ... --patients 12`, then
   `node scripts/verify-tenant-isolation.mjs --b-email reception@<code>.demo.squamed.local`.
 
-### Session 16
+### Session 15
 - W2.2 advanced to **22 screens** wired: added patients, billing, audit, reception, consult, workflow,
   integrations, scribe (plus the 14 from session 4). typecheck clean, 122 frontend tests pass.
 - Web rebuild + deploy in flight; the patients page will be the visual proof (a registration in
@@ -184,7 +184,7 @@ The append-only log at the bottom records each session.
   because the working tree was on `main`; CI runs on pull requests only, so the next PR is the gate
   that validates them.
 
-### Session 17
+### Session 16
 - W5.3 closed. Forced a real cold start (idle timeout 60 s, cron removed), then measured:
   seats sign in at **113 s**, 60 patients at **143 s**; after a deploy rollout the full seed took
   **224 s**. All under the five-minute acceptance.

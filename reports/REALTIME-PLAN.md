@@ -226,3 +226,12 @@ The append-only log at the bottom records each session.
   - ABDM HIP/HIU consent (needs ABDM sandbox approval);
   - audit WORM archive (needs an S3 store with Object Lock and S3 credentials);
   - APAC placement (attempted once: the container never started; reverted, not retried).
+### Session 20 (AI closure)
+- The assistant is **generative**: the seeded model row now points at Cloudflare Workers AI (@cf/meta/llama-3.3-70b-instruct-fp8-fast) through the OpenAI-compatible adapter; verified in the UI (anaphylaxis answer, 1.8 s). Token comes from the gitignored docker/ai.env, applied by the entrypoint, so a reseed keeps it.
+- Container egress: container.start({ enableInternet: true }); without it the provider call fails.
+- Agents tab now lists the 9 built-in personas (it was calling the empty Agent SDK endpoint).
+- Voice tab has a text command box (the browser has no microphone here); a command is recorded, listed and approved.
+- Seeded demo AI surfaces: certified+published+installed imaging-AI listing, a DX route, a SENT dispatch with a **simulated** finding; an eval dataset + run; one governance incident.
+- Command bar was a false alarm: /ai/command returns message, not eply, and it works.
+- Still external: scribe audio STT, ABDM consent, audit WORM, managed Postgres, Cloudflare Access, APAC placement.
+- Regression after the change: 37/37 roles, 36/36 seats, journey passed, India 5/5.

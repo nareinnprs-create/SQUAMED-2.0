@@ -9,6 +9,7 @@
     "detail": "",
     "consoleErrors": [
       "Failed to load resource: the server responded with a status of 403 ()",
+      "Failed to load resource: the server responded with a status of 403 ()",
       "Failed to load resource: the server responded with a status of 403 ()"
     ],
     "routes": [
@@ -37,7 +38,7 @@
     "role": "ANAESTHESIOLOGIST",
     "department": "Anaesthesia",
     "landing": "/patients",
-    "offered": 12,
+    "offered": 13,
     "verdict": "PASS",
     "detail": "",
     "consoleErrors": [
@@ -78,6 +79,12 @@
       },
       {
         "route": "/tasks",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/wallboard",
         "status": 200,
         "ok": true,
         "detail": ""
@@ -679,7 +686,7 @@
     "role": "CSSD_TECHNICIAN",
     "department": "CSSD / sterile services",
     "landing": "/surgery",
-    "offered": 6,
+    "offered": 7,
     "verdict": "PASS",
     "detail": "",
     "consoleErrors": [
@@ -702,6 +709,12 @@
       },
       {
         "route": "/tasks",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/wallboard",
         "status": 200,
         "ok": true,
         "detail": ""
@@ -735,6 +748,8 @@
     "verdict": "PASS",
     "detail": "",
     "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Failed to load resource: the server responded with a status of 403 ()",
       "Failed to load resource: the server responded with a status of 403 ()"
     ],
     "routes": [
@@ -775,7 +790,7 @@
     "role": "DOCTOR",
     "department": "Internal medicine",
     "landing": "/patients",
-    "offered": 23,
+    "offered": 24,
     "verdict": "PASS",
     "detail": "",
     "consoleErrors": [
@@ -858,6 +873,12 @@
       },
       {
         "route": "/emergency",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/wallboard",
         "status": 200,
         "ok": true,
         "detail": ""
@@ -1173,7 +1194,7 @@
     "role": "HOSPITAL_ADMIN",
     "department": "Hospital administration",
     "landing": "/patients",
-    "offered": 27,
+    "offered": 28,
     "verdict": "PASS",
     "detail": "",
     "consoleErrors": [],
@@ -1276,6 +1297,12 @@
       },
       {
         "route": "/emergency",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/wallboard",
         "status": 200,
         "ok": true,
         "detail": ""
@@ -1427,7 +1454,7 @@
     "role": "KITCHEN_STAFF",
     "department": "Kitchen / dietary",
     "landing": "/patients",
-    "offered": 7,
+    "offered": 8,
     "verdict": "PASS",
     "detail": "",
     "consoleErrors": [
@@ -1456,6 +1483,12 @@
       },
       {
         "route": "/tasks",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/wallboard",
         "status": 200,
         "ok": true,
         "detail": ""
@@ -1613,7 +1646,7 @@
     "role": "NURSE",
     "department": "Ward nursing",
     "landing": "/patients",
-    "offered": 20,
+    "offered": 21,
     "verdict": "PASS",
     "detail": "",
     "consoleErrors": [
@@ -1684,6 +1717,12 @@
       },
       {
         "route": "/emergency",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/wallboard",
         "status": 200,
         "ok": true,
         "detail": ""
@@ -1817,6 +1856,8 @@
     "verdict": "PASS",
     "detail": "",
     "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 403 ()",
+      "Failed to load resource: the server responded with a status of 403 ()",
       "Failed to load resource: the server responded with a status of 403 ()"
     ],
     "routes": [
@@ -2048,6 +2089,7 @@
     "detail": "",
     "consoleErrors": [
       "Failed to load resource: the server responded with a status of 403 ()",
+      "Failed to load resource: the server responded with a status of 403 ()",
       "Failed to load resource: the server responded with a status of 403 ()"
     ],
     "routes": [
@@ -2222,7 +2264,7 @@
     "role": "READ_ONLY_VIEWER",
     "department": "Read-only access",
     "landing": "/patients",
-    "offered": 10,
+    "offered": 11,
     "verdict": "PASS",
     "detail": "",
     "consoleErrors": [
@@ -2251,6 +2293,12 @@
       },
       {
         "route": "/audit",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/wallboard",
         "status": 200,
         "ok": true,
         "detail": ""
@@ -2298,7 +2346,7 @@
     "role": "RECEPTIONIST",
     "department": "Reception and triage",
     "landing": "/patients",
-    "offered": 13,
+    "offered": 14,
     "verdict": "PASS",
     "detail": "",
     "consoleErrors": [
@@ -2356,6 +2404,12 @@
         "detail": ""
       },
       {
+        "route": "/wallboard",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
         "route": "/downtime",
         "status": 200,
         "ok": true,
@@ -2392,7 +2446,7 @@
     "role": "SURGEON",
     "department": "Surgery / OT",
     "landing": "/patients",
-    "offered": 12,
+    "offered": 13,
     "verdict": "PASS",
     "detail": "",
     "consoleErrors": [
@@ -2433,6 +2487,12 @@
       },
       {
         "route": "/tasks",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/wallboard",
         "status": 200,
         "ok": true,
         "detail": ""
@@ -2480,7 +2540,7 @@
     "role": "SYSTEM_ADMIN",
     "department": "IT / system administration",
     "landing": "/dashboard",
-    "offered": 42,
+    "offered": 43,
     "verdict": "PASS",
     "detail": "",
     "consoleErrors": [],
@@ -2631,6 +2691,12 @@
       },
       {
         "route": "/emergency",
+        "status": 200,
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "route": "/wallboard",
         "status": 200,
         "ok": true,
         "detail": ""

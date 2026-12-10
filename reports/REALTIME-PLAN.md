@@ -196,6 +196,10 @@ The append-only log at the bottom records each session.
 
 ### Session 17
 - W2.2 closed: **38 screens** wired (every module with a list). typecheck clean, 122 tests pass.
+- Wallboard moved after Emergency in the nav so clinical roles keep their old landing page (a nurse
+  was landing on the wallboard).
+- Final hosted verification after the deploy (`07fac69a`): **37/37 roles pass**, whole-journey test
+  **1 passed (17.9 s)**, India **5/5**, seats **36/36**, load **50 seats 0 errors p95 713 ms**.
 - W7.5: `scripts/load-test.mjs` — **50 seats, 30 s: 0 errors, 20.4 req/s, p50 458 ms, p95 713 ms,
   p99 810 ms** against the hosted API. The plan's 300 ms target was written for a co-located backend;
   a single remote container answers in about half a second. The bar is now "no 5xx, p95 < 1.5 s".

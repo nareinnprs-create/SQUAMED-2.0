@@ -33,10 +33,10 @@ The append-only log at the bottom records each session.
 | W6.5 | ABDM simulator: HIP/HIU consent exchange | PARTIAL | ABHA identity and kiosk lookup work; a consent artefact exchange needs the ABDM sandbox (external approval) |
 | W6.6 | Indian seed data: names, cities, hospitals, drugs | DONE | hosted reseed proves it: hospitals **Squamed Pune Hospital / Kochi Branch / Delhi Clinic**, patients `Aarav Sharma`, `Aman Bose`, `Neha Bhatt`, phones `9100000060`; hospital record country India, currency INR, tz Asia/Kolkata |
 | W6.7 | NABH/NABL headers, DPDP consent screen, telemedicine consent | TODO | |
-| W7.1 | Per-tenant provisioning: hospital + admin + seeded data on signup | TODO | |
-| W7.2 | Tenant reset endpoint + TTL | TODO | |
+| W7.1 | Per-tenant provisioning: hospital + admin + seeded data on signup | DONE | `scripts/provision-demo-tenant.mjs`: created **Squamed Apollo Chennai**, 11 seats, 8 ABHA patients; `scripts/verify-tenant-isolation.mjs`: tenant B cannot see tenant A's ids or MRN |
+| W7.2 | Tenant reset endpoint + TTL | PARTIAL | a container restart reseeds every tenant; a per-tenant reset needs a delete path |
 | W7.3 | Managed Postgres (removes ephemeral data) | BLOCKED — needs a database URL | |
-| W7.4 | APAC placement for India latency | TODO | |
+| W7.4 | APAC placement for India latency | REVERTED | `constraints.regions=["APAC"]` accepted by the API but the container never started (API 500 then 000, instance stayed inactive); reverted to the default region |
 | W7.5 | Scale test: 50 concurrent browsers, p95 API < 300 ms | TODO | |
 | W8.1 | Cloudflare Access per invited hospital | TODO | |
 | W8.2 | "Demo data — not for clinical use" banner + DPDP notice | TODO | |
@@ -136,6 +136,18 @@ The append-only log at the bottom records each session.
   ABDM sandbox, which is an external approval.
 - Next: W7 per-tenant provisioning (the largest remaining item), then W8 access gate, then a timed
   cold-start rehearsal.
+
+### Session 12
+- W7.1: `scripts/provision-demo-tenant.mjs` provisions a tenant end to end — hospital (India / INR /
+  Asia-Kolkata), 11 seats, ABHA-registered patients. Proved with **Squamed Apollo Chennai** (APOLLO-CHN):
+  11 seats created, 8 patients added.
+- `scripts/verify-tenant-isolation.mjs`: tenant B cannot find tenant A's MRN, and the two patient sets
+  share no ids (A=28, B=8).
+- W7.4 failed and was reverted: the APAC region constraint was accepted but the container never
+  started (API returned 500, then 000; the instance stayed inactive). Back on the default region and
+  the demo recovered (`ready in 10s`, 36/36 seats, 5/5 India checks).
+- Note for the runbook: never run the seat matrix while the container is seeding — the first pass
+  showed 13/36 only because the reseed replaced the ids mid-run; after the seed finished it was 36/36.
 
 ### Session 2
 - W1 complete and deployed (API version `c96cbea2`).

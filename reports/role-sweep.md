@@ -24,7 +24,7 @@ Web https://squamed-2.opraiz.com · API https://api.squamed-2.opraiz.com · 37 r
 | HOSPITAL_ADMIN | /patients | 28 | PASS |  |
 | HR_ADMIN | /tasks | 4 | PASS |  |
 | KIOSK | /patients | 4 | PASS |  |
-| KITCHEN_STAFF | /patients | 8 | PASS |  |
+| KITCHEN_STAFF | /kitchen | 4 | PASS |  |
 | LAB_TECHNICIAN | /patients | 8 | PASS |  |
 | MEDICAL_CODER | /patients | 8 | PASS |  |
 | NURSE | /patients | 21 | PASS |  |

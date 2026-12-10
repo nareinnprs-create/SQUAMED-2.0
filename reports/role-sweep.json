@@ -1453,8 +1453,8 @@
     "email": "kitchen@demo.squamed.local",
     "role": "KITCHEN_STAFF",
     "department": "Kitchen / dietary",
-    "landing": "/patients",
-    "offered": 8,
+    "landing": "/kitchen",
+    "offered": 4,
     "verdict": "PASS",
     "detail": "",
     "consoleErrors": [
@@ -1463,18 +1463,6 @@
       "Failed to load resource: the server responded with a status of 403 ()"
     ],
     "routes": [
-      {
-        "route": "/patients",
-        "status": 200,
-        "ok": true,
-        "detail": ""
-      },
-      {
-        "route": "/ward",
-        "status": 200,
-        "ok": true,
-        "detail": ""
-      },
       {
         "route": "/kitchen",
         "status": 200,
@@ -1488,19 +1476,7 @@
         "detail": ""
       },
       {
-        "route": "/wallboard",
-        "status": 200,
-        "ok": true,
-        "detail": ""
-      },
-      {
         "route": "/communication",
-        "status": 200,
-        "ok": true,
-        "detail": ""
-      },
-      {
-        "route": "/ai",
         "status": 200,
         "ok": true,
         "detail": ""
@@ -1856,8 +1832,6 @@
     "verdict": "PASS",
     "detail": "",
     "consoleErrors": [
-      "Failed to load resource: the server responded with a status of 403 ()",
-      "Failed to load resource: the server responded with a status of 403 ()",
       "Failed to load resource: the server responded with a status of 403 ()"
     ],
     "routes": [

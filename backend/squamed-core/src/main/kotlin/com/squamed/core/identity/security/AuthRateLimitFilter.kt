@@ -53,7 +53,7 @@ class AuthRateLimitFilter(
       windows.compute(key) { _, current ->
         if (current == null || now - current.startedAt >= WINDOW_MS) Window(now, 1) else current.apply { count += 1 }
       }!!
-    if (window.count > LIMIT) {
+    if (window.count > limitFor(request.requestURI)) {
       response.status = HttpStatus.TOO_MANY_REQUESTS.value()
       response.contentType = MediaType.APPLICATION_JSON_VALUE
       response.writer.write(
@@ -93,7 +93,19 @@ class AuthRateLimitFilter(
   }
 
   private companion object {
-    const val LIMIT = 20
+    // Account creation is the dangerous surface, so it stays tight. Login has to absorb a whole
+    // rehearsal signing in 37 seats and a room of presenters behind one NAT, so it is looser; a
+    // production deployment should add per-account lockout on top of this floor.
+    const val LOGIN_LIMIT = 120
+    const val REGISTER_LIMIT = 20
+    const val MFA_LIMIT = 20
     const val WINDOW_MS = 60_000L
   }
+
+  private fun limitFor(path: String): Int =
+    when (path) {
+      "/api/v1/auth/register" -> REGISTER_LIMIT
+      "/api/v1/auth/mfa/verify" -> MFA_LIMIT
+      else -> LOGIN_LIMIT
+    }
 }

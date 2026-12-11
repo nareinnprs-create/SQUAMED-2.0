@@ -17,12 +17,12 @@ touches have a measured number.
 
 | ID | Item | Status | Evidence |
 |---|---|---|---|
-| H1.1 | Unified patient journey timeline (one screen, all flows) | TODO | |
+| H1.1 | Unified patient journey timeline (one screen, all flows) | DONE | GET /patients/{id}/timeline + /patients/{id}/journey; verified on the hosted site (OPD consultation entry, realtime refresh) |
 | H1.2 | Context bar carries the active visit across flows | TODO | |
 | H1.3 | Visit type chosen at registration (OPD / ED / IPD / day-care) | TODO | |
 | H1.4 | OP vs IP invoice type + charge routing | TODO | |
 | H1.5 | Queue → consult link, doctor-wise token | TODO | |
-| H1.6 | Patient age (alternative to DOB) + father/spouse name | TODO | |
+| H1.6 | Patient age (alternative to DOB) + father/spouse name | DONE | age 42 -> DOB 1984-01-01 dobEstimated=true; father Ramesh stored; header shows 42 yrs; migration V150 |
 | H1.7 | OPD consultation fee on registration | TODO | |
 | H1.8 | Free follow-up window (7/15 days) | TODO | |
 | H1.9 | Prescription 1-0-1 notation | TODO | |
@@ -96,3 +96,10 @@ touches have a measured number.
 - Programme created and approved; board above is the source of truth.
 - Starting H1: the journey timeline first (it is the "unified" claim), then the registration and
   flow fixes it depends on.
+
+### Session 2
+- H1.1 journey timeline: a read-only service merges encounters, ED registrations, admissions, lab and radiology orders, prescriptions and queue tokens into one ordered list; the new /patients/{id}/journey screen refreshes on realtime events. Verified in the browser on the hosted stack.
+- H1.6 registration fit: an age is accepted instead of a date of birth (DOB becomes 1 January of the birth year, marked estimated), plus father's and spouse's name. Migration V150; the patient header shows "42 yrs".
+- Contract regenerated from the deployed API; client and SDK codegen rerun in the same change.
+- One "Failed to fetch" was a container restart during verification, not a defect: the same request returned 200 on reload.
+- Next: H1.3 visit type, H1.5 doctor-wise queue, H1.4 OP/IP invoice type, H1.7/H1.8 OPD fee and free follow-up.

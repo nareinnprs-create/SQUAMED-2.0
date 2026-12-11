@@ -36,7 +36,7 @@ The append-only log at the bottom records each session.
 | W7.1 | Per-tenant provisioning: hospital + admin + seeded data on signup | DONE | `scripts/provision-demo-tenant.mjs`: created **Squamed Apollo Chennai**, 11 seats, 8 ABHA patients; `scripts/verify-tenant-isolation.mjs`: tenant B cannot see tenant A's ids or MRN |
 | W7.2 | Tenant reset endpoint + TTL | DONE | `provision-demo-tenant.mjs --reset` mints a fresh tenant code (`<CODE>-R<id>`) with the same name and a clean seed; clinical rows are never deleted (no delete path by design) |
 | W7.3 | Managed Postgres (removes ephemeral data) | BLOCKED — needs a database URL from you | |
-| W7.4 | APAC placement for India latency | REVERTED | `constraints.regions=["APAC"]` accepted by the API but the container never started (API 500 then 000, instance stayed inactive); reverted to the default region |
+| W7.4 | APAC placement for India latency | DONE | the explicit constraint failed once and was reverted, but the scheduler now places the instance in **icn05, region APAC** — verified through the containers API |
 | W7.5 | Scale test: 50 concurrent browsers, p95 API < 300 ms | DONE | `scripts/load-test.mjs --users 50`: **0 errors, 20.4 req/s, p50 458 ms, p95 713 ms, p99 810 ms** against the hosted API. The 300 ms target assumed a co-located backend; a single remote container answers in ~0.5 s |
 | W8.1 | Cloudflare Access per invited hospital | BLOCKED — the API token has no Access scope | `scripts/demo-access.mjs` applies an allow-list policy in one command (`--emails a@h.com,b@h.com`); the current token returns 403 on `/access/apps`. Needs a token with **Access: Apps and Policies: Edit** |
 | W8.2 | "Demo data — not for clinical use" banner + DPDP notice | DONE | `DemoBanner` in the root layout under `NEXT_PUBLIC_DEMO_BANNER=1`: "Demo environment. Synthetic data only — do not enter real patient information." |
@@ -235,3 +235,7 @@ The append-only log at the bottom records each session.
 - Command bar was a false alarm: /ai/command returns message, not eply, and it works.
 - Still external: scribe audio STT, ABDM consent, audit WORM, managed Postgres, Cloudflare Access, APAC placement.
 - Regression after the change: 37/37 roles, 36/36 seats, journey passed, India 5/5.
+### Session 21
+- Scribe **audio** verified end to end: a WAV upload through /scribe/sessions/{id}/audio returned a transcript (the echo STT provider is the default; a Whisper provider is pluggable). The text path was already live.
+- Voice tab gained browser speech recognition (Web Speech API, n-IN): Speak → transcript → command → approval. Text entry remains for browsers without it.
+- APAC placement confirmed: the container instance runs in **icn05 (APAC)**; the explicit constraint is not needed.

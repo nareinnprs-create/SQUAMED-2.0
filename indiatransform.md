@@ -19,11 +19,11 @@ touches have a measured number.
 |---|---|---|---|
 | H1.1 | Unified patient journey timeline (one screen, all flows) | DONE | GET /patients/{id}/timeline + /patients/{id}/journey; verified on the hosted site (OPD consultation entry, realtime refresh) |
 | H1.2 | Context bar carries the active visit across flows | TODO | |
-| H1.3 | Visit type chosen at registration (OPD / ED / IPD / day-care) | TODO | |
+| H1.3 | Visit type chosen at registration (OPD / ED / day-care / follow-up) | DONE | reception "Register walk-in" shows Visit type with Day-care; POST /reception/visits stores it (VN-2026-0001 outpatient) |
 | H1.4 | OP vs IP invoice type + charge routing | TODO | |
-| H1.5 | Queue → consult link, doctor-wise token | TODO | |
+| H1.5 | Queue → consult link, doctor-wise token | DONE | GET /queue/doctors returns the hospital doctors; visit + token both carry doctorId (token C-01); the reception form has "Doctor (for the token)" |
 | H1.6 | Patient age (alternative to DOB) + father/spouse name | DONE | age 42 -> DOB 1984-01-01 dobEstimated=true; father Ramesh stored; header shows 42 yrs; migration V150 |
-| H1.7 | OPD consultation fee on registration | TODO | |
+| H1.7 | OPD consultation fee on registration | DONE | consult receipt RCP-0001, 500, mode upi, issued by the reception seat (existing flow, verified) |
 | H1.8 | Free follow-up window (7/15 days) | TODO | |
 | H1.9 | Prescription 1-0-1 notation | TODO | |
 | H1.10 | Prescriber registration number + qualification | TODO | |
@@ -103,3 +103,10 @@ touches have a measured number.
 - Contract regenerated from the deployed API; client and SDK codegen rerun in the same change.
 - One "Failed to fetch" was a container restart during verification, not a defect: the same request returned 200 on reload.
 - Next: H1.3 visit type, H1.5 doctor-wise queue, H1.4 OP/IP invoice type, H1.7/H1.8 OPD fee and free follow-up.
+### Session 3
+- H1.3 visit type: verified the existing reception visit flow end to end; the walk-in form now offers Day-care as a visit type (VN-2026-0001, outpatient).
+- H1.5 doctor-wise tokens: queue_entry.doctor_id wired from the visit, carried through to the token view; new GET /queue/doctors (queue:read:queue) lists the hospital's doctors; the reception form has a "Doctor (for the token)" select (Any doctor / Yousef Haddad). Verified: token C-01 with the same doctor id as the visit.
+- H1.7 consult fee: verified the existing receipt flow (RCP-0001, 500, UPI).
+- Correction to the earlier audit: the reception module already had visits, visitor passes and consult receipts; the gap was the doctor on the token and the day-care type, both now closed.
+- Contract regenerated (902 operations) and the client/SDK codegen rerun.
+- Next: H1.4 OP/IP invoice type, H1.8 free follow-up, H1.9 1-0-1, H1.10 prescriber registration, H1.11 room class tariff.

@@ -34,6 +34,14 @@ interface Reply {
   redacted: boolean;
 }
 
+interface SpeechRecognitionLike {
+  lang: string;
+  interimResults: boolean;
+  onresult: ((event: { results: { 0: { 0: { transcript: string } } } }) => void) | null;
+  onend: (() => void) | null;
+  onerror: (() => void) | null;
+  start: () => void;
+}
 const TABS = ['Chat', 'Approvals', 'Agents', 'Voice', 'Governance'] as const;
 type Tab = (typeof TABS)[number];
 
@@ -134,6 +142,7 @@ export function AiWorkspace({
   // --- voice ----------------------------------------------------------------
   const [voice, setVoice] = useState<Row[]>([]);
   const [voiceText, setVoiceText] = useState('');
+  const [listening, setListening] = useState(false);
 
   const loadVoice = useCallback(async () => {
     try {
@@ -143,8 +152,26 @@ export function AiWorkspace({
     }
   }, [apiFetch]);
 
-  async function createVoiceCommand() {
-    const text = voiceText.trim();
+  function startListening() {
+    const win = window as unknown as {
+      SpeechRecognition?: new () => SpeechRecognitionLike;
+      webkitSpeechRecognition?: new () => SpeechRecognitionLike;
+    };
+    const Ctor = win.SpeechRecognition ?? win.webkitSpeechRecognition;
+    if (!Ctor) {
+      setError('This browser has no speech recognition — type the command instead.');
+      return;
+    }
+    const recognition = new Ctor();
+    recognition.lang = 'en-IN';
+    recognition.interimResults = false;
+    recognition.onresult = (event) => setVoiceText(event.results[0][0].transcript);
+    recognition.onend = () => setListening(false);
+    recognition.onerror = () => setListening(false);
+    recognition.start();
+    setListening(true);
+  }
+  async function createVoiceCommand() {    const text = voiceText.trim();
     if (!text) return;
     setBusy('voice-create');
     setError(null);
@@ -395,6 +422,9 @@ export function AiWorkspace({
               </div>
               <Button loading={busy === 'voice-create'} disabled={!voiceText.trim()} onClick={() => void createVoiceCommand()}>
                 Send command
+              </Button>
+              <Button variant="outline" onClick={startListening}>
+                {listening ? 'Listening…' : 'Speak'}
               </Button>
             </div>
             <div style={{ fontSize: 12, color: 'var(--sq-fg-muted)', marginTop: 6 }}>

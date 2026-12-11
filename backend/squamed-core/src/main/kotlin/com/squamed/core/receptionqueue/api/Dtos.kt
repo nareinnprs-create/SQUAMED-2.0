@@ -91,6 +91,7 @@ data class QueueCreateDto(
   val priority: String? = null,
   val servicePointId: String? = null,
   val departmentId: UUID? = null,
+  val doctorId: UUID? = null,
 )
 
 data class QueueTypeDto(
@@ -110,6 +111,11 @@ data class QueueTriageLiteDto(
   val tag: String? = null,
 )
 
+data class QueueDoctorView(
+  val id: UUID,
+  val name: String,
+)
+
 data class QueueEntryView(
   val id: UUID?,
   val queueType: String,
@@ -121,6 +127,7 @@ data class QueueEntryView(
   val visitId: UUID?,
   val appointmentId: UUID?,
   val departmentId: UUID?,
+  val doctorId: UUID? = null,
   val servicePointId: String?,
   val servicePointName: String?,
   val servedBy: UUID?,
@@ -147,6 +154,7 @@ data class QueueEntryView(
         visitId = entity.visitId,
         appointmentId = entity.appointmentId,
         departmentId = entity.departmentId,
+        doctorId = entity.doctorId,
         servicePointId = entity.servicePointId,
         servicePointName = entity.servicePointName,
         servedBy = entity.servedBy,

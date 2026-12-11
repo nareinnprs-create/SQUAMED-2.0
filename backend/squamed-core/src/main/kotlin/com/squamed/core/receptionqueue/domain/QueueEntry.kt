@@ -17,6 +17,8 @@ class QueueEntry(
   var queueType: String,
   @Column(name = "department_id")
   var departmentId: UUID? = null,
+  @Column(name = "doctor_id")
+  var doctorId: UUID? = null,
   @Column(name = "service_point_id", length = 50)
   var servicePointId: String? = null,
   @Column(name = "service_point_name", length = 150)

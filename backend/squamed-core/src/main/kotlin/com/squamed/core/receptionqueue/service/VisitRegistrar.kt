@@ -64,6 +64,7 @@ class VisitRegistrar(
           priority = dto.priority,
           servicePointId = null,
           departmentId = dto.departmentId,
+          doctorId = dto.doctorId,
           hospitalId = hospitalId,
         )
       } else {

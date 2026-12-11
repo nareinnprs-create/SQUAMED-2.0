@@ -9,6 +9,7 @@ import com.squamed.core.receptionqueue.api.BoardEntry
 import com.squamed.core.receptionqueue.api.CounterBoardView
 import com.squamed.core.receptionqueue.api.DisplayBoardView
 import com.squamed.core.receptionqueue.api.DisplayTokenView
+import com.squamed.core.receptionqueue.api.QueueDoctorView
 import com.squamed.core.receptionqueue.api.QueueEntryView
 import com.squamed.core.receptionqueue.api.QueueStatsView
 import com.squamed.core.receptionqueue.api.ServicePointDto
@@ -16,6 +17,8 @@ import com.squamed.core.receptionqueue.domain.QueueEntry
 import com.squamed.core.receptionqueue.domain.ServicePoint
 import com.squamed.core.receptionqueue.repository.QueueEntryRepository
 import com.squamed.core.receptionqueue.repository.ServicePointRepository
+import com.squamed.core.identity.repository.UserProfileRepository
+import com.squamed.core.identity.repository.UserRoleRepository
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.Duration
@@ -31,6 +34,8 @@ class QueueService(
   private val configDocumentService: ConfigDocumentService,
   private val eventPublisher: DomainEventPublisher,
   private val announcementService: AnnouncementService,
+  private val userRoleRepository: UserRoleRepository,
+  private val profileRepository: UserProfileRepository,
 ) {
   companion object {
     /** 01.02 built-in priority order; a hospital queue-config `priorityClasses` array overrides it (array order = rank). */
@@ -80,7 +85,17 @@ class QueueService(
     queueEntryRepository.findByQueueTypeAndStatusAndQueueDate(hospitalId, queueType, "waiting", queueDate).size *
       avgConsultMinutes(hospitalId, queueType)
 
-  @Transactional
+  /** Doctors of this hospital, for the reception token form. */
+  @Transactional(readOnly = true)
+  fun doctors(hospitalId: UUID): List<QueueDoctorView> =
+    userRoleRepository
+      .findUserIdsByHospitalIdAndRoleName(hospitalId, "DOCTOR")
+      .distinct()
+      .mapNotNull { userId ->
+        val profile = profileRepository.findByUserId(userId).orElse(null) ?: return@mapNotNull null
+        QueueDoctorView(userId, listOfNotNull(profile.firstName, profile.lastName).joinToString(" ").trim())
+      }
+      .sortedBy { it.name }
   fun addToQueue(
     queueType: String,
     patientId: UUID,
@@ -89,6 +104,7 @@ class QueueService(
     priority: String?,
     servicePointId: String?,
     departmentId: UUID?,
+    doctorId: UUID? = null,
     hospitalId: UUID,
   ): QueueEntryView {
     val today = LocalDate.now()
@@ -100,6 +116,7 @@ class QueueService(
           hospitalId = hospitalId,
           queueType = queueType,
           departmentId = departmentId,
+          doctorId = doctorId,
           servicePointId = servicePointId,
           servicePointName = servicePointName,
           visitId = visitId,

@@ -237,6 +237,7 @@ function PatientPicker({ apiFetch, value, onSelect }: PatientPickerProps) {
 
 interface VisitForm {
   visitType: string;
+  doctorId: string;
   priority: string;
   reason: string;
   addToQueue: boolean;
@@ -245,6 +246,7 @@ interface VisitForm {
 
 const initialForm: VisitForm = {
   visitType: 'outpatient',
+  doctorId: '',
   priority: 'routine',
   reason: '',
   addToQueue: true,
@@ -263,6 +265,7 @@ export default function ReceptionPage() {
   const [submitting, setSubmitting] = useState(false);
   const [form, setForm] = useState<VisitForm>(initialForm);
   const [issuedToken, setIssuedToken] = useState<QueueEntryView | null>(null);
+  const [doctors, setDoctors] = useState<Array<{ id: string; name: string }>>([]);
 
   // 01.03 workspace: patient calling rides the 01.02 queue endpoints.
   const [callingQueue, setCallingQueue] = useState('consult');
@@ -349,6 +352,14 @@ export default function ReceptionPage() {
     if (isReady) void loadVisits();
   }, [isReady, loadVisits]);
 
+  // Doctor-wise tokens: the form needs a pickable list of the hospital's doctors.
+  useEffect(() => {
+    if (!isReady) return;
+    void apiFetch<Array<{ id: string; name: string }>>('/queue/doctors')
+      .then((list) => setDoctors(Array.isArray(list) ? list : []))
+      .catch(() => setDoctors([]));
+  }, [apiFetch, isReady]);
+
   useEffect(() => {
     if (isReady) void loadAdmissionRequests();
   }, [isReady, loadAdmissionRequests]);
@@ -381,6 +392,7 @@ export default function ReceptionPage() {
         body: JSON.stringify({
           patientId: selectedPatient.id,
           visitType: form.visitType,
+          doctorId: form.doctorId || undefined,
           priority: form.priority,
           reason: form.reason,
           addToQueue: form.addToQueue,
@@ -745,7 +757,20 @@ export default function ReceptionPage() {
               >
                 <option value="outpatient">Outpatient</option>
                 <option value="emergency">Emergency</option>
+                <option value="daycare">Day-care</option>
                 <option value="follow-up">Follow-up</option>
+              </Select>
+              <Select
+                label="Doctor (for the token)"
+                value={form.doctorId}
+                onChange={(e) => setForm({ ...form, doctorId: e.target.value })}
+              >
+                <option value="">Any doctor</option>
+                {doctors.map((doctor) => (
+                  <option key={doctor.id} value={doctor.id}>
+                    {doctor.name}
+                  </option>
+                ))}
               </Select>
               <Select
                 label="Priority"

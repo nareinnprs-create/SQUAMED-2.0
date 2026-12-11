@@ -44,8 +44,20 @@ class QueueController(
         priority = dto.priority,
         servicePointId = dto.servicePointId,
         departmentId = dto.departmentId,
+        doctorId = dto.doctorId,
         hospitalId = tenantResolver.pinOrDefault(principal, dto.hospitalId),
       ),
+    )
+
+  /** The doctors a token can be issued for: the reception form needs a pickable list. */
+  @GetMapping("/doctors")
+  @RequiresPermission("queue:read:queue")
+  @Transactional(readOnly = true)
+  fun doctors(
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<List<QueueDoctorView>> =
+    ApiResponse.ok(
+      queueService.doctors(tenantResolver.pinOrDefault(principal, null) ?: throw IllegalArgumentException("HOSPITAL_CONTEXT_REQUIRED")),
     )
 
   @GetMapping("/board")

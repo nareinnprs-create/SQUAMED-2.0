@@ -8388,6 +8388,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/queue/doctors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["doctors"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/queue/display-board": {
         parameters: {
             query?: never;
@@ -8555,7 +8571,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["doctors"];
+        get: operations["doctors_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -12831,6 +12847,8 @@ export interface components {
             appointmentId?: string;
             /** Format: uuid */
             departmentId?: string;
+            /** Format: uuid */
+            doctorId?: string;
             servicePointId?: string;
             servicePointName?: string;
             /** Format: uuid */
@@ -13128,6 +13146,8 @@ export interface components {
             servicePointId?: string;
             /** Format: uuid */
             departmentId?: string;
+            /** Format: uuid */
+            doctorId?: string;
         };
         ApiResponseQueueEntryView: {
             data?: components["schemas"]["QueueEntryView"];
@@ -19748,6 +19768,18 @@ export interface components {
             meta: {
                 [key: string]: unknown;
             };
+        };
+        ApiResponseListQueueDoctorView: {
+            data?: components["schemas"]["QueueDoctorView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        QueueDoctorView: {
+            /** Format: uuid */
+            id: string;
+            name: string;
         };
         ApiResponseDisplayBoardView: {
             data?: components["schemas"]["DisplayBoardView"];
@@ -39363,6 +39395,26 @@ export interface operations {
             };
         };
     };
+    doctors: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListQueueDoctorView"];
+                };
+            };
+        };
+    };
     displayBoard: {
         parameters: {
             query?: never;
@@ -39569,7 +39621,7 @@ export interface operations {
             };
         };
     };
-    doctors: {
+    doctors_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -43160,4 +43212,4 @@ export interface operations {
         };
     };
 }
-// openapi snapshot sha256: 380dfbb412ad12ad1b66664665092cc08d842459b44c1fdb5879714c7308dba6
+// openapi snapshot sha256: c90342f17ca75b884e981f6a3238cc1fe0b616db0bb5e1aa1246e76a641a7601

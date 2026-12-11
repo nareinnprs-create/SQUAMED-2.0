@@ -38,7 +38,18 @@ class PatientController(
   private val tenantResolver: TenantResolver,
   private val documentStorage: PatientDocumentStorage,
   private val documentRepository: PatientDocumentRepository,
+  private val timelineService: com.squamed.core.patient.service.PatientTimelineService,
 ) {
+  /** The unified view: every flow for one patient, newest first. */
+  @GetMapping("/{id}/timeline")
+  @RequiresPermission("patient:read:patient")
+  @Transactional(readOnly = true)
+  fun timeline(
+    @PathVariable id: UUID,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<List<com.squamed.core.patient.service.TimelineEntry>> =
+    ApiResponse.ok(timelineService.timeline(id, tenantResolver.pinOrDefault(principal, null)))
+
   @PostMapping
   @ResponseStatus(HttpStatus.CREATED)
   @RequiresPermission("patient:write:patient")

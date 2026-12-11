@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import {
   Badge,
   Button,
@@ -126,6 +126,7 @@ function Field({ label, value }: { label: string; value?: string | null }) {
 
 export default function PatientDetailPage() {
   const params = useParams<{ id: string }>();
+  const router = useRouter();
   const id = params.id;
   const { apiFetch, apiFetchRaw, isReady } = useApi();
   const [patient, setPatient] = useState<PatientDetail | null>(null);
@@ -392,6 +393,9 @@ export default function PatientDetailPage() {
         description="Patient demographics and clinical records."
         actions={
           <>
+            <Button variant="outline" onClick={() => router.push(`/patients/${params.id}/journey`)}>
+              Journey
+            </Button>
             <input
               ref={photoInputRef}
               type="file"

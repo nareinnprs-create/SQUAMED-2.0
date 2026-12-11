@@ -97,14 +97,15 @@ class PatientService(
               else -> throw IllegalArgumentException("PATIENT_LAST_NAME_REQUIRED")
             },
           preferredName = dto.preferredName,
-          dateOfBirth = dto.dateOfBirth ?: if (unknown) UNKNOWN_SENTINEL_DOB else throw IllegalArgumentException("PATIENT_DATE_OF_BIRTH_REQUIRED"),
+          dateOfBirth =
+            dto.dateOfBirth
+              ?: dto.ageYears?.let { LocalDate.now().minusYears(it.toLong()).withDayOfYear(1) }
+              ?: if (unknown) UNKNOWN_SENTINEL_DOB else throw IllegalArgumentException("PATIENT_DATE_OF_BIRTH_REQUIRED"),
+          ageYears = dto.ageYears,
+          dobEstimated = dto.dateOfBirth == null && dto.ageYears != null,
+          fatherName = dto.fatherName,
+          spouseName = dto.spouseName,
           gender = dto.gender ?: if (unknown) "unknown" else throw IllegalArgumentException("PATIENT_GENDER_REQUIRED"),
-          bloodGroup = dto.bloodGroup,
-          nationality = dto.nationality,
-          religion = dto.religion,
-          maritalStatus = dto.maritalStatus,
-          occupation = dto.occupation,
-          photoUrl = dto.photoUrl,
           phone = dto.phone,
           alternatePhone = dto.alternatePhone,
           email = dto.email,
@@ -220,6 +221,12 @@ class PatientService(
     patient.lastName = dto.lastName ?: patient.lastName
     patient.preferredName = dto.preferredName ?: patient.preferredName
     patient.dateOfBirth = dto.dateOfBirth ?: patient.dateOfBirth
+    if (dto.ageYears != null) {
+      patient.ageYears = dto.ageYears
+      patient.dobEstimated = dto.dateOfBirth == null
+    }
+    patient.fatherName = dto.fatherName ?: patient.fatherName
+    patient.spouseName = dto.spouseName ?: patient.spouseName
     patient.gender = dto.gender ?: patient.gender
     patient.bloodGroup = dto.bloodGroup ?: patient.bloodGroup
     patient.nationality = dto.nationality ?: patient.nationality

@@ -1,0 +1,98 @@
+# India transformation — programme plan and live status
+
+Approved: the unified/agentic/India-first thesis, the ten-metric scorecard, and horizons H1–H4,
+merged with the India plan and the flow plan into one programme.
+
+This file is the tracking board. Every item has a status and the evidence that closed it. The
+append-only log at the bottom records each session.
+
+## Definition of done
+
+A horizon is done only when its proof demo runs against the hosted stack and the scorecard rows it
+touches have a measured number.
+
+## Status board
+
+### H1 — "Unified" (journey timeline, copilots, discharge MVP, flow A–C, India 1)
+
+| ID | Item | Status | Evidence |
+|---|---|---|---|
+| H1.1 | Unified patient journey timeline (one screen, all flows) | TODO | |
+| H1.2 | Context bar carries the active visit across flows | TODO | |
+| H1.3 | Visit type chosen at registration (OPD / ED / IPD / day-care) | TODO | |
+| H1.4 | OP vs IP invoice type + charge routing | TODO | |
+| H1.5 | Queue → consult link, doctor-wise token | TODO | |
+| H1.6 | Patient age (alternative to DOB) + father/spouse name | TODO | |
+| H1.7 | OPD consultation fee on registration | TODO | |
+| H1.8 | Free follow-up window (7/15 days) | TODO | |
+| H1.9 | Prescription 1-0-1 notation | TODO | |
+| H1.10 | Prescriber registration number + qualification | TODO | |
+| H1.11 | Room class + per-class tariff, admission charge | TODO | |
+| H1.12 | ED admission created from the ED (handoff fixed) | TODO | |
+| H1.13 | Role copilots: ED doctor, ward nurse, pharmacist, lab, billing, discharge desk | TODO | |
+| H1.14 | Discharge copilot MVP (assemble + checklist + bill draft) | TODO | |
+| H1.15 | Proof demo: 09:00 patient timeline + 20-minute discharge | TODO | |
+
+### H2 — "Documentation to cash"
+
+| ID | Item | Status |
+|---|---|---|
+| H2.1 | Scribe → note → coding → claim chain with human gates | TODO |
+| H2.2 | Revenue integrity agent (denial prediction, documentation gaps) | TODO |
+| H2.3 | Operations twin v1 (ED wait, bed, OT forecast) | TODO |
+| H2.4 | Critical-result timed escalation to doctor then HOD | TODO |
+| H2.5 | India Phase 2 statutory registers (MLC, birth/death, BMW, IDSP, Schedule H, NABH) | TODO |
+| H2.6 | Flow Phase D–E (IPD completion, pharmacy/lab separation) | TODO |
+
+### H3 — "Everywhere in India"
+
+| ID | Item | Status |
+|---|---|---|
+| H3.1 | Multilingual voice (Hindi + one south Indian language) | TODO |
+| H3.2 | Offline-first PWA (queue, MAR, notes) | TODO |
+| H3.3 | ABDM HIP/HIU | TODO |
+| H3.4 | PM-JAY / CGHS packages + NHCX | TODO |
+| H3.5 | eSanjeevani | TODO |
+| H3.6 | Agent marketplace GA | TODO |
+| H3.7 | India Phase 3–6, flow F–G | TODO |
+
+### H4 — "The network"
+
+| ID | Item | Status |
+|---|---|---|
+| H4.1 | Group intelligence + transfer optimisation | TODO |
+| H4.2 | Opt-in anonymised benchmarks | TODO |
+| H4.3 | ISO 27001 / SOC 2 / DPDP audit | TODO |
+| H4.4 | Research-grade de-identification | TODO |
+
+### Platform blockers (gate several horizons)
+
+| ID | Item | Status |
+|---|---|---|
+| B1 | Managed Postgres (durability) | BLOCKED — needs a database URL |
+| B2 | Cloudflare Access (invite-only) | BLOCKED — needs an Access-scoped token |
+| B3 | Audit WORM (object-lock store) | BLOCKED — needs an object-lock S3 |
+| B4 | India data residency | DECISION — container runs in APAC (Incheon) |
+| B5 | Backups / DR / pen test / DPIA | TODO |
+
+## Scorecard (measured, not claimed)
+
+| Metric | Baseline | Target |
+|---|---|---|
+| ED door-to-doctor | not measured | < 10 min |
+| Time to signed note | manual | < 2 min |
+| Discharge to settled bill | hours | < 30 min |
+| Claim denial rate | not measured | < 5% |
+| Critical-result ack | list + ack | < 5 min |
+| AI suggestion acceptance | not measured | > 40% |
+| Alert precision | unknown | > 70% |
+| Uptime / p95 | single container | 99.9% / < 300 ms |
+| Hospital onboarding | ~20 min | < 1 day |
+| AI cost per consult | cents | < ₹2 |
+
+## Log
+
+### Session 1
+- Programme created and approved; board above is the source of truth.
+- Starting H1: the journey timeline first (it is the "unified" claim), then the registration and
+  flow fixes it depends on.

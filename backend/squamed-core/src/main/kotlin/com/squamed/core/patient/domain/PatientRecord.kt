@@ -29,6 +29,16 @@ class PatientRecord(
   var preferredName: String? = null,
   @Column(name = "date_of_birth", nullable = false)
   var dateOfBirth: LocalDate,
+  // India registration: the desk often knows the age, not the date of birth. The DOB is then an
+  // estimate (1 January of the birth year) and `dobEstimated` says so.
+  @Column(name = "age_years")
+  var ageYears: Int? = null,
+  @Column(name = "dob_estimated", nullable = false)
+  var dobEstimated: Boolean = false,
+  @Column(name = "father_name", length = 160)
+  var fatherName: String? = null,
+  @Column(name = "spouse_name", length = 160)
+  var spouseName: String? = null,
   @Column(name = "gender", nullable = false, length = 20)
   var gender: String,
   @Column(name = "blood_group", length = 5)

@@ -2,6 +2,10 @@ export interface RegistrationForm {
   firstName: string;
   lastName: string;
   dateOfBirth: string;
+  // India: an age is a valid answer when the date of birth is unknown.
+  ageYears: string;
+  fatherName: string;
+  spouseName: string;
   gender: string;
   phone: string;
   qid: string;
@@ -27,7 +31,10 @@ export function buildRegistrationPayload(
       : {
           firstName: form.firstName,
           lastName: form.lastName,
-          dateOfBirth: form.dateOfBirth,
+          dateOfBirth: form.dateOfBirth || undefined,
+          ageYears: !form.dateOfBirth && form.ageYears ? Number(form.ageYears) : undefined,
+          fatherName: form.fatherName || undefined,
+          spouseName: form.spouseName || undefined,
           gender: form.gender,
         }),
     phone: form.phone || undefined,
@@ -39,10 +46,11 @@ export function buildRegistrationPayload(
   };
 }
 
-/** Unknown patients skip the identity fields; known patients need name + DOB + gender. */
+/** Unknown patients skip the identity fields; known patients need name, gender, and DOB or age. */
 export function registrationRequired(
   form: RegistrationForm,
   unknownPatient: boolean,
 ): boolean {
-  return unknownPatient || Boolean(form.firstName.trim() && form.lastName.trim() && form.dateOfBirth && form.gender);
+  const born = Boolean(form.dateOfBirth) || Boolean(form.ageYears.trim());
+  return unknownPatient || Boolean(form.firstName.trim() && form.lastName.trim() && born && form.gender);
 }

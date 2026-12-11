@@ -56,6 +56,9 @@ const emptyForm: RegistrationForm = {
   firstName: '',
   lastName: '',
   dateOfBirth: '',
+  ageYears: '',
+  fatherName: '',
+  spouseName: '',
   gender: '',
   phone: '',
   qid: '',
@@ -242,10 +245,17 @@ export default function PatientsPage() {
               <Stack direction="row" gap={12}>
                 <Input
                   label="Date of birth"
-                  required
                   type="date"
                   value={form.dateOfBirth}
                   onChange={(e) => updateForm('dateOfBirth', e.target.value)}
+                  hint="Leave blank if only the age is known"
+                />
+                <Input
+                  label="Age (years)"
+                  type="number"
+                  value={form.ageYears}
+                  onChange={(e) => updateForm('ageYears', e.target.value)}
+                  hint="Used when the date of birth is unknown"
                 />
                 <Select
                   label="Gender"
@@ -260,6 +270,18 @@ export default function PatientsPage() {
                   <option value="male">male</option>
                   <option value="other">other</option>
                 </Select>
+              </Stack>
+              <Stack direction="row" gap={12}>
+                <Input
+                  label="Father's name"
+                  value={form.fatherName}
+                  onChange={(e) => updateForm('fatherName', e.target.value)}
+                />
+                <Input
+                  label="Spouse's name"
+                  value={form.spouseName}
+                  onChange={(e) => updateForm('spouseName', e.target.value)}
+                />
               </Stack>
             </>
           ) : null}

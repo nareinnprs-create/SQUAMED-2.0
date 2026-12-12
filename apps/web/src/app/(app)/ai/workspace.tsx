@@ -125,8 +125,8 @@ export function AiWorkspace({
       apiFetch<Row[]>('/agent-sdk/agents').catch(() => [] as Row[]),
       apiFetch<Row[]>('/ai/agents').catch(() => [] as Row[]),
     ]);
-    setAgents(external ?? []);
-    setPersonas(builtIn ?? []);
+    setAgents(Array.isArray(external) ? external : []);
+    setPersonas(Array.isArray(builtIn) ? builtIn : []);
   }, [apiFetch]);
 
   async function agentAction(agent: Row, action: 'activate' | 'suspend') {

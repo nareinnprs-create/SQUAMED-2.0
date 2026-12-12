@@ -42,6 +42,8 @@ export function PatientContextBar() {
       </div>
       {visit ? (
         <div
+          role="region"
+          aria-label={t('shell.visit.context')}
           style={{
             display: 'flex',
             alignItems: 'center',
@@ -59,8 +61,8 @@ export function PatientContextBar() {
           <span style={{ opacity: 0.7 }}>{visit.status}</span>
           <button
             type="button"
-            aria-label="Clear visit context"
-            title="Clear visit context"
+            aria-label={t('shell.visit.clear')}
+            title={t('shell.visit.clear')}
             onClick={() => setVisit(null)}
             style={{ border: 0, background: 'transparent', cursor: 'pointer', fontSize: 13 }}
           >

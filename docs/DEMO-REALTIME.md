@@ -81,6 +81,29 @@ node scripts/verify-tenant-isolation.mjs --b-email reception@apollochn.demo.squa
 The first command prints the seat table to hand over; the second proves the new tenant cannot see the
 main demo tenant's patients. Every row is scoped by hospital_id.
 
+## 7. The proof demo: 09:00 to discharge in one run
+
+`node scripts/proof-demo.mjs` runs one patient across every India flow on the hosted stack and prints
+the step table plus the journey timeline it produced:
+
+```
+01 registration      MRN + id
+02 OPD visit + token VN-2026-000x, token C-0x
+03 consultation      encounter id
+04 prescription      Paracetamol 1-0-1, prescriber MH-12345
+05 lab order         LO-2026-000x
+06 lab result        collected -> verified -> released
+07 pharmacy dispense stock ensured, 6 units
+08 admission         bed allocated
+09 interim bill      INV-2026-000x INR with a room-rent line
+10 discharge packet  open checklist items + bill draft
+11 discharge         checklist clear
+12 journey timeline  every flow in order
+```
+
+It exits non-zero if any step fails or the whole run exceeds the 20-minute discharge budget
+(`--budgetMinutes`). Point the room at `/patients/<id>/journey` for the same list on screen, and at
+`/ward` to watch the bed go back to available.
 ## Limits you should know before promising anything
 
 - One container, one hospital: every viewer shares the same demo tenant unless you provision one per

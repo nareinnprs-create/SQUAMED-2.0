@@ -82,6 +82,15 @@ if [ "$ready" = 1 ]; then
   fi
   pwsh -NoProfile -File /app/scripts/seed-demo-users.ps1 -Base http://127.0.0.1:8080 || true
   pwsh -NoProfile -File /app/scripts/seed-demo-data.ps1 -Base http://127.0.0.1:8080 || true
+
+  # Schedule H: a prescription carries the prescriber's council registration and qualification.
+  cat > /tmp/schedule-h.sql <<'SQL'
+UPDATE identity.user_profile p
+SET registration_number = 'MH-12345', qualification = 'MBBS, MD (Internal Medicine)'
+FROM identity."user" u
+WHERE p.user_id = u.id AND u.email = 'doctor@demo.squamed.local' AND p.registration_number IS NULL;
+SQL
+  su postgres -c "$PGBIN/psql -d squamed -f /tmp/schedule-h.sql" >/dev/null || true
 fi
 
 wait "$APP_PID"

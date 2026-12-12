@@ -12903,6 +12903,9 @@ export interface components {
             registrationStartedAt: string;
             /** Format: date-time */
             registeredAt?: string;
+            feeWaived: boolean;
+            /** Format: uuid */
+            followUpOf?: string;
             /** Format: date-time */
             createdAt?: string;
         };
@@ -16851,6 +16854,7 @@ export interface components {
             form?: string;
             dose?: string;
             frequency?: string;
+            frequencyCode?: string;
             route?: string;
             duration?: string;
             instructions?: string;
@@ -16885,6 +16889,7 @@ export interface components {
             form?: string;
             dose?: string;
             frequency?: string;
+            frequencyCode?: string;
             route?: string;
             duration?: string;
             instructions?: string;
@@ -16894,6 +16899,8 @@ export interface components {
             status: string;
             /** Format: uuid */
             prescribedBy?: string;
+            prescriberRegistration?: string;
+            prescriberQualification?: string;
             /** Format: date-time */
             prescribedAt?: string;
             overrideReason?: string;
@@ -17944,6 +17951,7 @@ export interface components {
             /** Format: uuid */
             visitId?: string;
             discountQar?: number;
+            invoiceType?: string;
             payerClass?: string;
             discountReason?: string;
         };
@@ -17992,6 +18000,7 @@ export interface components {
             hospitalId?: string;
             /** Format: uuid */
             visitId?: string;
+            invoiceType: string;
             /** Format: uuid */
             patientId: string;
             invoiceNumber: string;
@@ -20964,6 +20973,7 @@ export interface components {
             type?: string;
             /** Format: int32 */
             maxBeds?: number;
+            tariffPerDay?: number;
         };
         RoomTreeDto: {
             room: components["schemas"]["RoomDto"];
@@ -43212,4 +43222,4 @@ export interface operations {
         };
     };
 }
-// openapi snapshot sha256: c90342f17ca75b884e981f6a3238cc1fe0b616db0bb5e1aa1246e76a641a7601
+// openapi snapshot sha256: 4b99b2d999a24785e4088111d8d29f53af322106fce13321fff1b4c1af0b2548

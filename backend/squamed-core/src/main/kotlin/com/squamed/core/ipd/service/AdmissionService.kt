@@ -571,9 +571,12 @@ class AdmissionService(
         ).toInt()
         .coerceAtLeast(1)
     if (hours <= 0) throw IllegalArgumentException("ROOM_CHARGE_HOURS_INVALID")
+    // India: the room master carries the per-day tariff; fall back to a tariff item when absent.
+    val room = bed?.roomId?.let { roomRepository.findById(it).orElse(null) }
     val roomCode = "ROOM-" + (bed?.type ?: "standard").uppercase()
     val rate =
       dto.unitPriceQar
+        ?: room?.tariffPerDay?.takeIf { it.signum() > 0 }
         ?: tariffItemRepository.findByCode(admission.hospitalId, roomCode).firstOrNull { it.isActive }?.priceQar
         ?: throw IllegalArgumentException("ROOM_RATE_NOT_CONFIGURED")
     return billingService.postCharge(

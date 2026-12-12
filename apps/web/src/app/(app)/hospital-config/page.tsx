@@ -25,10 +25,23 @@ interface Department {
   status: string;
 }
 
+interface Room {
+  id: string;
+  name: string;
+  code: string | null;
+  type: string;
+  maxBeds: number;
+  tariffPerDay: number | null;
+}
+
 export default function HospitalConfigPage() {
   const { accessToken } = useAuth();
   const [hospitals, setHospitals] = useState<Hospital[]>([]);
   const [departments, setDepartments] = useState<Department[]>([]);
+  const [rooms, setRooms] = useState<Room[]>([]);
+  const [tariffs, setTariffs] = useState<Record<string, string>>({});
+  const [roomModal, setRoomModal] = useState(false);
+  const [newRoom, setNewRoom] = useState({ name: '', code: '', type: 'general', maxBeds: '1', tariffPerDay: '0' });
   const [selectedHospital, setSelectedHospital] = useState<Hospital | null>(null);
   const [hospitalModal, setHospitalModal] = useState(false);
   const [deptModal, setDeptModal] = useState(false);
@@ -69,6 +82,48 @@ export default function HospitalConfigPage() {
       setDepartments(data ?? []);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to load departments');
+    }
+    try {
+      const data = await authorizedFetch(`/hospital-config/hospitals/${hospital.id}/rooms`);
+      setRooms(data ?? []);
+      setTariffs(Object.fromEntries((data ?? []).map((r: Room) => [r.id, String(r.tariffPerDay ?? 0)])));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to load rooms');
+    }
+  }
+
+  // India: room rent is billed per class, so the tariff lives on the room master.
+  async function saveTariff(room: Room, tariffPerDay: string) {
+    if (!selectedHospital) return;
+    try {
+      await authorizedFetch(`/hospital-config/hospitals/${selectedHospital.id}/rooms/${room.id}`, {
+        method: 'PUT',
+        body: JSON.stringify({ tariffPerDay: Number(tariffPerDay) }),
+      });
+      await openHospital(selectedHospital);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to save tariff');
+    }
+  }
+
+  async function createRoom() {
+    if (!selectedHospital) return;
+    try {
+      await authorizedFetch(`/hospital-config/hospitals/${selectedHospital.id}/rooms`, {
+        method: 'POST',
+        body: JSON.stringify({
+          name: newRoom.name,
+          code: newRoom.code,
+          type: newRoom.type,
+          maxBeds: Number(newRoom.maxBeds),
+          tariffPerDay: Number(newRoom.tariffPerDay),
+        }),
+      });
+      setRoomModal(false);
+      setNewRoom({ name: '', code: '', type: 'general', maxBeds: '1', tariffPerDay: '0' });
+      await openHospital(selectedHospital);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to create room');
     }
   }
 
@@ -160,6 +215,54 @@ export default function HospitalConfigPage() {
         {selectedHospital ? (
           <ContentPanel>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
+              <strong>Rooms &amp; tariffs — {selectedHospital.name}</strong>
+              <Button size="sm" onClick={() => setRoomModal(true)}>Add room</Button>
+            </div>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Code</TableHead>
+                  <TableHead>Name</TableHead>
+                  <TableHead>Class</TableHead>
+                  <TableHead>Beds</TableHead>
+                  <TableHead>Tariff / day</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {rooms.length === 0 ? (
+                  <TableRow>
+                    <TableCell>No rooms yet.</TableCell>
+                  </TableRow>
+                ) : (
+                  rooms.map((room) => (
+                    <TableRow key={room.id}>
+                      <TableCell>{room.code}</TableCell>
+                      <TableCell>{room.name}</TableCell>
+                      <TableCell>{room.type}</TableCell>
+                      <TableCell>{room.maxBeds}</TableCell>
+                      <TableCell>
+                        <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end' }}>
+                          <Input
+                            label=""
+                            value={tariffs[room.id] ?? ''}
+                            onChange={(e) => setTariffs({ ...tariffs, [room.id]: e.target.value })}
+                          />
+                          <Button size="sm" variant="outline" onClick={() => void saveTariff(room, tariffs[room.id] ?? '0')}>
+                            Save
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
+            </Table>
+          </ContentPanel>
+        ) : null}
+
+        {selectedHospital ? (
+          <ContentPanel>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
               <strong>Departments — {selectedHospital.name}</strong>
               <Button size="sm" onClick={() => setDeptModal(true)}>Add department</Button>
             </div>
@@ -212,6 +315,31 @@ export default function HospitalConfigPage() {
           <Input label="Code" value={newHospital.code} onChange={(e) => setNewHospital({ ...newHospital, code: e.target.value })} />
           <Input label="Country" value={newHospital.country} onChange={(e) => setNewHospital({ ...newHospital, country: e.target.value })} />
           <Input label="City" value={newHospital.city} onChange={(e) => setNewHospital({ ...newHospital, city: e.target.value })} />
+        </Stack>
+      </Modal>
+
+      <Modal
+        open={roomModal}
+        onClose={() => setRoomModal(false)}
+        title="Add room"
+        description="A room class with its per-day tariff."
+        footer={
+          <>
+            <Button variant="outline" onClick={() => setRoomModal(false)}>Cancel</Button>
+            <Button onClick={() => void createRoom()}>Create</Button>
+          </>
+        }
+      >
+        <Stack gap={12}>
+          <Input label="Name" value={newRoom.name} onChange={(e) => setNewRoom({ ...newRoom, name: e.target.value })} />
+          <Input label="Code" value={newRoom.code} onChange={(e) => setNewRoom({ ...newRoom, code: e.target.value })} />
+          <Input label="Class" value={newRoom.type} onChange={(e) => setNewRoom({ ...newRoom, type: e.target.value })} />
+          <Input label="Beds" value={newRoom.maxBeds} onChange={(e) => setNewRoom({ ...newRoom, maxBeds: e.target.value })} />
+          <Input
+            label="Tariff per day (INR)"
+            value={newRoom.tariffPerDay}
+            onChange={(e) => setNewRoom({ ...newRoom, tariffPerDay: e.target.value })}
+          />
         </Stack>
       </Modal>
 

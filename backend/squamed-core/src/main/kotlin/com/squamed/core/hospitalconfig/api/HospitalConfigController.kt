@@ -5,6 +5,7 @@ import com.squamed.core.hospitalconfig.domain.Bed
 import com.squamed.core.hospitalconfig.domain.Department
 import com.squamed.core.hospitalconfig.domain.Hospital
 import com.squamed.core.hospitalconfig.domain.HospitalService
+import com.squamed.core.hospitalconfig.domain.Room
 import com.squamed.core.hospitalconfig.domain.Specialty
 import com.squamed.core.hospitalconfig.domain.Ward
 import com.squamed.core.hospitalconfig.repository.BedRepository
@@ -339,6 +340,60 @@ class HospitalConfigController(
         ),
       )
     return ApiResponse.ok(WardDto.from(ward))
+  }
+
+  @GetMapping("/hospitals/{hospitalId}/rooms")
+  @RequiresPermission("hospital-config:read:ward")
+  @Transactional(readOnly = true)
+  fun listRooms(
+    @PathVariable hospitalId: UUID,
+  ): ApiResponse<List<RoomDto>> = ApiResponse.ok(roomRepository.findByHospitalId(hospitalId).map(RoomDto::from))
+
+  @PostMapping("/hospitals/{hospitalId}/rooms")
+  @ResponseStatus(HttpStatus.CREATED)
+  @RequiresPermission("hospital-config:write:ward")
+  @Transactional
+  fun createRoom(
+    @PathVariable hospitalId: UUID,
+    @RequestBody dto: RoomDto,
+  ): ApiResponse<RoomDto> {
+    requireHospitalExists(hospitalId)
+    val room =
+      roomRepository.save(
+        Room(
+          hospitalId = hospitalId,
+          wardId = dto.wardId,
+          buildingId = dto.buildingId,
+          floor = dto.floor,
+          name = dto.name ?: throw IllegalArgumentException("ROOM_NAME_REQUIRED"),
+          code = dto.code,
+          type = dto.type ?: "general",
+          maxBeds = dto.maxBeds ?: 1,
+          tariffPerDay = dto.tariffPerDay ?: java.math.BigDecimal.ZERO,
+        ),
+      )
+    return ApiResponse.ok(RoomDto.from(room))
+  }
+
+  @PutMapping("/hospitals/{hospitalId}/rooms/{id}")
+  @RequiresPermission("hospital-config:write:ward")
+  @Transactional
+  fun updateRoom(
+    @PathVariable hospitalId: UUID,
+    @PathVariable id: UUID,
+    @RequestBody dto: RoomDto,
+  ): ApiResponse<RoomDto> {
+    val room =
+      roomRepository.findById(id).orElseThrow {
+        IllegalArgumentException("ROOM_NOT_FOUND")
+      }
+    if (room.hospitalId != hospitalId) throw IllegalArgumentException("ROOM_HOSPITAL_MISMATCH")
+    dto.name?.let { room.name = it }
+    dto.code?.let { room.code = it }
+    dto.type?.let { room.type = it }
+    dto.maxBeds?.let { room.maxBeds = it }
+    dto.tariffPerDay?.let { room.tariffPerDay = it }
+    return ApiResponse.ok(RoomDto.from(roomRepository.save(room)))
   }
 
   @GetMapping("/hospitals/{hospitalId}/beds")

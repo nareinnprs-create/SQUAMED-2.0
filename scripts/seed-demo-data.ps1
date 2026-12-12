@@ -86,13 +86,27 @@ if (-not $ward) {
   Write-Output 'Created ward W-A'
 }
 $beds = (Api GET "/hospital-config/hospitals/$demoHospitalId/beds" $null $adminToken).data
+# India: room classes carry the per-day tariff that the interim bill posts.
+$roomSpecs = @(
+  @{ name = 'General Ward bed'; code = 'R-GEN'; type = 'general'; maxBeds = 6; tariffPerDay = 1500 },
+  @{ name = 'Semi-private room'; code = 'R-SEMI'; type = 'semi-private'; maxBeds = 2; tariffPerDay = 3000 },
+  @{ name = 'Private room'; code = 'R-PVT'; type = 'private'; maxBeds = 1; tariffPerDay = 5000 }
+)
+$rooms = (Api GET "/hospital-config/hospitals/$demoHospitalId/rooms" $null $adminToken).data
+foreach ($spec in $roomSpecs) {
+  if (-not ($rooms | Where-Object { $_.code -eq $spec.code })) {
+    Api POST "/hospital-config/hospitals/$demoHospitalId/rooms" ($spec + @{ wardId = $ward.id }) $adminToken | Out-Null
+  }
+}
+$rooms = (Api GET "/hospital-config/hospitals/$demoHospitalId/rooms" $null $adminToken).data
 if (-not ($beds | Where-Object { $_.wardId -eq $ward.id })) {
   for ($b = 1; $b -le 20; $b++) {
     Api POST "/hospital-config/hospitals/$demoHospitalId/beds" @{
       wardId = $ward.id; label = ('B-{0:D2}' -f $b); type = 'standard'
+      roomId = ($rooms | Where-Object { $_.code -eq $roomSpecs[($b - 1) % 3].code } | Select-Object -First 1).id
     } $adminToken | Out-Null
   }
-  Write-Output 'Created 10 beds in ward W-A'
+  Write-Output 'Created 20 beds across 3 room classes in ward W-A'
 }
 
 # --- people ------------------------------------------------------------------

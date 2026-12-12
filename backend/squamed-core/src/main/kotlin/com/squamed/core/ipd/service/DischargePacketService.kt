@@ -19,11 +19,18 @@ data class BillDraftLine(
   val amount: BigDecimal,
 )
 
+data class OpenInvoiceLine(
+  val invoiceNumber: String,
+  val total: BigDecimal,
+  val due: BigDecimal,
+)
+
 data class DischargePacketView(
   val admissionId: UUID,
   val summaryDraft: String,
   val checklist: DischargeChecklistView,
   val billDraft: List<BillDraftLine>,
+  val openInvoices: List<OpenInvoiceLine>,
   val billTotal: BigDecimal,
   val openItems: List<String>,
   val readyToDischarge: Boolean,
@@ -39,6 +46,7 @@ class DischargePacketService(
   private val admissionRepository: AdmissionRepository,
   private val checklistRepository: DischargeChecklistRepository,
   private val chargeRepository: ChargeRepository,
+  private val invoiceRepository: com.squamed.core.billing.repository.InvoiceRepository,
   private val prescriptionRepository: PrescriptionRepository,
   private val timelineService: PatientTimelineService,
 ) {
@@ -65,7 +73,14 @@ class DischargePacketService(
         it.status == "posted" && (admittedAt == null || !it.postedAt.isBefore(admittedAt))
       }
     val billDraft = charges.map { BillDraftLine(it.chargeName, it.quantity, it.totalQar) }
-    val billTotal = charges.fold(BigDecimal.ZERO) { sum, charge -> sum.add(charge.totalQar) }
+    // An interim bill has already consumed its charges into an invoice, so the desk needs the dues too.
+    val openInvoices =
+      invoiceRepository.findByPatientId(admission.hospitalId, admission.patientId).filter {
+        it.status == "unpaid" || it.status == "partial"
+      }
+    val chargeTotal = charges.fold(BigDecimal.ZERO) { sum, charge -> sum.add(charge.totalQar) }
+    val invoiceDue = openInvoices.fold(BigDecimal.ZERO) { sum, invoice -> sum.add(invoice.amountDueQar) }
+    val billTotal = chargeTotal.add(invoiceDue)
 
     val meds =
       prescriptionRepository.findByPatientId(admission.patientId).filter { prescription ->
@@ -111,6 +126,7 @@ class DischargePacketService(
       summaryDraft = draft,
       checklist = checklist,
       billDraft = billDraft,
+      openInvoices = openInvoices.map { OpenInvoiceLine(it.invoiceNumber, it.totalQar, it.amountDueQar) },
       billTotal = billTotal,
       openItems = openItems,
       readyToDischarge = openItems.isEmpty(),

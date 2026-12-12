@@ -43,13 +43,14 @@ async function login(username, password = 'Demo@12345') {
 async function step(name, run) {
   const at = Date.now();
   try {
-    const detail = await run();
+    // run() returns { detail, value }: the log line is human copy, value is what later steps need.
+    const { detail, value } = await run();
     steps.push({ name, ok: true, ms: Date.now() - at, detail });
-    console.log(`  ok   ${name} (${Date.now() - at} ms)${detail ? ` — ${detail}` : ''}`);
-    return detail;
+    console.log(`  ok   ${name} (${Date.now() - at} ms)${detail ? ` - ${detail}` : ''}`);
+    return value ?? true;
   } catch (error) {
     steps.push({ name, ok: false, ms: Date.now() - at, detail: error.message });
-    console.log(`  FAIL ${name} (${Date.now() - at} ms) — ${error.message}`);
+    console.log(`  FAIL ${name} (${Date.now() - at} ms) - ${error.message}`);
     return null;
   }
 }
@@ -78,7 +79,7 @@ async function main() {
       hospitalId: hospital.id,
     });
     const row = created.patient ?? created;
-    return `${row.mrn} (${row.id.slice(0, 8)})`;
+    return { detail: `${row.mrn} (${row.id.slice(0, 8)})`, value: row };
   });
   if (!patient) throw new Error('registration failed; nothing to prove');
 
@@ -91,7 +92,7 @@ async function main() {
       addToQueue: true,
       queueType: 'consult',
     });
-    return `${result.visit.visitNumber} token ${result.queueEntry?.tokenNumber ?? '-'}`;
+    return { detail: `${result.visit.visitNumber} token ${result.queueEntry?.tokenNumber ?? '-'}`, value: result.visit };
   });
 
   const encounter = await step('03 consultation', async () => {
@@ -100,11 +101,12 @@ async function main() {
       chiefComplaint: 'fever and cough',
       reason: 'walk-in',
     });
-    return `encounter ${created.id.slice(0, 8)}`;
+    return { detail: `encounter ${created.id.slice(0, 8)}`, value: created };
   });
 
   const prescription = await step('04 prescription (1-0-1)', async () => {
     const rx = await call(doctor, 'POST', `/encounters/${encounter.id}/prescriptions`, {
+      patientMrn: patient.mrn,
       drugName: 'Paracetamol',
       dose: '500 mg',
       frequency: 'twice daily',
@@ -113,17 +115,18 @@ async function main() {
       duration: '3 days',
       quantity: 6,
     });
-    return `${rx.drugName} ${rx.frequencyCode} reg ${rx.prescriberRegistration ?? '-'}`;
+    return { detail: `${rx.drugName} ${rx.frequencyCode} reg ${rx.prescriberRegistration ?? '-'}`, value: rx };
   });
 
   const labOrder = await step('05 lab order', async () => {
-    const order = await call(doctor, 'POST', '/lab/orders', {
+    const created = await call(doctor, 'POST', '/lab/orders', {
       patientId: patient.id,
       encounterId: encounter.id,
       tests: [{ testCode: 'DEMO-CBC', testName: 'Complete blood count' }],
       priority: 'urgent',
     });
-    return order.orderNumber;
+    const order = created.order ?? created;
+    return { detail: order.orderNumber, value: order };
   });
 
   await step('06 lab result released', async () => {
@@ -137,7 +140,7 @@ async function main() {
     });
     await call(lab, 'POST', `/lab/orders/${labOrder.id}/verify`, {});
     await call(lab, 'POST', `/lab/orders/${labOrder.id}/release`, {});
-    return 'collected → verified → released';
+    return { detail: 'collected -> verified -> released' };
   });
 
   await step('07 pharmacy dispense', async () => {
@@ -161,7 +164,7 @@ async function main() {
       quantity: 6,
       unitPrice: 2.5,
     });
-    return `${dispensed.dispensationNumber ?? dispensed.id?.slice(0, 8)} x6`;
+    return { detail: `${dispensed.dispensationNumber ?? dispensed.id?.slice(0, 8)} x6` };
   });
 
   const admission = await step('08 admission', async () => {
@@ -172,22 +175,33 @@ async function main() {
       admissionDiagnosis: 'Community-acquired pneumonia',
       source: 'opd',
     });
-    return `bed ${created.bedId?.slice(0, 8)}`;
+    return { detail: `bed ${created.bedId?.slice(0, 8)}`, value: created };
   });
 
-  await step('09 interim bill with room rent', async () => {
+  const interimBill = await step('09 interim bill with room rent', async () => {
     const bill = await call(reception, 'POST', `/admissions/${admission.id}/interim-bill`);
     const roomLine = bill.lines.find((line) => line.description.startsWith('Room rent'));
     if (!roomLine) throw new Error('no room rent line on the interim bill');
-    return `${bill.invoice.invoiceNumber} ${bill.invoice.currency} ${bill.invoice.totalQar} (${roomLine.description})`;
+    return {
+      detail: `${bill.invoice.invoiceNumber} ${bill.invoice.currency} ${bill.invoice.totalQar} (${roomLine.description})`,
+      value: bill.invoice,
+    };
   });
 
   await step('10 discharge packet', async () => {
     const packet = await call(reception, 'GET', `/admissions/${admission.id}/discharge-packet`);
-    return `${packet.openItems.length} open, bill draft ${packet.billTotal}`;
+    return { detail: `${packet.openItems.length} open, bill draft ${packet.billTotal}` };
   });
 
   await step('11 discharge', async () => {
+    // The final-bill gate refuses an unsettled invoice, so the desk collects before it closes.
+    if (interimBill) {
+      await call(reception, 'POST', `/invoices/${interimBill.id}/payments`, {
+        method: 'upi',
+        amountQar: interimBill.amountDueQar ?? interimBill.totalQar,
+        reference: `PROOF-${stamp}`,
+      });
+    }
     await call(reception, 'POST', `/admissions/${admission.id}/checklist/pharmacy_return`, {});
     await call(reception, 'POST', `/admissions/${admission.id}/checklist/final_bill`, {});
     await call(reception, 'POST', `/admissions/${admission.id}/discharge`, {
@@ -195,12 +209,12 @@ async function main() {
       dischargeNotes: 'Proof demo: discharged after observation.',
     });
     const packet = await call(reception, 'GET', `/admissions/${admission.id}/discharge-packet`);
-    return packet.readyToDischarge ? 'checklist clear' : `still open: ${packet.openItems.join(', ')}`;
+    return { detail: packet.readyToDischarge ? 'checklist clear' : `still open: ${packet.openItems.join(', ')}` };
   });
 
   const timeline = await step('12 journey timeline', async () => {
     const entries = await call(reception, 'GET', `/patients/${patient.id}/timeline`);
-    return `${entries.length} events across ${[...new Set(entries.map((e) => e.flow))].join('/')}`;
+    return { detail: `${entries.length} events across ${[...new Set(entries.map((e) => e.flow))].join('/')}`, value: entries };
   });
 
   if (timeline) {

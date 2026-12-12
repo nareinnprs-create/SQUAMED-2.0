@@ -64,6 +64,7 @@ export function AiWorkspace({
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
+  const [agentCode, setAgentCode] = useState('');
 
   async function send() {
     const text = input.trim();
@@ -76,7 +77,10 @@ export function AiWorkspace({
     try {
       const reply = await apiFetch<Reply>('/ai/chat', {
         method: 'POST',
-        body: JSON.stringify({ messages: next.map((m) => ({ role: m.role, content: m.content })) }),
+        body: JSON.stringify({
+          agentCode: agentCode || undefined,
+          messages: next.map((m) => ({ role: m.role, content: m.content })),
+        }),
       });
       setMessages([...next, { role: 'assistant', content: reply?.reply ?? '(no reply)' }]);
     } catch (e) {
@@ -227,6 +231,8 @@ export function AiWorkspace({
   }, [apiFetch]);
 
   useEffect(() => {
+    // H1.13: the copilot picker needs the personas on the Chat tab too.
+    if (tab === 'Chat') void loadAgents();
     if (tab === 'Approvals') void loadActions();
     if (tab === 'Agents') void loadAgents();
     if (tab === 'Voice') void loadVoice();
@@ -282,6 +288,24 @@ export function AiWorkspace({
             <Button loading={sending} disabled={!input.trim()} onClick={() => void send()}>
               Send
             </Button>
+          </div>
+          {/* H1.13: the seat's own copilot. Default is the general assistant. */}
+          <div style={{ marginTop: 10 }}>
+            <label style={{ fontSize: 12, color: 'var(--sq-fg-muted)' }}>
+              Copilot
+              <select
+                value={agentCode}
+                onChange={(e) => setAgentCode(e.target.value)}
+                style={{ display: 'block', marginTop: 4, padding: 6, borderRadius: 6 }}
+              >
+                <option value="">General assistant</option>
+                {personas.map((persona) => (
+                  <option key={String(persona.code)} value={String(persona.code)}>
+                    {String(persona.name ?? persona.code)}
+                  </option>
+                ))}
+              </select>
+            </label>
           </div>
         </ContentPanel>
       ) : null}

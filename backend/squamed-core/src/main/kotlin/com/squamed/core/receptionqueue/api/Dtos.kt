@@ -55,6 +55,8 @@ data class VisitDto(
   val insuranceVerifiedAt: Instant?,
   val registrationStartedAt: Instant,
   val registeredAt: Instant?,
+  val feeWaived: Boolean = false,
+  val followUpOf: UUID? = null,
   val createdAt: Instant?,
 ) {
   companion object {
@@ -77,6 +79,8 @@ data class VisitDto(
         insuranceVerifiedAt = entity.insuranceVerifiedAt,
         registrationStartedAt = entity.registrationStartedAt,
         registeredAt = entity.registeredAt,
+        feeWaived = entity.feeWaived,
+        followUpOf = entity.followUpOf,
         createdAt = entity.createdAt,
       )
   }

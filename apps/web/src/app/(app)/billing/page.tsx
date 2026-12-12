@@ -123,6 +123,7 @@ export default function BillingPage() {
   const [invoicePatientResults, setInvoicePatientResults] = useState<PatientSummary[]>([]);
   const [searchingInvoicePatient, setSearchingInvoicePatient] = useState(false);
   const [invoiceOpen, setInvoiceOpen] = useState(false);
+  const [invoiceType, setInvoiceType] = useState('OP');
   const [submittingInvoice, setSubmittingInvoice] = useState(false);
   const [discountQar, setDiscountQar] = useState('');
 
@@ -264,6 +265,7 @@ export default function BillingPage() {
         method: 'POST',
         body: JSON.stringify({
           patientId: invoicePatient.id,
+          invoiceType,
           discountQar: discountQar.trim() !== '' ? Number(discountQar) : undefined,
         }),
       });
@@ -732,6 +734,10 @@ export default function BillingPage() {
       >
         <Stack gap={12}>
           <StatusIndicator tone="success" label={invoicePatient ? fullName(invoicePatient) : 'No patient selected'} />
+          <Select label="Invoice type" value={invoiceType} onChange={(e) => setInvoiceType(e.target.value)}>
+            <option value="OP">Outpatient (OP)</option>
+            <option value="IP">Inpatient (IP)</option>
+          </Select>
           <Input
             label="Discount (₹)"
             type="number"

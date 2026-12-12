@@ -179,6 +179,7 @@ data class RoomDto(
   val code: String?,
   val type: String?,
   val maxBeds: Int?,
+  val tariffPerDay: java.math.BigDecimal? = null,
 ) {
   companion object {
     fun from(entity: Room) =
@@ -192,6 +193,7 @@ data class RoomDto(
         code = entity.code,
         type = entity.type,
         maxBeds = entity.maxBeds,
+        tariffPerDay = entity.tariffPerDay,
       )
   }
 }

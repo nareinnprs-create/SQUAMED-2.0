@@ -248,6 +248,7 @@ class BillingService(
   fun issueInvoice(
     patientId: UUID,
     visitId: UUID?,
+    invoiceType: String? = null,
     discountQar: BigDecimal?,
     payerClass: String?,
     discountReason: String?,
@@ -323,6 +324,7 @@ class BillingService(
         Invoice(
           hospitalId = hid,
           visitId = visitId,
+          invoiceType = (invoiceType ?: "OP").uppercase(),
           patientId = patientId,
           invoiceNumber = nextInvoiceNumber(),
           subtotalQar = subtotal,

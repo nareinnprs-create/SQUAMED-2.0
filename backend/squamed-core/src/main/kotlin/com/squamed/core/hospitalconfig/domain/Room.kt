@@ -25,4 +25,7 @@ class Room(
   var type: String = "general",
   @Column(name = "max_beds", nullable = false)
   var maxBeds: Int = 1,
+  // India: billing is per room class (General / Semi-private / Private / Deluxe).
+  @Column(name = "tariff_per_day", nullable = false, precision = 12, scale = 2)
+  var tariffPerDay: java.math.BigDecimal = java.math.BigDecimal.ZERO,
 ) : BaseEntity()

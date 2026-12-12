@@ -1,10 +1,10 @@
 package com.squamed.core.patient.service
 
-import com.squamed.core.encounter.repository.PrescriptionRepository
 import com.squamed.core.emergency.repository.EmergencyRegistrationRepository
+import com.squamed.core.encounter.repository.EncounterRepository
+import com.squamed.core.encounter.repository.PrescriptionRepository
 import com.squamed.core.ipd.repository.AdmissionRepository
 import com.squamed.core.laboratory.repository.LabOrderRepository
-import com.squamed.core.encounter.repository.EncounterRepository
 import com.squamed.core.radiology.repository.RadOrderRepository
 import com.squamed.core.receptionqueue.repository.QueueEntryRepository
 import org.springframework.stereotype.Service

@@ -82,6 +82,7 @@ class EncounterService(
   private val meterRegistry: MeterRegistry,
   private val permissionEvaluator: SquamedPermissionEvaluator,
   private val medicationSafetyService: MedicationSafetyService, // 02.07 safety gate
+  private val profileRepository: com.squamed.core.identity.repository.UserProfileRepository,
 ) {
   @Transactional
   fun startEncounter(
@@ -443,6 +444,8 @@ class EncounterService(
     requireOpenEncounter(encounter)
     requireOwner(encounter, principal)
     requireMrn(encounter.patientId, dto.patientMrn)
+    // Schedule H: the prescription carries the prescriber's registration number and qualification.
+    val prescriberProfile = profileRepository.findByUserId(principal.userId).orElse(null)
     val drug = dto.drugName.trim().lowercase()
     val active = allergyRepository.findByPatientIdAndIsActiveTrue(encounter.patientId)
     // SAFETY L49: the NKA sentinel counts as documented; it never matches a drug.
@@ -497,6 +500,9 @@ class EncounterService(
           form = dto.form,
           dose = dto.dose,
           frequency = dto.frequency,
+          frequencyCode = dto.frequencyCode,
+          prescriberRegistration = prescriberProfile?.registrationNumber,
+          prescriberQualification = prescriberProfile?.qualification,
           route = dto.route,
           duration = dto.duration,
           instructions = dto.instructions,

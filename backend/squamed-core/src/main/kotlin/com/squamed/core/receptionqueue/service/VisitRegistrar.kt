@@ -17,6 +17,7 @@ import com.squamed.core.receptionqueue.repository.VisitRegistrationRepository
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.math.BigDecimal
+import java.time.Duration
 import java.time.Instant
 import java.time.Year
 import java.util.UUID
@@ -35,6 +36,17 @@ class VisitRegistrar(
     hospitalId: UUID,
   ): VisitCreateResult {
     val now = Instant.now()
+    // India: a follow-up within seven days of the patient's last visit is free. Outside the window it
+    // is a new consultation and is charged.
+    val priorVisit =
+      if ((dto.visitType ?: "outpatient").equals("follow-up", ignoreCase = true)) {
+        visitRegistrationRepository
+          .findByPatientId(patientId)
+          .filter { it.createdAt != null && it.createdAt!!.isAfter(now.minus(Duration.ofDays(7))) }
+          .maxByOrNull { it.createdAt!! }
+      } else {
+        null
+      }
     val visit =
       visitRegistrationRepository.save(
         VisitRegistration(
@@ -51,6 +63,8 @@ class VisitRegistrar(
           source = dto.source ?: "walk-in",
           registrationStartedAt = now,
           registeredAt = if (dto.registered == true) now else null,
+          feeWaived = priorVisit != null,
+          followUpOf = priorVisit?.id,
         ),
       )
     val visitId = visit.id ?: throw IllegalStateException("VISIT_ID_MISSING")

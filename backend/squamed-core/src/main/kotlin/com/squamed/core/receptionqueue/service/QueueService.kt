@@ -5,6 +5,8 @@ import com.squamed.core.events.DomainEvent
 import com.squamed.core.events.DomainEventPublisher
 import com.squamed.core.hospitalconfig.repository.DepartmentRepository
 import com.squamed.core.hospitalconfig.service.ConfigDocumentService
+import com.squamed.core.identity.repository.UserProfileRepository
+import com.squamed.core.identity.repository.UserRoleRepository
 import com.squamed.core.receptionqueue.api.BoardEntry
 import com.squamed.core.receptionqueue.api.CounterBoardView
 import com.squamed.core.receptionqueue.api.DisplayBoardView
@@ -17,8 +19,6 @@ import com.squamed.core.receptionqueue.domain.QueueEntry
 import com.squamed.core.receptionqueue.domain.ServicePoint
 import com.squamed.core.receptionqueue.repository.QueueEntryRepository
 import com.squamed.core.receptionqueue.repository.ServicePointRepository
-import com.squamed.core.identity.repository.UserProfileRepository
-import com.squamed.core.identity.repository.UserRoleRepository
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.Duration
@@ -87,15 +87,16 @@ class QueueService(
 
   /** Doctors of this hospital, for the reception token form. */
   @Transactional(readOnly = true)
-  fun doctors(hospitalId: UUID): List<QueueDoctorView> =
-    userRoleRepository
-      .findUserIdsByHospitalIdAndRoleName(hospitalId, "DOCTOR")
-      .distinct()
-      .mapNotNull { userId ->
-        val profile = profileRepository.findByUserId(userId).orElse(null) ?: return@mapNotNull null
-        QueueDoctorView(userId, listOfNotNull(profile.firstName, profile.lastName).joinToString(" ").trim())
-      }
-      .sortedBy { it.name }
+  fun doctors(hospitalId: UUID): List<QueueDoctorView> {
+    val ids = userRoleRepository.findUserIdsByHospitalIdAndRoleName(hospitalId, "DOCTOR").distinct()
+    val views = mutableListOf<QueueDoctorView>()
+    for (userId in ids) {
+      val profile = profileRepository.findByUserId(userId).orElse(null) ?: continue
+      views += QueueDoctorView(userId, listOfNotNull(profile.firstName, profile.lastName).joinToString(" ").trim())
+    }
+    return views.sortedBy { it.name }
+  }
+
   fun addToQueue(
     queueType: String,
     patientId: UUID,

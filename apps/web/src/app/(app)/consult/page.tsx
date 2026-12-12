@@ -210,6 +210,7 @@ export default function ConsultBoardPage() {
     drugName: '',
     dose: '',
     frequency: '',
+    frequencyCode: '',
     route: 'oral',
     duration: '',
     quantity: '',
@@ -464,6 +465,7 @@ export default function ConsultBoardPage() {
           drugName: rxForm.drugName,
           dose: rxForm.dose !== '' ? rxForm.dose : undefined,
           frequency: rxForm.frequency !== '' ? rxForm.frequency : undefined,
+          frequencyCode: rxForm.frequencyCode !== '' ? rxForm.frequencyCode : undefined,
           route: rxForm.route,
           duration: rxForm.duration !== '' ? rxForm.duration : undefined,
           quantity: rxForm.quantity !== '' ? Number(rxForm.quantity) : undefined,
@@ -473,7 +475,7 @@ export default function ConsultBoardPage() {
       });
       setRxOpen(false);
       setRxWarnRequired(false);
-      setRxForm({ drugName: '', dose: '', frequency: '', route: 'oral', duration: '', quantity: '', overrideReason: '' });
+      setRxForm({ drugName: '', dose: '', frequency: '', frequencyCode: '', route: 'oral', duration: '', quantity: '', overrideReason: '' });
       setNotice({ tone: 'success', label: 'Prescription saved' });
       await loadDetail(encounterId);
     } catch (e) {
@@ -1227,6 +1229,20 @@ export default function ConsultBoardPage() {
               value={rxForm.frequency}
               onChange={(e) => setRxForm({ ...rxForm, frequency: e.target.value })}
             />
+            <Select
+              label="Indian notation"
+              value={rxForm.frequencyCode}
+              onChange={(e) => setRxForm({ ...rxForm, frequencyCode: e.target.value })}
+            >
+              <option value="">—</option>
+              <option value="1-0-0">1-0-0 (morning)</option>
+              <option value="0-0-1">0-0-1 (night)</option>
+              <option value="1-0-1">1-0-1 (morning + night)</option>
+              <option value="1-1-1">1-1-1 (three times)</option>
+              <option value="1-1-1-1">1-1-1-1 (four times)</option>
+              <option value="SOS">SOS (if needed)</option>
+              <option value="HS">HS (at bedtime)</option>
+            </Select>
           </Stack>
           <Stack direction="row" gap={12}>
             <Select

@@ -42,4 +42,9 @@ class VisitRegistration(
   var registrationStartedAt: Instant,
   @Column(name = "registered_at")
   var registeredAt: Instant? = null,
+  // India: a follow-up inside the hospital's free window carries no consultation fee.
+  @Column(name = "fee_waived", nullable = false)
+  var feeWaived: Boolean = false,
+  @Column(name = "follow_up_of")
+  var followUpOf: UUID? = null,
 ) : BaseEntity()

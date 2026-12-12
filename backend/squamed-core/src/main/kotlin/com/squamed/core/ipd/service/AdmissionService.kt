@@ -596,7 +596,7 @@ class AdmissionService(
     principal: SquamedPrincipal,
   ): com.squamed.core.billing.api.InvoiceDetailView {
     val admission = findAdmission(admissionId)
-    return billingService.issueInvoice(admission.patientId, null, null, null, null, principal, admission.hospitalId)
+    return billingService.issueInvoice(admission.patientId, null, "IP", null, null, null, principal, admission.hospitalId)
   }
 
   @Transactional

@@ -23,6 +23,11 @@ class UserProfile(
   var lastName: String,
   @Column(name = "display_name", length = 200)
   var displayName: String? = null,
+  // India: the prescriber's council registration and qualification print on every prescription.
+  @Column(name = "registration_number", length = 40)
+  var registrationNumber: String? = null,
+  @Column(name = "qualification", length = 120)
+  var qualification: String? = null,
   @Column(name = "avatar_url", length = 500)
   var avatarUrl: String? = null,
   @Column(name = "language_preference", nullable = false, length = 20)

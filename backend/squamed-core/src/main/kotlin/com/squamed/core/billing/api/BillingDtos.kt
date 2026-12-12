@@ -116,6 +116,8 @@ data class IssueInvoiceDto(
   val patientId: UUID? = null,
   val visitId: UUID? = null,
   val discountQar: BigDecimal? = null,
+  // OP or IP: the same patient can hold both, and the desk must not mix them.
+  val invoiceType: String? = null,
   // 03.02: payer class drives rate-card repricing; discounts need a reason and >10% needs approval.
   val payerClass: String? = null,
   val discountReason: String? = null,
@@ -125,6 +127,7 @@ data class InvoiceView(
   val id: UUID?,
   val hospitalId: UUID?,
   val visitId: UUID?,
+  val invoiceType: String = "OP",
   val patientId: UUID,
   val invoiceNumber: String,
   val subtotalQar: BigDecimal,
@@ -150,6 +153,7 @@ data class InvoiceView(
         id = entity.id,
         hospitalId = entity.hospitalId,
         visitId = entity.visitId,
+        invoiceType = entity.invoiceType,
         patientId = entity.patientId,
         invoiceNumber = entity.invoiceNumber,
         subtotalQar = entity.subtotalQar,

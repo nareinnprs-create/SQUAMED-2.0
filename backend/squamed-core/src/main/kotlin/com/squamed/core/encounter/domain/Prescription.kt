@@ -26,6 +26,12 @@ class Prescription(
   var dose: String? = null,
   @Column(name = "frequency", length = 100)
   var frequency: String? = null,
+  @Column(name = "frequency_code", length = 20)
+  var frequencyCode: String? = null,
+  @Column(name = "prescriber_registration", length = 40)
+  var prescriberRegistration: String? = null,
+  @Column(name = "prescriber_qualification", length = 120)
+  var prescriberQualification: String? = null,
   @Column(name = "route", length = 50)
   var route: String? = null,
   @Column(name = "duration", length = 50)

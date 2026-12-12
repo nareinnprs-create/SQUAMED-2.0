@@ -84,6 +84,7 @@ class BillingController(
       billingService.issueInvoice(
         patientId,
         dto.visitId,
+        dto.invoiceType,
         dto.discountQar,
         dto.payerClass,
         dto.discountReason,

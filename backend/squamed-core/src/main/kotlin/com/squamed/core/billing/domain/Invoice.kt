@@ -15,6 +15,9 @@ class Invoice(
   var hospitalId: UUID? = null,
   @Column(name = "visit_id")
   var visitId: UUID? = null,
+  // OP (outpatient) or IP (inpatient). The charge routing and the bill layout depend on it.
+  @Column(name = "invoice_type", nullable = false, length = 20)
+  var invoiceType: String = "OP",
   @Column(name = "patient_id", nullable = false)
   var patientId: UUID,
   @Column(name = "invoice_number", nullable = false, length = 50)

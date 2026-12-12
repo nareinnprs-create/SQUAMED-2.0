@@ -242,6 +242,28 @@ export function WardWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
   const [summaryText, setSummaryText] = useState('');
   const [pharmacyReturn, setPharmacyReturn] = useState(false);
   const [finalBill, setFinalBill] = useState(false);
+  const [packet, setPacket] = useState<{ summaryDraft: string; billTotal: number; openItems: string[]; readyToDischarge: boolean } | null>(null);
+  const [packetBusy, setPacketBusy] = useState(false);
+
+  async function assemblePacket() {
+    if (!dischargeTarget) return;
+    setPacketBusy(true);
+    setError(null);
+    try {
+      const data = await apiFetch<{
+        summaryDraft: string;
+        billTotal: number;
+        openItems: string[];
+        readyToDischarge: boolean;
+      }>(`/admissions/${dischargeTarget.id}/discharge-packet`);
+      setPacket(data);
+      setSummaryText(data.summaryDraft);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to assemble the discharge packet');
+    } finally {
+      setPacketBusy(false);
+    }
+  }
 
   async function discharge() {
     if (!dischargeTarget) return;
@@ -442,7 +464,15 @@ export function WardWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
                       <Button size="sm" variant="outline" disabled={busy} onClick={() => setDietTarget(admission)}>
                         Diet
                       </Button>
-                      <Button size="sm" disabled={busy} onClick={() => setDischargeTarget(admission)}>
+                      <Button
+                        size="sm"
+                        disabled={busy}
+                        onClick={() => {
+                          setPacket(null);
+                          setSummaryText('');
+                          setDischargeTarget(admission);
+                        }}
+                      >
                         Discharge
                       </Button>
                     </div>
@@ -552,6 +582,22 @@ export function WardWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
         }
       >
         <Stack gap={12}>
+          {/* H1.14: assemble the summary draft, open checklist and bill draft in one read. */}
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+            <Button
+              size="sm"
+              variant="outline"
+              loading={packetBusy}
+              onClick={() => void assemblePacket()}
+            >
+              Assemble packet
+            </Button>
+            {packet ? (
+              <span style={{ fontSize: 13, color: 'var(--sq-fg-muted)' }}>
+                Bill draft ₹{packet.billTotal.toFixed(2)} · {packet.readyToDischarge ? 'ready' : `open: ${packet.openItems.join(', ')}`}
+              </span>
+            ) : null}
+          </div>
           <Input label="Discharge summary" value={summaryText} onChange={(e) => setSummaryText(e.target.value)} placeholder="Course, outcome, follow-up" />
           <Select label="Discharge type" value={dischargeType} onChange={(e) => setDischargeType(e.target.value)}>
             <option value="routine">Routine</option>

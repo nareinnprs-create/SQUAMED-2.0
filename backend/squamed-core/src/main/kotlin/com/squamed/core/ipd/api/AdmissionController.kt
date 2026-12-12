@@ -23,6 +23,7 @@ import java.util.UUID
 @RequestMapping("/api/v1/admissions")
 class AdmissionController(
   private val admissionService: AdmissionService,
+  private val dischargePacketService: com.squamed.core.ipd.service.DischargePacketService,
   private val tenantResolver: TenantResolver,
 ) {
   @PostMapping
@@ -149,6 +150,15 @@ class AdmissionController(
     @PathVariable id: UUID,
     @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ApiResponse<DischargeChecklistView> = ApiResponse.ok(admissionService.getChecklist(id, principal.hospitalId))
+
+  // H1.14: one read assembles the summary draft, the open checklist and the bill draft.
+  @GetMapping("/{id}/discharge-packet")
+  @RequiresPermission("ipd:read:admission")
+  @Transactional(readOnly = true)
+  fun dischargePacket(
+    @PathVariable id: UUID,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<com.squamed.core.ipd.service.DischargePacketView> = ApiResponse.ok(dischargePacketService.packet(id, principal.hospitalId))
 
   @PostMapping("/{id}/checklist/{item}")
   @RequiresPermission("ipd:write:admission")

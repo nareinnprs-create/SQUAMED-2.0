@@ -282,22 +282,22 @@ export function EmergencyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
     setBusy(true);
     setError(null);
     try {
-      await apiFetch('/admissions/requests', {
-        method: 'POST',
-        body: JSON.stringify({
-          patientId: registration.patientId,
-          reason: registration.presentingComplaint || 'Emergency admission',
-          priority: registration.triageEsi === 1 || registration.triageEsi === 2 ? 'urgent' : 'routine',
-        }),
-      });
-      await apiFetch(`/emergency/registrations/${registration.id}/status`, {
-        method: 'PATCH',
-        body: JSON.stringify({ status: 'admitted' }),
-      });
-      setNotice('Admission requested - reception will allocate the bed');
+      // India: the ED admits directly; the API allocates a bed and returns the admission.
+      const view = await apiFetch<{ admittedAdmissionId?: string | null }>(
+        `/emergency/registrations/${registration.id}/status`,
+        {
+          method: 'PATCH',
+          body: JSON.stringify({ status: 'admitted' }),
+        },
+      );
+      setNotice(
+        `${names[registration.patientId] ?? 'Patient'} admitted from the ED${
+          view?.admittedAdmissionId ? ` (${String(view.admittedAdmissionId).slice(0, 8)})` : ''
+        }`,
+      );
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to request admission');
+      setError(e instanceof Error ? e.message : 'Failed to admit from the ED');
     } finally {
       setBusy(false);
     }

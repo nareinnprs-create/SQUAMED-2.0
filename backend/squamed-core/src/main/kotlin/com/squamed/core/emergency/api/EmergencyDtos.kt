@@ -35,6 +35,8 @@ data class TraumaSurveyDto(
 data class EmergencyStatusDto(
   val status: String? = null,
   val admittedAdmissionId: UUID? = null,
+  // Optional bed the ED wants; omitted means the ward allocator picks a free bed.
+  val bedId: UUID? = null,
 )
 
 data class EmergencyRegistrationView(

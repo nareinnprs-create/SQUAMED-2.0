@@ -11,7 +11,9 @@ import { useShellStore } from '@/lib/shell-store';
  */
 export function PatientContextBar() {
   const patient = useShellStore((state) => state.activePatient);
+  const visit = useShellStore((state) => state.activeVisit);
   const setPatient = useShellStore((state) => state.setPatient);
+  const setVisit = useShellStore((state) => state.setVisit);
 
   if (!patient) return null;
 
@@ -38,6 +40,34 @@ export function PatientContextBar() {
           isEmergency={patient.isEmergency ?? false}
         />
       </div>
+      {visit ? (
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 6,
+            padding: '6px 10px',
+            borderRadius: 8,
+            border: '1px solid var(--sq-border, #d8dee9)',
+            background: 'var(--sq-surface, #fff)',
+            fontSize: 13,
+            whiteSpace: 'nowrap',
+          }}
+        >
+          <strong>{visit.visitNumber}</strong>
+          <span>{visit.visitType}</span>
+          <span style={{ opacity: 0.7 }}>{visit.status}</span>
+          <button
+            type="button"
+            aria-label="Clear visit context"
+            title="Clear visit context"
+            onClick={() => setVisit(null)}
+            style={{ border: 0, background: 'transparent', cursor: 'pointer', fontSize: 13 }}
+          >
+            {'✕'}
+          </button>
+        </div>
+      ) : null}
       <Button
         variant="outline"
         size="sm"

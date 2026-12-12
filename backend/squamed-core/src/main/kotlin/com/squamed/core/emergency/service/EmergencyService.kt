@@ -27,6 +27,8 @@ class EmergencyService(
   private val triageRepository: TriageAssessmentRepository,
   private val traumaRepository: TraumaWorkflowRepository,
   private val eventPublisher: DomainEventPublisher,
+  // India: the ED dispositions a patient straight into a bed; the admission is created here.
+  private val admissionService: com.squamed.core.ipd.service.AdmissionService,
 ) {
   @Transactional
   fun register(
@@ -225,7 +227,21 @@ class EmergencyService(
     registration.updatedBy = actorId
     when (status) {
       "admitted" -> {
-        val admissionId = dto.admittedAdmissionId ?: throw IllegalArgumentException("EMERGENCY_DISPOSITION_ADMISSION_REQUIRED")
+        // The ED creates the admission itself; a caller may still pass one that already exists.
+        val admissionId =
+          dto.admittedAdmissionId
+            ?: admissionService
+              .admit(
+                com.squamed.core.ipd.api.AdmissionCreateDto(
+                  hospitalId = registration.hospitalId,
+                  patientId = registration.patientId,
+                  admissionType = "emergency",
+                  bedId = dto.bedId,
+                  admissionDiagnosis = registration.presentingComplaint,
+                  source = "er",
+                ),
+                actorId,
+              ).id
         registration.admittedAdmissionId = admissionId
       }
 

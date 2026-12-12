@@ -22,6 +22,7 @@ import {
 } from '@squamed/ui';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 import { useApi } from '@/lib/use-api';
+import { useShellStore } from '@/lib/shell-store';
 
 interface Visit {
   id: string | null;
@@ -112,6 +113,10 @@ interface PatientSummary {
 interface SelectedPatient {
   id: string;
   label: string;
+  mrn?: string | null;
+  dateOfBirth?: string | null;
+  gender?: string | null;
+  age?: number | null;
 }
 
 type ApiFetch = <T>(path: string, options?: RequestInit) => Promise<T>;
@@ -209,7 +214,16 @@ function PatientPicker({ apiFetch, value, onSelect }: PatientPickerProps) {
               <button
                 key={id}
                 type="button"
-                onClick={() => onSelect({ id, label: patientDisplayName(p) })}
+                onClick={() =>
+                  onSelect({
+                    id,
+                    label: patientDisplayName(p),
+                    mrn: p.mrn,
+                    dateOfBirth: p.dateOfBirth,
+                    gender: p.gender,
+                    age: p.dateOfBirth ? Math.max(0, new Date().getFullYear() - new Date(p.dateOfBirth).getFullYear()) : null,
+                  })
+                }
                 style={{
                   display: 'block',
                   width: '100%',
@@ -255,6 +269,8 @@ const initialForm: VisitForm = {
 
 export default function ReceptionPage() {
   const { apiFetch, isReady } = useApi();
+  const setPatientContext = useShellStore((state) => state.setPatient);
+  const setVisitContext = useShellStore((state) => state.setVisit);
   const [visits, setVisits] = useState<Visit[]>([]);
   const [statusFilter, setStatusFilter] = useState('all');
   const [loading, setLoading] = useState(false);
@@ -400,6 +416,24 @@ export default function ReceptionPage() {
         }),
       });
       if (result?.queueEntry) setIssuedToken(result.queueEntry);
+      // H1.2: the visit follows the patient into every downstream flow.
+      if (result?.visit?.id) {
+        setPatientContext({
+          id: selectedPatient.id,
+          name: selectedPatient.label,
+          mrn: selectedPatient.mrn ?? '',
+          dateOfBirth: selectedPatient.dateOfBirth ?? undefined,
+          gender: selectedPatient.gender ?? undefined,
+          age: selectedPatient.age ?? undefined,
+        });
+        setVisitContext({
+          id: result.visit.id,
+          visitNumber: result.visit.visitNumber,
+          visitType: result.visit.visitType,
+          status: result.visit.status,
+          doctorId: result.visit.doctorId,
+        });
+      }
       await loadVisits();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to register visit');

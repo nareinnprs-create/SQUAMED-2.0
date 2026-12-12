@@ -20,13 +20,23 @@ export interface ActivePatientContext {
   isEmergency?: boolean;
 }
 
+export interface ActiveVisitContext {
+  id: string;
+  visitNumber: string;
+  visitType: string;
+  status: string;
+  doctorId?: string | null;
+}
+
 interface ShellState {
   locale: Locale;
   hospitalId: string | null;
   activePatient: ActivePatientContext | null;
+  activeVisit: ActiveVisitContext | null;
   setLocale: (locale: Locale) => void;
   setHospitalId: (hospitalId: string | null) => void;
   setPatient: (patient: ActivePatientContext | null) => void;
+  setVisit: (visit: ActiveVisitContext | null) => void;
 }
 
 export const useShellStore = create<ShellState>()(
@@ -35,9 +45,16 @@ export const useShellStore = create<ShellState>()(
       locale: 'en',
       hospitalId: null,
       activePatient: null,
+      activeVisit: null,
       setLocale: (locale) => set({ locale }),
       setHospitalId: (hospitalId) => set({ hospitalId }),
-      setPatient: (patient) => set({ activePatient: patient }),
+      // Selecting a different patient clears the visit that belonged to the previous one.
+      setPatient: (patient) =>
+        set((state) => ({
+          activePatient: patient,
+          activeVisit: patient && state.activePatient?.id === patient.id ? state.activeVisit : null,
+        })),
+      setVisit: (visit) => set({ activeVisit: visit }),
     }),
     {
       name: 'squamed.shell',

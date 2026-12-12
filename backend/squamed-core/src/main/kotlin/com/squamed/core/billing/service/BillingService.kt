@@ -216,6 +216,7 @@ class BillingService(
           unitPriceQar = unitPrice,
           totalQar = unitPrice.multiply(BigDecimal.valueOf(quantity.toLong())),
           status = "posted",
+          sourceEventId = dto.sourceEventId,
           insuranceClaimable = dto.insuranceClaimable ?: true,
           postedBy = postedBy,
           postedAt = Instant.now(),

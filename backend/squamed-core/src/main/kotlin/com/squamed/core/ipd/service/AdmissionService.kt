@@ -60,6 +60,8 @@ class AdmissionService(
   private val dischargeChecklistRepository: DischargeChecklistRepository,
   private val dietOrderRepository: com.squamed.core.ipd.repository.DietOrderRepository,
   private val bedRepository: BedRepository,
+  private val roomRepository: com.squamed.core.hospitalconfig.repository.RoomRepository,
+  private val chargeRepository: com.squamed.core.billing.repository.ChargeRepository,
   private val invoiceRepository: InvoiceRepository,
   private val tariffItemRepository: TariffItemRepository,
   private val billingService: BillingService,
@@ -596,7 +598,42 @@ class AdmissionService(
     principal: SquamedPrincipal,
   ): com.squamed.core.billing.api.InvoiceDetailView {
     val admission = findAdmission(admissionId)
+    postRoomRent(admission, principal)
     return billingService.issueInvoice(admission.patientId, null, "IP", null, null, null, principal, admission.hospitalId)
+  }
+
+  /**
+   * India bills room rent per day by room class. The charge is posted once per admission (the source
+   * event id is deterministic), so repeated interim-bill views do not duplicate it.
+   */
+  private fun postRoomRent(
+    admission: Admission,
+    principal: SquamedPrincipal,
+  ) {
+    val admittedAt = admission.admittedAt ?: return
+    val roomId = admission.roomId ?: admission.bedId?.let { bedRepository.findById(it).orElse(null)?.roomId } ?: return
+    val room = roomRepository.findById(roomId).orElse(null) ?: return
+    val tariff = room.tariffPerDay
+    if (tariff.signum() <= 0) return
+    val sourceId = UUID.nameUUIDFromBytes("room-rent:${admission.id}".toByteArray())
+    if (chargeRepository.findBySourceEventId(sourceId) != null) return
+    val elapsed = java.time.Duration.between(admittedAt, Instant.now())
+    val hours = elapsed.toHours()
+    val days = ((hours + 23) / 24).coerceAtLeast(1).toInt()
+    billingService.postCharge(
+      com.squamed.core.billing.api.PostChargeDto(
+        patientId = admission.patientId,
+        chargeCode = "ROOM-${room.code ?: room.id}",
+        chargeName = "Room rent (${room.type})",
+        category = "room",
+        quantity = days,
+        unitPriceQar = tariff,
+        reason = "Room rent for $days day(s)",
+        sourceEventId = sourceId,
+      ),
+      principal.userId,
+      admission.hospitalId ?: throw IllegalArgumentException("ADMISSION_HOSPITAL_REQUIRED"),
+    )
   }
 
   @Transactional

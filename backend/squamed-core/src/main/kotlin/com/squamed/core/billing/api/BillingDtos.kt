@@ -52,6 +52,8 @@ data class PostChargeDto(
   // 03.03: explicit tax classification + HSN/SAC (defaults by category when omitted).
   val taxCategory: String? = null,
   val hsnCode: String? = null,
+  // Idempotency for system-posted charges (room rent): one charge per source.
+  val sourceEventId: UUID? = null,
 )
 
 data class ChargeView(

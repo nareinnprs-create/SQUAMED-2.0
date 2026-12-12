@@ -118,3 +118,10 @@ $failed = @($rows | Where-Object { $_.State -eq 'FAILED' })
 Write-Output ("Hospital: {0} ({1})" -f $HospitalName, $hospitalId)
 Write-Output ("Accounts: {0} ready, {1} failed" -f (@($rows | Where-Object { $_.State -ne 'FAILED' }).Count), $failed.Count)
 if ($failed.Count -gt 0) { exit 1 }
+
+# Schedule H: the prescriber's council registration and qualification print on every prescription.
+$doctorLogin = Api POST '/auth/login' @{ username = 'doctor@demo.squamed.local'; password = $Password } $null
+if ($doctorLogin -and $doctorLogin.data.accessToken) {
+  Api PATCH '/identity/profile/me' @{ registrationNumber = 'MH-12345'; qualification = 'MBBS, MD (Internal Medicine)' } $doctorLogin.data.accessToken | Out-Null
+  Write-Output 'Doctor credentials seeded (MH-12345)'
+}

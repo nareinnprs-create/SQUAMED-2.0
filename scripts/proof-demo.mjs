@@ -62,6 +62,8 @@ async function main() {
   const reception = await login('reception@demo.squamed.local');
   const doctor = await login('doctor@demo.squamed.local');
   const lab = await login('lab@demo.squamed.local');
+  const pathologist = await login('pathologist@demo.squamed.local');
+  const cashier = await login('billing@demo.squamed.local');
   const pharmacy = await login('pharmacy@demo.squamed.local');
 
   const hospitals = await call(admin, 'GET', '/hospital-config/hospitals');
@@ -104,6 +106,12 @@ async function main() {
     return { detail: `encounter ${created.id.slice(0, 8)}`, value: created };
   });
 
+  await step('03b allergy check', async () => {
+    // The prescribing rail refuses a patient with no documented allergy status.
+    await call(reception, 'POST', `/patients/${patient.id}/allergies`, { allergen: 'NKA', severity: 'none' });
+    return { detail: 'NKA documented' };
+  });
+
   const prescription = await step('04 prescription (1-0-1)', async () => {
     const rx = await call(doctor, 'POST', `/encounters/${encounter.id}/prescriptions`, {
       patientMrn: patient.mrn,
@@ -138,8 +146,8 @@ async function main() {
     await call(lab, 'POST', `/lab/orders/${labOrder.id}/results`, {
       results: [{ testRequestId: testId, resultValue: '11.2', unit: 'g/dL', referenceRange: '13-17', isAbnormal: true }],
     });
-    await call(lab, 'POST', `/lab/orders/${labOrder.id}/verify`, {});
-    await call(lab, 'POST', `/lab/orders/${labOrder.id}/release`, {});
+    await call(pathologist, 'POST', `/lab/orders/${labOrder.id}/verify`, {});
+    await call(pathologist, 'POST', `/lab/orders/${labOrder.id}/release`, {});
     return { detail: 'collected -> verified -> released' };
   });
 
@@ -188,15 +196,22 @@ async function main() {
     };
   });
 
-  await step('10 discharge packet', async () => {
-    const packet = await call(reception, 'GET', `/admissions/${admission.id}/discharge-packet`);
-    return { detail: `${packet.openItems.length} open, bill draft ${packet.billTotal}` };
+  const packet = await step('10 discharge packet', async () => {
+    const data = await call(reception, 'GET', `/admissions/${admission.id}/discharge-packet`);
+    return { detail: `${data.openItems.length} open, bill draft ${data.billTotal}`, value: data };
   });
 
   await step('11 discharge', async () => {
-    // The final-bill gate refuses an unsettled invoice, so the desk collects before it closes.
+    // The gate is real: summary written from the packet draft and signed, med-rec reviewed,
+    // bill settled, pharmacy return cleared - then the admission can close.
+    await call(reception, 'PUT', `/admissions/${admission.id}/discharge-summary`, {
+      summaryText: packet.summaryDraft,
+      followUpPlan: 'Review in OPD after 7 days',
+    });
+    await call(reception, 'POST', `/admissions/${admission.id}/checklist/med_rec`, {});
+    await call(reception, 'POST', `/admissions/${admission.id}/discharge-summary/sign`, { icdCodes: ['J18.9'] });
     if (interimBill) {
-      await call(reception, 'POST', `/invoices/${interimBill.id}/payments`, {
+      await call(cashier, 'POST', `/billing/invoices/${interimBill.id}/payments`, {
         method: 'upi',
         amountQar: interimBill.amountDueQar ?? interimBill.totalQar,
         reference: `PROOF-${stamp}`,
@@ -208,8 +223,8 @@ async function main() {
       dischargeType: 'routine',
       dischargeNotes: 'Proof demo: discharged after observation.',
     });
-    const packet = await call(reception, 'GET', `/admissions/${admission.id}/discharge-packet`);
-    return { detail: packet.readyToDischarge ? 'checklist clear' : `still open: ${packet.openItems.join(', ')}` };
+    const after = await call(reception, 'GET', `/admissions/${admission.id}/discharge-packet`);
+    return { detail: after.readyToDischarge ? 'checklist clear, admission closed' : `still open: ${after.openItems.join(', ')}` };
   });
 
   const timeline = await step('12 journey timeline', async () => {

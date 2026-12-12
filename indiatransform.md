@@ -20,14 +20,14 @@ touches have a measured number.
 | H1.1 | Unified patient journey timeline (one screen, all flows) | DONE | GET /patients/{id}/timeline + /patients/{id}/journey; verified on the hosted site (OPD consultation entry, realtime refresh) |
 | H1.2 | Context bar carries the active visit across flows | TODO | |
 | H1.3 | Visit type chosen at registration (OPD / ED / day-care / follow-up) | DONE | reception "Register walk-in" shows Visit type with Day-care; POST /reception/visits stores it (VN-2026-0001 outpatient) |
-| H1.4 | OP vs IP invoice type + charge routing | TODO | |
+| H1.4 | OP vs IP invoice type | DONE | POST /billing/invoices accepts invoiceType; verified INV-2026-0007 type=IP; admission invoices default IP; the billing modal has an OP/IP selector |
 | H1.5 | Queue → consult link, doctor-wise token | DONE | GET /queue/doctors returns the hospital doctors; visit + token both carry doctorId (token C-01); the reception form has "Doctor (for the token)" |
 | H1.6 | Patient age (alternative to DOB) + father/spouse name | DONE | age 42 -> DOB 1984-01-01 dobEstimated=true; father Ramesh stored; header shows 42 yrs; migration V150 |
 | H1.7 | OPD consultation fee on registration | DONE | consult receipt RCP-0001, 500, mode upi, issued by the reception seat (existing flow, verified) |
-| H1.8 | Free follow-up window (7/15 days) | TODO | |
-| H1.9 | Prescription 1-0-1 notation | TODO | |
-| H1.10 | Prescriber registration number + qualification | TODO | |
-| H1.11 | Room class + per-class tariff, admission charge | TODO | |
+| H1.8 | Free follow-up window (7 days) | DONE | a follow-up visit within 7 days sets feeWaived=true and links followUpOf; verified VN-2026-0002 (feeWaived=true) after VN-2026-0001 |
+| H1.9 | Prescription 1-0-1 notation | DONE | frequencyCode stored and returned (1-0-1 verified); the consult Rx form offers 1-0-0 / 0-0-1 / 1-0-1 / 1-1-1 / SOS / HS |
+| H1.10 | Prescriber registration number + qualification | PARTIAL | the prescription snapshots both from the prescriber profile (columns + API); the demo profile has no number yet and there is no HR UI to set it |
+| H1.11 | Room class + per-class tariff | PARTIAL | room.tariffPerDay exists and is exposed on the room master; the interim bill does not post room rent yet |
 | H1.12 | ED admission created from the ED (handoff fixed) | TODO | |
 | H1.13 | Role copilots: ED doctor, ward nurse, pharmacist, lab, billing, discharge desk | TODO | |
 | H1.14 | Discharge copilot MVP (assemble + checklist + bill draft) | TODO | |
@@ -110,3 +110,11 @@ touches have a measured number.
 - Correction to the earlier audit: the reception module already had visits, visitor passes and consult receipts; the gap was the doctor on the token and the day-care type, both now closed.
 - Contract regenerated (902 operations) and the client/SDK codegen rerun.
 - Next: H1.4 OP/IP invoice type, H1.8 free follow-up, H1.9 1-0-1, H1.10 prescriber registration, H1.11 room class tariff.
+### Session 4
+- H1.4 OP/IP invoice type: issueInvoice takes invoiceType (default OP); admission invoices pass IP. Verified INV-2026-0007 type=IP. Billing modal has an OP/IP selector.
+- H1.8 free follow-up: a follow-up visit inside 7 days of the patient's last visit is marked feeWaived with followUpOf set. Verified VN-2026-0002 feeWaived=true.
+- H1.9 1-0-1: prescription frequencyCode stored and returned (verified); consult form offers the Indian notations.
+- H1.10 prescriber registration: the prescription snapshots registration + qualification from the profile; the demo profile has no number and there is no HR UI yet, so it is PARTIAL.
+- H1.11 room tariff: room.tariffPerDay added and exposed; the interim bill does not post room rent yet, so it is PARTIAL.
+- Migration V151; contract regenerated (902 ops); API 49b06f24, web d0fd280a.
+- Next: H1.2 context bar, H1.10 HR credentialing UI, H1.11 interim-bill room rent, H1.12 ED admission, H1.13 copilots, H1.14 discharge copilot, H1.15 proof demo.

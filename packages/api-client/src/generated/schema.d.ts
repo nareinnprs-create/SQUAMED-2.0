@@ -292,6 +292,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/hospital-config/hospitals/{hospitalId}/rooms/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["updateRoom"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/hospital-config/hospitals/{hospitalId}/departments/{id}": {
         parameters: {
             query?: never;
@@ -4318,6 +4334,22 @@ export interface paths {
         get: operations["listServices"];
         put?: never;
         post: operations["createService"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hospital-config/hospitals/{hospitalId}/rooms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listRooms"];
+        put?: never;
+        post: operations["createRoom"];
         delete?: never;
         options?: never;
         head?: never;
@@ -11012,6 +11044,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admissions/{id}/discharge-packet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["dischargePacket"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admissions/{id}/checklist": {
         parameters: {
             query?: never;
@@ -11908,6 +11956,31 @@ export interface components {
         };
         ApiResponseHospitalDto: {
             data?: components["schemas"]["HospitalDto"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        RoomDto: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId?: string;
+            /** Format: uuid */
+            wardId?: string;
+            /** Format: uuid */
+            buildingId?: string;
+            /** Format: int32 */
+            floor?: number;
+            name?: string;
+            code?: string;
+            type?: string;
+            /** Format: int32 */
+            maxBeds?: number;
+            tariffPerDay?: number;
+        };
+        ApiResponseRoomDto: {
+            data?: components["schemas"]["RoomDto"];
             success: boolean;
             meta: {
                 [key: string]: unknown;
@@ -19477,6 +19550,8 @@ export interface components {
             status?: string;
             /** Format: uuid */
             admittedAdmissionId?: string;
+            /** Format: uuid */
+            bedId?: string;
         };
         UnitStatusDto: {
             status?: string;
@@ -20986,24 +21061,6 @@ export interface components {
             campuses: components["schemas"]["CampusTreeDto"][];
             departments: components["schemas"]["DepartmentTreeDto"][];
         };
-        RoomDto: {
-            /** Format: uuid */
-            id?: string;
-            /** Format: uuid */
-            hospitalId?: string;
-            /** Format: uuid */
-            wardId?: string;
-            /** Format: uuid */
-            buildingId?: string;
-            /** Format: int32 */
-            floor?: number;
-            name?: string;
-            code?: string;
-            type?: string;
-            /** Format: int32 */
-            maxBeds?: number;
-            tariffPerDay?: number;
-        };
         RoomTreeDto: {
             room: components["schemas"]["RoomDto"];
             beds: components["schemas"]["BedDto"][];
@@ -21021,6 +21078,13 @@ export interface components {
         };
         ApiResponseListHospitalServiceDto: {
             data?: components["schemas"]["HospitalServiceDto"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListRoomDto: {
+            data?: components["schemas"]["RoomDto"][];
             success: boolean;
             meta: {
                 [key: string]: unknown;
@@ -22269,6 +22333,35 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        ApiResponseDischargePacketView: {
+            data?: components["schemas"]["DischargePacketView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        BillDraftLine: {
+            description: string;
+            /** Format: int32 */
+            quantity: number;
+            amount: number;
+        };
+        DischargePacketView: {
+            /** Format: uuid */
+            admissionId: string;
+            summaryDraft: string;
+            checklist: components["schemas"]["DischargeChecklistView"];
+            billDraft: components["schemas"]["BillDraftLine"][];
+            openInvoices: components["schemas"]["OpenInvoiceLine"][];
+            billTotal: number;
+            openItems: string[];
+            readyToDischarge: boolean;
+        };
+        OpenInvoiceLine: {
+            invoiceNumber: string;
+            total: number;
+            due: number;
+        };
         ApiResponseListAttendantView: {
             data?: components["schemas"]["AttendantView"][];
             success: boolean;
@@ -22922,6 +23015,33 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseUnit"];
+                };
+            };
+        };
+    };
+    updateRoom: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                hospitalId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoomDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseRoomDto"];
                 };
             };
         };
@@ -31609,6 +31729,54 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseHospitalServiceDto"];
+                };
+            };
+        };
+    };
+    listRooms: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                hospitalId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListRoomDto"];
+                };
+            };
+        };
+    };
+    createRoom: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                hospitalId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoomDto"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseRoomDto"];
                 };
             };
         };
@@ -42958,6 +43126,28 @@ export interface operations {
             };
         };
     };
+    dischargePacket: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseDischargePacketView"];
+                };
+            };
+        };
+    };
     getChecklist: {
         parameters: {
             query?: never;
@@ -43275,4 +43465,4 @@ export interface operations {
         };
     };
 }
-// openapi snapshot sha256: ab3d847bfb38974949650eb19da9e060eee01b6d91034e239cea2d68fdcb8727
+// openapi snapshot sha256: 810844cfdd6d887cfb8416d6e81b208626565c1918cd2fc4366b4bb89e49b48d

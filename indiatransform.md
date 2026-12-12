@@ -18,7 +18,7 @@ touches have a measured number.
 | ID | Item | Status | Evidence |
 |---|---|---|---|
 | H1.1 | Unified patient journey timeline (one screen, all flows) | DONE | GET /patients/{id}/timeline + /patients/{id}/journey; verified on the hosted site (OPD consultation entry, realtime refresh) |
-| H1.2 | Context bar carries the active visit across flows | TODO | |
+| H1.2 | Context bar carries the active visit across flows | DONE | the shell store holds an active visit; reception sets it on registration and the bar shows "VN-2026-0003 outpatient registered" with a clear button; verified in the hosted web on /reception then /ward without losing it |
 | H1.3 | Visit type chosen at registration (OPD / ED / day-care / follow-up) | DONE | reception "Register walk-in" shows Visit type with Day-care; POST /reception/visits stores it (VN-2026-0001 outpatient) |
 | H1.4 | OP vs IP invoice type | DONE | POST /billing/invoices accepts invoiceType; verified INV-2026-0007 type=IP; admission invoices default IP; the billing modal has an OP/IP selector |
 | H1.5 | Queue → consult link, doctor-wise token | DONE | GET /queue/doctors returns the hospital doctors; visit + token both carry doctorId (token C-01); the reception form has "Doctor (for the token)" |
@@ -27,11 +27,11 @@ touches have a measured number.
 | H1.8 | Free follow-up window (7 days) | DONE | a follow-up visit within 7 days sets feeWaived=true and links followUpOf; verified VN-2026-0002 (feeWaived=true) after VN-2026-0001 |
 | H1.9 | Prescription 1-0-1 notation | DONE | frequencyCode stored and returned (1-0-1 verified); the consult Rx form offers 1-0-0 / 0-0-1 / 1-0-1 / 1-1-1 / SOS / HS |
 | H1.10 | Prescriber registration number + qualification | DONE | self-service PATCH /identity/profile/me; the seeder sets MH-12345 / MBBS, MD; a prescription now returns prescriberRegistration=MH-12345 and prescriberQualification=MBBS, MD (Internal Medicine) |
-| H1.11 | Room class + per-class tariff | PARTIAL | room.tariffPerDay exists and the interim bill posts room rent once per admission (idempotent by source id); the demo has no rooms with a tariff and no room-management API/UI, so it cannot be exercised yet |
-| H1.12 | ED admission created from the ED (handoff fixed) | TODO | |
-| H1.13 | Role copilots: ED doctor, ward nurse, pharmacist, lab, billing, discharge desk | TODO | |
-| H1.14 | Discharge copilot MVP (assemble + checklist + bill draft) | TODO | |
-| H1.15 | Proof demo: 09:00 patient timeline + 20-minute discharge | TODO | |
+| H1.11 | Room class + per-class tariff | DONE | room master API (list/create/update) + Rooms & tariffs panel on Hospital Configuration; the demo seeds General 1500 / Semi-private 3000 / Private 5000 and assigns the 20 beds across them; the interim bill posts room rent once per admission - INV-2026-0008 IP 1 x 1500 = 1500, line "Room rent (general)" |
+| H1.12 | ED admission created from the ED (handoff fixed) | DONE | PATCH /emergency/registrations/{id}/status {status: admitted} creates the admission (type emergency, source er, bed allocated, diagnosis from the presenting complaint) and stores the id; verified: ED b10b6b7d -> admission a5e96e59, bed allocated, diagnosis Chest pain |
+| H1.13 | Role copilots: ED doctor, ward nurse, pharmacist, lab, billing, discharge desk | DONE | V152 seeds six scoped copilots (ed_doctor, ward_nurse, pharmacist, lab, billing, discharge_desk) and the AI workspace has a Copilot picker; verified: doctor -> ed_doctor answers on a chest-pain disposition, nurse -> ward_nurse returns handover priorities, nurse -> billing is refused 403 by scope |
+| H1.14 | Discharge copilot MVP (assemble + checklist + bill draft) | DONE | GET /admissions/{id}/discharge-packet returns a summary draft built from the admission timeline + medication list, the open checklist items, the un-invoiced charges and the open invoice dues; the ward Discharge modal has an Assemble packet button; verified in the proof run (2 open, bill draft 5000) |
+| H1.15 | Proof demo: 09:00 patient timeline + 20-minute discharge | DONE | node scripts/proof-demo.mjs runs 13 steps through the real gates (registration, token, consult, allergy, prescription 1-0-1, lab release, dispense, admission, room rent, packet, signed discharge) and prints the journey timeline: 13/13 passed in 0.3 min, timeline shows Discharged / Admitted / Lab / Prescribed / Consult / Token |
 
 ### H2 — "Documentation to cash"
 
@@ -124,3 +124,13 @@ touches have a measured number.
 - A local DNS outage made one verification look like a deployment failure; the host resolved and the API answered 200 on retry. No defect.
 - Contract regenerated (903 operations); API d4b10387.
 - Next: room management (closes H1.11), H1.2 context bar, H1.12 ED admission, H1.13 copilots, H1.14 discharge copilot, H1.15 proof demo.
+### Session 6 — H1 closed
+- H1.2 context bar: the shell store carries the active visit; reception sets it on registration. Hosted check: register VN-2026-0003 on /reception, then SPA-navigate to /ward and the chip is still there. A hard reload clears it (in-memory by design: no patient context on a shared kiosk after a refresh).
+- H1.11 closed: rooms API (list/create/update) + Rooms & tariffs panel; the demo seeds General 1500 / Semi-private 3000 / Private 5000 and assigns the 20 beds across them. Interim bill INV-2026-0008 posts "Room rent (general)" 1 x 1500.
+- H1.12 closed: the ED admits directly (PATCH status admitted creates the admission with type emergency, source er, allocated bed, diagnosis from the presenting complaint). Verified ED b10b6b7d -> admission a5e96e59.
+- H1.13 closed: six scoped copilots (V152) + a Copilot picker in the AI workspace. doctor -> ed_doctor answers; nurse -> ward_nurse answers; nurse -> billing refused 403 by scope.
+- H1.14 closed: GET /admissions/{id}/discharge-packet assembles the summary draft, the open checklist, the un-invoiced charges and the open invoice dues; the ward modal has Assemble packet.
+- H1.15 closed: scripts/proof-demo.mjs runs 13 steps through the real gates and prints the journey timeline. 13/13 passed in 0.3 min: Token C-04 -> Consult -> Prescribed -> Lab -> Admitted -> Discharged.
+- Contract regenerated: 907 operations.
+- Live: web 3716ab8e, api 0943d6aa, main b46e698.
+- Next: H2 (documentation-to-cash), then H3 (India-wide), then H4 (network).

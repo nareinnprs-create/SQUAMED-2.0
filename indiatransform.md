@@ -26,8 +26,8 @@ touches have a measured number.
 | H1.7 | OPD consultation fee on registration | DONE | consult receipt RCP-0001, 500, mode upi, issued by the reception seat (existing flow, verified) |
 | H1.8 | Free follow-up window (7 days) | DONE | a follow-up visit within 7 days sets feeWaived=true and links followUpOf; verified VN-2026-0002 (feeWaived=true) after VN-2026-0001 |
 | H1.9 | Prescription 1-0-1 notation | DONE | frequencyCode stored and returned (1-0-1 verified); the consult Rx form offers 1-0-0 / 0-0-1 / 1-0-1 / 1-1-1 / SOS / HS |
-| H1.10 | Prescriber registration number + qualification | PARTIAL | the prescription snapshots both from the prescriber profile (columns + API); the demo profile has no number yet and there is no HR UI to set it |
-| H1.11 | Room class + per-class tariff | PARTIAL | room.tariffPerDay exists and is exposed on the room master; the interim bill does not post room rent yet |
+| H1.10 | Prescriber registration number + qualification | DONE | self-service PATCH /identity/profile/me; the seeder sets MH-12345 / MBBS, MD; a prescription now returns prescriberRegistration=MH-12345 and prescriberQualification=MBBS, MD (Internal Medicine) |
+| H1.11 | Room class + per-class tariff | PARTIAL | room.tariffPerDay exists and the interim bill posts room rent once per admission (idempotent by source id); the demo has no rooms with a tariff and no room-management API/UI, so it cannot be exercised yet |
 | H1.12 | ED admission created from the ED (handoff fixed) | TODO | |
 | H1.13 | Role copilots: ED doctor, ward nurse, pharmacist, lab, billing, discharge desk | TODO | |
 | H1.14 | Discharge copilot MVP (assemble + checklist + bill draft) | TODO | |
@@ -118,3 +118,9 @@ touches have a measured number.
 - H1.11 room tariff: room.tariffPerDay added and exposed; the interim bill does not post room rent yet, so it is PARTIAL.
 - Migration V151; contract regenerated (902 ops); API 49b06f24, web d0fd280a.
 - Next: H1.2 context bar, H1.10 HR credentialing UI, H1.11 interim-bill room rent, H1.12 ED admission, H1.13 copilots, H1.14 discharge copilot, H1.15 proof demo.
+### Session 5
+- H1.10 closed: PATCH /identity/profile/me lets a clinician set their council registration and qualification; the seeder writes MH-12345 / MBBS, MD. Verified: a prescription now returns prescriberRegistration=MH-12345 and prescriberQualification=MBBS, MD (Internal Medicine).
+- H1.11 advanced: the interim bill posts room rent once per admission (days x room tariff, idempotent by a deterministic source id). It stays PARTIAL because the demo has no rooms with a tariff and there is no room-management API/UI to set one.
+- A local DNS outage made one verification look like a deployment failure; the host resolved and the API answered 200 on retry. No defect.
+- Contract regenerated (903 operations); API d4b10387.
+- Next: room management (closes H1.11), H1.2 context bar, H1.12 ED admission, H1.13 copilots, H1.14 discharge copilot, H1.15 proof demo.

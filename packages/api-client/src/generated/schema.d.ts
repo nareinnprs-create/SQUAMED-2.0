@@ -7700,6 +7700,22 @@ export interface paths {
         patch: operations["setChargeItemActive"];
         trace?: never;
     };
+    "/api/v1/identity/profile/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["updateMine"];
+        trace?: never;
+    };
     "/api/v1/icu/infusions/{id}/status": {
         parameters: {
             query?: never;
@@ -18175,6 +18191,8 @@ export interface components {
             packageCode?: string;
             taxCategory?: string;
             hsnCode?: string;
+            /** Format: uuid */
+            sourceEventId?: string;
         };
         ApiResponseChargeView: {
             data?: components["schemas"]["ChargeView"];
@@ -19428,6 +19446,17 @@ export interface components {
         };
         CatalogActiveDto: {
             isActive?: boolean;
+        };
+        ProfileCredentialsDto: {
+            registrationNumber?: string;
+            qualification?: string;
+        };
+        ApiResponseProfileCredentialsDto: {
+            data?: components["schemas"]["ProfileCredentialsDto"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
         };
         InfusionStatusDto: {
             status?: string;
@@ -38381,6 +38410,30 @@ export interface operations {
             };
         };
     };
+    updateMine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProfileCredentialsDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseProfileCredentialsDto"];
+                };
+            };
+        };
+    };
     updateInfusionStatus: {
         parameters: {
             query?: never;
@@ -43222,4 +43275,4 @@ export interface operations {
         };
     };
 }
-// openapi snapshot sha256: 4b99b2d999a24785e4088111d8d29f53af322106fce13321fff1b4c1af0b2548
+// openapi snapshot sha256: ab3d847bfb38974949650eb19da9e060eee01b6d91034e239cea2d68fdcb8727

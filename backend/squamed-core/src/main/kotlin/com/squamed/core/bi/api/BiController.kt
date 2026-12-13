@@ -20,8 +20,21 @@ import org.springframework.web.bind.annotation.RestController
 @com.squamed.core.entitlement.api.RequiresFeature("bi")
 class BiController(
   private val service: BiService,
+  private val operationsTwin: com.squamed.core.bi.service.OperationsTwinService,
   private val tenantResolver: TenantResolver,
 ) {
+  // H2.3: the live operations twin - ED wait, bed occupancy and theatre load, with their arithmetic.
+  @GetMapping("/operations-twin")
+  @RequiresPermission("bi:read:bi")
+  fun operationsTwin(
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<com.squamed.core.bi.service.OperationsTwinView> =
+    ApiResponse.ok(
+      operationsTwin.twin(
+        tenantResolver.pinOrDefault(principal, null) ?: throw IllegalArgumentException("HOSPITAL_REQUIRED"),
+      ),
+    )
+
   @PostMapping("/sync")
   @RequiresPermission("bi:write:bi")
   fun sync(

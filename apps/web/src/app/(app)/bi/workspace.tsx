@@ -13,6 +13,7 @@ export function BiWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Request
   const [dashboard, setDashboard] = useState<Row[] | Row | null>(null);
   const [reconcile, setReconcile] = useState<Row[] | Row | null>(null);
   const [exports, setExports] = useState<Row[]>([]);
+  const [twin, setTwin] = useState<Row | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -30,16 +31,18 @@ export function BiWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Request
   const load = useCallback(async () => {
     setBusy(true);
     try {
-      const [kpiData, dash, rec, exp] = await Promise.all([
+      const [kpiData, dash, rec, exp, twinData] = await Promise.all([
         apiFetch<Row[] | Row>(`/bi/kpis?period=${period}`).catch(() => null),
         role ? apiFetch<Row[] | Row>(`/bi/dashboards/${role}?period=${period}`).catch(() => null) : Promise.resolve(null),
         apiFetch<Row[] | Row>(`/bi/reconcile?period=${period}`).catch(() => null),
         apiFetch<Row[]>(`/bi/exports?period=${period}`).catch(() => [] as Row[]),
+        apiFetch<Row>('/bi/operations-twin').catch(() => null),
       ]);
       setKpis(kpiData);
       setDashboard(dash);
       setReconcile(rec);
       setExports(exp ?? []);
+      setTwin(twinData);
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to load the executive view');
@@ -72,6 +75,37 @@ export function BiWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Request
       {error ? <StatusIndicator tone="critical" label={error} /> : null}
 
       <Stack gap={16}>
+        {/* H2.3: the live twin - what is true now, what is projected, and the arithmetic behind it. */}
+        <ContentPanel>
+          <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Operations twin</h2>
+          {twin ? (
+            <Stack gap={8}>
+              {(['ed', 'beds', 'theatre'] as const).map((flow) => {
+                const node = twin[flow] as { current?: Row; projected?: Row; basis?: string[] } | undefined;
+                if (!node) return null;
+                return (
+                  <div key={flow} style={{ fontSize: 13 }}>
+                    <strong style={{ textTransform: 'capitalize' }}>{flow}</strong>
+                    {' — now: '}
+                    {Object.entries(node.current ?? {})
+                      .map(([k, v]) => `${k} ${v}`)
+                      .join(', ')}
+                    {' · projected: '}
+                    {Object.entries(node.projected ?? {})
+                      .map(([k, v]) => `${k} ${v}`)
+                      .join(', ')}
+                    {node.basis?.length ? (
+                      <div style={{ color: 'var(--sq-fg-muted)', fontSize: 12 }}>{node.basis.join(' · ')}</div>
+                    ) : null}
+                  </div>
+                );
+              })}
+            </Stack>
+          ) : (
+            <span style={{ fontSize: 13, color: 'var(--sq-fg-muted)' }}>No operations data for this hospital yet.</span>
+          )}
+        </ContentPanel>
+
         <ContentPanel>
           <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>KPIs</h2>
           <DataTable rows={kpis} empty="No KPIs for this period." />

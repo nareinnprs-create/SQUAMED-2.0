@@ -31,6 +31,9 @@ class PharmacyStock(
   var unitPrice: BigDecimal = BigDecimal.ZERO,
   @Column(name = "location", length = 100)
   var location: String? = null,
+  // H2.5: Schedule H / H1 / X drives the statutory dispensing register.
+  @Column(name = "schedule", nullable = false, length = 10)
+  var schedule: String = "OTC",
   @Column(name = "is_active", nullable = false)
   var isActive: Boolean = true,
 ) : BaseEntity()

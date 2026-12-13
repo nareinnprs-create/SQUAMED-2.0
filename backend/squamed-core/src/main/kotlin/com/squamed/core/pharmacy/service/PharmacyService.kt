@@ -141,6 +141,7 @@ class PharmacyService(
           reorderLevel = dto.reorderLevel ?: 10,
           unitPrice = dto.unitPrice ?: BigDecimal.ZERO,
           location = dto.location,
+          schedule = (dto.schedule ?: "OTC").uppercase(),
           isActive = dto.isActive ?: true,
         ),
       )
@@ -202,6 +203,7 @@ class PharmacyService(
     stock.reorderLevel = dto.reorderLevel ?: stock.reorderLevel
     stock.unitPrice = dto.unitPrice ?: stock.unitPrice
     stock.location = dto.location ?: stock.location
+    stock.schedule = dto.schedule?.uppercase() ?: stock.schedule
     stock.isActive = dto.isActive ?: stock.isActive
     val saved = pharmacyStockRepository.saveAndFlush(stock)
     if (quantity != null && quantity != oldQuantity) {

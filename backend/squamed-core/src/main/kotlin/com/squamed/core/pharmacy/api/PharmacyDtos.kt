@@ -23,6 +23,8 @@ data class StockRequestDto(
   val reorderLevel: Int? = null,
   val unitPrice: BigDecimal? = null,
   val location: String? = null,
+  // H2.5: OTC | H | H1 | X - the statutory register keys off this.
+  val schedule: String? = null,
   val isActive: Boolean? = null,
 )
 
@@ -36,6 +38,8 @@ data class StockUpdateDto(
   val reorderLevel: Int? = null,
   val unitPrice: BigDecimal? = null,
   val location: String? = null,
+  // H2.5: OTC | H | H1 | X - the statutory register keys off this.
+  val schedule: String? = null,
   val isActive: Boolean? = null,
 )
 
@@ -96,6 +100,7 @@ data class PharmacyStockView(
   val reorderLevel: Int,
   val unitPrice: BigDecimal,
   val location: String?,
+  val schedule: String,
   val isActive: Boolean,
   val createdAt: Instant?,
   val updatedAt: Instant?,
@@ -114,6 +119,7 @@ data class PharmacyStockView(
         reorderLevel = entity.reorderLevel,
         unitPrice = entity.unitPrice,
         location = entity.location,
+        schedule = entity.schedule,
         isActive = entity.isActive,
         createdAt = entity.createdAt,
         updatedAt = entity.updatedAt,

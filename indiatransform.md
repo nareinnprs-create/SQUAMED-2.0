@@ -39,7 +39,7 @@ touches have a measured number.
 |---|---|---|
 | H2.1 | Scribe -> note -> coding -> claim chain with human gates | DONE | a signed scribe draft writes a signed clinical note (noteType=scribe, body) on the encounter; the coder assigns ICD codes to the completed encounter; claim assembly with an encounterId copies them and refuses an uncoded one. Verified: scripts/verify-h2-chain.mjs 7/7 (draft -> signed note -> J18.9 -> CLM-D1D83966 icd=J18.9 -> SUBMITTED; uncoded -> CLAIM_CODING_REQUIRED) |
 | H2.2 | Revenue integrity agent (denial prediction, documentation gaps) | DONE | HIM scan already flags unbilled / duplicate / uncoded; claims now carry a denial score (0-100) computed at assembly from missing ICD codes, missing pre-auth cover on large claims, and the payer's own denial rate, plus GET /claims/denial-risk with the reasons and a Check denial risk button on the insurance screen. Verified: scripts/verify-h2-denial.mjs 4/4 (0 -> 45 uncoded -> 65 no pre-auth -> 95 after a payer denial) |
-| H2.3 | Operations twin v1 (ED wait, bed, OT forecast) | TODO |
+| H2.3 | Operations twin v1 (ED wait, bed, OT forecast) | DONE | GET /bi/operations-twin returns each flow as current state + projection + the arithmetic (ED wait = waiting x mean triage-to-disposition / rooms in use; beds in 4h from the arrival rate; theatre load = scheduled minutes / rooms x 480). The Executive view renders it. Verified: scripts/verify-h2-twin.mjs 5/5 (ED arrival 3 -> 4 waiting, admission 2 -> 3 occupied, theatre 25%) |
 | H2.4 | Critical-result timed escalation to doctor then HOD | DONE | CriticalResultEscalationJob (60s) pushes a task + lab.critical_escalated event at the SLA (level 1, dept head) and at twice the SLA (level 2, CMO), recording escalated_level so each step fires once. Verified: scripts/verify-h2-escalation.mjs 5/5 with a 1-minute SLA probe (two tasks, L1 then L2) |
 | H2.5 | India Phase 2 statutory registers (MLC, birth/death, BMW, IDSP, Schedule H, NABH) | TODO |
 | H2.6 | Flow Phase D–E (IPD completion, pharmacy/lab separation) | TODO |
@@ -147,3 +147,8 @@ touches have a measured number.
 - V155 applied (insurance.claim.denial_risk). Contract regenerated: 908 operations.
 - The container was briefly down right after the V155 deploy (api-docs 500, login 1101) and recovered on its own; the same verification passed on retry. Watch it: if it recurs, it is a cold-start or memory problem, not the migration.
 - Still open in H2: H2.3 operations twin, H2.5 statutory registers, H2.6 flow Phase D-E.
+
+### Session 9 — H2.3 closed
+- H2.3: GET /bi/operations-twin projects ED wait, beds in 4h and theatre load from live state, returning current, projected and the arithmetic. Verified scripts/verify-h2-twin.mjs 5/5 hosted.
+- Contract regenerated: 909 operations.
+- Open in H2: H2.5 statutory registers, H2.6 flow Phase D-E.

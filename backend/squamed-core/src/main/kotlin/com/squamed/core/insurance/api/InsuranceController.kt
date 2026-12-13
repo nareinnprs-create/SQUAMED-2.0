@@ -51,6 +51,8 @@ data class PreauthDecisionRequest(
 data class ClaimAssembleRequest(
   val policyId: UUID,
   val invoiceId: UUID,
+  // H2.1: naming the encounter makes the coder's ICD codes part of the claim.
+  val encounterId: UUID? = null,
 )
 
 data class ClaimStatusRequest(
@@ -185,6 +187,7 @@ class InsuranceController(
         req.policyId,
         req.invoiceId,
         principal.userId,
+        req.encounterId,
       ),
     )
 

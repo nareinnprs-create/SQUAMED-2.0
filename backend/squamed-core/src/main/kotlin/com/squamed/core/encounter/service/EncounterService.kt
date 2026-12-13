@@ -227,6 +227,7 @@ class EncounterService(
             objective = dto.objective,
             assessment = dto.assessment,
             plan = dto.plan,
+            body = dto.body,
             isSigned = false,
           ),
         ).also { it.createdBy = principal.userId }
@@ -698,6 +699,7 @@ class EncounterService(
             objective = dto.objective,
             assessment = dto.assessment,
             plan = dto.plan,
+            body = dto.body ?: original.body,
             isSigned = false,
             amendsNoteId = original.id,
           ),

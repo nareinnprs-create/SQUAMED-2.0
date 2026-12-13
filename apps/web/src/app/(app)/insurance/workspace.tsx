@@ -58,7 +58,7 @@ export function InsuranceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
   const [payer, setPayer] = useState({ code: '', name: '', payerType: 'TPA' });
   const [policy, setPolicy] = useState({ patientId: '', payerId: '', policyNumber: '', validFrom: new Date().toISOString().slice(0, 10), coverageLimit: '50000' });
   const [preauthForm, setPreauthForm] = useState({ policyId: '', requestedAmount: '5000' });
-  const [claimForm, setClaimForm] = useState({ policyId: '', invoiceId: '' });
+  const [claimForm, setClaimForm] = useState({ policyId: '', invoiceId: '', encounterId: '' });
 
   return (
     <div style={{ padding: 24 }}>
@@ -171,10 +171,28 @@ export function InsuranceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
             <div style={{ width: 260 }}>
               <Input label="Invoice id" value={claimForm.invoiceId} onChange={(e) => setClaimForm({ ...claimForm, invoiceId: e.target.value })} />
             </div>
+            <div style={{ width: 260 }}>
+              {/* H2.1: naming the encounter pulls the coder's ICD codes onto the claim. */}
+              <Input
+                label="Encounter id (optional)"
+                value={claimForm.encounterId}
+                onChange={(e) => setClaimForm({ ...claimForm, encounterId: e.target.value })}
+              />
+            </div>
             <Button
               variant="outline"
               disabled={busy || !claimForm.policyId || !claimForm.invoiceId}
-              onClick={() => void post('/insurance/claims/assemble', { policyId: claimForm.policyId, invoiceId: claimForm.invoiceId }, 'Claim assembled')}
+              onClick={() =>
+                void post(
+                  '/insurance/claims/assemble',
+                  {
+                    policyId: claimForm.policyId,
+                    invoiceId: claimForm.invoiceId,
+                    encounterId: claimForm.encounterId || undefined,
+                  },
+                  'Claim assembled',
+                )
+              }
             >
               Assemble claim
             </Button>

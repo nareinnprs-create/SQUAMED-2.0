@@ -48,6 +48,8 @@ data class ClinicalNoteRequestDto(
   val objective: String? = null,
   val assessment: String? = null,
   val plan: String? = null,
+  // H2.1: narrative body (a scribe draft signs into this instead of the SOAP fields).
+  val body: String? = null,
   // CS-01 two-identifier confirm (draft notes too: the encounter binds the content to the patient).
   val patientMrn: String? = null,
 )
@@ -226,6 +228,8 @@ data class ClinicalNoteView(
   val objective: String?,
   val assessment: String?,
   val plan: String?,
+  // H2.1: narrative body for a scribe-derived note.
+  val body: String? = null,
   val isSigned: Boolean,
   val signedAt: Instant?,
   val signedBy: UUID?,
@@ -247,6 +251,7 @@ data class ClinicalNoteView(
         objective = entity.objective,
         assessment = entity.assessment,
         plan = entity.plan,
+        body = entity.body,
         isSigned = entity.isSigned,
         signedAt = entity.signedAt,
         signedBy = entity.signedBy,

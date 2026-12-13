@@ -139,7 +139,8 @@ class ScribeController(
   @RequiresPermission("ai:manage:agent")
   fun sign(
     @PathVariable id: UUID,
-  ): ApiResponse<Map<String, Any?>> = ApiResponse.ok(scribeService.sign(id).toView(segmentCodec))
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<Map<String, Any?>> = ApiResponse.ok(scribeService.sign(id, principal.userId).toView(segmentCodec))
 
   @DeleteMapping("/sessions/{id}")
   @RequiresPermission("ai:manage:agent")

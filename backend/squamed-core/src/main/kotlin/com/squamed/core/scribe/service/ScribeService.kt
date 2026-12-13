@@ -21,6 +21,8 @@ class ScribeService(
   private val sttProvider: SpeechToTextProvider,
   private val consentRepository: ConsentRepository,
   private val correctionRepository: DraftCorrectionRepository,
+  // H2.1: a signed draft is the clinical note the coder and the payer work from.
+  private val clinicalNoteRepository: com.squamed.core.encounter.repository.ClinicalNoteRepository,
 ) {
   private val logger = KotlinLogging.logger {}
 
@@ -214,7 +216,10 @@ class ScribeService(
   }
 
   @Transactional
-  fun sign(id: UUID): ScribeSession {
+  fun sign(
+    id: UUID,
+    actorId: UUID? = null,
+  ): ScribeSession {
     val session = find(id, null)
     if (session.stage !in setOf("DRAFTED", "TRANSCRIBED", "SPEAKERS_RESOLVED")) {
       requireStage(session, null, "SIGNED")
@@ -222,10 +227,30 @@ class ScribeService(
     if (session.draft.isNullOrBlank()) {
       throw IllegalArgumentException("SCRIBE_DRAFT_REQUIRED")
     }
+    val now = Instant.now()
     session.status = "SIGNED"
     session.stage = "SIGNED"
-    session.signedAt = Instant.now()
-    return repository.save(session)
+    session.signedAt = now
+    val saved = repository.save(session)
+    // The draft becomes a signed narrative note on the encounter, so coding and the claim read it.
+    val encounterId = session.encounterId
+    val patientId = session.patientId
+    if (encounterId != null && patientId != null) {
+      val note =
+        com.squamed.core.encounter.domain.ClinicalNote(
+          encounterId = encounterId,
+          patientId = patientId,
+          noteType = "scribe",
+          title = "AI scribe note",
+          body = session.draft,
+          isSigned = true,
+          signedAt = now,
+          signedBy = actorId,
+          signatureMethod = "SCRIBE_SIGN",
+        )
+      clinicalNoteRepository.save(note.also { it.createdBy = actorId })
+    }
+    return saved
   }
 
   @Transactional

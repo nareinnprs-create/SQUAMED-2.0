@@ -72,6 +72,7 @@ data class ClaimView(
   val patientId: UUID,
   val payerId: UUID,
   val invoiceId: UUID,
+  val icdCodes: String? = null,
   val totalAmount: BigDecimal,
   val settledAmount: BigDecimal?,
   val status: String,
@@ -97,6 +98,8 @@ class InsuranceService(
   private val invoiceRepository: InvoiceRepository,
   private val invoiceLineRepository: InvoiceLineRepository,
   private val eventPublisher: DomainEventPublisher,
+  // H2.1: the coder's assignment is what makes a claim documentation-backed.
+  private val codingAssignmentRepository: com.squamed.core.him.repository.CodingAssignmentRepository,
 ) {
   companion object {
     private val PAYER_TYPES = setOf("TPA", "PMJAY", "CGHS", "CORPORATE", "GOVERNMENT")
@@ -233,6 +236,7 @@ class InsuranceService(
     policyId: UUID,
     invoiceId: UUID,
     actorId: UUID?,
+    encounterId: UUID? = null,
   ): ClaimView {
     val policy = policyRepository.findByIdAndHospitalId(policyId, hospitalId) ?: throw IllegalArgumentException("INSURANCE_POLICY_NOT_FOUND")
     require(isCovered(policy)) { "INSURANCE_POLICY_NOT_ACTIVE" }
@@ -242,6 +246,14 @@ class InsuranceService(
     require(claimRepository.findByInvoiceId(invoiceId) == null) { "INSURANCE_CLAIM_ALREADY_EXISTS" }
     val lines = invoiceLineRepository.findByInvoiceId(invoiceId)
     require(lines.isNotEmpty()) { "INSURANCE_INVOICE_EMPTY" }
+    // H2.1: a claim built on a named encounter must carry that encounter's coding, or it is refused.
+    val icdCodes =
+      encounterId?.let { id ->
+        val assignment =
+          codingAssignmentRepository.findByEncounterId(id)
+            ?: throw IllegalStateException("CLAIM_CODING_REQUIRED")
+        assignment.icdCodes
+      }
     val total = lines.fold(BigDecimal.ZERO) { acc, line -> acc + line.totalQar }
     val claim =
       claimRepository.save(
@@ -258,6 +270,7 @@ class InsuranceService(
                 .toString()
                 .take(8)
                 .uppercase(),
+          icdCodes = icdCodes,
           totalAmount = total,
         ).also { it.createdBy = actorId },
       )
@@ -429,6 +442,7 @@ class InsuranceService(
       patientId = claim.patientId,
       payerId = claim.payerId,
       invoiceId = claim.invoiceId,
+      icdCodes = claim.icdCodes,
       totalAmount = claim.totalAmount,
       settledAmount = claim.settledAmount,
       status = claim.status,

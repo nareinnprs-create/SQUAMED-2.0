@@ -26,6 +26,9 @@ class ClinicalNote(
   var assessment: String? = null,
   @Column(name = "plan")
   var plan: String? = null,
+  // H2.1: a signed AI scribe draft is a narrative note; the SOAP fields stay optional.
+  @Column(name = "body", columnDefinition = "text")
+  var body: String? = null,
   @Column(name = "is_signed", nullable = false)
   var isSigned: Boolean = false,
   @Column(name = "signed_at")

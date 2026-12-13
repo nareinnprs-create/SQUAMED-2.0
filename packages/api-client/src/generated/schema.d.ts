@@ -10596,6 +10596,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/bi/operations-twin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["operationsTwin"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/bi/kpis": {
         parameters: {
             query?: never;
@@ -21840,6 +21856,29 @@ export interface components {
             meta: {
                 [key: string]: unknown;
             };
+        };
+        ApiResponseOperationsTwinView: {
+            data?: components["schemas"]["OperationsTwinView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        FlowForecast: {
+            current: {
+                [key: string]: number;
+            };
+            projected: {
+                [key: string]: number;
+            };
+            basis: string[];
+        };
+        OperationsTwinView: {
+            /** Format: date-time */
+            generatedAt: string;
+            ed: components["schemas"]["FlowForecast"];
+            beds: components["schemas"]["FlowForecast"];
+            theatre: components["schemas"]["FlowForecast"];
         };
         ApiResponseListDietManifestRowView: {
             data?: components["schemas"]["DietManifestRowView"][];
@@ -42571,6 +42610,26 @@ export interface operations {
             };
         };
     };
+    operationsTwin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseOperationsTwinView"];
+                };
+            };
+        };
+    };
     kpis: {
         parameters: {
             query: {
@@ -43524,4 +43583,4 @@ export interface operations {
         };
     };
 }
-// openapi snapshot sha256: ca5f0558750c19d865f06346b5524ab0150c57ed0354cc24dc279ee6e92269eb
+// openapi snapshot sha256: ee4e72d5cd36dd1eb7f4a5759104366223d3c1306b77d8b5c1c13342e3efa3d8

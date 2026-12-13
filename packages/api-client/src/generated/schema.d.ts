@@ -916,6 +916,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/statutory/mlc": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["mlc"];
+        put?: never;
+        post: operations["fileMlc"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/statutory/idsp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["idsp"];
+        put?: never;
+        post: operations["notifyIdsp"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/statutory/deaths": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["deaths"];
+        put?: never;
+        post: operations["fileDeath"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/statutory/bmw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["bmw"];
+        put?: never;
+        post: operations["logBmw"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/statutory/births": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["births"];
+        put?: never;
+        post: operations["fileBirth"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/scribe/sessions": {
         parameters: {
             query?: never;
@@ -1627,7 +1707,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["indicators"];
+        get: operations["indicators_1"];
         put?: never;
         post: operations["upsertIndicator"];
         delete?: never;
@@ -8196,6 +8276,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/statutory/schedule-h": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["scheduleH"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/statutory/indicators": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["indicators"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/search/search": {
         parameters: {
             query?: never;
@@ -11500,6 +11612,7 @@ export interface components {
             reorderLevel?: number;
             unitPrice?: number;
             location?: string;
+            schedule?: string;
             isActive?: boolean;
         };
         ApiResponsePharmacyStockView: {
@@ -11527,6 +11640,7 @@ export interface components {
             reorderLevel: number;
             unitPrice: number;
             location?: string;
+            schedule: string;
             isActive: boolean;
             /** Format: date-time */
             createdAt?: string;
@@ -12747,6 +12861,175 @@ export interface components {
             code: string;
             status: string;
         };
+        MlcCreateDto: {
+            /** Format: uuid */
+            patientId?: string;
+            caseNumber?: string;
+            policeStation?: string;
+            firNumber?: string;
+            broughtBy?: string;
+            injuryType?: string;
+            /** Format: date-time */
+            informedPoliceAt?: string;
+            notes?: string;
+        };
+        ApiResponseMlcView: {
+            data?: components["schemas"]["MlcView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        MlcView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId: string;
+            /** Format: uuid */
+            patientId: string;
+            caseNumber: string;
+            policeStation?: string;
+            firNumber?: string;
+            broughtBy?: string;
+            injuryType?: string;
+            /** Format: date-time */
+            informedPoliceAt?: string;
+            status: string;
+            notes?: string;
+            /** Format: date-time */
+            createdAt?: string;
+        };
+        IdspCreateDto: {
+            /** Format: uuid */
+            patientId?: string;
+            diseaseCode?: string;
+            /** Format: date-time */
+            notifiedAt?: string;
+            notes?: string;
+        };
+        ApiResponseIdspView: {
+            data?: components["schemas"]["IdspView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        IdspView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId: string;
+            /** Format: uuid */
+            patientId: string;
+            diseaseCode: string;
+            /** Format: date-time */
+            notifiedAt: string;
+            status: string;
+            notes?: string;
+            /** Format: date-time */
+            createdAt?: string;
+        };
+        DeathCreateDto: {
+            /** Format: uuid */
+            patientId?: string;
+            registrationNumber?: string;
+            /** Format: date-time */
+            deathAt?: string;
+            immediateCause?: string;
+            antecedentCause?: string;
+            manner?: string;
+            informant?: string;
+        };
+        ApiResponseDeathView: {
+            data?: components["schemas"]["DeathView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        DeathView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId: string;
+            /** Format: uuid */
+            patientId: string;
+            registrationNumber: string;
+            /** Format: date-time */
+            deathAt: string;
+            immediateCause: string;
+            antecedentCause?: string;
+            manner?: string;
+            informant?: string;
+            /** Format: date-time */
+            createdAt?: string;
+        };
+        BmwCreateDto: {
+            category?: string;
+            weightKg?: number;
+            manifestNumber?: string;
+            handedTo?: string;
+            /** Format: date-time */
+            collectedAt?: string;
+        };
+        ApiResponseBmwView: {
+            data?: components["schemas"]["BmwView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        BmwView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId: string;
+            category: string;
+            weightKg: number;
+            manifestNumber?: string;
+            handedTo?: string;
+            /** Format: date-time */
+            collectedAt: string;
+            /** Format: date-time */
+            createdAt?: string;
+        };
+        BirthCreateDto: {
+            /** Format: uuid */
+            motherPatientId?: string;
+            registrationNumber?: string;
+            babySex?: string;
+            /** Format: date-time */
+            birthAt?: string;
+            /** Format: int32 */
+            weightGrams?: number;
+            deliveryType?: string;
+            informant?: string;
+        };
+        ApiResponseBirthView: {
+            data?: components["schemas"]["BirthView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        BirthView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId: string;
+            /** Format: uuid */
+            motherPatientId: string;
+            registrationNumber: string;
+            babySex: string;
+            /** Format: date-time */
+            birthAt: string;
+            /** Format: int32 */
+            weightGrams?: number;
+            deliveryType?: string;
+            informant?: string;
+            /** Format: date-time */
+            createdAt?: string;
+        };
         ScribeCreateRequest: {
             /** Format: uuid */
             patientId?: string;
@@ -13575,6 +13858,7 @@ export interface components {
             reorderLevel?: number;
             unitPrice?: number;
             location?: string;
+            schedule?: string;
             isActive?: boolean;
         };
         WastageRequestDto: {
@@ -19727,6 +20011,76 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        ApiResponseListScheduleHRegisterRow: {
+            data?: components["schemas"]["ScheduleHRegisterRow"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ScheduleHRegisterRow: {
+            /** Format: uuid */
+            dispensationId?: string;
+            /** Format: uuid */
+            patientId: string;
+            drugName: string;
+            schedule: string;
+            /** Format: int32 */
+            quantity: number;
+            /** Format: date-time */
+            dispensedAt?: string;
+            /** Format: uuid */
+            dispensedBy?: string;
+        };
+        ApiResponseListMlcView: {
+            data?: components["schemas"]["MlcView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListStatutoryIndicator: {
+            data?: components["schemas"]["StatutoryIndicator"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        StatutoryIndicator: {
+            code: string;
+            label: string;
+            value: number;
+            unit: string;
+            basis: string;
+        };
+        ApiResponseListIdspView: {
+            data?: components["schemas"]["IdspView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListDeathView: {
+            data?: components["schemas"]["DeathView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListBmwView: {
+            data?: components["schemas"]["BmwView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListBirthView: {
+            data?: components["schemas"]["BirthView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
         ApiResponseSearchResponseView: {
             data?: components["schemas"]["SearchResponseView"];
             success: boolean;
@@ -24447,6 +24801,226 @@ export interface operations {
             };
         };
     };
+    mlc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListMlcView"];
+                };
+            };
+        };
+    };
+    fileMlc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MlcCreateDto"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseMlcView"];
+                };
+            };
+        };
+    };
+    idsp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListIdspView"];
+                };
+            };
+        };
+    };
+    notifyIdsp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IdspCreateDto"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseIdspView"];
+                };
+            };
+        };
+    };
+    deaths: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListDeathView"];
+                };
+            };
+        };
+    };
+    fileDeath: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeathCreateDto"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseDeathView"];
+                };
+            };
+        };
+    };
+    bmw: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListBmwView"];
+                };
+            };
+        };
+    };
+    logBmw: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BmwCreateDto"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseBmwView"];
+                };
+            };
+        };
+    };
+    births: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListBirthView"];
+                };
+            };
+        };
+    };
+    fileBirth: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BirthCreateDto"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseBirthView"];
+                };
+            };
+        };
+    };
     list_1: {
         parameters: {
             query?: never;
@@ -25833,7 +26407,7 @@ export interface operations {
             };
         };
     };
-    indicators: {
+    indicators_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -39347,6 +39921,46 @@ export interface operations {
             };
         };
     };
+    scheduleH: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListScheduleHRegisterRow"];
+                };
+            };
+        };
+    };
+    indicators: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListStatutoryIndicator"];
+                };
+            };
+        };
+    };
     search: {
         parameters: {
             query: {
@@ -43583,4 +44197,4 @@ export interface operations {
         };
     };
 }
-// openapi snapshot sha256: ee4e72d5cd36dd1eb7f4a5759104366223d3c1306b77d8b5c1c13342e3efa3d8
+// openapi snapshot sha256: 3505a9d39f076e879bbdde586a16fa2cfcabf2321a2c4754a4f49a85db2ae0d4

@@ -41,8 +41,8 @@ touches have a measured number.
 | H2.2 | Revenue integrity agent (denial prediction, documentation gaps) | DONE | HIM scan already flags unbilled / duplicate / uncoded; claims now carry a denial score (0-100) computed at assembly from missing ICD codes, missing pre-auth cover on large claims, and the payer's own denial rate, plus GET /claims/denial-risk with the reasons and a Check denial risk button on the insurance screen. Verified: scripts/verify-h2-denial.mjs 4/4 (0 -> 45 uncoded -> 65 no pre-auth -> 95 after a payer denial) |
 | H2.3 | Operations twin v1 (ED wait, bed, OT forecast) | DONE | GET /bi/operations-twin returns each flow as current state + projection + the arithmetic (ED wait = waiting x mean triage-to-disposition / rooms in use; beds in 4h from the arrival rate; theatre load = scheduled minutes / rooms x 480). The Executive view renders it. Verified: scripts/verify-h2-twin.mjs 5/5 (ED arrival 3 -> 4 waiting, admission 2 -> 3 occupied, theatre 25%) |
 | H2.4 | Critical-result timed escalation to doctor then HOD | DONE | CriticalResultEscalationJob (60s) pushes a task + lab.critical_escalated event at the SLA (level 1, dept head) and at twice the SLA (level 2, CMO), recording escalated_level so each step fires once. Verified: scripts/verify-h2-escalation.mjs 5/5 with a 1-minute SLA probe (two tasks, L1 then L2) |
-| H2.5 | India Phase 2 statutory registers (MLC, birth/death, BMW, IDSP, Schedule H, NABH) | TODO |
-| H2.6 | Flow Phase D–E (IPD completion, pharmacy/lab separation) | TODO |
+| H2.5 | India Phase 2 statutory registers (MLC, birth/death, BMW, IDSP, Schedule H, NABH) | DONE | new statutory module (V156/V157): MLC, birth, death, BMW and IDSP registers with create/list endpoints, a Schedule H/H1/X register derived from dispensations joined to the stock schedule, and quality indicators (critical-ack-within-SLA, open critical results, payer denial rate). Quality & Registers screen for the quality officer. Verified: scripts/verify-h2-statutory.mjs 7/7 (MLC-E240F843, BR-E3ABD386 2900g, DR-4738C03D, YELLOW 4.5kg + invalid colour refused, DENGUE, Diazepam H x2, indicators) |
+| H2.6 | Flow Phase D-E (IPD completion, pharmacy/lab separation) | DONE | verified the separations hold: a release before verification is refused (LAB_ORDER_WRONG_STATUS), the technician cannot verify (laboratory:verify:lab), the pathologist verifies and releases, an inpatient moves beds with the transfer recorded, and the diet order stays in the IPD flow. scripts/verify-h2-flow-de.mjs 6/6 |
 
 ### H3 — "Everywhere in India"
 
@@ -152,3 +152,9 @@ touches have a measured number.
 - H2.3: GET /bi/operations-twin projects ED wait, beds in 4h and theatre load from live state, returning current, projected and the arithmetic. Verified scripts/verify-h2-twin.mjs 5/5 hosted.
 - Contract regenerated: 909 operations.
 - Open in H2: H2.5 statutory registers, H2.6 flow Phase D-E.
+
+### Session 10 — H2 complete
+- H2.5 closed: statutory module with MLC, birth, death, BMW and IDSP registers, a Schedule H register derived from real dispensations (stock now carries schedule H/H1/X), and three quality indicators; plus a Quality & Registers screen and nav entry gated by qms:read:qms. Verified 7/7 hosted.
+- H2.6 closed by verification, not new code: the phase separations already held (release-before-verify refused, technician cannot verify, pathologist verifies/releases, bed transfer recorded, diet order in IPD). Verified 6/6 hosted.
+- Incident: V156 shipped without the updated_by column BaseEntity requires, so ddl-auto=validate crash-looped the container for ~40 min; V157 adds it. The first fix deploy also failed to push to the registry (transient); the retry succeeded. Lesson: any new table must carry id, created_at, updated_at, created_by, updated_by, version.
+- H2 is now 6/6. Next: H3 (voice, ABDM, PM-JAY, NHCX, Hindi) then H4 (network).

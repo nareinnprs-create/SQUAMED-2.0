@@ -23,6 +23,7 @@ export const navItems: SidebarItem[] = [
   { id: 'imaging-ai', label: 'Imaging AI', href: '/imaging-ai' },
   { id: 'empi', label: 'EMPI Review', href: '/empi' },
   { id: 'tasks', label: 'Task Inbox', href: '/tasks' },
+  { id: 'quality', label: 'Quality & Registers', href: '/quality' },
   { id: 'audit', label: 'Audit Viewer', href: '/audit' },
   { id: 'appointments', label: 'Appointments', href: '/appointments' },
   { id: 'reception', label: 'Reception & Triage', href: '/reception' },

@@ -22,6 +22,7 @@ const NAV_PERMISSION: Record<string, string | string[]> = {
   patients: 'patient:read:patient',
   empi: 'patient:merge:patient',
   tasks: 'task:manage:task',
+  quality: 'qms:read:qms',
   audit: 'audit:read:audit',
   appointments: 'scheduling:read:appointment',
   reception: 'reception:read:visit',

@@ -10500,6 +10500,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/claims/denial-risk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["denialRisk"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/blood-bank/traceability": {
         parameters: {
             query?: never;
@@ -17016,6 +17032,7 @@ export interface components {
             objective?: string;
             assessment?: string;
             plan?: string;
+            body?: string;
             patientMrn?: string;
         };
         ApiResponseClinicalNoteView: {
@@ -17038,6 +17055,7 @@ export interface components {
             objective?: string;
             assessment?: string;
             plan?: string;
+            body?: string;
             isSigned: boolean;
             /** Format: date-time */
             signedAt?: string;
@@ -17594,6 +17612,9 @@ export interface components {
             payerId: string;
             /** Format: uuid */
             invoiceId: string;
+            icdCodes?: string;
+            /** Format: int32 */
+            denialRisk: number;
             totalAmount: number;
             settledAmount?: number;
             status: string;
@@ -17617,6 +17638,8 @@ export interface components {
             policyId: string;
             /** Format: uuid */
             invoiceId: string;
+            /** Format: uuid */
+            encounterId?: string;
         };
         UnitCreateDto: {
             /** Format: uuid */
@@ -21670,6 +21693,19 @@ export interface components {
             meta: {
                 [key: string]: unknown;
             };
+        };
+        ApiResponseDenialRiskView: {
+            data?: components["schemas"]["DenialRiskView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        DenialRiskView: {
+            /** Format: int32 */
+            score: number;
+            band: string;
+            reasons: string[];
         };
         ApiResponseListUnitView: {
             data?: components["schemas"]["UnitView"][];
@@ -42403,6 +42439,29 @@ export interface operations {
             };
         };
     };
+    denialRisk: {
+        parameters: {
+            query: {
+                policyId: string;
+                invoiceId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseDenialRiskView"];
+                };
+            };
+        };
+    };
     traceability_1: {
         parameters: {
             query: {
@@ -43465,4 +43524,4 @@ export interface operations {
         };
     };
 }
-// openapi snapshot sha256: 810844cfdd6d887cfb8416d6e81b208626565c1918cd2fc4366b4bb89e49b48d
+// openapi snapshot sha256: ca5f0558750c19d865f06346b5524ab0150c57ed0354cc24dc279ee6e92269eb

@@ -5,6 +5,7 @@ import com.squamed.core.common.tenant.TenantResolver
 import com.squamed.core.identity.security.RequiresPermission
 import com.squamed.core.identity.security.SquamedPrincipal
 import com.squamed.core.insurance.service.ClaimView
+import com.squamed.core.insurance.service.DenialRiskView
 import com.squamed.core.insurance.service.InsuranceService
 import com.squamed.core.insurance.service.PayerView
 import com.squamed.core.insurance.service.PolicyView
@@ -197,6 +198,22 @@ class InsuranceController(
     @PathVariable id: UUID,
     @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ApiResponse<ClaimView> = ApiResponse.ok(insuranceService.submit(tenantResolver.pinOrDefault(principal, null), id, principal.userId))
+
+  // H2.2: what the desk sees before it submits - score, band and the reasons behind them.
+  @GetMapping("/claims/denial-risk")
+  @RequiresPermission("insurance:read:claim")
+  fun denialRisk(
+    @RequestParam policyId: UUID,
+    @RequestParam invoiceId: UUID,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<DenialRiskView> =
+    ApiResponse.ok(
+      insuranceService.denialRisk(
+        tenantResolver.pinOrDefault(principal, null) ?: throw IllegalArgumentException("HOSPITAL_REQUIRED"),
+        policyId,
+        invoiceId,
+      ),
+    )
 
   @PostMapping("/claims/{id}/status")
   @RequiresPermission("insurance:manage:claim")

@@ -91,6 +91,9 @@ class Claim(
   // H2.1: the coder's diagnosis codes travel with the claim.
   @Column(name = "icd_codes", length = 200)
   var icdCodes: String? = null,
+  // H2.2: 0-100, computed at assembly from documentation, pre-auth and the payer's denial history.
+  @Column(name = "denial_risk", nullable = false)
+  var denialRisk: Int = 0,
   @Column(name = "settled_amount", precision = 12, scale = 2)
   var settledAmount: BigDecimal? = null,
   @Column(name = "status", nullable = false, length = 20)

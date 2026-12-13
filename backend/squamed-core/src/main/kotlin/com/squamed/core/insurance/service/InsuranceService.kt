@@ -66,6 +66,13 @@ data class ClaimLineView(
   val totalAmount: BigDecimal,
 )
 
+data class DenialRiskView(
+  val score: Int,
+  /** low | medium | high */
+  val band: String,
+  val reasons: List<String>,
+)
+
 data class ClaimView(
   val id: UUID?,
   val claimNumber: String,
@@ -73,6 +80,8 @@ data class ClaimView(
   val payerId: UUID,
   val invoiceId: UUID,
   val icdCodes: String? = null,
+  // H2.2: what the desk sees before it submits.
+  val denialRisk: Int = 0,
   val totalAmount: BigDecimal,
   val settledAmount: BigDecimal?,
   val status: String,
@@ -255,6 +264,8 @@ class InsuranceService(
         assignment.icdCodes
       }
     val total = lines.fold(BigDecimal.ZERO) { acc, line -> acc + line.totalQar }
+    // H2.2: predict the denial before the payer does, from the facts the desk can still fix.
+    val risk = denialRisk(hospitalId, policy, icdCodes, total)
     val claim =
       claimRepository.save(
         Claim(
@@ -271,6 +282,7 @@ class InsuranceService(
                 .take(8)
                 .uppercase(),
           icdCodes = icdCodes,
+          denialRisk = risk.score,
           totalAmount = total,
         ).also { it.createdBy = actorId },
       )
@@ -435,6 +447,67 @@ class InsuranceService(
       decidedAt = preauth.decidedAt,
     )
 
+  /**
+   * H2.2: a denial score from the three things payers actually reject on - undocumented diagnosis,
+   * missing pre-authorisation for a large claim, and this payer's own denial record.
+   */
+  @Transactional(readOnly = true)
+  fun denialRisk(
+    hospitalId: UUID,
+    policyId: UUID,
+    invoiceId: UUID,
+  ): DenialRiskView {
+    val policy =
+      policyRepository.findByIdAndHospitalId(policyId, hospitalId)
+        ?: throw IllegalArgumentException("INSURANCE_POLICY_NOT_FOUND")
+    val claim = claimRepository.findByInvoiceId(invoiceId)
+    val lines = invoiceLineRepository.findByInvoiceId(invoiceId)
+    val total = lines.fold(BigDecimal.ZERO) { acc, line -> acc + line.totalQar }
+    return denialRisk(hospitalId, policy, claim?.icdCodes, total)
+  }
+
+  private fun denialRisk(
+    hospitalId: UUID,
+    policy: InsurancePolicy,
+    icdCodes: String?,
+    total: BigDecimal,
+  ): DenialRiskView {
+    val reasons = mutableListOf<String>()
+    var score = 0
+    if (icdCodes.isNullOrBlank()) {
+      score += 45
+      reasons += "No ICD codes on the claim (documentation gap)"
+    }
+    val approvedPreauth = preauthRepository.findByPolicyIdAndStatus(policy.id!!, "APPROVED")
+    val preauthCovers = approvedPreauth.any { (it.approvedAmount ?: BigDecimal.ZERO) >= total }
+    if (!preauthCovers && total >= BigDecimal.valueOf(25_000)) {
+      score += 20
+      reasons += "No approved pre-authorisation covering ${total.toPlainString()}"
+    }
+    val payerClaims = claimRepository.findByHospitalIdOrderByCreatedAtDesc(hospitalId).filter { it.payerId == policy.payerId }
+    val decided = payerClaims.filter { it.status in setOf("DENIED", "SETTLED", "SUBMITTED", "QUERIED") }
+    if (decided.isNotEmpty()) {
+      val denialRate = payerClaims.count { it.status == "DENIED" }.toDouble() / decided.size
+      val points = Math.round(denialRate * 30).toInt()
+      if (points > 0) {
+        score += points
+        reasons += "This payer denied ${Math.round(denialRate * 100)}% of ${decided.size} prior claims"
+      }
+    }
+    val capped = score.coerceIn(0, 100)
+    val band =
+      when {
+        capped >= 60 -> "high"
+        capped >= 30 -> "medium"
+        else -> "low"
+      }
+    return DenialRiskView(
+      score = capped,
+      band = band,
+      reasons = reasons,
+    )
+  }
+
   private fun detail(claim: Claim): ClaimView =
     ClaimView(
       id = claim.id,
@@ -443,6 +516,7 @@ class InsuranceService(
       payerId = claim.payerId,
       invoiceId = claim.invoiceId,
       icdCodes = claim.icdCodes,
+      denialRisk = claim.denialRisk,
       totalAmount = claim.totalAmount,
       settledAmount = claim.settledAmount,
       status = claim.status,

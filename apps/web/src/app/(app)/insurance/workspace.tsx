@@ -41,6 +41,25 @@ export function InsuranceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
   // Realtime: another seat's write repaints this screen without waiting for a reload.
   useRealtimeRefresh(['insurance', 'billing'], load);
 
+  const [risk, setRisk] = useState<{ score: number; band: string; reasons: string[] } | null>(null);
+
+  // H2.2: what the payer is likely to reject, before the claim is submitted.
+  async function checkRisk() {
+    setBusy(true);
+    setError(null);
+    try {
+      const data = await apiFetch<{ score: number; band: string; reasons: string[] }>(
+        `/claims/denial-risk?policyId=${encodeURIComponent(claimForm.policyId)}&invoiceId=${encodeURIComponent(claimForm.invoiceId)}`,
+      );
+      setRisk(data);
+    } catch (e) {
+      setRisk(null);
+      setError(e instanceof Error ? e.message : 'Could not score the claim');
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function post(path: string, body: unknown, done: string) {
     setBusy(true);
     setError(null);
@@ -196,7 +215,20 @@ export function InsuranceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
             >
               Assemble claim
             </Button>
+            <Button
+              variant="outline"
+              disabled={busy || !claimForm.policyId || !claimForm.invoiceId}
+              onClick={() => void checkRisk()}
+            >
+              Check denial risk
+            </Button>
           </div>
+          {risk ? (
+            <StatusIndicator
+              tone={risk.band === 'high' ? 'critical' : risk.band === 'medium' ? 'warning' : 'success'}
+              label={`Denial risk ${risk.score}/100 (${risk.band})${risk.reasons.length ? `: ${risk.reasons.join('; ')}` : ''}`}
+            />
+          ) : null}
         </ContentPanel>
       </Stack>
     </div>

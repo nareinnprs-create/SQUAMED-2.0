@@ -30,6 +30,9 @@ class CriticalResult(
   /** OPEN | ACKNOWLEDGED */
   @Column(name = "status", nullable = false, length = 20)
   var status: String = "OPEN",
+  // H2.4: the highest escalation level already pushed to a task, so each step fires once.
+  @Column(name = "escalated_level", nullable = false)
+  var escalatedLevel: Int = 0,
   @Column(name = "sla_minutes", nullable = false)
   var slaMinutes: Int,
   @Column(name = "acked_by")

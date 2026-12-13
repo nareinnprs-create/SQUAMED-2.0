@@ -65,11 +65,19 @@ async function main() {
   });
 
   // 1. scribe session -> transcript -> AI draft -> sign
+  const consent = await call(doctor, 'POST', '/consents', {
+    hospitalId: hospital.id,
+    patientId: patient.id,
+    purpose: 'treatment',
+    scope: 'AI scribe documentation of this consultation',
+    signedByName: `${patient.firstName ?? 'Chain'} ${patient.lastName ?? ''}`.trim(),
+  });
   const session = await call(doctor, 'POST', '/scribe/sessions', {
     patientId: patient.id,
     encounterId: encounter.id,
     patientName: `${patient.firstName ?? 'Chain'} ${patient.lastName ?? ''}`.trim(),
     chiefComplaint: 'productive cough and fever',
+    consentId: consent.id,
   });
   await call(doctor, 'POST', `/scribe/sessions/${session.id}/transcript`, {
     text: 'Doctor: How long have you had the cough? Patient: Four days, with fever at night. Doctor: Any breathlessness? Patient: Only on stairs. Doctor: I will start you on an antibiotic and review in three days.',
@@ -91,7 +99,7 @@ async function main() {
 
   // 3. coder gate: codes the completed encounter
   const coding = await call(coder, 'POST', `/him/encounters/${encounter.id}/coding`, { icdCodes: ['J18.9'], snomedCodes: [] });
-  check('coder assigned ICD codes', coding?.icdCodes === 'J18.9', `icdCodes=${coding?.icdCodes}`);
+  check('coder assigned ICD codes', (coding?.icdCodes ?? []).includes('J18.9'), `icdCodes=${(coding?.icdCodes ?? []).join(',')}`);
 
   // 4. money: a charge and the invoice the payer will see
   await call(billing, 'POST', '/billing/charges', {
@@ -118,14 +126,14 @@ async function main() {
   });
 
   // 6. claim carries the coder's diagnosis
-  const claim = await call(billing, 'POST', '/insurance/claims/assemble', {
+  const claim = await call(billing, 'POST', '/claims/assemble', {
     policyId: policy.id,
     invoiceId: invoice.invoice.id,
     encounterId: encounter.id,
   });
   check('claim carries the ICD codes', claim?.icdCodes === 'J18.9', `${claim?.claimNumber} icd=${claim?.icdCodes} total=${claim?.totalAmount}`);
 
-  const submitted = await call(billing, 'POST', `/insurance/claims/${claim.id}/submit`, {});
+  const submitted = await call(billing, 'POST', `/claims/${claim.id}/submit`, {});
   check('claim submitted', submitted?.status === 'SUBMITTED', `status=${submitted?.status}`);
 
   // 7. negative: an uncoded encounter cannot back a claim
@@ -143,7 +151,7 @@ async function main() {
   const secondInvoice = await call(billing, 'POST', '/billing/invoices', { patientId: patient.id, invoiceType: 'OP' });
   let refused = null;
   try {
-    await call(billing, 'POST', '/insurance/claims/assemble', {
+    await call(billing, 'POST', '/claims/assemble', {
       policyId: policy.id,
       invoiceId: secondInvoice.invoice.id,
       encounterId: bare.id,

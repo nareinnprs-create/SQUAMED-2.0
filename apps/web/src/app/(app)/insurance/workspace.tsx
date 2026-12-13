@@ -184,7 +184,7 @@ export function InsuranceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
               disabled={busy || !claimForm.policyId || !claimForm.invoiceId}
               onClick={() =>
                 void post(
-                  '/insurance/claims/assemble',
+                  '/claims/assemble',
                   {
                     policyId: claimForm.policyId,
                     invoiceId: claimForm.invoiceId,

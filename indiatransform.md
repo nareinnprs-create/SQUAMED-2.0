@@ -37,10 +37,10 @@ touches have a measured number.
 
 | ID | Item | Status |
 |---|---|---|
-| H2.1 | Scribe → note → coding → claim chain with human gates | TODO |
+| H2.1 | Scribe -> note -> coding -> claim chain with human gates | DONE | a signed scribe draft writes a signed clinical note (noteType=scribe, body) on the encounter; the coder assigns ICD codes to the completed encounter; claim assembly with an encounterId copies them and refuses an uncoded one. Verified: scripts/verify-h2-chain.mjs 7/7 (draft -> signed note -> J18.9 -> CLM-D1D83966 icd=J18.9 -> SUBMITTED; uncoded -> CLAIM_CODING_REQUIRED) |
 | H2.2 | Revenue integrity agent (denial prediction, documentation gaps) | TODO |
 | H2.3 | Operations twin v1 (ED wait, bed, OT forecast) | TODO |
-| H2.4 | Critical-result timed escalation to doctor then HOD | TODO |
+| H2.4 | Critical-result timed escalation to doctor then HOD | DONE | CriticalResultEscalationJob (60s) pushes a task + lab.critical_escalated event at the SLA (level 1, dept head) and at twice the SLA (level 2, CMO), recording escalated_level so each step fires once. Verified: scripts/verify-h2-escalation.mjs 5/5 with a 1-minute SLA probe (two tasks, L1 then L2) |
 | H2.5 | India Phase 2 statutory registers (MLC, birth/death, BMW, IDSP, Schedule H, NABH) | TODO |
 | H2.6 | Flow Phase D–E (IPD completion, pharmacy/lab separation) | TODO |
 
@@ -134,3 +134,10 @@ touches have a measured number.
 - Contract regenerated: 907 operations.
 - Live: web 3716ab8e, api 0943d6aa, main b46e698.
 - Next: H2 (documentation-to-cash), then H3 (India-wide), then H4 (network).
+
+### Session 7 — H2 opened
+- H2.1 closed: a signed scribe draft now writes a signed clinical note on the encounter (noteType=scribe, body, signatureMethod=SCRIBE_SIGN); the coder codes the completed encounter; claim assembly with an encounterId copies the ICD codes onto the claim and refuses an uncoded encounter. Verified scripts/verify-h2-chain.mjs 7/7 hosted.
+- H2.4 closed: CriticalResultEscalationJob ticks every 60s, pushes a task + lab.critical_escalated event at the SLA (dept head) and at 2x (CMO), and records escalated_level so each step fires once. Verified scripts/verify-h2-escalation.mjs 5/5 with a 1-minute SLA probe.
+- Found and fixed a pre-existing UI bug: the insurance page posted to /insurance/claims/assemble, but the endpoint is /claims/assemble, so the Assemble button never worked.
+- Migrations V153 (note body, claim icd_codes) and V154 (critical_result.escalated_level) applied.
+- Open in H2: H2.2 denial prediction, H2.3 operations twin, H2.5 statutory registers, H2.6 flow Phase D-E.

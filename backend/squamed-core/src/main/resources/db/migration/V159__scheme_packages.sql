@@ -3,10 +3,10 @@
 -- adopt them without re-keying; a hospital-specific package overrides by code at capture time.
 -- Rollback note: additive only - delete the seeded packages and drop billing.package.scheme.
 
-ALTER TABLE billing.package
+ALTER TABLE billing.billing_package
     ADD COLUMN IF NOT EXISTS scheme VARCHAR(20);
 
-INSERT INTO billing.package (id, hospital_id, code, name, is_active, scheme, created_at, updated_at, version)
+INSERT INTO billing.billing_package (id, hospital_id, code, name, is_active, scheme, created_at, updated_at, version)
 VALUES
     ('00000000-0000-0000-0000-00000000f001', NULL, 'PMJAY-HBP-MED-01', 'PM-JAY HBP: Medical management, 3 days', TRUE, 'PMJAY', NOW(), NOW(), 0),
     ('00000000-0000-0000-0000-00000000f002', NULL, 'PMJAY-HBP-SUR-01', 'PM-JAY HBP: Laparoscopic cholecystectomy', TRUE, 'PMJAY', NOW(), NOW(), 0),

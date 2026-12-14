@@ -50,7 +50,7 @@ touches have a measured number.
 |---|---|---|
 | H3.1 | Multilingual voice (Hindi + one south Indian language) | DONE | Hindi and Tamil keyword tables for every voice intent and screen, in-language spoken replies (hi/ta/en), and a locale that steers the assistant reply (system-prompt instruction). The AI workspace has an English/हिन्दी/தமிழ் selector that also sets the browser recogniser (en-IN/hi-IN/ta-IN). Verified: scripts/verify-h3-voice.mjs 7/7 hosted (वार्ड खोलो -> ipd, வார்டு திற -> ipd, दवा दो still refused for voice approval, Hindi chat answers in Devanagari) |
 | H3.2 | Offline-first PWA (queue, MAR, notes) | TODO |
-| H3.3 | ABDM HIP/HIU | TODO |
+| H3.3 | ABDM HIP/HIU | PARTIAL | HIP side built and verified: consent artefacts (request / grant / deny / revoke, purpose + HI-type + date window validation) and the care-context FHIR Bundle that only a granted, unexpired artefact unlocks. Verified scripts/verify-h3-abdm.mjs 6/6 (denied and revoked refused, granted returns Patient+Encounter). BLOCKED on the ABDM sandbox for the gateway handshake (HIP/HIU callbacks, consent signing) - external approval, not code |
 | H3.4 | PM-JAY / CGHS packages + NHCX | TODO |
 | H3.5 | eSanjeevani | TODO |
 | H3.6 | Agent marketplace GA | TODO |
@@ -163,3 +163,8 @@ touches have a measured number.
 - H3.1: Hindi and Tamil parse to the same intents as English, replies come back in the command's language, the high-risk gate is language-independent, and the assistant answers in Hindi when asked in Hindi. Language selector in the AI workspace drives both the reply and the browser recogniser. Verified 7/7 hosted.
 - Two deploy traps hit: the first deploy silently failed because Docker Desktop was not running (wrangler needs the Docker CLI for the container image), and the previous one had failed pushing to the registry. Check `docker info` before blaming the code.
 - Next: H3.2 offline PWA, H3.3 ABDM (gateway blocked), H3.4 PM-JAY/NHCX, H3.5 eSanjeevani, H3.6 marketplace, H3.7 registers/flow F-G.
+
+### Session 12 — H3.3 HIP side closed, gateway blocked
+- H3.3 PARTIAL: the HIP side of ABDM now exists (V158 abdm.consent_artefact): a requester files for named HI types over a window, the hospital grants/denies/revokes, and GET /abdm/care-context/{id} returns a FHIR Bundle only for a granted, unexpired artefact. Verified 6/6 hosted (denied refused, granted returns Patient+Encounter, revoked refused).
+- The gateway handshake (HIP/HIU callbacks, consent artefact signing, ABHA linking) stays blocked on ABDM sandbox approval; no code can close it.
+- Remaining H3: H3.2 offline PWA, H3.4 PM-JAY/NHCX, H3.5 eSanjeevani, H3.6 marketplace, H3.7 registers/flow F-G.

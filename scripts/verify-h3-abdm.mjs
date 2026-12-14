@@ -76,9 +76,17 @@ async function main() {
   }
   check('denied consent yields no data', Boolean(deniedBundle?.includes('ABDM_CONSENT_NOT_GRANTED')), deniedBundle ?? 'data returned');
 
-  // Granted: the bundle carries the consented types only.
+  // Granted: the bundle carries the consented types only. Use the portal patient, who has history.
+  let subject = patient;
+  try {
+    const patientSeat = await login('patient@demo.squamed.local');
+    const me = await call(patientSeat, 'GET', '/portal/me');
+    if (me?.patientId) subject = { id: me.patientId };
+  } catch {
+    // fall back to the freshly created patient
+  }
   const second = await call(reception, 'POST', '/abdm/consents', {
-    patientId: patient.id,
+    patientId: subject.id,
     requester: 'Apollo HIU (dr.rao@apollo.example)',
     purpose: 'CAREMGT',
     hiTypes: 'Encounter,Observation',
@@ -111,7 +119,7 @@ async function main() {
 
   // The lifecycle is visible to the hospital.
   const list = await call(reception, 'GET', '/abdm/consents');
-  const mine = list.filter((c) => c.patientId === patient.id).map((c) => c.status);
+  const mine = list.filter((c) => c.patientId === patient.id || c.patientId === subject.id).map((c) => c.status);
   check('consent register lists every decision', mine.includes('DENIED') && mine.includes('REVOKED'), mine.join(','));
 
   const failed = results.filter((r) => !r.ok);

@@ -19438,6 +19438,7 @@ export interface components {
         };
         AiChatRequest: {
             agentCode?: string;
+            locale?: string;
             messages: components["schemas"]["AiChatMessageDto"][];
         };
         AiReply: {
@@ -44197,4 +44198,4 @@ export interface operations {
         };
     };
 }
-// openapi snapshot sha256: 3505a9d39f076e879bbdde586a16fa2cfcabf2321a2c4754a4f49a85db2ae0d4
+// openapi snapshot sha256: 49bcc9775d584f6063bd22a67bf8b65551500c3162d5dd765842a2bd4f89b2e2

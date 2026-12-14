@@ -48,7 +48,7 @@ touches have a measured number.
 
 | ID | Item | Status |
 |---|---|---|
-| H3.1 | Multilingual voice (Hindi + one south Indian language) | TODO |
+| H3.1 | Multilingual voice (Hindi + one south Indian language) | DONE | Hindi and Tamil keyword tables for every voice intent and screen, in-language spoken replies (hi/ta/en), and a locale that steers the assistant reply (system-prompt instruction). The AI workspace has an English/हिन्दी/தமிழ் selector that also sets the browser recogniser (en-IN/hi-IN/ta-IN). Verified: scripts/verify-h3-voice.mjs 7/7 hosted (वार्ड खोलो -> ipd, வார்டு திற -> ipd, दवा दो still refused for voice approval, Hindi chat answers in Devanagari) |
 | H3.2 | Offline-first PWA (queue, MAR, notes) | TODO |
 | H3.3 | ABDM HIP/HIU | TODO |
 | H3.4 | PM-JAY / CGHS packages + NHCX | TODO |
@@ -158,3 +158,8 @@ touches have a measured number.
 - H2.6 closed by verification, not new code: the phase separations already held (release-before-verify refused, technician cannot verify, pathologist verifies/releases, bed transfer recorded, diet order in IPD). Verified 6/6 hosted.
 - Incident: V156 shipped without the updated_by column BaseEntity requires, so ddl-auto=validate crash-looped the container for ~40 min; V157 adds it. The first fix deploy also failed to push to the registry (transient); the retry succeeded. Lesson: any new table must carry id, created_at, updated_at, created_by, updated_by, version.
 - H2 is now 6/6. Next: H3 (voice, ABDM, PM-JAY, NHCX, Hindi) then H4 (network).
+
+### Session 11 — H3.1 closed
+- H3.1: Hindi and Tamil parse to the same intents as English, replies come back in the command's language, the high-risk gate is language-independent, and the assistant answers in Hindi when asked in Hindi. Language selector in the AI workspace drives both the reply and the browser recogniser. Verified 7/7 hosted.
+- Two deploy traps hit: the first deploy silently failed because Docker Desktop was not running (wrangler needs the Docker CLI for the container image), and the previous one had failed pushing to the registry. Check `docker info` before blaming the code.
+- Next: H3.2 offline PWA, H3.3 ABDM (gateway blocked), H3.4 PM-JAY/NHCX, H3.5 eSanjeevani, H3.6 marketplace, H3.7 registers/flow F-G.

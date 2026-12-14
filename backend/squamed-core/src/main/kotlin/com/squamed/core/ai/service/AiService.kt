@@ -157,9 +157,10 @@ class AiService(
     messages: List<AiChatMessage>,
     principal: SquamedPrincipal,
     hospitalId: UUID?,
+    locale: String? = null,
   ): AiReply {
     val userMessage = messages.lastOrNull { it.role == "user" }?.content ?: ""
-    return generate(agentCode, userMessage, principal, hospitalId)
+    return generate(agentCode, userMessage, principal, hospitalId, locale)
   }
 
   @Transactional
@@ -168,6 +169,7 @@ class AiService(
     userMessage: String,
     principal: SquamedPrincipal,
     hospitalId: UUID?,
+    locale: String? = null,
   ): AiReply {
     val started = Instant.now()
     val hid = hospitalId ?: throw IllegalArgumentException("AI_HOSPITAL_REQUIRED")
@@ -192,7 +194,7 @@ class AiService(
     val completion =
       provider.complete(
         model = model,
-        systemPrompt = agent.systemPrompt,
+        systemPrompt = withLanguage(agent.systemPrompt, locale),
         messages = listOf(AiChatMessage("user", redaction.text)),
         intent = intent,
         userMessage = redaction.text,
@@ -352,6 +354,21 @@ class AiService(
     }
     return agentRepository.findByCodeIgnoreCase("ops")
       ?: throw IllegalArgumentException("AI_AGENT_NOT_FOUND")
+  }
+
+  /** H3.1: the reply language is a property of the request, not of the persona. */
+  private fun withLanguage(
+    systemPrompt: String?,
+    locale: String?,
+  ): String? {
+    val language =
+      when {
+        locale == null -> null
+        locale.lowercase().startsWith("hi") -> "Hindi (Devanagari script)"
+        locale.lowercase().startsWith("ta") -> "Tamil"
+        else -> null
+      } ?: return systemPrompt
+    return "${systemPrompt ?: ""} Always answer in $language, keeping drug names, codes and numbers as they are."
   }
 
   private fun resolveModel(agentModelId: UUID?): ModelConfig {

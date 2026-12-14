@@ -64,32 +64,85 @@ class AiVoiceService(
         "drug",
         "dawa",
         "दवा",
+        "மருந்து",
         "discharge",
         "chutti",
         "छुट्टी",
+        "வெளியேறு",
         "payment",
         "refund",
         "invoice",
         "collect cash",
         "discount",
+        "பணம்",
       )
 
+    // H3.1: one keyword table per language, so a Hindi or Tamil command parses without a model.
     private val PAGES =
       linkedMapOf(
-        "laboratory" to listOf("laboratory", "lab", "प्रयोगशाला"),
-        "billing" to listOf("billing", "invoice screen", "बिल"),
-        "patients" to listOf("patients", "patient list", "मरीज़"),
-        "appointments" to listOf("appointments", "schedule", "अपॉइंटमेंट"),
-        "queue" to listOf("queue", "token", "कतार"),
-        "pharmacy" to listOf("pharmacy", "फार्मेसी"),
-        "emergency" to listOf("emergency", "er", "आपातकाल"),
-        "ipd" to listOf("ward", "ipd", "admissions", "वार्ड"),
+        "laboratory" to listOf("laboratory", "lab", "प्रयोगशाला", "ஆய்வகம்"),
+        "billing" to listOf("billing", "invoice screen", "बिल", "பில்லிங்"),
+        "patients" to listOf("patients", "patient list", "मरीज़", "நோயாளி"),
+        "appointments" to listOf("appointments", "schedule", "अपॉइंटमेंट", "சந்திப்பு"),
+        "queue" to listOf("queue", "token", "कतार", "வரிசை"),
+        "pharmacy" to listOf("pharmacy", "फार्मेसी", "மருந்தகம்"),
+        "emergency" to listOf("emergency", "er", "आपातकाल", "அவசரம்"),
+        "ipd" to listOf("ward", "ipd", "admissions", "वार्ड", "வார்டு"),
       )
 
-    private val OPEN_WORDS = listOf("open", "go to", "show", "kholo", "खोलो")
-    private val SEARCH_WORDS = listOf("search", "find", "khojo", "खोजो")
-    private val TASK_WORDS = listOf("create task", "new task", "remind", "task banao", "काम")
-    private val HELP_WORDS = listOf("help", "what can you do", "madad", "मदद")
+    private val OPEN_WORDS = listOf("open", "go to", "show", "kholo", "खोलो", "திற", "காட்டு")
+    private val SEARCH_WORDS = listOf("search", "find", "khojo", "खोजो", "தேடு")
+    private val TASK_WORDS = listOf("create task", "new task", "remind", "task banao", "काम", "பணி")
+    private val HELP_WORDS = listOf("help", "what can you do", "madad", "मदद", "உதவி")
+
+    // H3.1: the spoken reply follows the language the command came in.
+    private val REPLIES: Map<String, Map<String, String>> =
+      mapOf(
+        "en" to
+          mapOf(
+            "help" to "I can open screens, search patients and draft tasks. Clinical and financial actions need the approval UI.",
+            "opening" to "Opening %s.",
+            "alreadyThere" to "You are already on %s.",
+            "searching" to "Searching for %s.",
+            "taskDraft" to "Task draft ready. Say approve to create it.",
+            "highRisk" to "This action is hard-excluded from voice approval. Use the approval UI.",
+          ),
+        "hi" to
+          mapOf(
+            "help" to "मैं स्क्रीन खोल सकता हूँ, मरीज़ खोज सकता हूँ और काम का मसौदा बना सकता हूँ। दवा, छुट्टी और भुगतान के लिए स्वीकृति स्क्रीन चाहिए।",
+            "opening" to "%s खोल रहा हूँ।",
+            "alreadyThere" to "आप %s पर पहले से हैं।",
+            "searching" to "%s खोज रहा हूँ।",
+            "taskDraft" to "काम का मसौदा तैयार है। बनाने के लिए स्वीकृति कहें।",
+            "highRisk" to "यह काम आवाज़ से स्वीकृत नहीं हो सकता। स्वीकृति स्क्रीन का उपयोग करें।",
+          ),
+        "ta" to
+          mapOf(
+            "help" to "நான் திரைகளைத் திறக்கலாம், நோயாளிகளைத் தேடலாம், பணி வரைவு செய்யலாம். மருந்து, வெளியேற்றம், பணம் ஆகியவை ஒப்புதல் திரையில் மட்டுமே.",
+            "opening" to "%s திறக்கிறேன்.",
+            "alreadyThere" to "நீங்கள் ஏற்கனவே %s பக்கத்தில் உள்ளீர்கள்.",
+            "searching" to "%s தேடுகிறேன்.",
+            "taskDraft" to "பணி வரைவு தயார். உருவாக்க ஒப்புதல் என்று சொல்லுங்கள்.",
+            "highRisk" to "இந்தச் செயலைக் குரலால் ஒப்புதல் செய்ய முடியாது. ஒப்புதல் திரையைப் பயன்படுத்துங்கள்.",
+          ),
+      )
+
+    private fun say(
+      locale: String,
+      key: String,
+      arg: String? = null,
+    ): String {
+      val language =
+        if (locale.lowercase().startsWith("hi")) {
+          "hi"
+        } else if (locale.lowercase().startsWith("ta")) {
+          "ta"
+        } else {
+          "en"
+        }
+      val template = REPLIES[language]?.get(key) ?: REPLIES.getValue("en").getValue(key)
+      return if (arg == null) template else template.replace("%s", arg)
+    }
   }
 
   @Transactional
@@ -127,7 +180,7 @@ class AiVoiceService(
         row.riskClass = "HIGH"
         row.status = "PENDING_APPROVAL"
         row.voiceApprovalAllowed = false
-        row.response = "This action is hard-excluded from voice approval. Use the approval UI."
+        row.response = say(row.locale, "highRisk")
         row.escalatedReason = "high-risk category"
       }
 
@@ -137,7 +190,7 @@ class AiVoiceService(
         row.riskClass = "LOW"
         row.status = "EXECUTED"
         row.voiceApprovalAllowed = true
-        row.response = "I can open screens, search patients and draft tasks. Clinical and financial actions need the approval UI."
+        row.response = say(row.locale, "help")
       }
 
       OPEN_WORDS.any { normalized.contains(it) } -> {
@@ -152,7 +205,7 @@ class AiVoiceService(
           row.status = "EXECUTED"
           row.voiceApprovalAllowed = true
           row.response =
-            if (row.screen == target) "You are already on $target." else "Opening $target."
+            if (row.screen == target) say(row.locale, "alreadyThere", target) else say(row.locale, "opening", target)
         }
       }
 
@@ -167,7 +220,7 @@ class AiVoiceService(
           row.riskClass = "LOW"
           row.status = "EXECUTED"
           row.voiceApprovalAllowed = true
-          row.response = "Searching for $term."
+          row.response = say(row.locale, "searching", term)
         }
       }
 
@@ -188,7 +241,7 @@ class AiVoiceService(
           row.riskClass = "LOW"
           row.status = "PENDING_APPROVAL"
           row.voiceApprovalAllowed = true
-          row.response = "Task draft ready. Say approve to create it."
+          row.response = say(row.locale, "taskDraft")
           row.actionDraftId = draft.id
         }
       }

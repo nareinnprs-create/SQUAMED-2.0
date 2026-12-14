@@ -28,6 +28,8 @@ data class AiChatMessageDto(
 
 data class AiChatRequest(
   val agentCode: String? = null,
+  // H3.1: en | hi | ta - steers the reply language.
+  val locale: String? = null,
   val messages: List<AiChatMessageDto>,
 )
 
@@ -202,6 +204,7 @@ class AiController(
         },
         principal,
         tenantResolver.pinOrDefault(principal, null),
+        req.locale,
       ),
     )
 
@@ -224,7 +227,7 @@ class AiController(
     response.setHeader("Cache-Control", "no-cache")
     response.setHeader("X-Accel-Buffering", "no")
     try {
-      val reply = aiService.generate(req.agentCode, userMessage, principal, tenantResolver.pinOrDefault(principal, null))
+      val reply = aiService.generate(req.agentCode, userMessage, principal, tenantResolver.pinOrDefault(principal, null), req.locale)
       val chunks = reply.reply.split(Regex("(?<=\\s)|(?=\\s)")).filter { it.isNotBlank() }
       val writer = response.writer
       chunks.forEach { chunk ->

@@ -7,6 +7,7 @@ import {
   ContentPanel,
   Input,
   PageHeader,
+  Select,
   Stack,
   StatusIndicator,
   Table,
@@ -65,6 +66,8 @@ export function AiWorkspace({
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
   const [agentCode, setAgentCode] = useState('');
+  // H3.1: en | hi | ta - steers the reply and the speech recogniser.
+  const [language, setLanguage] = useState('en');
 
   async function send() {
     const text = input.trim();
@@ -79,6 +82,7 @@ export function AiWorkspace({
         method: 'POST',
         body: JSON.stringify({
           agentCode: agentCode || undefined,
+          locale: language,
           messages: next.map((m) => ({ role: m.role, content: m.content })),
         }),
       });
@@ -167,7 +171,7 @@ export function AiWorkspace({
       return;
     }
     const recognition = new Ctor();
-    recognition.lang = 'en-IN';
+    recognition.lang = language === 'hi' ? 'hi-IN' : language === 'ta' ? 'ta-IN' : 'en-IN';
     recognition.interimResults = false;
     recognition.onresult = (event) => setVoiceText(event.results[0][0].transcript);
     recognition.onend = () => setListening(false);
@@ -182,7 +186,7 @@ export function AiWorkspace({
     try {
       await apiFetch('/ai/voice/commands', {
         method: 'POST',
-        body: JSON.stringify({ transcript: text, confidence: 0.95 }),
+        body: JSON.stringify({ transcript: text, locale: language }),
       });
       setVoiceText('');
       setNotice('Command recorded — approve it to run');
@@ -249,12 +253,20 @@ export function AiWorkspace({
       {error ? <StatusIndicator tone="critical" label={error} /> : null}
       {notice ? <StatusIndicator tone="success" label={notice} /> : null}
 
-      <div style={{ display: 'flex', gap: 8, margin: '12px 0 16px', flexWrap: 'wrap' }}>
+      <div style={{ display: 'flex', gap: 8, margin: '12px 0 16px', flexWrap: 'wrap', alignItems: 'center' }}>
         {tabs.map((entry) => (
           <Button key={entry} variant={tab === entry ? 'primary' : 'outline'} size="sm" onClick={() => setTab(entry)}>
             {entry}
           </Button>
         ))}
+        {/* H3.1: the assistant answers, and the microphone listens, in the chosen language. */}
+        <div style={{ marginLeft: 'auto', width: 180 }}>
+          <Select label="Language" value={language} onChange={(e) => setLanguage(e.target.value)}>
+            <option value="en">English</option>
+            <option value="hi">हिन्दी</option>
+            <option value="ta">தமிழ்</option>
+          </Select>
+        </div>
       </div>
 
       {tab === 'Chat' ? (

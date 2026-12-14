@@ -1,0 +1,42 @@
+package com.squamed.core.dpdp.service
+
+import com.squamed.core.common.domain.BaseEntity
+import jakarta.persistence.Column
+import jakarta.persistence.Entity
+import jakarta.persistence.Table
+import java.time.Instant
+import java.util.UUID
+
+/** A DPDP data-principal request: ACCESS (what do you hold) or ERASURE (anonymise me). */
+@Entity
+@Table(name = "request", schema = "dpdp")
+class DpdpRequest(
+  @Column(name = "hospital_id", nullable = false)
+  var hospitalId: UUID,
+  @Column(name = "patient_id", nullable = false)
+  var patientId: UUID,
+  @Column(name = "request_type", nullable = false, length = 20)
+  var requestType: String,
+  @Column(name = "status", nullable = false, length = 20)
+  var status: String = "RECEIVED",
+  @Column(name = "note", length = 400)
+  var note: String? = null,
+  @Column(name = "fulfilled_at")
+  var fulfilledAt: Instant? = null,
+) : BaseEntity()
+
+/** A care handoff between flows (F-G): OPD -> home care, tele -> OPD, day-care -> discharge. */
+@Entity
+@Table(name = "care_transition", schema = "dpdp")
+class CareTransition(
+  @Column(name = "hospital_id", nullable = false)
+  var hospitalId: UUID,
+  @Column(name = "patient_id", nullable = false)
+  var patientId: UUID,
+  @Column(name = "from_flow", nullable = false, length = 20)
+  var fromFlow: String,
+  @Column(name = "to_flow", nullable = false, length = 20)
+  var toFlow: String,
+  @Column(name = "reason", length = 400)
+  var reason: String? = null,
+) : BaseEntity()

@@ -8,6 +8,9 @@ import java.util.UUID
 interface ConsentRepository : JpaRepository<Consent, UUID> {
   fun findByPatientId(patientId: UUID): List<Consent>
 
+  // H4.3: the evidence pack needs the hospital's consent posture, not one patient's.
+  fun findByHospitalIdOrderByCreatedAtDesc(hospitalId: UUID): List<Consent>
+
   /** Tenant-pinned patient history (stage-1: explicit JPQL so a null hospital leaks nothing). */
   @org.springframework.data.jpa.repository.Query(
     "select c from Consent c where c.patientId = :patientId " +

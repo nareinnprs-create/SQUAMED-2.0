@@ -30,6 +30,8 @@ data class HospitalDto(
   val timezone: String?,
   val currency: String?,
   val status: String?,
+  // H4.2: a hospital opts in before its numbers join the anonymised benchmark board.
+  val benchmarksOptIn: Boolean? = null,
 ) {
   companion object {
     fun from(entity: Hospital) =
@@ -50,6 +52,7 @@ data class HospitalDto(
         timezone = entity.timezone,
         currency = entity.currency,
         status = entity.status,
+        benchmarksOptIn = entity.benchmarksOptIn,
       )
   }
 }

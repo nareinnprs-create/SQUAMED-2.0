@@ -28,8 +28,31 @@ class GroupController(
   private val configService: GroupConfigService,
   private val shareService: GroupShareService,
   private val referralService: GroupReferralService,
+  private val intelligence: com.squamed.core.group.service.GroupIntelligenceService,
   private val tenantResolver: TenantResolver,
 ) {
+  // H4.1: capacity across the group, and where a patient should go next.
+  @GetMapping("/groups/{id}/intelligence")
+  @RequiresPermission("group:read:group")
+  fun intelligence(
+    @PathVariable id: UUID,
+  ): ApiResponse<com.squamed.core.group.service.GroupIntelligenceView> = ApiResponse.ok(intelligence.intelligence(id))
+
+  @GetMapping("/groups/{id}/transfer-recommendations")
+  @RequiresPermission("group:read:group")
+  fun transferRecommendations(
+    @PathVariable id: UUID,
+    @RequestParam(name = "fromHospitalId", required = false) fromHospitalId: UUID?,
+  ): ApiResponse<List<com.squamed.core.group.service.HospitalCapacity>> = ApiResponse.ok(intelligence.transferRecommendations(id, fromHospitalId))
+
+  // H4.2: the anonymised benchmark board, opt-in only.
+  @GetMapping("/groups/{id}/benchmarks")
+  @RequiresPermission("group:read:group")
+  fun benchmarks(
+    @PathVariable id: UUID,
+    @RequestParam(name = "metric", defaultValue = "OCCUPANCY") metric: String,
+  ): ApiResponse<com.squamed.core.group.service.BenchmarkBoardView> = ApiResponse.ok(intelligence.benchmarks(id, metric))
+
   @PostMapping("/groups")
   @RequiresPermission("group:manage:group")
   fun createGroup(

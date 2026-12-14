@@ -39,6 +39,9 @@ class Hospital(
   var currency: String = "USD",
   @Column(name = "status", nullable = false, length = 20)
   var status: String = "active",
+  // H4.2: a hospital opts in before its numbers appear on the anonymised benchmark board.
+  @Column(name = "benchmarks_opt_in", nullable = false)
+  var benchmarksOptIn: Boolean = false,
   // 06.08: sandbox hospitals are seeded with synthetic patients only.
   @Column(name = "sandbox", nullable = false)
   var sandbox: Boolean = false,

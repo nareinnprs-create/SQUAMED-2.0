@@ -20,6 +20,9 @@ class BillingPackage(
   var name: String,
   @Column(name = "is_active", nullable = false)
   var isActive: Boolean = true,
+  // H3.4: PMJAY | CGHS | null (hospital's own package).
+  @Column(name = "scheme", length = 20)
+  var scheme: String? = null,
 ) : BaseEntity()
 
 @Entity

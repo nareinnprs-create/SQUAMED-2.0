@@ -25,7 +25,21 @@ class AuditController(
   private val auditLogRepository: AuditLogRepository,
   private val auditChainService: AuditChainService,
   private val auditExportService: AuditExportService,
+  private val evidenceService: com.squamed.core.audit.service.AuditEvidenceService,
+  private val tenantResolver: com.squamed.core.common.tenant.TenantResolver,
 ) {
+  // H4.3: the certification pack, assembled from the system's own records.
+  @GetMapping("/evidence-pack")
+  @RequiresPermission("audit:read:audit")
+  fun evidencePack(
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<com.squamed.core.audit.service.EvidencePackView> =
+    ApiResponse.ok(
+      evidenceService.pack(
+        tenantResolver.pinOrDefault(principal, null) ?: throw IllegalArgumentException("HOSPITAL_REQUIRED"),
+      ),
+    )
+
   @GetMapping("/logs")
   @RequiresPermission("audit:read:audit")
   @Transactional(readOnly = true)

@@ -532,10 +532,13 @@ class BillingService(
   }
 
   @Transactional(readOnly = true)
-  fun listPackages(): List<PackageDto> =
-    billingPackageRepository.findAllByIsActiveTrue().map { pkg ->
-      PackageDto.from(pkg, packageVersionRepository.findByPackageIdOrderByPackageVersionDesc(pkg.id!!))
-    }
+  fun listPackages(scheme: String? = null): List<PackageDto> =
+    billingPackageRepository
+      .findAllByIsActiveTrue()
+      .filter { scheme == null || it.scheme.equals(scheme, ignoreCase = true) }
+      .map { pkg ->
+        PackageDto.from(pkg, packageVersionRepository.findByPackageIdOrderByPackageVersionDesc(pkg.id!!))
+      }
 
   // -- 03.02 estimates: quoted before service. --
 

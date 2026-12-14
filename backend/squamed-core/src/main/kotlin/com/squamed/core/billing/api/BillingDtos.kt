@@ -280,6 +280,8 @@ data class PackageDto(
   val hospitalId: UUID? = null,
   val code: String,
   val name: String,
+  // H3.4: PMJAY | CGHS | null.
+  val scheme: String? = null,
   val isActive: Boolean = true,
   val versions: List<PackageVersionDto> = emptyList(),
 ) {
@@ -292,6 +294,7 @@ data class PackageDto(
       entity.hospitalId,
       entity.code,
       entity.name,
+      entity.scheme,
       entity.isActive,
       versions.map { PackageVersionDto.from(it) },
     )

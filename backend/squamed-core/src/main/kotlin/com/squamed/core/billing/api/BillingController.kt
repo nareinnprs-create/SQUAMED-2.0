@@ -123,7 +123,9 @@ class BillingController(
   @GetMapping("/packages")
   @RequiresPermission("billing:read:invoice")
   @Transactional(readOnly = true)
-  fun listPackages(): ApiResponse<List<PackageDto>> = ApiResponse.ok(billingService.listPackages())
+  fun listPackages(
+    @RequestParam(name = "scheme", required = false) scheme: String?,
+  ): ApiResponse<List<PackageDto>> = ApiResponse.ok(billingService.listPackages(scheme))
 
   @PostMapping("/packages/{id}/versions")
   @ResponseStatus(HttpStatus.CREATED)

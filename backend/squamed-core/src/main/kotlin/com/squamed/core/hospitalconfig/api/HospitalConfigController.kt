@@ -131,6 +131,7 @@ class HospitalConfigController(
     if (dto.timezone != null) hospital.timezone = validZone(dto.timezone)
     hospital.currency = dto.currency ?: hospital.currency
     hospital.status = dto.status ?: hospital.status
+    dto.benchmarksOptIn?.let { hospital.benchmarksOptIn = it }
     hospitalRepository.save(hospital)
     return ApiResponse.ok(HospitalDto.from(hospital))
   }

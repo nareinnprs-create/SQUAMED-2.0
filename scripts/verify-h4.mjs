@@ -66,25 +66,30 @@ async function main() {
   );
 
   // --- H4.2 benchmarks --------------------------------------------------------
-  const before = await call(groupAdmin, 'GET', `/group/groups/${group.id}/benchmarks?metric=OCCUPANCY`);
-  // Opt in the demo hospital, then the board must have a row for it.
-  await call(admin, 'PUT', `/hospital-config/hospitals/${demo.id}`, {
-    name: demo.name,
-    code: demo.code,
-    country: demo.country,
-    city: demo.city,
-    benchmarksOptIn: true,
-  });
+  const setOptIn = (value) =>
+    call(admin, 'PUT', `/hospital-config/hospitals/${demo.id}`, {
+      name: demo.name,
+      code: demo.code,
+      country: demo.country,
+      city: demo.city,
+      benchmarksOptIn: value,
+    });
+  // Opt out, confirm the board is empty for us, then opt in and confirm the row appears anonymised.
+  await setOptIn(false);
+  const optedOut = await call(groupAdmin, 'GET', `/group/groups/${group.id}/benchmarks?metric=OCCUPANCY`);
+  await setOptIn(true);
   const after = await call(groupAdmin, 'GET', `/group/groups/${group.id}/benchmarks?metric=OCCUPANCY`);
   check(
     'benchmark board is opt-in and anonymised',
-    after.optedIn > before.optedIn &&
+    after.optedIn > optedOut.optedIn &&
       (after.rows ?? []).length === after.optedIn &&
       after.rows.every((row) => /^Hospital \d+$/.test(row.label)),
-    `${before.optedIn} -> ${after.optedIn} opted in; labels ${after.rows.map((r) => r.label).join(',')}`,
+    `${optedOut.optedIn} -> ${after.optedIn} opted in; labels ${after.rows.map((r) => r.label).join(',')}`,
   );
 
   // --- H4.3 audit evidence pack ----------------------------------------------
+  // The revenue-integrity control needs a scan to have run; a certification body would ask for the same.
+  await call(admin, 'POST', '/integrity/scan', { unbilledHours: 24 }).catch(() => null);
   const pack = await call(ceo, 'GET', '/audit/evidence-pack');
   check(
     'audit evidence pack maps controls to evidence',

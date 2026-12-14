@@ -1,8 +1,17 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { Badge, Button, ContentPanel, PageHeader, Stack, StatusIndicator, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@squamed/ui';
+import { Badge, Button, ContentPanel, Input, PageHeader, Stack, StatusIndicator, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@squamed/ui';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
+
+interface Referral {
+  id: string;
+  patientId: string;
+  specialty: string;
+  reason: string;
+  status: string;
+  externalRef: string | null;
+}
 
 interface Consult {
   id: string;
@@ -20,10 +29,37 @@ export function TelemedicineWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [referrals, setReferrals] = useState<Referral[]>([]);
+  const [referral, setReferral] = useState({ patientId: '', specialty: '', reason: '' });
+
+  async function createReferral() {
+    try {
+      await apiFetch('/telemedicine/esanjeevani', { method: 'POST', body: JSON.stringify(referral) });
+      setReferral({ patientId: '', specialty: '', reason: '' });
+      setNotice('eSanjeevani referral filed');
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to file the referral');
+    }
+  }
+
+  async function advanceReferral(row: Referral) {
+    const next = row.status === 'CREATED' ? 'SENT' : row.status === 'SENT' ? 'ACCEPTED' : 'COMPLETED';
+    try {
+      await apiFetch(`/telemedicine/esanjeevani/${row.id}/status`, {
+        method: 'POST',
+        body: JSON.stringify({ status: next, externalRef: row.externalRef ?? undefined }),
+      });
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to advance the referral');
+    }
+  }
 
   const load = useCallback(async () => {
     try {
       setConsults((await apiFetch<Consult[]>('/telemedicine/consults')) ?? []);
+      setReferrals((await apiFetch<Referral[]>('/telemedicine/esanjeevani').catch(() => [] as Referral[])) ?? []);
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to load telemedicine consults');
@@ -111,6 +147,67 @@ export function TelemedicineWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o
                         </>
                       ) : null}
                     </div>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </ContentPanel>
+
+        {/* H3.5: eSanjeevani referrals, tracked until the national service answers. */}
+        <ContentPanel>
+          <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>eSanjeevani referrals</h2>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end', flexWrap: 'wrap', marginBottom: 12 }}>
+            <div style={{ width: 240 }}>
+              <Input label="Patient id" value={referral.patientId} onChange={(e) => setReferral({ ...referral, patientId: e.target.value })} />
+            </div>
+            <div style={{ width: 200 }}>
+              <Input label="Specialty" value={referral.specialty} onChange={(e) => setReferral({ ...referral, specialty: e.target.value })} />
+            </div>
+            <div style={{ flex: 1, minWidth: 240 }}>
+              <Input label="Reason" value={referral.reason} onChange={(e) => setReferral({ ...referral, reason: e.target.value })} />
+            </div>
+            <Button
+              disabled={!referral.patientId || !referral.specialty || !referral.reason}
+              onClick={() => void createReferral()}
+            >
+              Refer
+            </Button>
+          </div>
+          <Table>
+            <TableHead>
+              <TableRow>
+                <TableHeader>Patient</TableHeader>
+                <TableHeader>Specialty</TableHeader>
+                <TableHeader>Reason</TableHeader>
+                <TableHeader>Status</TableHeader>
+                <TableHeader>External ref</TableHeader>
+                <TableHeader />
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {referrals.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={6}>No referrals yet.</TableCell>
+                </TableRow>
+              ) : null}
+              {referrals.map((row) => (
+                <TableRow key={row.id}>
+                  <TableCell>{row.patientId.slice(0, 8)}</TableCell>
+                  <TableCell>{row.specialty}</TableCell>
+                  <TableCell>{row.reason}</TableCell>
+                  <TableCell>
+                    <Badge variant={row.status === 'COMPLETED' ? 'success' : row.status === 'CANCELLED' ? 'neutral' : 'information'}>
+                      {row.status}
+                    </Badge>
+                  </TableCell>
+                  <TableCell>{row.externalRef ?? '—'}</TableCell>
+                  <TableCell>
+                    {row.status !== 'COMPLETED' && row.status !== 'CANCELLED' ? (
+                      <Button size="sm" variant="outline" onClick={() => void advanceReferral(row)}>
+                        Advance
+                      </Button>
+                    ) : null}
                   </TableCell>
                 </TableRow>
               ))}

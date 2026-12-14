@@ -14,6 +14,7 @@ export function BiWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Request
   const [reconcile, setReconcile] = useState<Row[] | Row | null>(null);
   const [exports, setExports] = useState<Row[]>([]);
   const [twin, setTwin] = useState<Row | null>(null);
+  const [cohort, setCohort] = useState<Row[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -43,6 +44,8 @@ export function BiWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Request
       setReconcile(rec);
       setExports(exp ?? []);
       setTwin(twinData);
+      const research = await apiFetch<{ patients?: Row[] }>('/research/deidentified-patients?limit=25').catch(() => null);
+      setCohort((research?.patients ?? []) as Row[]);
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to load the executive view');
@@ -119,6 +122,12 @@ export function BiWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Request
         <ContentPanel>
           <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Reconciliation</h2>
           <DataTable rows={reconcile} empty="No reconciliation data." />
+        </ContentPanel>
+
+        {/* H4.4: the research extract carries no direct identifiers. */}
+        <ContentPanel>
+          <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Research extract (de-identified)</h2>
+          <DataTable rows={cohort} empty="No cohort rows." />
         </ContentPanel>
 
         <ContentPanel>

@@ -73,6 +73,21 @@ export default function AuditPage() {
   // Realtime: another seat's write repaints this screen without waiting for a reload.
   useRealtimeRefresh(['audit', 'governance'], load);
 
+  const [evidence, setEvidence] = useState<{ controls?: Array<Record<string, unknown>>; satisfied?: number; partial?: number; missing?: number } | null>(null);
+
+  // H4.3: the certification pack, assembled from the system's own records.
+  async function runEvidence() {
+    setBusy(true);
+    try {
+      setEvidence(await apiFetch('/audit/evidence-pack'));
+      setError(null);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Evidence pack failed');
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function runVerify() {
     setBusy(true);
     try {
@@ -105,6 +120,9 @@ export default function AuditPage() {
             <Button size="sm" onClick={() => void runVerify()} loading={busy}>
               Verify chain
             </Button>
+            <Button variant="outline" size="sm" onClick={() => void runEvidence()} loading={busy}>
+              Evidence pack
+            </Button>
             <Button variant="outline" size="sm" onClick={() => void load()}>
               Refresh
             </Button>
@@ -115,6 +133,38 @@ export default function AuditPage() {
       {error ? <StatusIndicator tone="critical" label={error} /> : null}
 
       <Stack gap={16}>
+        {evidence ? (
+          <ContentPanel>
+            <Stack gap={8}>
+              <span style={{ fontSize: 13 }}>
+                {String(evidence.satisfied ?? 0)} satisfied � {String(evidence.partial ?? 0)} partial � {String(evidence.missing ?? 0)} missing
+              </span>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Control</TableHead>
+                    <TableHead>Standard</TableHead>
+                    <TableHead>Status</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {(evidence.controls ?? []).map((control, index) => (
+                    <TableRow key={index}>
+                      <TableCell>{String(control.title ?? control.code ?? '')}</TableCell>
+                      <TableCell>{String(control.standard ?? '')}</TableCell>
+                      <TableCell>
+                        <Badge variant={control.status === 'SATISFIED' ? 'success' : control.status === 'PARTIAL' ? 'warning' : 'critical'}>
+                          {String(control.status ?? '')}
+                        </Badge>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </Stack>
+          </ContentPanel>
+        ) : null}
+
         {verify ? (
           <ContentPanel>
             <Stack gap={8}>

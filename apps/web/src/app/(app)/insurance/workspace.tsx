@@ -18,16 +18,18 @@ export function InsuranceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
 
   const load = useCallback(async () => {
     try {
-      const [payerList, policyList, preauthList, claimList] = await Promise.all([
+      const [payerList, policyList, preauthList, claimList, schemeList] = await Promise.all([
         apiFetch<Row[]>('/insurance/payers').catch(() => [] as Row[]),
         apiFetch<Row[]>('/insurance/policies').catch(() => [] as Row[]),
         apiFetch<Row[]>('/insurance/preauth').catch(() => [] as Row[]),
         apiFetch<Row[]>('/insurance/claims').catch(() => [] as Row[]),
+        apiFetch<Row[]>('/billing/packages').catch(() => [] as Row[]),
       ]);
       setPayers(payerList ?? []);
       setPolicies(policyList ?? []);
       setPreauth(preauthList ?? []);
       setClaims(claimList ?? []);
+      setSchemePackages((schemeList ?? []).filter((row) => row.scheme === 'PMJAY' || row.scheme === 'CGHS'));
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to load insurance');
@@ -42,6 +44,7 @@ export function InsuranceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
   useRealtimeRefresh(['insurance', 'billing'], load);
 
   const [risk, setRisk] = useState<{ score: number; band: string; reasons: string[] } | null>(null);
+  const [schemePackages, setSchemePackages] = useState<Row[]>([]);
 
   // H2.2: what the payer is likely to reject, before the claim is submitted.
   async function checkRisk() {
@@ -95,6 +98,12 @@ export function InsuranceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
       {notice ? <StatusIndicator tone="success" label={notice} /> : null}
 
       <Stack gap={16}>
+        {/* H3.4: the published scheme rates a desk quotes against. */}
+        <ContentPanel>
+          <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Scheme packages (PM-JAY / CGHS)</h2>
+          <DataTable rows={schemePackages} empty="No scheme packages loaded." />
+        </ContentPanel>
+
         <ContentPanel>
           <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Payers</h2>
           <DataTable rows={payers} empty="No payers." />

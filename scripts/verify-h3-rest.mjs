@@ -41,6 +41,7 @@ async function main() {
   const reception = await login('reception@demo.squamed.local');
   const billing = await login('billing@demo.squamed.local');
   const doctor = await login('doctor@demo.squamed.local');
+  const hospitalAdmin = await login('hospital.admin@demo.squamed.local');
 
   const hospitals = await call(admin, 'GET', '/hospital-config/hospitals');
   const hospital = hospitals.find((h) => h.code === 'DEMO') ?? hospitals[0];
@@ -123,24 +124,52 @@ async function main() {
     email: `ga${stamp}@labs.squamed.example`,
     organization: 'Squamed Labs',
   });
+  const app = await call(admin, 'POST', '/developer/apps', {
+    developerId: developer.id,
+    hospitalId: hospital.id,
+    name: `GA app ${stamp}`,
+    scopes: ['patient:read:patient'],
+  });
+  const agentCode = `ga-agent-${stamp}`;
+  await call(admin, 'POST', '/agent-sdk/agents', {
+    appId: app.id,
+    code: agentCode,
+    name: `GA agent ${stamp}`,
+    description: 'H3.6 verification agent',
+    tools: ['ping'],
+  });
   const listing = await call(admin, 'POST', '/marketplace/listings', {
     code: `GA-${stamp}`,
     name: `GA probe ${stamp}`,
-    listingType: 'AGENT',
+    listingType: 'AI_AGENT',
     developerId: developer.id,
     description: 'H3.6 verification listing',
     version: '1.0.0',
+    linkedAgentCode: agentCode,
   });
   let earlyInstall = null;
   try {
-    await call(admin, 'POST', `/marketplace/listings/${listing.id}/install`, {});
+    await call(admin, 'POST', `/marketplace/listings/${listing.id}/install`, { hospitalId: hospital.id });
   } catch (error) {
     earlyInstall = error.message;
   }
   await call(admin, 'POST', `/marketplace/listings/${listing.id}/security-gate`, { passed: true, notes: 'automated scan clean' });
-  await call(admin, 'POST', `/marketplace/listings/${listing.id}/certify`, { certified: true, notes: 'GA probe' });
+  // GA gate: an AI agent listing needs a passing eval on its own subject before certification.
+  await call(doctor, 'POST', '/ai/governance/evals', {
+    capability: 'agent',
+    subject: `agent:${agentCode}`,
+    suiteName: 'marketplace-ga',
+    casesPassed: 10,
+    casesTotal: 10,
+    notes: 'H3.6 verification',
+  });
+  await call(admin, 'POST', `/marketplace/listings/${listing.id}/certification`, {
+    results: { security_review: true, eval_passed: true, docs_complete: true, support_contact: true },
+    notes: 'GA probe',
+  });
+  await call(admin, 'POST', `/marketplace/listings/${listing.id}/certify`, {});
   await call(admin, 'POST', `/marketplace/listings/${listing.id}/publish`, {});
-  const installed = await call(admin, 'POST', `/marketplace/listings/${listing.id}/install`, {});
+  const installed = await call(admin, 'POST', `/marketplace/listings/${listing.id}/install`, { hospitalId: hospital.id });
   check(
     'marketplace gates hold and install works after publish',
     Boolean(earlyInstall) && Boolean(installed?.id),

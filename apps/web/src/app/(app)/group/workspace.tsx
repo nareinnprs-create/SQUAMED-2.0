@@ -17,6 +17,8 @@ export function GroupWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Requ
   const [intercompany, setIntercompany] = useState<Row[]>([]);
   const [referrals, setReferrals] = useState<Row[]>([]);
   const [directory, setDirectory] = useState<Row[]>([]);
+  const [intelligence, setIntelligence] = useState<Row | null>(null);
+  const [benchmarks, setBenchmarks] = useState<Row | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -41,17 +43,21 @@ export function GroupWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Requ
     if (!groupId) return;
     setBusy(true);
     try {
-      const [cons, inter, refs, dir] = await Promise.all([
+      const [cons, inter, refs, dir, intel, bench] = await Promise.all([
         apiFetch<Row>(`/group/${groupId}/consolidation?from=${from}&to=${to}`).catch(() => null),
         apiFetch<Row[]>(`/group/${groupId}/intercompany`).catch(() => [] as Row[]),
         apiFetch<Row[]>('/group/referrals').catch(() => [] as Row[]),
         apiFetch<Row[]>(`/group/${groupId}/directory`).catch(() => [] as Row[]),
+        apiFetch<Row>(`/group/${groupId}/intelligence`).catch(() => null),
+        apiFetch<Row>(`/group/${groupId}/benchmarks?metric=OCCUPANCY`).catch(() => null),
       ]);
       setConsolidation(cons);
       setHospitals(Array.isArray(cons?.hospitals) ? (cons.hospitals as Row[]) : []);
       setIntercompany(inter ?? []);
       setReferrals(refs ?? []);
       setDirectory(dir ?? []);
+      setIntelligence(intel);
+      setBenchmarks(bench);
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to load the group');
@@ -98,6 +104,19 @@ export function GroupWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Requ
       {error ? <StatusIndicator tone="critical" label={error} /> : null}
 
       <Stack gap={16}>
+        {/* H4.1 / H4.2: what the group knows about capacity, and where a patient should go next. */}
+        <ContentPanel>
+          <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Capacity &amp; transfer</h2>
+          <DataTable
+            rows={Array.isArray(intelligence?.hospitals) ? (intelligence.hospitals as Row[]) : []}
+            empty="No capacity data for this group."
+          />
+          <div style={{ marginTop: 12 }}>
+            <h3 style={{ margin: '0 0 6px', fontSize: 14 }}>Benchmarks (opt-in, anonymised)</h3>
+            <DataTable rows={Array.isArray(benchmarks?.rows) ? (benchmarks.rows as Row[]) : []} empty="No hospital has opted in yet." />
+          </div>
+        </ContentPanel>
+
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12 }}>
           {[
             ['Revenue', consolidation?.totalRevenue],

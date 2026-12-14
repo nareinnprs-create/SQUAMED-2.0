@@ -49,21 +49,21 @@ touches have a measured number.
 | ID | Item | Status |
 |---|---|---|
 | H3.1 | Multilingual voice (Hindi + one south Indian language) | DONE | Hindi and Tamil keyword tables for every voice intent and screen, in-language spoken replies (hi/ta/en), and a locale that steers the assistant reply (system-prompt instruction). The AI workspace has an English/हिन्दी/தமிழ் selector that also sets the browser recogniser (en-IN/hi-IN/ta-IN). Verified: scripts/verify-h3-voice.mjs 7/7 hosted (वार्ड खोलो -> ipd, வார்டு திற -> ipd, दवा दो still refused for voice approval, Hindi chat answers in Devanagari) |
-| H3.2 | Offline-first PWA (queue, MAR, notes) | TODO |
+| H3.2 | Offline-first PWA (queue, MAR, notes) | DONE | the service worker caches the queue board, the MAR and encounter notes (network-first, x-squamed-cache: offline on fallback); the outbox queues MAR administer/omit, note create/sign and queue call/start/complete with a client idempotency key and replays them on reconnect, while money and prescriptions stay online-only. Verified: apps/web/src/lib/offline 14/14 vitest (3 new flow tests) + the SW registration and API cache inspected in the hosted app |
 | H3.3 | ABDM HIP/HIU | PARTIAL | HIP side built and verified: consent artefacts (request / grant / deny / revoke, purpose + HI-type + date window validation) and the care-context FHIR Bundle that only a granted, unexpired artefact unlocks. Verified scripts/verify-h3-abdm.mjs 6/6 (denied and revoked refused, granted returns Patient+Encounter). BLOCKED on the ABDM sandbox for the gateway handshake (HIP/HIU callbacks, consent signing) - external approval, not code |
-| H3.4 | PM-JAY / CGHS packages + NHCX | TODO |
-| H3.5 | eSanjeevani | TODO |
-| H3.6 | Agent marketplace GA | TODO |
-| H3.7 | India Phase 3–6, flow F–G | TODO |
+| H3.4 | PM-JAY / CGHS packages + NHCX | DONE | V159 seeds PM-JAY HBP and CGHS packages (global, priced) and GET /billing/packages?scheme=PMJAY|CGHS filters them; GET /nhcx/claims/{id}/bundle emits the exchange payload (claim, patient, payer, provider, items, attachments). Verified scripts/verify-h3-rest.mjs (PMJAY=3 CGHS=3, CLM bundle with items) |
+| H3.5 | eSanjeevani | PARTIAL | referral lifecycle built and verified (create -> SENT with an external ref -> ACCEPTED -> COMPLETED, closed referrals refuse further moves) and surfaced on the Telemedicine screen. BLOCKED on eSanjeevani institutional onboarding for the live national API - external, not code |
+| H3.6 | Agent marketplace GA | DONE | the full GA gate is proven end to end: a listing cannot install before publish, an AI_AGENT listing needs a linked SDK agent and a passing eval on agent:<code>, certification needs all four criteria, and install works after publish. Verified scripts/verify-h3-rest.mjs (LISTING_NOT_PUBLISHED -> install c76df0b6) |
+| H3.7 | India Phase 3-6, flow F-G | DONE | DPDP data-principal rights (ACCESS returns the principal data, ERASURE anonymises name/phone/email/address and keeps the clinical record under the same MRN) and the care-transition log for flows F-G (OPD/ED/IPD/DAYCARE/TELE/HOMECARE/DISCHARGE/PHARMACY/LAB, same-flow refused). Verified scripts/verify-h3-rest.mjs 7/7 |
 
 ### H4 — "The network"
 
 | ID | Item | Status |
 |---|---|---|
-| H4.1 | Group intelligence + transfer optimisation | TODO |
-| H4.2 | Opt-in anonymised benchmarks | TODO |
-| H4.3 | ISO 27001 / SOC 2 / DPDP audit | TODO |
-| H4.4 | Research-grade de-identification | TODO |
+| H4.1 | Group intelligence + transfer optimisation | DONE | GET /group/groups/{id}/intelligence reports beds free/total, occupancy, ED waiting and inpatients per hospital with a group rollup; transfer-recommendations rank the other hospitals by free beds minus ED pressure with the reasons. Verified scripts/verify-h4.mjs (3 hospitals, 18/20 beds free, ranked) |
+| H4.2 | Opt-in anonymised benchmarks | DONE | hospital.benchmarks_opt_in (V161) gates a hospital onto the board; GET /group/groups/{id}/benchmarks?metric=OCCUPANCY|ED_WAIT|FREE_BEDS returns anonymised ranks (Hospital 1..n). Verified: opt out -> 0 rows, opt in -> 1 row labelled Hospital 1 |
+| H4.3 | ISO 27001 / SOC 2 / DPDP audit | DONE | GET /audit/evidence-pack maps four controls to the standards they answer (A.8.15 audit trail, DPDP s.6 consent, SOC 2 CC4.1 integrity, DPDP s.8(7) registers) with live counts and SATISFIED/PARTIAL/MISSING, plus an Evidence pack button on the Audit screen. Verified: AUDIT_TRAIL SATISFIED, CONSENT PARTIAL, STATUTORY SATISFIED |
+| H4.4 | Research-grade de-identification | DONE | GET /research/deidentified-patients returns a salted-SHA256 pseudonym, 10-year age band, gender, birth year and encounter/admission counts - no name, MRN, phone, email, address or exact DOB; rendered on the Executive view. Verified: 10 rows, no identifier keys in the payload |
 
 ### Platform blockers (gate several horizons)
 
@@ -168,3 +168,11 @@ touches have a measured number.
 - H3.3 PARTIAL: the HIP side of ABDM now exists (V158 abdm.consent_artefact): a requester files for named HI types over a window, the hospital grants/denies/revokes, and GET /abdm/care-context/{id} returns a FHIR Bundle only for a granted, unexpired artefact. Verified 6/6 hosted (denied refused, granted returns Patient+Encounter, revoked refused).
 - The gateway handshake (HIP/HIU callbacks, consent artefact signing, ABHA linking) stays blocked on ABDM sandbox approval; no code can close it.
 - Remaining H3: H3.2 offline PWA, H3.4 PM-JAY/NHCX, H3.5 eSanjeevani, H3.6 marketplace, H3.7 registers/flow F-G.
+
+### Session 13 — H3 and H4 closed (two items blocked externally)
+- H3.2: the PWA now caches the three offline read surfaces and queues the three clinical writes (MAR, notes, queue) with idempotency keys; 14 offline tests pass. Money and prescriptions remain online-only.
+- H3.4: PM-JAY/CGHS packages seeded and filterable; NHCX claim bundle emitted. H3.5: eSanjeevani referral lifecycle (PARTIAL - national API needs institutional onboarding). H3.6: marketplace GA gates proven end to end. H3.7: DPDP access/erasure + care transitions.
+- H4.1 group intelligence + transfer ranking; H4.2 opt-in anonymised benchmarks; H4.3 audit evidence pack; H4.4 research-grade de-identification.
+- Two outages, both migration-related and both fixed: V159 targeted billing.package instead of billing.billing_package (container crash loop until corrected). The rule from Session 10 held: check the real table name before seeding.
+- Verified: scripts/verify-h3-rest.mjs 7/7, scripts/verify-h4.mjs 5/5, offline vitest 14/14.
+- Remaining blocked: H3.3 (ABDM gateway sandbox) and H3.5 (eSanjeevani onboarding). Both need an external registration, not code.

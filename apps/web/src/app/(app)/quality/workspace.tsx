@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { DpdpPanel } from './dpdp-panel';
 import { Button, ContentPanel, Input, PageHeader, Select, Stack, StatusIndicator, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@squamed/ui';
 
 type Row = Record<string, unknown>;
@@ -172,6 +173,8 @@ export function QualityWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Re
       {notice ? <StatusIndicator tone="success" label={notice} /> : null}
 
       <Stack gap={16}>
+        <DpdpPanel apiFetch={apiFetch} />
+
         <ContentPanel>
           <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Indicators</h2>
           <Table>

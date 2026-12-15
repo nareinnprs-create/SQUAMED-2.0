@@ -155,10 +155,12 @@ class AuditExportService(
     exportKey: String,
   ) {
     if (httpUrl.isNotBlank()) {
-      // R2 via the Worker: one object per day, the Worker records the SHA-256 in metadata.
+      // R2 via the Worker. The export key travels with the slice, so a later slice never overwrites
+      // an earlier one; the Worker records the SHA-256 in the object metadata.
+      val archiveKey = java.net.URLEncoder.encode(exportKey, "UTF-8")
       val day = LocalDate.now(ZoneOffset.UTC).toString()
       val client = HttpClient.newBuilder().connectTimeout(java.time.Duration.ofSeconds(10)).build()
-      val builder = HttpRequest.newBuilder(URI.create("$httpUrl?day=$day"))
+      val builder = HttpRequest.newBuilder(URI.create("$httpUrl?day=$day&key=$archiveKey"))
       builder.timeout(java.time.Duration.ofSeconds(30))
       builder.header("Content-Type", "application/x-ndjson")
       builder.header("x-squamed-internal", httpToken)

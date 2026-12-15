@@ -96,7 +96,12 @@ async function internal(
     // Each export is an incremental slice, so the object is keyed by the export's own name: a later
     // slice must never overwrite an earlier one in the same day.
     const requested = url.searchParams.get('key');
-    const key = requested ? `audit/${requested}` : `audit/${day}/${Date.now()}.jsonl`;
+    // The app already names the object (audit/<chain>/<day>/seq-...jsonl); prefix only when absent.
+    const key = requested
+      ? requested.startsWith('audit/')
+        ? requested
+        : `audit/${requested}`
+      : `audit/${day}/${Date.now()}.jsonl`;
     await env.AUDIT_WORM.put(key, bytes, {
       httpMetadata: { contentType: 'application/x-ndjson' },
       customMetadata: {

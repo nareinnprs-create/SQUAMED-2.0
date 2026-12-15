@@ -54,6 +54,11 @@ class SecurityConfig(
           .permitAll()
           .requestMatchers("/api/v1/events/catalog")
           .permitAll()
+          // H3.3/H3.5: the integration echo answers a peer endpoint that has no hospital session. It
+          // stores nothing and returns a byte count; it exists to prove an outbound push before the
+          // real gateway is registered.
+          .requestMatchers("/api/v1/interop/echo")
+          .permitAll()
           .anyRequest()
           .authenticated()
       }.exceptionHandling { handling ->

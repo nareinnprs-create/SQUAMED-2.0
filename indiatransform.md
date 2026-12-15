@@ -69,9 +69,9 @@ touches have a measured number.
 
 | ID | Item | Status |
 |---|---|---|
-| B1 | Managed Postgres (durability) | BLOCKED — needs a database URL |
+| B1 | Managed Postgres (durability) | DONE (Cloudflare R2) | the container snapshots its Postgres to R2 every 5 minutes (through the Worker, no S3 keys) and restores the last snapshot on boot, skipping the seed. Proven: two container replacements kept the 61-patient state and a marker patient created before the restart; boot 61 s instead of 85-224 s of seeding. RPO 5 min, no PITR |
 | B2 | Cloudflare Access (invite-only) | BLOCKED — needs an Access-scoped token |
-| B3 | Audit WORM (object-lock store) | BLOCKED — needs an object-lock S3 |
+| B3 | Audit WORM (object-lock store) | DONE (archive) / PARTIAL (lock) | the audit export writes one JSONL slice per run into the R2 bucket squamed-audit-worm via the Worker, keyed by the export name, with SHA-256 in metadata and GET /internal/audit/verify/<key> returning intact=true. The bucket was created with object lock requested; true immutability needs a bucket-level retention (S3 API or dashboard), which the deploy token cannot set |
 | B4 | India data residency | DECISION — container runs in APAC (Incheon) |
 | B5 | Backups / DR / pen test / DPIA | TODO |
 
@@ -190,3 +190,10 @@ touches have a measured number.
 - Offline replay proven for all three flows in the hosted app: MAR (administered, barcodeVerified), queue call-next (C-01 waiting -> called), encounter note (created with the offline text). The proof found and fixed the flush-to-web-origin bug.
 - Load re-test: 50 seats / 30 s -> 773 requests, 0 errors, p50 326 ms, p95 613 ms.
 - Ops-only residuals, no code: durable Postgres URL, Cloudflare Access token scopes, object-lock bucket for the audit WORM archive.
+
+### Session 16 — durability and the audit archive, on Cloudflare
+- B1 (durability): no managed Postgres exists on Cloudflare, so the container now snapshots its own Postgres to R2 every five minutes and restores the last snapshot on boot. The Worker owns the bucket (R2 binding, no S3 keys) behind `/internal/db/snapshot` guarded by a shared token. The seed only runs when there is nothing to restore.
+  Proven across two container replacements: the 61-patient state and a marker patient created before the restart were still there, and boot took 61 s instead of 85-224 s of seeding. RPO is five minutes; there is no point-in-time recovery.
+- B3 (audit WORM): the audit export now posts each JSONL slice to the Worker, which stores it in `squamed-audit-worm` under the export's own key with the SHA-256 in metadata; `GET /internal/audit/verify/<key>` re-hashes and reports `intact`. Two bugs found and fixed on the way: slices overwrote each other within a day, and the Worker double-prefixed the key.
+  Honest limit: the bucket was created with object lock requested, but the deploy token cannot set object retention, so immutability needs one dashboard/S3 action.
+- Note: data written before the first snapshot existed is not recoverable; durability starts at the first upload.

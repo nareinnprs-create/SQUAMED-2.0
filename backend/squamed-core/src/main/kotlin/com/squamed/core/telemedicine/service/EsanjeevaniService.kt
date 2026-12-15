@@ -35,6 +35,11 @@ data class EsanjeevaniReferralView(
   val externalRef: String?,
   val referredBy: UUID?,
   val createdAt: Instant?,
+  // H3.5: the last outbound attempt, so a refused send is visible.
+  val endpointUrl: String? = null,
+  val lastAttemptAt: Instant? = null,
+  val lastAttemptStatus: Int? = null,
+  val lastAttemptDetail: String? = null,
 ) {
   companion object {
     fun from(e: EsanjeevaniReferral) =
@@ -49,6 +54,10 @@ data class EsanjeevaniReferralView(
         e.externalRef,
         e.referredBy,
         e.createdAt,
+        e.endpointUrl,
+        e.lastAttemptAt,
+        e.lastAttemptStatus,
+        e.lastAttemptDetail,
       )
   }
 }

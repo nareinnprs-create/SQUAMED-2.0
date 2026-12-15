@@ -11,13 +11,13 @@ import org.springframework.web.bind.annotation.RestController
 /**
  * A receiver for outbound-integration tests: it answers like a peer endpoint and reports what it got,
  * so an ABDM push or an eSanjeevani referral can be proven end to end before the real gateway is
- * registered. Restricted to the developer role; it stores nothing.
+ * registered. It is deliberately public (the peer has no hospital session), stores nothing, and
+ * returns only a byte count.
  */
 @RestController
 @RequestMapping("/api/v1/interop")
 class InteropEchoController {
   @PostMapping("/echo", consumes = [MediaType.ALL_VALUE])
-  @RequiresPermission("developer:manage:app")
   fun echo(
     @RequestBody(required = false) body: String?,
   ): ApiResponse<Map<String, Any?>> =

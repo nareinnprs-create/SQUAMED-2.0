@@ -182,3 +182,11 @@ touches have a measured number.
 - That proof found a real defect: `flushOutbox` was called without a base URL, so every replay posted to the WEB origin (`/nursing/mar/...`) and was 404-rejected and silently dropped. Fixed by passing `API_BASE`; a unit test now pins it ("replays against the API base, not the web origin").
 - Added the DPDP panel (requests + fulfil, care transitions) to the Quality screen so H3.7 is usable by a person, not just an API.
 - Load re-test after every H3/H4 module: 50 seats/30 s -> 773 requests, 0 errors, p50 326 ms, p95 613 ms (better than the 713 ms baseline).
+
+### Session 15 — the last two partials closed (code), every issue swept
+- H3.3: added the gateway-facing half - the consent callback (idempotent), the HIU push that takes its target from the consent and records the answer in abdm.push_log, and a public byte-count echo receiver so an outbound push can be proven before ABDM registration. Verified 7/7.
+- H3.5: added the outbound send with a recorded attempt (endpoint, HTTP status, detail). Verified HTTP 200 and SENT.
+- Both are DONE (code); what remains for each is an external registration (ABDM sandbox, eSanjeevani onboarding).
+- Offline replay proven for all three flows in the hosted app: MAR (administered, barcodeVerified), queue call-next (C-01 waiting -> called), encounter note (created with the offline text). The proof found and fixed the flush-to-web-origin bug.
+- Load re-test: 50 seats / 30 s -> 773 requests, 0 errors, p50 326 ms, p95 613 ms.
+- Ops-only residuals, no code: durable Postgres URL, Cloudflare Access token scopes, object-lock bucket for the audit WORM archive.

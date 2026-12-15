@@ -38,6 +38,15 @@ describe('H3.2 offline flows', () => {
     expect((init as RequestInit).headers).toMatchObject({ 'Idempotency-Key': key });
   });
 
+  it('replays against the API base, not the web origin', async () => {
+    registerOfflineFlows();
+    enqueueOfflineWrite('POST', '/nursing/mar/m1/administer', { dose: '500 mg' });
+    const fetchImpl = vi.fn().mockResolvedValue(new Response('{}', { status: 200 }));
+    await flushOutbox({ fetchImpl: fetchImpl as unknown as typeof fetch, baseUrl: 'https://api.example.com/api/v1' });
+    const [url] = fetchImpl.mock.calls[0];
+    expect(String(url).startsWith('https://api.example.com/api/v1/')).toBe(true);
+  });
+
   it('holds the queue when the network is still down', async () => {
     registerOfflineFlows();
     enqueueOfflineWrite('POST', '/encounters/e1/notes', { subjective: 'fever' });

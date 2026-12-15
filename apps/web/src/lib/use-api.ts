@@ -9,7 +9,7 @@ import { registerOfflineFlows } from '@/lib/offline/offline-flows';
 // H3.2: the three offline-safe flows register once, before any request can be queued.
 registerOfflineFlows();
 
-const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://localhost:8080/api/v1';
+export const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://localhost:8080/api/v1';
 
 /** Carries the HTTP status so a caller can tell "your role cannot read this" from "the call broke". */
 export class ApiError extends Error {

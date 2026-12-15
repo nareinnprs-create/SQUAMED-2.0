@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react';
 import { useAuth } from '@squamed/auth';
 import { flushOutbox } from '@/lib/offline/outbox';
+import { API_BASE } from '@/lib/use-api';
 
 /**
  * Chunk-00 item 13 client runtime: registers the offline shell service worker
@@ -24,7 +25,11 @@ export function ServiceWorkerRegistrar() {
 
     const drain = () => {
       const token = tokenRef.current;
-      void flushOutbox(token ? { headers: { Authorization: `Bearer ${token}` } } : {});
+      // The outbox stores API paths; without the base URL a replay hits the web origin and 404s.
+      void flushOutbox({
+        baseUrl: API_BASE,
+        ...(token ? { headers: { Authorization: `Bearer ${token}` } } : {}),
+      });
     };
     window.addEventListener('online', drain);
     drain();

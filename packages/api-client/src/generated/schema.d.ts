@@ -612,6 +612,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/telemedicine/esanjeevani/{id}/send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["send"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/telemedicine/consults": {
         parameters: {
             query?: never;
@@ -2925,7 +2941,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["send"];
+        post: operations["send_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3966,6 +3982,38 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["checkIn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/interop/echo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["echo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/interop/echo/**": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["echo_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7428,6 +7476,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/abdm/hip/consent-callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["consentCallback"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/abdm/consents": {
         parameters: {
             query?: never;
@@ -7454,6 +7518,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["revoke_2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/abdm/consents/{id}/push": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["push"];
         delete?: never;
         options?: never;
         head?: never;
@@ -11508,6 +11588,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/abdm/pushes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["pushes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/abdm/care-context/{id}": {
         parameters: {
             query?: never;
@@ -12753,10 +12849,19 @@ export interface components {
             referredBy?: string;
             /** Format: date-time */
             createdAt?: string;
+            endpointUrl?: string;
+            /** Format: date-time */
+            lastAttemptAt?: string;
+            /** Format: int32 */
+            lastAttemptStatus?: number;
+            lastAttemptDetail?: string;
         };
         EsanjeevaniStatusDto: {
             status?: string;
             externalRef?: string;
+        };
+        EsanjeevaniSendDto: {
+            endpointUrl?: string;
         };
         ScheduleConsultRequest: {
             /** Format: uuid */
@@ -20174,6 +20279,14 @@ export interface components {
             /** Format: uuid */
             eventId?: string;
         };
+        ConsentCallbackDto: {
+            requestId: string;
+            status: string;
+            consentArtefactId?: string;
+            /** Format: date-time */
+            expiresAt?: string;
+            note?: string;
+        };
         ConsentRequestDto: {
             /** Format: uuid */
             patientId?: string;
@@ -20185,6 +20298,7 @@ export interface components {
             dateFrom?: string;
             /** Format: date-time */
             dateTo?: string;
+            requesterUrl?: string;
         };
         ApiResponseConsentArtefactView: {
             data?: components["schemas"]["ConsentArtefactView"];
@@ -20214,6 +20328,26 @@ export interface components {
             /** Format: date-time */
             expiresAt?: string;
             decisionNote?: string;
+            /** Format: date-time */
+            createdAt?: string;
+        };
+        ApiResponseConsentPushView: {
+            data?: components["schemas"]["ConsentPushView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ConsentPushView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            consentId: string;
+            targetUrl: string;
+            /** Format: int32 */
+            httpStatus?: number;
+            ok: boolean;
+            detail?: string;
             /** Format: date-time */
             createdAt?: string;
         };
@@ -23355,6 +23489,13 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        ApiResponseListConsentPushView: {
+            data?: components["schemas"]["ConsentPushView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
         ApiResponseListConsentArtefactView: {
             data?: components["schemas"]["ConsentArtefactView"][];
             success: boolean;
@@ -24656,6 +24797,32 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["EsanjeevaniStatusDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseEsanjeevaniReferralView"];
+                };
+            };
+        };
+    };
+    send: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["EsanjeevaniSendDto"];
             };
         };
         responses: {
@@ -29620,7 +29787,7 @@ export interface operations {
             };
         };
     };
-    send: {
+    send_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -31777,6 +31944,54 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseKioskSlipDto"];
+                };
+            };
+        };
+    };
+    echo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "*/*": string;
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseMapStringObject"];
+                };
+            };
+        };
+    };
+    echo_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "*/*": string;
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseMapStringObject"];
                 };
             };
         };
@@ -39222,6 +39437,30 @@ export interface operations {
             };
         };
     };
+    consentCallback: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsentCallbackDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseMapStringObject"];
+                };
+            };
+        };
+    };
     list_4: {
         parameters: {
             query?: never;
@@ -39284,6 +39523,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseConsentArtefactView"];
+                };
+            };
+        };
+    };
+    push: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseConsentPushView"];
                 };
             };
         };
@@ -44960,6 +45221,26 @@ export interface operations {
             };
         };
     };
+    pushes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListConsentPushView"];
+                };
+            };
+        };
+    };
     careContext: {
         parameters: {
             query?: never;
@@ -45210,4 +45491,4 @@ export interface operations {
         };
     };
 }
-// openapi snapshot sha256: dee15c9cafeda70dc35cd258878932792b33dae22b3924a52ce99c1e7aca2c66
+// openapi snapshot sha256: 413bf9e3da20e42ce466f662dd6d29df5aca4c0d046a190db2ef0440cd1a0006

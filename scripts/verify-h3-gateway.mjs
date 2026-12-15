@@ -14,7 +14,7 @@ const args = Object.fromEntries(
 
 const API = (args.api ?? 'https://api.squamed-2.opraiz.com/api/v1').replace(/\/$/, '');
 // The echo receiver plays the peer endpoint; it is the only in-product stand-in for a real gateway.
-const PEER = (args.peer ?? API).replace(/\/$/, '');
+const PEER = (args.peer ?? `${API}/interop/echo`).replace(/\/$/, '');
 const results = [];
 
 async function call(token, method, path, body) {

@@ -17,7 +17,7 @@ import org.springframework.web.bind.annotation.RestController
 @RestController
 @RequestMapping("/api/v1/interop")
 class InteropEchoController {
-  @PostMapping("/echo", consumes = [MediaType.ALL_VALUE])
+  @PostMapping("/echo", "/echo/**", consumes = [MediaType.ALL_VALUE])
   fun echo(
     @RequestBody(required = false) body: String?,
   ): ApiResponse<Map<String, Any?>> =

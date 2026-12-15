@@ -2,6 +2,7 @@
 # Starts PostgreSQL, starts the API, then seeds the demo hospital through the API exactly as a
 # developer would. The container disk is ephemeral: every start rebuilds a clean, seeded demo.
 set -euo pipefail
+# Durability: boot restores the last R2 snapshot; the seed only runs when there is nothing to restore.
 
 # Optional build-time secrets (the AI provider token). Gitignored; absent is fine.
 if [ -f /app/docker/ai.env ]; then

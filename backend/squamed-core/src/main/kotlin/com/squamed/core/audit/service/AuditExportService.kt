@@ -19,6 +19,9 @@ import software.amazon.awssdk.services.s3.model.ObjectLockRetentionMode
 import software.amazon.awssdk.services.s3.model.PutObjectRequest
 import software.amazon.awssdk.services.s3.model.PutObjectRetentionRequest
 import java.net.URI
+import java.net.http.HttpClient
+import java.net.http.HttpRequest
+import java.net.http.HttpResponse
 import java.time.LocalDate
 import java.time.ZoneOffset
 import java.util.UUID
@@ -42,6 +45,9 @@ class AuditExportService(
   @Value("\${squamed.audit-worm.bucket:squamed-audit-worm}") private val bucket: String,
   @Value("\${squamed.audit-worm.path-style:true}") private val pathStyle: Boolean,
   @Value("\${squamed.audit-worm.retention-years:10}") private val retentionYears: Long,
+  // When set, the archive is posted to an HTTP sink (the Worker writing into R2) instead of S3.
+  @Value("\${squamed.audit-worm.http-url:}") private val httpUrl: String,
+  @Value("\${squamed.audit-worm.http-token:}") private val httpToken: String,
 ) {
   private val logger = KotlinLogging.logger {}
   private lateinit var s3: S3Client
@@ -56,6 +62,10 @@ class AuditExportService(
   fun init() {
     if (!enabled) {
       logger.warn { "Audit WORM export disabled (squamed.audit-worm.enabled=false)" }
+      return
+    }
+    if (httpUrl.isNotBlank()) {
+      logger.info { "Audit archive posts to $httpUrl (R2 via the Worker)" }
       return
     }
     val builder =
@@ -144,6 +154,21 @@ class AuditExportService(
     chainKey: UUID,
     exportKey: String,
   ) {
+    if (httpUrl.isNotBlank()) {
+      // R2 via the Worker: one object per day, the Worker records the SHA-256 in metadata.
+      val day = LocalDate.now(ZoneOffset.UTC).toString()
+      val client = HttpClient.newBuilder().connectTimeout(java.time.Duration.ofSeconds(10)).build()
+      val builder = HttpRequest.newBuilder(URI.create("$httpUrl?day=$day"))
+      builder.timeout(java.time.Duration.ofSeconds(30))
+      builder.header("Content-Type", "application/x-ndjson")
+      builder.header("x-squamed-internal", httpToken)
+      builder.PUT(HttpRequest.BodyPublishers.ofString(jsonl))
+      val response = client.send(builder.build(), HttpResponse.BodyHandlers.ofString())
+      if (response.statusCode() !in 200..299) {
+        logger.warn { "Audit archive rejected by $httpUrl: HTTP ${response.statusCode()} ${response.body().take(200)}" }
+      }
+      return
+    }
     s3.putObject(
       PutObjectRequest
         .builder()

@@ -14,7 +14,11 @@
   "durable_objects": {
     "bindings": [{ "name": "SQUAMED_API", "class_name": "SquamedApi" }]
   },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["SquamedApi"] }],
+    "migrations": [{ "tag": "v1", "new_sqlite_classes": ["SquamedApi"] }],
+  "r2_buckets": [
+    { "binding": "DB_SNAPSHOTS", "bucket_name": "squamed-db-snapshots" },
+    { "binding": "AUDIT_WORM", "bucket_name": "squamed-audit-worm" }
+  ],
   "triggers": { "crons": ["*/10 * * * *"] },
 
   "routes": [{ "pattern": "api.squamed-2.opraiz.com", "custom_domain": true }]

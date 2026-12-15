@@ -72,3 +72,4 @@ packages/ui/storybook-static/
 .open-next/
 .wrangler/
 docker/ai.env
+docker/internal.env

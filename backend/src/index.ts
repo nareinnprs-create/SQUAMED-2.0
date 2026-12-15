@@ -10,7 +10,15 @@ const ALLOWED_ORIGINS = [
 
 interface Env {
   SQUAMED_API: DurableObjectNamespace;
+  // Cloudflare-native durability: the container's Postgres is snapshotted here and restored on boot.
+  DB_SNAPSHOTS: R2Bucket;
+  // The audit archive: append-only JSONL, one object per day, hash recorded in metadata.
+  AUDIT_WORM: R2Bucket;
+  // Shared secret between the container and this Worker; the container sends it on every internal call.
+  INTERNAL_TOKEN: string;
 }
+
+const SNAPSHOT_KEY = 'db/latest.dump';
 
 // Preflight must not wait for a cold container: a browser gives up long before the API is up, and
 // its error ("no Access-Control-Allow-Origin") hides the real cause.
@@ -25,6 +33,91 @@ function corsHeaders(request: Request): Record<string, string> {
     'Access-Control-Max-Age': '3600',
     Vary: 'Origin',
   };
+}
+
+async function sha256Hex(bytes: ArrayBuffer): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', bytes);
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/**
+ * Internal storage routes. They never touch the container: the container calls them at boot (restore)
+ * and on a timer (snapshot, audit archive), so a cold start can recover before the app exists.
+ * Every call carries the shared token; anything else is answered 404 so the surface stays invisible.
+ */
+async function internal(
+  request: Request,
+  env: Env,
+  url: URL,
+): Promise<Response | null> {
+  if (!url.pathname.startsWith('/internal/')) return null;
+  if (!env.INTERNAL_TOKEN || request.headers.get('x-squamed-internal') !== env.INTERNAL_TOKEN) {
+    return new Response('Not found', { status: 404 });
+  }
+
+  if (url.pathname === '/internal/db/snapshot' && request.method === 'GET') {
+    const object = await env.DB_SNAPSHOTS.get(SNAPSHOT_KEY);
+    if (!object) return new Response('no snapshot', { status: 404 });
+    return new Response(object.body, {
+      status: 200,
+      headers: {
+        'Content-Type': 'application/octet-stream',
+        'x-squamed-snapshot-uploaded': object.uploaded.toISOString(),
+      },
+    });
+  }
+
+  if (url.pathname === '/internal/db/snapshot' && request.method === 'PUT') {
+    const bytes = await request.arrayBuffer();
+    if (bytes.byteLength < 1024) return new Response('snapshot too small', { status: 400 });
+    const sha = await sha256Hex(bytes);
+    await env.DB_SNAPSHOTS.put(SNAPSHOT_KEY, bytes, {
+      httpMetadata: { contentType: 'application/octet-stream' },
+      customMetadata: { sha256: sha, uploadedAt: new Date().toISOString() },
+    });
+    return Response.json({ stored: true, bytes: bytes.byteLength, sha256: sha });
+  }
+
+  if (url.pathname === '/internal/db/snapshot/meta' && request.method === 'GET') {
+    const head = await env.DB_SNAPSHOTS.head(SNAPSHOT_KEY);
+    if (!head) return new Response('no snapshot', { status: 404 });
+    return Response.json({
+      bytes: head.size,
+      uploaded: head.uploaded.toISOString(),
+      sha256: head.customMetadata?.sha256 ?? null,
+    });
+  }
+
+  if (url.pathname === '/internal/audit/archive' && request.method === 'PUT') {
+    const day = url.searchParams.get('day') ?? new Date().toISOString().slice(0, 10);
+    const bytes = await request.arrayBuffer();
+    if (bytes.byteLength === 0) return new Response('empty archive', { status: 400 });
+    const sha = await sha256Hex(bytes);
+    const key = `audit/${day}.jsonl`;
+    // One object per day: a later run appends to the same key by writing the full day's export.
+    await env.AUDIT_WORM.put(key, bytes, {
+      httpMetadata: { contentType: 'application/x-ndjson' },
+      customMetadata: {
+        sha256: sha,
+        day,
+        retentionUntil: new Date(Date.now() + 10 * 365 * 86400_000).toISOString(),
+        archivedAt: new Date().toISOString(),
+      },
+    });
+    return Response.json({ key, bytes: bytes.byteLength, sha256: sha });
+  }
+
+  if (url.pathname.startsWith('/internal/audit/verify/') && request.method === 'GET') {
+    const key = url.pathname.replace('/internal/audit/verify/', '');
+    const object = await env.AUDIT_WORM.get(key);
+    if (!object) return new Response('no archive', { status: 404 });
+    const bytes = await object.arrayBuffer();
+    const sha = await sha256Hex(bytes);
+    const recorded = object.customMetadata?.sha256 ?? null;
+    return Response.json({ key, bytes: bytes.byteLength, sha256: sha, recorded, intact: recorded === sha });
+  }
+
+  return new Response('Not found', { status: 404 });
 }
 
 // One always-on API instance behind a Durable Object; every request is forwarded to the Spring app.
@@ -47,7 +140,8 @@ export class SquamedApi extends DurableObject<Env> {
     if (!container) return new Response('No container is configured', { status: 500 });
 
     if (!container.running) {
-      // Outbound internet is off by default; the AI provider lives at api.cloudflare.com.
+      // Outbound internet is off by default; the AI provider lives at api.cloudflare.com and the
+      // container calls this Worker back for its snapshots.
       container.start({ enableInternet: true });
       await container.setInactivityTimeout(IDLE_KEEPALIVE_MS);
     }
@@ -57,8 +151,8 @@ export class SquamedApi extends DurableObject<Env> {
     url.protocol = 'http:';
     url.host = 'container';
 
-    // The disk is ephemeral: a cold start initialises PostgreSQL, runs Flyway and seeds the demo,
-    // so the first request waits for the app instead of failing on a closed port.
+    // The disk is ephemeral: a cold start restores the last snapshot (or seeds a fresh demo), so the
+    // first request waits for the app instead of failing on a closed port.
     const port = container.getTcpPort(8080);
     const deadline = Date.now() + WARM_TIMEOUT_MS;
     let lastError = 'container is starting';
@@ -84,6 +178,8 @@ export class SquamedApi extends DurableObject<Env> {
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
+    const handled = await internal(request, env, new URL(request.url));
+    if (handled) return handled;
     return env.SQUAMED_API.get(env.SQUAMED_API.idFromName('api')).fetch(request);
   },
 

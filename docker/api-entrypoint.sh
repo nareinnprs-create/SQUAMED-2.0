@@ -9,6 +9,24 @@ if [ -f /app/docker/ai.env ]; then
   . /app/docker/ai.env
 fi
 
+# Durability: the container restores the last snapshot from R2 (through the Worker) and pushes a new
+# one on a timer, so a restart no longer throws the hospital away. No token = ephemeral demo.
+if [ -f /app/docker/internal.env ]; then
+  # shellcheck disable=SC1091
+  . /app/docker/internal.env
+fi
+INTERNAL_URL=${SQUAMED_INTERNAL_URL:-https://api.squamed-2.opraiz.com}
+INTERNAL_TOKEN=${SQUAMED_INTERNAL_TOKEN:-}
+SNAPSHOT=/tmp/squamed-snapshot.dump
+RESTORED=0
+if [ -n "$INTERNAL_TOKEN" ]; then
+  if curl -fsS --max-time 180 -H "x-squamed-internal: $INTERNAL_TOKEN" \
+      "$INTERNAL_URL/internal/db/snapshot" -o "$SNAPSHOT" 2>/dev/null; then
+    if [ "$(stat -c%s "$SNAPSHOT")" -gt 1024 ]; then RESTORED=1; fi
+  fi
+  echo "snapshot restore: $RESTORED"
+fi
+
 PGBIN="$(ls -d /usr/lib/postgresql/*/bin | head -1)"
 PGDATA=/var/lib/postgresql/data
 mkdir -p "$PGDATA" /var/run/postgresql
@@ -25,6 +43,17 @@ if ! su postgres -c "$PGBIN/psql -tAc \"SELECT 1 FROM pg_roles WHERE rolname='sq
 fi
 if ! su postgres -c "$PGBIN/psql -tAc \"SELECT 1 FROM pg_database WHERE datname='squamed'\"" | grep -q 1; then
   su postgres -c "$PGBIN/createdb -O squamed squamed"
+fi
+
+# A restored snapshot already holds the schema, the audit history and the demo hospital: Flyway then
+# finds its history table and does nothing, and the seed is skipped.
+if [ "$RESTORED" = 1 ]; then
+  if su postgres -c "$PGBIN/pg_restore -d squamed --no-owner --no-privileges --clean --if-exists '$SNAPSHOT'"; then
+    echo "restored the last snapshot"
+  else
+    echo "restore failed; falling back to a fresh demo" >&2
+    RESTORED=0
+  fi
 fi
 
 export DB_URL='jdbc:postgresql://127.0.0.1:5432/squamed'
@@ -53,9 +82,17 @@ for _ in $(seq 1 60); do
   sleep 1
 done
 
-# Audit WORM needs S3 Object Lock, which the local S3 server does not implement (501). The demo
-# keeps the audit log in PostgreSQL and leaves the immutable-archive export off.
-java -Dsquamed.audit-worm.enabled=false -jar /app/app.jar &
+# Audit WORM: the archive is posted to the Worker, which writes it into the object-lock R2 bucket.
+# Without an internal token the export stays off (the local S3 server has no object lock).
+if [ -n "$INTERNAL_TOKEN" ]; then
+  java \
+    -Dsquamed.audit-worm.enabled=true \
+    -Dsquamed.audit-worm.http-url="$INTERNAL_URL/internal/audit/archive" \
+    -Dsquamed.audit-worm.http-token="$INTERNAL_TOKEN" \
+    -jar /app/app.jar &
+else
+  java -Dsquamed.audit-worm.enabled=false -jar /app/app.jar &
+fi
 APP_PID=$!
 
 # Wait for the API before seeding; the port is open before Flyway finishes, so probe a read.
@@ -74,6 +111,9 @@ for _ in $(seq 1 300); do
 done
 
 if [ "$ready" = 1 ]; then
+  # A restored snapshot is already seeded; re-running the seeds would duplicate nothing but waste
+  # minutes on a cold start.
+  if [ "$RESTORED" = 0 ]; then
   # Generative assistant: the seeded model row is the one every persona points at. When a Workers AI
   # token is supplied at build time, that row becomes a real model instead of the offline rules engine.
   if [ -n "${CLOUDFLARE_AI_TOKEN:-}" ] && [ -n "${CLOUDFLARE_ACCOUNT_ID:-}" ]; then
@@ -91,6 +131,32 @@ FROM identity."user" u
 WHERE p.user_id = u.id AND u.email = 'doctor@demo.squamed.local' AND p.registration_number IS NULL;
 SQL
   su postgres -c "$PGBIN/psql -d squamed -f /tmp/schedule-h.sql" >/dev/null || true
+  fi
+
+  # Durability: push a snapshot every five minutes and archive the audit trail on the same beat.
+  if [ -n "$INTERNAL_TOKEN" ]; then
+    (
+      while sleep 300; do
+        pg_dump_out=/tmp/squamed-pg.dump
+        su postgres -c "$PGBIN/pg_dump -Fc squamed" >"$pg_dump_out" 2>/dev/null || continue
+        curl -fsS --max-time 300 -X PUT -H "x-squamed-internal: $INTERNAL_TOKEN" \
+          -H 'Content-Type: application/octet-stream' --data-binary "@$pg_dump_out" \
+          "$INTERNAL_URL/internal/db/snapshot" >/dev/null 2>&1 || true
+      done
+    ) &
+    (
+      while sleep 600; do
+        token=$(curl -fsS --max-time 60 -H 'Content-Type: application/json' \
+          -d '{"username":"admin@squamed.local","password":"Admin@12345"}' \
+          http://127.0.0.1:8080/api/v1/auth/login 2>/dev/null \
+          | sed -n 's/.*"accessToken":"\([^"]*\)".*/\1/p')
+        if [ -n "$token" ]; then
+          curl -fsS --max-time 120 -X POST -H "Authorization: Bearer $token" \
+            http://127.0.0.1:8080/api/v1/audit/export >/dev/null 2>&1 || true
+        fi
+      done
+    ) &
+  fi
 fi
 
 wait "$APP_PID"

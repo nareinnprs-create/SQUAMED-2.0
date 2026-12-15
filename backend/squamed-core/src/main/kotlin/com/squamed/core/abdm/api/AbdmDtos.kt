@@ -14,6 +14,8 @@ data class ConsentRequestDto(
   val hiTypes: String? = null,
   val dateFrom: Instant? = null,
   val dateTo: Instant? = null,
+  // H3.3: where the bundle goes when granted (the HIU endpoint in a real consent request).
+  val requesterUrl: String? = null,
 )
 
 data class ConsentDecisionDto(

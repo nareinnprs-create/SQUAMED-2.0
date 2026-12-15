@@ -6,6 +6,7 @@ import com.squamed.core.identity.security.RequiresPermission
 import com.squamed.core.identity.security.SquamedPrincipal
 import com.squamed.core.telemedicine.service.EsanjeevaniCreateDto
 import com.squamed.core.telemedicine.service.EsanjeevaniReferralView
+import com.squamed.core.telemedicine.service.EsanjeevaniSendDto
 import com.squamed.core.telemedicine.service.EsanjeevaniService
 import com.squamed.core.telemedicine.service.EsanjeevaniStatusDto
 import org.springframework.http.HttpStatus
@@ -42,6 +43,15 @@ class EsanjeevaniController(
   fun list(
     @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ApiResponse<List<EsanjeevaniReferralView>> = ApiResponse.ok(service.list(tenantResolver.pinOrDefault(principal, null)))
+
+  // H3.5: post the referral to the configured eSanjeevani endpoint and record the answer.
+  @PostMapping("/{id}/send")
+  @RequiresPermission("scheduling:write:appointment")
+  fun send(
+    @PathVariable id: UUID,
+    @RequestBody(required = false) dto: EsanjeevaniSendDto?,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<EsanjeevaniReferralView> = ApiResponse.ok(service.send(hospitalId(principal), id, dto?.endpointUrl, principal.userId))
 
   @PostMapping("/{id}/status")
   @RequiresPermission("scheduling:write:appointment")

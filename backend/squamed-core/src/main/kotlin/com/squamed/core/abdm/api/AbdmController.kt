@@ -21,6 +21,7 @@ import java.util.UUID
 @RequestMapping("/api/v1/abdm")
 class AbdmController(
   private val service: AbdmService,
+  private val gateway: com.squamed.core.abdm.service.AbdmGatewayService,
   private val tenantResolver: TenantResolver,
 ) {
   private fun hospitalId(principal: SquamedPrincipal): UUID =
@@ -62,6 +63,28 @@ class AbdmController(
     @PathVariable id: UUID,
     @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ApiResponse<ConsentArtefactView> = ApiResponse.ok(service.revoke(hospitalId(principal), id, principal.userId))
+
+  // H3.3: the gateway's consent callback (what ABDM calls when the patient decides).
+  @PostMapping("/hip/consent-callback")
+  @RequiresPermission("patient:write:patient")
+  fun consentCallback(
+    @RequestBody dto: com.squamed.core.abdm.service.ConsentCallbackDto,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<Map<String, Any?>> = ApiResponse.ok(gateway.callback(hospitalId(principal), dto, principal.userId))
+
+  // H3.3: push the consented bundle to the HIU that asked.
+  @PostMapping("/consents/{id}/push")
+  @RequiresPermission("patient:write:patient")
+  fun push(
+    @PathVariable id: UUID,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<com.squamed.core.abdm.service.ConsentPushView> = ApiResponse.ok(gateway.push(hospitalId(principal), id, principal.userId))
+
+  @GetMapping("/pushes")
+  @RequiresPermission("patient:read:patient")
+  fun pushes(
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<List<com.squamed.core.abdm.service.ConsentPushView>> = ApiResponse.ok(gateway.pushes(tenantResolver.pinOrDefault(principal, null)))
 
   @GetMapping("/care-context/{id}")
   @RequiresPermission("patient:read:patient")

@@ -57,6 +57,7 @@ class AbdmService(
           hiTypes = hiTypes.joinToString(","),
           dateFrom = from,
           dateTo = to,
+          requesterUrl = dto.requesterUrl?.trim()?.ifEmpty { null },
         ).also { it.createdBy = actorId },
       )
     return ConsentArtefactView.from(saved)

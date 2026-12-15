@@ -39,4 +39,7 @@ class ConsentArtefact(
   var expiresAt: Instant? = null,
   @Column(name = "decision_note", length = 400)
   var decisionNote: String? = null,
+  // H3.3: the HIU that asked - the bundle is pushed there, not to a global endpoint.
+  @Column(name = "requester_url", length = 400)
+  var requesterUrl: String? = null,
 ) : BaseEntity()

@@ -14,6 +14,11 @@ data class EsanjeevaniCreateDto(
   val reason: String? = null,
 )
 
+data class EsanjeevaniSendDto(
+  // Optional override of the configured eSanjeevani endpoint (sandbox or a state instance).
+  val endpointUrl: String? = null,
+)
+
 data class EsanjeevaniStatusDto(
   val status: String? = null,
   val externalRef: String? = null,
@@ -52,7 +57,71 @@ data class EsanjeevaniReferralView(
 @Service
 class EsanjeevaniService(
   private val repository: EsanjeevaniReferralRepository,
+  @org.springframework.beans.factory.annotation.Value("\${squamed.esanjeevani.url:}") private val defaultUrl: String,
+  private val objectMapper: com.fasterxml.jackson.databind.ObjectMapper,
 ) {
+  private val http: java.net.http.HttpClient =
+    java.net.http.HttpClient
+      .newBuilder()
+      .connectTimeout(java.time.Duration.ofSeconds(10))
+      .build()
+
+  /** H3.5: post the referral to eSanjeevani and record what the target answered. */
+  @Transactional
+  fun send(
+    hospitalId: UUID,
+    id: UUID,
+    endpointUrl: String?,
+    actorId: UUID?,
+  ): EsanjeevaniReferralView {
+    val referral =
+      repository.findByIdAndHospitalId(id, hospitalId)
+        ?: throw IllegalArgumentException("ESANJEEVANI_REFERRAL_NOT_FOUND")
+    if (referral.status == "COMPLETED" || referral.status == "CANCELLED") throw IllegalStateException("ESANJEEVANI_REFERRAL_CLOSED")
+    val target = (endpointUrl?.takeIf { it.isNotBlank() } ?: defaultUrl).trimEnd('/')
+    if (target.isBlank()) throw IllegalStateException("ESANJEEVANI_URL_NOT_CONFIGURED")
+    val payload =
+      objectMapper.writeValueAsString(
+        mapOf(
+          "referralId" to referral.id,
+          "patientId" to referral.patientId,
+          "specialty" to referral.specialty,
+          "reason" to referral.reason,
+        ),
+      )
+    referral.endpointUrl = target
+    referral.lastAttemptAt = Instant.now()
+    try {
+      val request =
+        java.net.http.HttpRequest
+          .newBuilder(java.net.URI.create("$target/referral"))
+          .timeout(java.time.Duration.ofSeconds(20))
+          .header("Content-Type", "application/json")
+          .POST(
+            java.net.http.HttpRequest.BodyPublishers
+              .ofString(payload),
+          ).build()
+      val response =
+        http.send(
+          request,
+          java.net.http.HttpResponse.BodyHandlers
+            .ofString(),
+        )
+      referral.lastAttemptStatus = response.statusCode()
+      if (response.statusCode() in 200..299) {
+        referral.status = "SENT"
+        referral.externalRef = response.body().take(120).ifBlank { referral.externalRef }
+        referral.lastAttemptDetail = "accepted (${payload.length} bytes)"
+      } else {
+        referral.lastAttemptDetail = "HTTP ${response.statusCode()}".take(500)
+      }
+    } catch (ex: Exception) {
+      referral.lastAttemptDetail = "TARGET_UNREACHABLE: ${ex.message}".take(500)
+    }
+    referral.updatedBy = actorId
+    return EsanjeevaniReferralView.from(repository.save(referral))
+  }
+
   @Transactional
   fun create(
     hospitalId: UUID,

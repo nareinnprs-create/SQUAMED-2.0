@@ -29,4 +29,13 @@ class EsanjeevaniReferral(
   var externalRef: String? = null,
   @Column(name = "referred_by")
   var referredBy: UUID? = null,
+  // H3.5: where the referral was posted and what the target answered.
+  @Column(name = "endpoint_url", length = 400)
+  var endpointUrl: String? = null,
+  @Column(name = "last_attempt_at")
+  var lastAttemptAt: java.time.Instant? = null,
+  @Column(name = "last_attempt_status")
+  var lastAttemptStatus: Int? = null,
+  @Column(name = "last_attempt_detail", length = 500)
+  var lastAttemptDetail: String? = null,
 ) : BaseEntity()

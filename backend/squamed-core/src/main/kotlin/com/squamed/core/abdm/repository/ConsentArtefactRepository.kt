@@ -7,6 +7,8 @@ import org.springframework.data.repository.query.Param
 import java.util.UUID
 
 interface ConsentArtefactRepository : JpaRepository<ConsentArtefact, UUID> {
+  fun findByRequestId(requestId: String): ConsentArtefact?
+
   @Query("select c from ConsentArtefact c where (:hid is null or c.hospitalId = :hid) order by c.createdAt desc")
   fun findAllForHospital(
     @Param("hid") hospitalId: UUID?,

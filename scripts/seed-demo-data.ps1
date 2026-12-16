@@ -82,8 +82,8 @@ $existingDepts = (Api GET "/hospital-config/hospitals/$demoHospitalId/department
 if (-not $existingDepts -or @($existingDepts).Count -eq 0) {
   foreach ($d in @(
       @{ name = 'Internal Medicine'; code = 'IM'; type = 'outpatient' },
-      @{ name = 'Surgery'; code = 'SURG'; type = 'outpatient' },
-      @{ name = 'Obstetrics & Gynaecology'; code = 'OBG'; type = 'outpatient' },
+      @{ name = 'Surgery'; code = 'SURG'; type = 'surgical' },
+      @{ name = 'Obstetrics & Gynaecology'; code = 'OBG'; type = 'obstetrics' },
       @{ name = 'Emergency'; code = 'EMER'; type = 'emergency' }
     )) {
     Api POST "/hospital-config/hospitals/$demoHospitalId/departments" $d $adminToken | Out-Null

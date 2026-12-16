@@ -6,8 +6,17 @@
  * API traffic. Bump VERSION to invalidate every old cache on activate.
  */
 // Bump on every deploy: a cached chunk from an older build hides new shell behaviour.
-const VERSION = 'squamed-offline-v3';
+const VERSION = 'squamed-offline-v4';
 const OFFLINE_URL = '/offline';
+
+// H3.2: the read surfaces a ward keeps needing when the link drops. Everything else stays online-only.
+const OFFLINE_READ = [
+  /\/api\/v1\/queue\/board$/,
+  /\/api\/v1\/nursing\/mar(\?.*)?$/,
+  /\/api\/v1\/encounters\/[^/]+\/notes$/,
+  /\/api\/v1\/patients(\?.*)?$/,
+];
+const API_CACHE = `${VERSION}-api`;
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -32,7 +41,32 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
 
   const url = new URL(request.url);
-  if (url.pathname.startsWith('/api')) return; // API responses are never cached
+  if (url.pathname.startsWith('/api')) {
+    // H3.2: a few read surfaces are cached so the ward can see the board and the MAR offline.
+    if (OFFLINE_READ.some((pattern) => pattern.test(url.pathname + url.search))) {
+      event.respondWith(
+        fetch(request)
+          .then((response) => {
+            if (response.ok) {
+              const copy = response.clone();
+              caches.open(API_CACHE).then((cache) => cache.put(request, copy));
+            }
+            return response;
+          })
+          .catch(async () => {
+            const cached = await caches.match(request);
+            if (!cached) return new Response(JSON.stringify({ error: { code: 'OFFLINE', message: 'No cached copy of this screen.' } }), {
+              status: 503,
+              headers: { 'Content-Type': 'application/json', 'x-squamed-cache': 'miss' },
+            });
+            const headers = new Headers(cached.headers);
+            headers.set('x-squamed-cache', 'offline');
+            return new Response(cached.body, { status: 200, headers });
+          }),
+      );
+    }
+    return; // other API traffic is never cached
+  }
 
   if (request.mode === 'navigate') {
     event.respondWith(

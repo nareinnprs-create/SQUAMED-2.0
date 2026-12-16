@@ -10692,6 +10692,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/encounters/patient-context/{patientId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["patientContext"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/encounters/note-templates": {
         parameters: {
             query?: never;
@@ -21297,6 +21313,7 @@ export interface components {
         };
         Patient360View: {
             demographics: components["schemas"]["PatientDetailDto"];
+            triage?: components["schemas"]["TriageSummaryView"];
             latestVitals?: components["schemas"]["VitalSignView"];
             recentVitals: components["schemas"]["VitalSignView"][];
             encounters: components["schemas"]["Encounter360View"][];
@@ -21326,6 +21343,22 @@ export interface components {
             open: number;
             /** Format: int32 */
             completed: number;
+        };
+        TriageSummaryView: {
+            /** Format: uuid */
+            registrationId?: string;
+            /** Format: int32 */
+            esiLevel?: number;
+            triageCategory?: string;
+            priority: string;
+            status: string;
+            arrivalMode: string;
+            /** Format: date-time */
+            arrivalAt?: string;
+            presentingComplaint?: string;
+            /** Format: int32 */
+            painScale?: number;
+            acuityNotes?: string;
         };
         ApiResponseListVendorPerformanceView: {
             data?: components["schemas"]["VendorPerformanceView"][];
@@ -22500,6 +22533,27 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        ApiResponsePatientConsultContextView: {
+            data?: components["schemas"]["PatientConsultContextView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        PatientConsultContextView: {
+            /** Format: uuid */
+            patientId: string;
+            /** Format: uuid */
+            openEncounterId?: string;
+            openEncounterType?: string;
+            /** Format: uuid */
+            activeVisitId?: string;
+            visitNumber?: string;
+            activeToken?: string;
+            tokenQueueType?: string;
+            tokenStatus?: string;
+            triage?: components["schemas"]["TriageSummaryView"];
+        };
         ApiResponseListNoteTemplateView: {
             data?: components["schemas"]["NoteTemplateView"][];
             success: boolean;
@@ -23471,6 +23525,8 @@ export interface components {
             readyToDischarge: boolean;
         };
         OpenInvoiceLine: {
+            /** Format: uuid */
+            invoiceId?: string;
             invoiceNumber: string;
             total: number;
             due: number;
@@ -44030,6 +44086,28 @@ export interface operations {
             };
         };
     };
+    patientContext: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponsePatientConsultContextView"];
+                };
+            };
+        };
+    };
     noteTemplates: {
         parameters: {
             query?: never;
@@ -45491,4 +45569,4 @@ export interface operations {
         };
     };
 }
-// openapi snapshot sha256: 413bf9e3da20e42ce466f662dd6d29df5aca4c0d046a190db2ef0440cd1a0006
+// openapi snapshot sha256: 508b2c58ac58b56a7f9d8e8ac0efef92e8d1a20be0ae002ca930aa78b0f30a99

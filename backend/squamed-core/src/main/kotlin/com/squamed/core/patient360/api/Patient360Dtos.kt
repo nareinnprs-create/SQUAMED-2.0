@@ -60,6 +60,8 @@ data class TaskSummaryView(
 
 data class Patient360View(
   val demographics: PatientDetailDto,
+  // V164: latest ED triage (ESI + category) when the patient came through the emergency department.
+  val triage: com.squamed.core.encounter.api.TriageSummaryView? = null,
   val latestVitals: VitalSignView? = null,
   val recentVitals: List<VitalSignView> = emptyList(),
   val encounters: List<Encounter360View> = emptyList(),

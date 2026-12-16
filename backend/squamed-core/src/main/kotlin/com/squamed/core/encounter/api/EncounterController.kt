@@ -56,6 +56,15 @@ class EncounterController(
     @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ApiResponse<EncounterDetailView> = ApiResponse.ok(encounterService.getEncounterDetail(id, principal.hospitalId))
 
+  // V164: open encounter, active visit/token and ED triage in one read for the consultation screen.
+  @GetMapping("/patient-context/{patientId}")
+  @RequiresPermission("encounter:read:encounter")
+  @Transactional(readOnly = true)
+  fun patientContext(
+    @PathVariable patientId: UUID,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<PatientConsultContextView> = ApiResponse.ok(encounterService.patientContext(patientId, principal.hospitalId))
+
   @PatchMapping("/{id}/complete")
   @RequiresPermission("encounter:write:encounter")
   @Transactional
@@ -119,9 +128,10 @@ class EncounterController(
     @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ApiResponse<ClinicalNoteView> = ApiResponse.ok(encounterService.addAmendment(noteId, dto, principal, principal.hospitalId))
 
-  // 01.04: template picker + coded-diagnosis catalog (global reads ride clinical:read:note).
+  // 01.04: template picker + coded-diagnosis catalog. V164: any seat that can open a consultation
+  // reads the templates; note authoring stays behind clinical:write:note.
   @GetMapping("/note-templates")
-  @RequiresPermission("clinical:read:note")
+  @RequiresPermission("encounter:read:encounter")
   @Transactional(readOnly = true)
   fun noteTemplates(): ApiResponse<List<NoteTemplateView>> = ApiResponse.ok(encounterService.noteTemplates())
 

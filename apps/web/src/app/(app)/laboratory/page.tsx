@@ -558,14 +558,18 @@ export default function LaboratoryPage() {
                   </Button>
                 ) : null}
                 {orderStatus === 'resulted' ? (
-                  <Button size="sm" loading={working === 'verify'} onClick={() => void runWorkflow('verify')}>
-                    Verify
-                  </Button>
+                  <Can anyOf="laboratory:verify:lab">
+                    <Button size="sm" loading={working === 'verify'} onClick={() => void runWorkflow('verify')}>
+                      Verify
+                    </Button>
+                  </Can>
                 ) : null}
                 {orderStatus === 'verified' ? (
-                  <Button size="sm" loading={working === 'release'} onClick={() => void runWorkflow('release')}>
-                    Release
-                  </Button>
+                  <Can anyOf="laboratory:verify:lab">
+                    <Button size="sm" loading={working === 'release'} onClick={() => void runWorkflow('release')}>
+                      Release
+                    </Button>
+                  </Can>
                 ) : null}
                 <div style={{ flex: 1 }} />
                 {orderStatus === 'ordered' || orderStatus === 'collected' ? (

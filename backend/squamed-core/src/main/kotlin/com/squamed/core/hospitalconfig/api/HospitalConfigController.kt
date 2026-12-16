@@ -59,11 +59,13 @@ class HospitalConfigController(
   fun listHospitals(
     @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ApiResponse<List<HospitalDto>> {
-    // 00.04 tenant sweep: bare /hospitals has no {id} segment so TenantInterceptor never fires —
-    // the tenant directory is a platform-admin surface (principal.hospitalId == null).
-    requirePlatformAdmin(principal)
-    val hospitals = hospitalRepository.findAll().map { HospitalDto.from(it) }
-    return ApiResponse.ok(hospitals)
+    // 00.04 tenant sweep: bare /hospitals has no {id} segment so TenantInterceptor never fires.
+    // V164: a platform admin sees the directory; a tenant-bound admin sees only its own hospital.
+    val hospitals =
+      principal.hospitalId?.let { id ->
+        listOfNotNull(hospitalRepository.findById(id).orElse(null))
+      } ?: hospitalRepository.findAll()
+    return ApiResponse.ok(hospitals.map { HospitalDto.from(it) })
   }
 
   @PostMapping("/hospitals")

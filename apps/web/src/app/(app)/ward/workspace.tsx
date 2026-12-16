@@ -242,8 +242,15 @@ export function WardWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
   const [summaryText, setSummaryText] = useState('');
   const [pharmacyReturn, setPharmacyReturn] = useState(false);
   const [finalBill, setFinalBill] = useState(false);
-  const [packet, setPacket] = useState<{ summaryDraft: string; billTotal: number; openItems: string[]; readyToDischarge: boolean } | null>(null);
+  const [packet, setPacket] = useState<{
+    summaryDraft: string;
+    billTotal: number;
+    openItems: string[];
+    readyToDischarge: boolean;
+    openInvoices?: Array<{ invoiceId: string | null; invoiceNumber: string; total: number; due: number }>;
+  } | null>(null);
   const [packetBusy, setPacketBusy] = useState(false);
+  const [icdCode, setIcdCode] = useState('');
 
   async function assemblePacket() {
     if (!dischargeTarget) return;
@@ -255,6 +262,7 @@ export function WardWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
         billTotal: number;
         openItems: string[];
         readyToDischarge: boolean;
+        openInvoices?: Array<{ invoiceId: string | null; invoiceNumber: string; total: number; due: number }>;
       }>(`/admissions/${dischargeTarget.id}/discharge-packet`);
       setPacket(data);
       setSummaryText(data.summaryDraft);
@@ -265,17 +273,51 @@ export function WardWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
     }
   }
 
+  // V164: settle the open invoices from the discharge desk (needs billing:collect:payment).
+  async function settleBill() {
+    if (!packet?.openInvoices?.length) return;
+    setBusy(true);
+    setError(null);
+    try {
+      for (const invoice of packet.openInvoices) {
+        if (!invoice.invoiceId || invoice.due <= 0) continue;
+        await apiFetch(`/billing/invoices/${invoice.invoiceId}/payments`, {
+          method: 'POST',
+          body: JSON.stringify({ method: 'upi', amountQar: invoice.due, reference: `DISCHARGE-${dischargeTarget?.id?.slice(0, 8)}` }),
+        });
+      }
+      setNotice('Bill settled');
+      await assemblePacket();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to settle the bill');
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function discharge() {
     if (!dischargeTarget) return;
     setBusy(true);
     setError(null);
     try {
+      // V164: the discharge gate is real - summary signed (with ICD), med-rec reviewed, pharmacy
+      // return cleared, bill settled, then the admission closes.
       if (summaryText) {
         await apiFetch(`/admissions/${dischargeTarget.id}/discharge-summary`, {
           method: 'PUT',
           body: JSON.stringify({ summaryText, followUpPlan: null }),
         });
       }
+      await apiFetch(`/admissions/${dischargeTarget.id}/checklist/med_rec`, { method: 'POST', body: '{}' });
+      const codes = icdCode
+        .split(/[,\s]+/)
+        .map((c) => c.trim())
+        .filter(Boolean);
+      if (codes.length === 0) throw new Error('Enter at least one ICD-10 code to sign the summary.');
+      await apiFetch(`/admissions/${dischargeTarget.id}/discharge-summary/sign`, {
+        method: 'POST',
+        body: JSON.stringify({ icdCodes: codes }),
+      });
       if (pharmacyReturn) {
         await apiFetch(`/admissions/${dischargeTarget.id}/checklist/pharmacy_return`, { method: 'POST', body: '{}' });
       }
@@ -289,6 +331,8 @@ export function WardWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
       setDischargeTarget(null);
       setDischargeNotes('');
       setSummaryText('');
+      setIcdCode('');
+      setPacket(null);
       setNotice('Patient discharged');
       await load();
     } catch (e) {
@@ -457,25 +501,28 @@ export function WardWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
                   <TableCell>{admission.admittedAt ? new Date(admission.admittedAt).toLocaleString() : '—'}</TableCell>
                   <TableCell>{admission.admissionDiagnosis ?? '—'}</TableCell>
                   <TableCell>
-                    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                      <Button size="sm" variant="outline" disabled={busy} onClick={() => setTransferTarget(admission)}>
-                        Transfer
-                      </Button>
-                      <Button size="sm" variant="outline" disabled={busy} onClick={() => setDietTarget(admission)}>
-                        Diet
-                      </Button>
-                      <Button
-                        size="sm"
-                        disabled={busy}
-                        onClick={() => {
-                          setPacket(null);
-                          setSummaryText('');
-                          setDischargeTarget(admission);
-                        }}
-                      >
-                        Discharge
-                      </Button>
-                    </div>
+                    <Can anyOf="ipd:write:admission">
+                      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                        <Button size="sm" variant="outline" disabled={busy} onClick={() => setTransferTarget(admission)}>
+                          Transfer
+                        </Button>
+                        <Button size="sm" variant="outline" disabled={busy} onClick={() => setDietTarget(admission)}>
+                          Diet
+                        </Button>
+                        <Button
+                          size="sm"
+                          disabled={busy}
+                          onClick={() => {
+                            setPacket(null);
+                            setSummaryText('');
+                            setIcdCode('');
+                            setDischargeTarget(admission);
+                          }}
+                        >
+                          Discharge
+                        </Button>
+                      </div>
+                    </Can>
                   </TableCell>
                 </TableRow>
               ))}
@@ -594,11 +641,33 @@ export function WardWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
             </Button>
             {packet ? (
               <span style={{ fontSize: 13, color: 'var(--sq-fg-muted)' }}>
-                Bill draft ₹{packet.billTotal.toFixed(2)} · {packet.readyToDischarge ? 'ready' : `open: ${packet.openItems.join(', ')}`}
+                Bill due ₹{packet.billTotal.toFixed(2)} · {packet.readyToDischarge ? 'ready' : `open: ${packet.openItems.join(', ')}`}
               </span>
             ) : null}
           </div>
+          {packet && (packet.openInvoices?.length ?? 0) > 0 ? (
+            <Stack gap={6}>
+              <StatusIndicator
+                tone="warning"
+                label={`Bill due on ${packet.openInvoices?.length} invoice(s): ${packet.openInvoices?.map((i) => `${i.invoiceNumber} ₹${i.due.toFixed(2)}`).join(', ')}`}
+              />
+              <Can anyOf="billing:collect:payment">
+                <Button size="sm" variant="outline" loading={busy} onClick={() => void settleBill()}>
+                  Settle bill (UPI)
+                </Button>
+              </Can>
+              <span style={{ fontSize: 12, color: 'var(--sq-fg-muted)' }}>
+                The final-bill gate needs the invoice settled - collect at Billing/Cashier if you cannot take payment here.
+              </span>
+            </Stack>
+          ) : null}
           <Input label="Discharge summary" value={summaryText} onChange={(e) => setSummaryText(e.target.value)} placeholder="Course, outcome, follow-up" />
+          <Input
+            label="ICD-10 code(s) for the signed summary"
+            value={icdCode}
+            onChange={(e) => setIcdCode(e.target.value)}
+            placeholder="e.g. J18.9"
+          />
           <Select label="Discharge type" value={dischargeType} onChange={(e) => setDischargeType(e.target.value)}>
             <option value="routine">Routine</option>
             <option value="against_advice">Against advice</option>

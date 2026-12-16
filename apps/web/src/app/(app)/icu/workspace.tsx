@@ -18,6 +18,7 @@ import {
   TableRow,
 } from '@squamed/ui';
 import type { BadgeVariant } from '@squamed/ui';
+import { Can } from '@/components/can';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 
 interface FlowsheetRow {
@@ -263,9 +264,11 @@ export function IcuWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
                   </TableCell>
                   <TableCell>
                     {alert.status !== 'acknowledged' ? (
-                      <Button size="sm" variant="outline" disabled={busy} onClick={() => void acknowledge(alert)}>
-                        Acknowledge
-                      </Button>
+                      <Can anyOf="icu:write:icu">
+                        <Button size="sm" variant="outline" disabled={busy} onClick={() => void acknowledge(alert)}>
+                          Acknowledge
+                        </Button>
+                      </Can>
                     ) : null}
                   </TableCell>
                 </TableRow>
@@ -377,9 +380,11 @@ export function IcuWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
                 {kind === 'severity' ? (
                   <Input label="Score" type="number" value={chart.score} onChange={(e) => setChart({ ...chart, score: e.target.value })} />
                 ) : null}
-                <Button loading={busy} onClick={() => void saveChart()}>
-                  Chart
-                </Button>
+                <Can anyOf="icu:write:icu">
+                  <Button loading={busy} onClick={() => void saveChart()}>
+                    Chart
+                  </Button>
+                </Can>
               </div>
             </ContentPanel>
           </>

@@ -156,7 +156,8 @@ class AiController(
   }
 
   @GetMapping("/agents")
-  @RequiresPermission("ai:read:agent")
+  // V164: the copilot picker is part of chat, so any seat that can chat can list the personas.
+  @RequiresPermission("ai:chat:agent")
   fun agents(): ApiResponse<List<Map<String, Any?>>> = ApiResponse.ok(aiService.agents().map { it.toMap() })
 
   @PostMapping("/agents")

@@ -233,6 +233,16 @@ interface Document360 {
 
 interface Patient360View {
   demographics: Patient360Demographics
+  // V164: latest ED triage (ESI + category) when the patient came through the emergency department.
+  triage?: {
+    esiLevel: number | null
+    triageCategory: string | null
+    priority: string
+    status: string
+    arrivalMode: string
+    presentingComplaint: string | null
+    painScale: number | null
+  } | null
   latestVitals: VitalSign360 | null
   recentVitals: VitalSign360[]
   encounters: Encounter360[]
@@ -707,6 +717,14 @@ export default function Patient360OverviewPage() {
       />
 
       {error ? <StatusIndicator tone="critical" label={error} /> : null}
+      {data.triage?.esiLevel ? (
+        <div style={{ marginBottom: 12 }}>
+          <StatusIndicator
+            tone={data.triage.esiLevel <= 2 ? 'critical' : data.triage.esiLevel === 3 ? 'warning' : 'success'}
+            label={`ED triage ESI ${data.triage.esiLevel}${data.triage.triageCategory ? ` · ${data.triage.triageCategory}` : ''}${data.triage.presentingComplaint ? ` · ${data.triage.presentingComplaint}` : ''} · ${data.triage.status}`}
+          />
+        </div>
+      ) : null}
 
       <Stack gap={16}>
         <ContentPanel>

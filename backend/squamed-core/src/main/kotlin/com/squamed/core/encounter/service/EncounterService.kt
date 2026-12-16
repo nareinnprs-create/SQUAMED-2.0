@@ -83,6 +83,13 @@ class EncounterService(
   private val permissionEvaluator: SquamedPermissionEvaluator,
   private val medicationSafetyService: MedicationSafetyService, // 02.07 safety gate
   private val profileRepository: com.squamed.core.identity.repository.UserProfileRepository,
+  // V164: an encounter order for a lab test or an imaging study creates the order the worklist reads.
+  private val labService: com.squamed.core.laboratory.service.LabService,
+  private val radiologyService: com.squamed.core.radiology.service.RadiologyService,
+  private val visitRegistrationRepository: com.squamed.core.receptionqueue.repository.VisitRegistrationRepository,
+  private val queueEntryRepository: com.squamed.core.receptionqueue.repository.QueueEntryRepository,
+  private val emergencyRegistrationRepository: com.squamed.core.emergency.repository.EmergencyRegistrationRepository,
+  private val triageAssessmentRepository: com.squamed.core.emergency.repository.TriageAssessmentRepository,
 ) {
   @Transactional
   fun startEncounter(
@@ -104,12 +111,26 @@ class EncounterService(
       } else {
         doctorId
       }
+    // V164: one open encounter per patient per doctor - re-opening resumes it instead of duplicating.
+    val existing =
+      encounterRepository.findByPatientId(patientId).firstOrNull {
+        it.status == "in-progress" && it.hospitalId == hospitalId && (ownerDoctorId == null || it.doctorId == ownerDoctorId)
+      }
+    if (existing != null) return EncounterView.from(existing)
+    // V164: link the encounter to the patient's active visit when the caller did not name one.
+    val activeVisitId =
+      visitId
+        ?: visitRegistrationRepository
+          .findByPatientId(patientId)
+          .filter { it.hospitalId == hospitalId && it.status in setOf("registered", "checked-in") }
+          .maxByOrNull { it.registeredAt ?: it.registrationStartedAt }
+          ?.id
     val encounter =
       encounterRepository.save(
         Encounter(
           hospitalId = hospitalId,
           patientId = patientId,
-          visitId = visitId,
+          visitId = activeVisitId,
           doctorId = ownerDoctorId,
           departmentId = departmentId,
           reason = reason,
@@ -145,8 +166,81 @@ class EncounterService(
     encounter.status = "completed"
     encounter.endedAt = Instant.now()
     encounterRepository.save(encounter)
+    // V164: completing the consultation closes the visit and its token so the front desk sees it done.
+    val now = encounter.endedAt ?: Instant.now()
+    encounter.visitId?.let { visitId ->
+      visitRegistrationRepository.findById(visitId).ifPresent { visit ->
+        if (visit.status != "cancelled") {
+          visit.status = "completed"
+          visitRegistrationRepository.save(visit)
+        }
+      }
+      queueEntryRepository
+        .findByPatientId(encounter.patientId)
+        .filter { it.visitId == visitId && it.status in setOf("waiting", "called", "in-progress") }
+        .forEach { entry ->
+          entry.status = "completed"
+          entry.completedAt = now
+          queueEntryRepository.save(entry)
+        }
+    }
     searchIndexer.indexEncounter(encounter)
     return EncounterView.from(encounter)
+  }
+
+  /** V164: what the consultation screen needs before it opens an encounter for this patient. */
+  @Transactional(readOnly = true)
+  fun patientContext(
+    patientId: UUID,
+    hospitalId: UUID?,
+  ): com.squamed.core.encounter.api.PatientConsultContextView {
+    val openEncounter =
+      encounterRepository
+        .findByPatientId(patientId)
+        .filter { it.status == "in-progress" && (hospitalId == null || it.hospitalId == hospitalId) }
+        .maxByOrNull { it.startedAt ?: it.createdAt ?: Instant.EPOCH }
+    val activeVisit =
+      visitRegistrationRepository
+        .findByPatientId(patientId)
+        .filter { (hospitalId == null || it.hospitalId == hospitalId) && it.status in setOf("registered", "checked-in") }
+        .maxByOrNull { it.registeredAt ?: it.registrationStartedAt }
+    val activeToken =
+      queueEntryRepository
+        .findByPatientId(patientId)
+        .filter { it.status in setOf("waiting", "called", "in-progress") && (hospitalId == null || it.hospitalId == hospitalId) }
+        .maxByOrNull { it.createdAt ?: Instant.EPOCH }
+    val registration =
+      emergencyRegistrationRepository
+        .findByPatientId(hospitalId, patientId)
+        .filter { it.triageEsi != null }
+        .maxByOrNull { it.updatedAt ?: it.arrivalAt }
+    val triage =
+      registration?.let { reg ->
+        val assessment = triageAssessmentRepository.findByRegistrationId(reg.id!!).maxByOrNull { it.assessedAt }
+        com.squamed.core.encounter.api.TriageSummaryView(
+          registrationId = reg.id,
+          esiLevel = reg.triageEsi,
+          triageCategory = assessment?.triageCategory,
+          priority = reg.priority,
+          status = reg.status,
+          arrivalMode = reg.arrivalMode,
+          arrivalAt = reg.arrivalAt,
+          presentingComplaint = reg.presentingComplaint,
+          painScale = assessment?.painScale,
+          acuityNotes = assessment?.acuityNotes,
+        )
+      }
+    return com.squamed.core.encounter.api.PatientConsultContextView(
+      patientId = patientId,
+      openEncounterId = openEncounter?.id,
+      openEncounterType = openEncounter?.encounterType,
+      activeVisitId = activeVisit?.id,
+      visitNumber = activeVisit?.visitNumber,
+      activeToken = activeToken?.tokenNumber,
+      tokenQueueType = activeToken?.queueType,
+      tokenStatus = activeToken?.status,
+      triage = triage,
+    )
   }
 
   @Transactional
@@ -400,6 +494,60 @@ class EncounterService(
           ),
       ),
     )
+    // V164: a lab or imaging order placed in the consultation must reach the worklist that runs it.
+    val linkedOrderId =
+      when (order.orderType.lowercase()) {
+        "lab", "laboratory" -> {
+          val hospital = order.hospitalId ?: throw IllegalStateException("ENCOUNTER_HOSPITAL_MISSING")
+          labService
+            .createOrder(
+              patientId = order.patientId,
+              encounterId = encounterId,
+              dto =
+                com.squamed.core.laboratory.api.CreateLabOrderDto(
+                  patientId = order.patientId,
+                  encounterId = encounterId,
+                  tests =
+                    listOf(
+                      com.squamed.core.laboratory.api.LabTestInput(
+                        testCode = order.orderCode?.takeIf { it.isNotBlank() } ?: "LAB-ORDER",
+                        testName = order.orderName,
+                      ),
+                    ),
+                  priority = order.priority,
+                  clinicalNote = order.instructions,
+                  orderedBy = order.orderedBy ?: principal.userId,
+                  hospitalId = hospital,
+                ),
+              hospitalId = hospital,
+            ).order.id
+        }
+
+        "imaging", "radiology" -> {
+          val hospital = order.hospitalId ?: throw IllegalStateException("ENCOUNTER_HOSPITAL_MISSING")
+          radiologyService
+            .createOrder(
+              com.squamed.core.radiology.api.RadOrderRequestDto(
+                patientId = order.patientId,
+                encounterId = encounterId,
+                hospitalId = hospital,
+                modality = order.orderCode?.takeIf { it.isNotBlank() } ?: "DX",
+                bodyPart = order.orderName,
+                priority = order.priority,
+                clinicalNote = order.instructions,
+              ),
+              principal,
+            ).id
+        }
+
+        else -> {
+          null
+        }
+      }
+    if (linkedOrderId != null) {
+      order.linkedOrderId = linkedOrderId
+      orderEntryRepository.save(order)
+    }
     return OrderView.from(order)
   }
 

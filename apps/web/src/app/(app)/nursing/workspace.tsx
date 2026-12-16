@@ -20,6 +20,7 @@ import {
 } from '@squamed/ui';
 import type { BadgeVariant } from '@squamed/ui';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
+import { Can } from '@/components/can';
 
 interface MarRow {
   id: string;
@@ -324,10 +325,12 @@ export function NursingWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
             <Button variant="outline" onClick={() => void load()}>
               Refresh
             </Button>
-            <Button variant="outline" onClick={() => setVitalsOpen(true)}>
-              Record observations
-            </Button>
-            <Button onClick={() => setHandoverOpen(true)}>New handover</Button>
+            <Can anyOf="nursing:write:nursing">
+              <Button variant="outline" onClick={() => setVitalsOpen(true)}>
+                Record observations
+              </Button>
+              <Button onClick={() => setHandoverOpen(true)}>New handover</Button>
+            </Can>
           </div>
         }
       />
@@ -370,14 +373,16 @@ export function NursingWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
                   </TableCell>
                   <TableCell>
                     {row.status === 'scheduled' ? (
-                      <div style={{ display: 'flex', gap: 6 }}>
-                        <Button size="sm" disabled={busy} onClick={() => openAdminister(row)}>
-                          Administer
-                        </Button>
-                        <Button size="sm" variant="outline" disabled={busy} onClick={() => setOmitTarget(row)}>
-                          Omit
-                        </Button>
-                      </div>
+                      <Can anyOf="nursing:write:nursing">
+                        <div style={{ display: 'flex', gap: 6 }}>
+                          <Button size="sm" disabled={busy} onClick={() => openAdminister(row)}>
+                            Administer
+                          </Button>
+                          <Button size="sm" variant="outline" disabled={busy} onClick={() => setOmitTarget(row)}>
+                            Omit
+                          </Button>
+                        </div>
+                      </Can>
                     ) : null}
                   </TableCell>
                 </TableRow>

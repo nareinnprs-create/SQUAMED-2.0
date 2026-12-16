@@ -844,15 +844,19 @@ export default function BillingPage() {
                     />
                   </div>
                   <div style={{ alignSelf: 'flex-end' }}>
-                    <Button loading={recordingPayment} onClick={() => void recordPayment()}>
-                      Record payment
-                    </Button>
+                    <Can anyOf="billing:collect:payment">
+                      <Button loading={recordingPayment} onClick={() => void recordPayment()}>
+                        Record payment
+                      </Button>
+                    </Can>
                   </div>
                   <div style={{ flex: 1 }} />
                   <div style={{ alignSelf: 'flex-end' }}>
-                    <Button variant="danger" loading={cancelling} onClick={() => void cancelInvoice()}>
-                      Cancel
-                    </Button>
+                    <Can anyOf="billing:write:invoice">
+                      <Button variant="danger" loading={cancelling} onClick={() => void cancelInvoice()}>
+                        Cancel
+                      </Button>
+                    </Can>
                   </div>
                 </Stack>
               </Stack>

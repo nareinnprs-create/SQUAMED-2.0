@@ -94,6 +94,28 @@ interface OrderEntry {
   orderCode: string | null;
   orderName: string;
   status: string;
+  linkedOrderId?: string | null;
+}
+
+interface TriageSummary {
+  esiLevel: number | null;
+  triageCategory: string | null;
+  priority: string;
+  status: string;
+  arrivalMode: string;
+  presentingComplaint: string | null;
+  painScale: number | null;
+}
+
+interface PatientContext {
+  openEncounterId: string | null;
+  openEncounterType: string | null;
+  activeVisitId: string | null;
+  visitNumber: string | null;
+  activeToken: string | null;
+  tokenQueueType: string | null;
+  tokenStatus: string | null;
+  triage: TriageSummary | null;
 }
 
 interface Prescription {
@@ -174,6 +196,9 @@ export default function ConsultBoardPage() {
   const [results, setResults] = useState<PatientSummary[]>([]);
   const [searching, setSearching] = useState(false);
   const [selectedPatient, setSelectedPatient] = useState<PatientSummary | null>(null);
+  const [patientCtx, setPatientCtx] = useState<PatientContext | null>(null);
+  const [allergyBlocked, setAllergyBlocked] = useState(false);
+  const [recordingNka, setRecordingNka] = useState(false);
   const [encounterId, setEncounterId] = useState<string | null>(null);
   const [detail, setDetail] = useState<EncounterDetail | null>(null);
   const [vitalsHistory, setVitalsHistory] = useState<VitalSign[]>([]);
@@ -288,18 +313,49 @@ export default function ConsultBoardPage() {
     if (!patient.id) return;
     setError(null);
     setNotice(null);
+    setAllergyBlocked(false);
     try {
+      // V164: one read gives the open encounter, the active visit/token and the ED triage.
+      const ctx = await apiFetch<PatientContext>(`/encounters/patient-context/${patient.id}`).catch(() => null);
+      setSelectedPatient(patient);
+      setPatientCtx(ctx);
+      if (ctx?.openEncounterId) {
+        setEncounterId(ctx.openEncounterId);
+        setTab('Overview');
+        await loadDetail(ctx.openEncounterId);
+        await loadTemplates();
+        setNotice({ tone: 'information', label: 'Resumed the open encounter' });
+        return;
+      }
       const encounter = await apiFetch<EncounterView>('/encounters', {
         method: 'POST',
-        body: JSON.stringify({ patientId: patient.id }),
+        body: JSON.stringify({ patientId: patient.id, visitId: ctx?.activeVisitId ?? undefined }),
       });
-      setSelectedPatient(patient);
       setEncounterId(encounter.id ?? null);
       setTab('Overview');
       if (encounter.id) await loadDetail(encounter.id);
       await loadTemplates();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to start encounter');
+    }
+  }
+
+  // V164: record the no-known-allergies attestation inline instead of sending the doctor to another page.
+  async function recordNka() {
+    if (!selectedPatient?.id) return;
+    setRecordingNka(true);
+    try {
+      await apiFetch(`/patients/${selectedPatient.id}/allergies`, {
+        method: 'POST',
+        body: JSON.stringify({ allergen: 'NKA', severity: 'none', reaction: 'No known allergies' }),
+      });
+      setAllergyBlocked(false);
+      setError(null);
+      setNotice({ tone: 'success', label: 'NKA recorded - save the prescription again' });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to record NKA');
+    } finally {
+      setRecordingNka(false);
     }
   }
 
@@ -488,9 +544,10 @@ export default function ConsultBoardPage() {
         setNotice(null);
         setError('Blocked: the patient has a documented allergy to this drug.');
       } else if (e instanceof Error && e.message.includes('ALLERGY_NOT_DOCUMENTED')) {
-        // SAFETY L49: no allergy documented — record one (or the NKA attestation) on the patient page first.
+        // SAFETY L49: no allergy documented - the modal offers the NKA attestation inline.
         setNotice(null);
-        setError('No allergies documented for this patient — record allergies or the NO KNOWN ALLERGIES attestation first.');
+        setAllergyBlocked(true);
+        setError('No allergies documented for this patient - record NKA or an allergy to proceed.');
       } else if (e instanceof Error && e.message.includes('PATIENT_MISMATCH')) {
         setNotice(null);
         setError('Patient identity confirm failed — check the MRN.');
@@ -669,6 +726,21 @@ export default function ConsultBoardPage() {
               <span style={{ fontSize: 13, color: 'var(--sq-fg-muted)' }}>
                 Chief complaint: {detail.encounter.chiefComplaint}
               </span>
+            ) : null}
+            {patientCtx?.visitNumber || patientCtx?.activeToken ? (
+              <span style={{ fontSize: 12, color: 'var(--sq-fg-muted)' }}>
+                {patientCtx?.visitNumber ? `Visit ${patientCtx.visitNumber}` : ''}
+                {patientCtx?.activeToken
+                  ? ` · Token ${patientCtx.activeToken}${patientCtx.tokenQueueType ? ` (${patientCtx.tokenQueueType})` : ''} · ${patientCtx.tokenStatus ?? ''}`
+                  : ''}
+              </span>
+            ) : null}
+            {patientCtx?.triage?.esiLevel ? (
+              <Badge variant={patientCtx.triage.esiLevel <= 2 ? 'critical' : patientCtx.triage.esiLevel === 3 ? 'warning' : 'success'}>
+                ED triage ESI {patientCtx.triage.esiLevel}
+                {patientCtx.triage.triageCategory ? ` · ${patientCtx.triage.triageCategory}` : ''}
+                {patientCtx.triage.presentingComplaint ? ` · ${patientCtx.triage.presentingComplaint}` : ''}
+              </Badge>
             ) : null}
           </div>
         </>
@@ -913,6 +985,11 @@ export default function ConsultBoardPage() {
                             <Badge variant={orderStatusVariants[order.status] ?? 'neutral'} size="sm">
                               {order.status}
                             </Badge>
+                            {order.linkedOrderId ? (
+                              <Badge variant="success" size="sm">
+                                sent to worklist
+                              </Badge>
+                            ) : null}
                           </TableCell>
                         </TableRow>
                       ))
@@ -1211,6 +1288,14 @@ export default function ConsultBoardPage() {
         }
       >
         <Stack gap={12}>
+          {allergyBlocked ? (
+            <Stack gap={8}>
+              <StatusIndicator tone="warning" label="No allergy status recorded for this patient." />
+              <Button size="sm" variant="outline" loading={recordingNka} onClick={() => void recordNka()}>
+                Record NKA (no known allergies)
+              </Button>
+            </Stack>
+          ) : null}
           <Input
             label="Drug name"
             value={rxForm.drugName}

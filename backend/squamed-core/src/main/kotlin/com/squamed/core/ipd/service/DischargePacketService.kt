@@ -20,6 +20,7 @@ data class BillDraftLine(
 )
 
 data class OpenInvoiceLine(
+  val invoiceId: UUID? = null,
   val invoiceNumber: String,
   val total: BigDecimal,
   val due: BigDecimal,
@@ -126,7 +127,7 @@ class DischargePacketService(
       summaryDraft = draft,
       checklist = checklist,
       billDraft = billDraft,
-      openInvoices = openInvoices.map { OpenInvoiceLine(it.invoiceNumber, it.totalQar, it.amountDueQar) },
+      openInvoices = openInvoices.map { OpenInvoiceLine(it.id, it.invoiceNumber, it.totalQar, it.amountDueQar) },
       billTotal = billTotal,
       openItems = openItems,
       readyToDischarge = openItems.isEmpty(),

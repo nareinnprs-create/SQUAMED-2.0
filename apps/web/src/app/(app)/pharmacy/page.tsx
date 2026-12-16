@@ -8,6 +8,7 @@ import {
   Input,
   Modal,
   PageHeader,
+  Select,
   Stack,
   StatusIndicator,
   Table,
@@ -84,6 +85,10 @@ export default function PharmacyPage() {
   const [patientResults, setPatientResults] = useState<PatientSummary[]>([]);
   const [searchingPatient, setSearchingPatient] = useState(false);
   const [selectedPatient, setSelectedPatient] = useState<PatientSummary | null>(null);
+  const [patientPrescriptions, setPatientPrescriptions] = useState<
+    Array<{ id: string | null; drugName: string; dose: string | null; frequencyCode: string | null; quantity: number | null; status: string }>
+  >([]);
+  const [selectedRxId, setSelectedRxId] = useState('');
   const [drugQuery, setDrugQuery] = useState('');
   const [drugResults, setDrugResults] = useState<PharmacyStockView[]>([]);
   const [searchingDrug, setSearchingDrug] = useState(false);
@@ -144,6 +149,29 @@ export default function PharmacyPage() {
   useEffect(() => {
     if (tab === 'Dispensing') void loadDispensations();
   }, [tab, loadDispensations]);
+
+  // V164: load the patient's prescriptions so a dispensation can be linked to the order it fills.
+  useEffect(() => {
+    if (!selectedPatient?.id) {
+      setPatientPrescriptions([]);
+      return;
+    }
+    let cancelled = false;
+    void apiFetch<{ encounters?: Array<{ prescriptions?: Array<{ id: string | null; drugName: string; dose: string | null; frequencyCode: string | null; quantity: number | null; status: string }> }> }>(
+      `/patient360/${selectedPatient.id}`,
+    )
+      .then((view) => {
+        if (cancelled) return;
+        const rows = (view?.encounters ?? []).flatMap((e) => e.prescriptions ?? []);
+        setPatientPrescriptions(rows.filter((rx) => rx.status !== 'cancelled'));
+      })
+      .catch(() => {
+        if (!cancelled) setPatientPrescriptions([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [apiFetch, selectedPatient]);
 
   async function searchPatients() {
     const term = patientQuery.trim();
@@ -244,6 +272,7 @@ export default function PharmacyPage() {
           body: JSON.stringify({
             patientId: selectedPatient.id,
             stockId: selectedStock.id,
+            prescriptionId: selectedRxId || undefined,
             drugName: selectedStock.drugName,
             quantity: qty,
             unitPrice: dispenseUnitPrice.trim() !== '' ? Number(dispenseUnitPrice) : undefined,
@@ -417,6 +446,7 @@ export default function PharmacyPage() {
                       type="button"
                       onClick={() => {
                         setSelectedPatient(patient);
+                        setSelectedRxId('');
                         setPatientResults([]);
                         setPatientQuery('');
                       }}
@@ -446,6 +476,30 @@ export default function PharmacyPage() {
 
               {selectedPatient ? (
                 <StatusIndicator tone="success" label={`Patient: ${fullName(selectedPatient)}`} />
+              ) : null}
+
+              {selectedPatient && patientPrescriptions.length > 0 ? (
+                <div style={{ maxWidth: 520 }}>
+                  <Select
+                    label="Prescription (optional)"
+                    value={selectedRxId}
+                    onChange={(e) => {
+                      setSelectedRxId(e.target.value);
+                      const rx = patientPrescriptions.find((p) => p.id === e.target.value);
+                      if (rx) {
+                        if (rx.quantity) setDispenseQty(String(rx.quantity));
+                        setDrugQuery(rx.drugName);
+                      }
+                    }}
+                  >
+                    <option value="">Walk-in / no prescription</option>
+                    {patientPrescriptions.map((rx) => (
+                      <option key={rx.id ?? rx.drugName} value={rx.id ?? ''}>
+                        {rx.drugName} {rx.dose ?? ''} {rx.frequencyCode ?? ''} (qty {rx.quantity ?? '-'}) · {rx.status}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
               ) : null}
 
               <Stack direction="row" gap={8} align="flex-end" wrap>
@@ -534,9 +588,11 @@ export default function PharmacyPage() {
               </Stack>
 
               <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-                <Button loading={dispensing} onClick={() => void dispense()}>
-                  Dispense
-                </Button>
+                <Can anyOf="pharmacy:dispense:prescription">
+                  <Button loading={dispensing} onClick={() => void dispense()}>
+                    Dispense
+                  </Button>
+                </Can>
               </div>
 
               {dispensingResult ? (
@@ -582,27 +638,29 @@ export default function PharmacyPage() {
                       <TableCell>{d.dispensedAt ? new Date(d.dispensedAt).toLocaleString() : '—'}</TableCell>
                       <TableCell>{d.verifiedAt ? new Date(d.verifiedAt).toLocaleString() : '—'}</TableCell>
                       <TableCell>
-                        <Stack direction="row" gap={6}>
-                          {d.status === 'dispensed' ? (
-                            <Button
-                              size="sm"
-                              loading={working === `verify:${d.id}`}
-                              onClick={() => void runDispenseAction(d.id, 'verify')}
-                            >
-                              Verify
-                            </Button>
-                          ) : null}
-                          {d.status === 'dispensed' || d.status === 'verified' ? (
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              loading={working === `return:${d.id}`}
-                              onClick={() => void runDispenseAction(d.id, 'return')}
-                            >
-                              Return
-                            </Button>
-                          ) : null}
-                        </Stack>
+                        <Can anyOf="pharmacy:dispense:prescription">
+                          <Stack direction="row" gap={6}>
+                            {d.status === 'dispensed' ? (
+                              <Button
+                                size="sm"
+                                loading={working === `verify:${d.id}`}
+                                onClick={() => void runDispenseAction(d.id, 'verify')}
+                              >
+                                Verify
+                              </Button>
+                            ) : null}
+                            {d.status === 'dispensed' || d.status === 'verified' ? (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                loading={working === `return:${d.id}`}
+                                onClick={() => void runDispenseAction(d.id, 'return')}
+                              >
+                                Return
+                              </Button>
+                            ) : null}
+                          </Stack>
+                        </Can>
                       </TableCell>
                     </TableRow>
                   ))

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Button, ContentPanel, Input, PageHeader, Select, Stack, StatusIndicator } from '@squamed/ui';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 import { DataTable } from '@/components/data-table';
+import { Can } from '@/components/can';
 
 type Row = Record<string, unknown>;
 
@@ -22,7 +23,7 @@ export function InsuranceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
         apiFetch<Row[]>('/insurance/payers').catch(() => [] as Row[]),
         apiFetch<Row[]>('/insurance/policies').catch(() => [] as Row[]),
         apiFetch<Row[]>('/insurance/preauth').catch(() => [] as Row[]),
-        apiFetch<Row[]>('/insurance/claims').catch(() => [] as Row[]),
+        apiFetch<Row[]>('/claims').catch(() => [] as Row[]),
         apiFetch<Row[]>('/billing/packages').catch(() => [] as Row[]),
       ]);
       setPayers(payerList ?? []);
@@ -122,9 +123,11 @@ export function InsuranceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
                 <option value="PMJAY">PMJAY</option>
               </Select>
             </div>
-            <Button variant="outline" disabled={busy || !payer.code || !payer.name} onClick={() => void post('/insurance/payers', payer, 'Payer added')}>
-              Add payer
-            </Button>
+            <Can anyOf="insurance:manage:claim">
+              <Button variant="outline" disabled={busy || !payer.code || !payer.name} onClick={() => void post('/insurance/payers', payer, 'Payer added')}>
+                Add payer
+              </Button>
+            </Can>
           </div>
         </ContentPanel>
 
@@ -147,25 +150,27 @@ export function InsuranceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
             <div style={{ width: 140 }}>
               <Input label="Cover limit" type="number" value={policy.coverageLimit} onChange={(e) => setPolicy({ ...policy, coverageLimit: e.target.value })} />
             </div>
-            <Button
-              variant="outline"
-              disabled={busy || !policy.patientId || !policy.payerId || !policy.policyNumber}
-              onClick={() =>
-                void post(
-                  '/insurance/policies',
-                  {
-                    patientId: policy.patientId,
-                    payerId: policy.payerId,
-                    policyNumber: policy.policyNumber,
-                    validFrom: policy.validFrom,
-                    coverageLimit: Number(policy.coverageLimit),
-                  },
-                  'Policy added',
-                )
-              }
-            >
-              Add policy
-            </Button>
+            <Can anyOf="insurance:manage:claim">
+              <Button
+                variant="outline"
+                disabled={busy || !policy.patientId || !policy.payerId || !policy.policyNumber}
+                onClick={() =>
+                  void post(
+                    '/insurance/policies',
+                    {
+                      patientId: policy.patientId,
+                      payerId: policy.payerId,
+                      policyNumber: policy.policyNumber,
+                      validFrom: policy.validFrom,
+                      coverageLimit: Number(policy.coverageLimit),
+                    },
+                    'Policy added',
+                  )
+                }
+              >
+                Add policy
+              </Button>
+            </Can>
           </div>
         </ContentPanel>
 
@@ -179,13 +184,15 @@ export function InsuranceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
             <div style={{ width: 160 }}>
               <Input label="Amount" type="number" value={preauthForm.requestedAmount} onChange={(e) => setPreauthForm({ ...preauthForm, requestedAmount: e.target.value })} />
             </div>
-            <Button
-              variant="outline"
-              disabled={busy || !preauthForm.policyId}
-              onClick={() => void post('/insurance/preauth', { policyId: preauthForm.policyId, requestedAmount: Number(preauthForm.requestedAmount) }, 'Pre-authorisation requested')}
-            >
-              Request
-            </Button>
+            <Can anyOf="insurance:manage:claim">
+              <Button
+                variant="outline"
+                disabled={busy || !preauthForm.policyId}
+                onClick={() => void post('/insurance/preauth', { policyId: preauthForm.policyId, requestedAmount: Number(preauthForm.requestedAmount) }, 'Pre-authorisation requested')}
+              >
+                Request
+              </Button>
+            </Can>
           </div>
         </ContentPanel>
 
@@ -207,30 +214,32 @@ export function InsuranceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
                 onChange={(e) => setClaimForm({ ...claimForm, encounterId: e.target.value })}
               />
             </div>
-            <Button
-              variant="outline"
-              disabled={busy || !claimForm.policyId || !claimForm.invoiceId}
-              onClick={() =>
-                void post(
-                  '/claims/assemble',
-                  {
-                    policyId: claimForm.policyId,
-                    invoiceId: claimForm.invoiceId,
-                    encounterId: claimForm.encounterId || undefined,
-                  },
-                  'Claim assembled',
-                )
-              }
-            >
-              Assemble claim
-            </Button>
-            <Button
-              variant="outline"
-              disabled={busy || !claimForm.policyId || !claimForm.invoiceId}
-              onClick={() => void checkRisk()}
-            >
-              Check denial risk
-            </Button>
+            <Can anyOf="insurance:manage:claim">
+              <Button
+                variant="outline"
+                disabled={busy || !claimForm.policyId || !claimForm.invoiceId}
+                onClick={() =>
+                  void post(
+                    '/claims/assemble',
+                    {
+                      policyId: claimForm.policyId,
+                      invoiceId: claimForm.invoiceId,
+                      encounterId: claimForm.encounterId || undefined,
+                    },
+                    'Claim assembled',
+                  )
+                }
+              >
+                Assemble claim
+              </Button>
+              <Button
+                variant="outline"
+                disabled={busy || !claimForm.policyId || !claimForm.invoiceId}
+                onClick={() => void checkRisk()}
+              >
+                Check denial risk
+              </Button>
+            </Can>
           </div>
           {risk ? (
             <StatusIndicator

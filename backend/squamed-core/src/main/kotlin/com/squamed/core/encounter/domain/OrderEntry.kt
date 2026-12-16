@@ -32,4 +32,7 @@ class OrderEntry(
   var orderedBy: UUID? = null,
   @Column(name = "ordered_at")
   var orderedAt: Instant? = null,
+  // V164: the lab order or radiology order this entry created, so the worklist and the chart agree.
+  @Column(name = "linked_order_id")
+  var linkedOrderId: UUID? = null,
 ) : BaseEntity()

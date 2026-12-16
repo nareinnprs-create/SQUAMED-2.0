@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { Button, ContentPanel, Input, PageHeader, Stack, StatusIndicator } from '@squamed/ui';
+import { Can } from '@/components/can';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 import { DataTable } from '@/components/data-table';
 
@@ -76,9 +77,11 @@ export function FinanceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Re
             <Button variant="outline" onClick={() => void load()}>
               Refresh
             </Button>
-            <Button loading={busy} onClick={() => void closePeriod()}>
-              Close period
-            </Button>
+            <Can anyOf="finance:close:finance">
+              <Button loading={busy} onClick={() => void closePeriod()}>
+                Close period
+              </Button>
+            </Can>
           </div>
         }
       />

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { Badge, Button, ContentPanel, PageHeader, Stack, StatusIndicator, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@squamed/ui';
+import { Can } from '@/components/can';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 import { DataTable } from '@/components/data-table';
 
@@ -105,18 +106,20 @@ export function CxWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Request
                     <Badge variant={row.status === 'resolved' ? 'success' : row.status === 'acknowledged' ? 'information' : 'warning'}>{row.status}</Badge>
                   </TableCell>
                   <TableCell>
-                    <div style={{ display: 'flex', gap: 6 }}>
-                      {row.status === 'open' ? (
-                        <Button size="sm" variant="outline" disabled={busy === row.id} onClick={() => void act(`/cx/feedback/${row.id}/acknowledge`, row.id)}>
-                          Acknowledge
-                        </Button>
-                      ) : null}
-                      {row.status !== 'resolved' ? (
-                        <Button size="sm" disabled={busy === row.id} onClick={() => void act(`/cx/feedback/${row.id}/resolve`, row.id)}>
-                          Resolve
-                        </Button>
-                      ) : null}
-                    </div>
+                    <Can anyOf="cx:write:cx">
+                      <div style={{ display: 'flex', gap: 6 }}>
+                        {row.status === 'open' ? (
+                          <Button size="sm" variant="outline" disabled={busy === row.id} onClick={() => void act(`/cx/feedback/${row.id}/acknowledge`, row.id)}>
+                            Acknowledge
+                          </Button>
+                        ) : null}
+                        {row.status !== 'resolved' ? (
+                          <Button size="sm" disabled={busy === row.id} onClick={() => void act(`/cx/feedback/${row.id}/resolve`, row.id)}>
+                            Resolve
+                          </Button>
+                        ) : null}
+                      </div>
+                    </Can>
                   </TableCell>
                 </TableRow>
               ))}

@@ -197,7 +197,7 @@ export function DeveloperWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
         const [keys, hooks, registered] = await Promise.all([
           apiFetch<CredentialDto[]>(`/developer/apps/${appId}/credentials`),
           apiFetch<WebhookDto[]>(`/developer/apps/${appId}/webhooks`),
-          apiFetch<AgentDto[]>(`/developer/agents?appId=${appId}`),
+          apiFetch<AgentDto[]>(`/agent-sdk/agents?appId=${appId}`),
         ]);
         setCredentials(keys);
         setWebhooks(hooks);
@@ -239,7 +239,7 @@ export function DeveloperWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
     if (!selectedApp) return;
     setBusy(true);
     try {
-      await apiFetch('/developer/agents', {
+      await apiFetch('/agent-sdk/agents', {
         method: 'POST',
         body: JSON.stringify({
           appId: selectedApp.id,
@@ -267,7 +267,7 @@ export function DeveloperWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
     if (!selectedApp) return;
     setBusy(true);
     try {
-      await apiFetch(`/developer/agents/${agentId}/${action}`, { method: 'POST', body: '{}' });
+      await apiFetch(`/agent-sdk/agents/${agentId}/${action}`, { method: 'POST', body: '{}' });
       await loadCredentials(selectedApp.id);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : `Could not ${action} the agent.`);

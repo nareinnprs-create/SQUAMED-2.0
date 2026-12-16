@@ -13,6 +13,7 @@ import {
 import { useApi } from '@/lib/use-api';
 import { useRealtime } from '@/providers/RealtimeProvider';
 import { NewChannelModal } from '@/components/communication/new-channel-modal';
+import { Can } from '@/components/can';
 
 interface ChannelSummary {
   id: string | null;
@@ -208,7 +209,9 @@ export default function CommunicationPage() {
             <Badge variant="information" appearance="filled">
               {unreadTotal} unread
             </Badge>
-            <Button onClick={() => setModalOpen(true)}>New channel</Button>
+            <Can anyOf="communication:manage:channel">
+              <Button onClick={() => setModalOpen(true)}>New channel</Button>
+            </Can>
           </>
         }
       />

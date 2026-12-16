@@ -797,7 +797,14 @@ export default function ReceptionPage() {
               <Select
                 label="Doctor (for the token)"
                 value={form.doctorId}
-                onChange={(e) => setForm({ ...form, doctorId: e.target.value })}
+                onChange={(e) =>
+                  // V164: picking a doctor puts the token in the doctor's consult queue, not the front desk's.
+                  setForm({
+                    ...form,
+                    doctorId: e.target.value,
+                    queueType: e.target.value && form.queueType === 'registration' ? 'consult' : form.queueType,
+                  })
+                }
               >
                 <option value="">Any doctor</option>
                 {doctors.map((doctor) => (

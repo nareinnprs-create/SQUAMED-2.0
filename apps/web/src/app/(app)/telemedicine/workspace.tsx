@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Badge, Button, ContentPanel, Input, PageHeader, Stack, StatusIndicator, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@squamed/ui';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
+import { Can } from '@/components/can';
 
 interface Referral {
   id: string;
@@ -132,21 +133,23 @@ export function TelemedicineWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o
                     </Badge>
                   </TableCell>
                   <TableCell>
-                    <div style={{ display: 'flex', gap: 6 }}>
-                      {consult.status !== 'completed' && consult.status !== 'cancelled' ? (
-                        <>
-                          <Button size="sm" disabled={busy === consult.id} onClick={() => void act(consult, 'start')}>
-                            Start
-                          </Button>
-                          <Button size="sm" variant="outline" disabled={busy === consult.id} onClick={() => void act(consult, 'complete')}>
-                            Complete
-                          </Button>
-                          <Button size="sm" variant="outline" disabled={busy === consult.id} onClick={() => void act(consult, 'cancel')}>
-                            Cancel
-                          </Button>
-                        </>
-                      ) : null}
-                    </div>
+                    <Can anyOf="scheduling:write:appointment">
+                      <div style={{ display: 'flex', gap: 6 }}>
+                        {consult.status !== 'completed' && consult.status !== 'cancelled' ? (
+                          <>
+                            <Button size="sm" disabled={busy === consult.id} onClick={() => void act(consult, 'start')}>
+                              Start
+                            </Button>
+                            <Button size="sm" variant="outline" disabled={busy === consult.id} onClick={() => void act(consult, 'complete')}>
+                              Complete
+                            </Button>
+                            <Button size="sm" variant="outline" disabled={busy === consult.id} onClick={() => void act(consult, 'cancel')}>
+                              Cancel
+                            </Button>
+                          </>
+                        ) : null}
+                      </div>
+                    </Can>
                   </TableCell>
                 </TableRow>
               ))}
@@ -167,12 +170,14 @@ export function TelemedicineWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o
             <div style={{ flex: 1, minWidth: 240 }}>
               <Input label="Reason" value={referral.reason} onChange={(e) => setReferral({ ...referral, reason: e.target.value })} />
             </div>
-            <Button
-              disabled={!referral.patientId || !referral.specialty || !referral.reason}
-              onClick={() => void createReferral()}
-            >
-              Refer
-            </Button>
+            <Can anyOf="scheduling:write:appointment">
+              <Button
+                disabled={!referral.patientId || !referral.specialty || !referral.reason}
+                onClick={() => void createReferral()}
+              >
+                Refer
+              </Button>
+            </Can>
           </div>
           <Table>
             <TableHead>
@@ -204,9 +209,11 @@ export function TelemedicineWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o
                   <TableCell>{row.externalRef ?? '—'}</TableCell>
                   <TableCell>
                     {row.status !== 'COMPLETED' && row.status !== 'CANCELLED' ? (
-                      <Button size="sm" variant="outline" onClick={() => void advanceReferral(row)}>
-                        Advance
-                      </Button>
+                      <Can anyOf="scheduling:write:appointment">
+                        <Button size="sm" variant="outline" onClick={() => void advanceReferral(row)}>
+                          Advance
+                        </Button>
+                      </Can>
                     ) : null}
                   </TableCell>
                 </TableRow>

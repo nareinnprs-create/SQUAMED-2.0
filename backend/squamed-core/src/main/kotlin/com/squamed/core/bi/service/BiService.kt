@@ -125,7 +125,7 @@ class BiService(
     period: String,
   ): Map<String, Any?> {
     requirePeriod(period)
-    val values = clickhouseKpis(hospitalId, period)
+    val values = kpiValues(hospitalId, period)
     return mapOf(
       "period" to period,
       "kpis" to
@@ -148,7 +148,7 @@ class BiService(
   ): Map<String, Any?> {
     requirePeriod(period)
     val codes = ROLES[role.trim().uppercase()] ?: throw IllegalArgumentException("BI_ROLE_INVALID")
-    val values = clickhouseKpis(hospitalId, period)
+    val values = kpiValues(hospitalId, period)
     return mapOf(
       "role" to role.trim().uppercase(),
       "period" to period,
@@ -171,7 +171,7 @@ class BiService(
     period: String,
   ): String {
     requirePeriod(period)
-    val values = clickhouseKpis(hospitalId, period)
+    val values = kpiValues(hospitalId, period)
     return buildString {
       appendLine("metric,value,unit")
       KPI_DICTIONARY.forEach {
@@ -186,8 +186,19 @@ class BiService(
     period: String,
   ): Map<String, Any?> {
     requirePeriod(period)
-    val martValues = clickhouseKpis(hospitalId, period)
+    val martValues = runCatching { clickhouseKpis(hospitalId, period) }.getOrNull()
     val live = operationalKpis(hospitalId, period)
+    if (martValues == null) {
+      // V164: the event mart is optional; without it the view reports live SQL figures and says so.
+      return mapOf(
+        "period" to period,
+        "mart" to emptyMap<String, BigDecimal>(),
+        "live" to live,
+        "mismatches" to emptyList<String>(),
+        "reconciled" to true,
+        "note" to "ClickHouse unavailable - live SQL figures only",
+      )
+    }
     val mismatches =
       live.mapNotNull { (metric, value) ->
         val martValue = martValues[metric] ?: BigDecimal.ZERO
@@ -210,6 +221,16 @@ class BiService(
         runCatching { sync(id, null) }
       }
     }
+  }
+
+  /** V164: prefer the ClickHouse mart; fall back to the live SQL figures when it is not there. */
+  private fun kpiValues(
+    hospitalId: UUID,
+    period: String,
+  ): Map<String, BigDecimal> {
+    val mart = runCatching { clickhouseKpis(hospitalId, period) }.getOrNull()
+    if (!mart.isNullOrEmpty()) return mart
+    return operationalKpis(hospitalId, period)
   }
 
   private fun operationalKpis(
@@ -270,12 +291,12 @@ class BiService(
   private fun connection(): Connection {
     Class.forName("com.clickhouse.jdbc.ClickHouseDriver")
     var last: Exception? = null
-    repeat(10) {
+    repeat(2) {
       try {
         return DriverManager.getConnection(clickhouseUrl, "default", "")
       } catch (ex: Exception) {
         last = ex
-        Thread.sleep(2000)
+        Thread.sleep(300)
       }
     }
     throw IllegalStateException("BI_UNAVAILABLE", last)

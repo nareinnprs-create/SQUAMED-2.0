@@ -24,6 +24,7 @@ import {
 } from '@squamed/ui';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 import { useApi } from '@/lib/use-api';
+import { Can } from '@/components/can';
 
 interface Appointment {
   id: string | null;
@@ -437,7 +438,11 @@ export default function AppointmentsPage() {
       <PageHeader
         title="Appointments"
         description="Schedule, confirm and manage clinic appointments."
-        actions={<Button onClick={openModal}>New appointment</Button>}
+        actions={
+          <Can anyOf="scheduling:write:schedule">
+            <Button onClick={openModal}>New appointment</Button>
+          </Can>
+        }
       />
 
       {error ? <StatusIndicator tone="critical" label={error} /> : null}
@@ -499,33 +504,35 @@ export default function AppointmentsPage() {
                     </TableCell>
                     <TableCell>{appointment.reason || '-'}</TableCell>
                     <TableCell>
-                      <div style={{ display: 'flex', gap: 8 }}>
-                        {appointment.status === 'scheduled' ? (
-                          <Button size="sm" variant="outline" onClick={() => void updateStatus(appointment, 'confirmed')}>
-                            Confirm
-                          </Button>
-                        ) : null}
-                        {appointment.status === 'confirmed' ? (
-                          <Button size="sm" variant="outline" onClick={() => void updateStatus(appointment, 'arrived')}>
-                            Arrive
-                          </Button>
-                        ) : null}
-                        {appointment.status === 'arrived' ? (
-                          <Button size="sm" variant="outline" onClick={() => void updateStatus(appointment, 'completed')}>
-                            Complete
-                          </Button>
-                        ) : null}
-                        {appointment.status === 'scheduled' || appointment.status === 'confirmed' ? (
-                          <>
-                            <Button size="sm" variant="outline" onClick={() => openReschedule(appointment)}>
-                              Reschedule
+                      <Can anyOf="scheduling:write:schedule">
+                        <div style={{ display: 'flex', gap: 8 }}>
+                          {appointment.status === 'scheduled' ? (
+                            <Button size="sm" variant="outline" onClick={() => void updateStatus(appointment, 'confirmed')}>
+                              Confirm
                             </Button>
-                            <Button size="sm" variant="ghost" onClick={() => void updateStatus(appointment, 'cancelled')}>
-                              Cancel
+                          ) : null}
+                          {appointment.status === 'confirmed' ? (
+                            <Button size="sm" variant="outline" onClick={() => void updateStatus(appointment, 'arrived')}>
+                              Arrive
                             </Button>
-                          </>
-                        ) : null}
-                      </div>
+                          ) : null}
+                          {appointment.status === 'arrived' ? (
+                            <Button size="sm" variant="outline" onClick={() => void updateStatus(appointment, 'completed')}>
+                              Complete
+                            </Button>
+                          ) : null}
+                          {appointment.status === 'scheduled' || appointment.status === 'confirmed' ? (
+                            <>
+                              <Button size="sm" variant="outline" onClick={() => openReschedule(appointment)}>
+                                Reschedule
+                              </Button>
+                              <Button size="sm" variant="ghost" onClick={() => void updateStatus(appointment, 'cancelled')}>
+                                Cancel
+                              </Button>
+                            </>
+                          ) : null}
+                        </div>
+                      </Can>
                     </TableCell>
                   </TableRow>
                 ))

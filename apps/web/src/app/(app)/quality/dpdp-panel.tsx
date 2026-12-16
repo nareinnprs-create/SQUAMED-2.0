@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { Button, ContentPanel, Input, Select, Stack, StatusIndicator, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@squamed/ui';
+import { Can } from '@/components/can';
 
 type Row = Record<string, unknown>;
 
@@ -106,9 +107,11 @@ export function DpdpPanel({ apiFetch }: { apiFetch: <T>(p: string, o?: RequestIn
           <div style={{ flex: 1, minWidth: 220 }}>
             <Input label="Note" value={request.note} onChange={(e) => setRequest({ ...request, note: e.target.value })} />
           </div>
-          <Button loading={busy} disabled={!request.patientId} onClick={() => void raise()}>
-            Record request
-          </Button>
+          <Can anyOf="qms:write:qms">
+            <Button loading={busy} disabled={!request.patientId} onClick={() => void raise()}>
+              Record request
+            </Button>
+          </Can>
         </div>
         <Table>
           <TableHeader>
@@ -134,9 +137,11 @@ export function DpdpPanel({ apiFetch }: { apiFetch: <T>(p: string, o?: RequestIn
                   <TableCell>{row.fulfilledAt ? new Date(String(row.fulfilledAt)).toLocaleString() : '—'}</TableCell>
                   <TableCell>
                     {row.status === 'RECEIVED' ? (
-                      <Button size="sm" variant="outline" loading={busy} onClick={() => void fulfil(row)}>
-                        Fulfil
-                      </Button>
+                      <Can anyOf="qms:write:qms">
+                        <Button size="sm" variant="outline" loading={busy} onClick={() => void fulfil(row)}>
+                          Fulfil
+                        </Button>
+                      </Can>
                     ) : null}
                   </TableCell>
                 </TableRow>
@@ -173,9 +178,11 @@ export function DpdpPanel({ apiFetch }: { apiFetch: <T>(p: string, o?: RequestIn
           <div style={{ flex: 1, minWidth: 200 }}>
             <Input label="Reason" value={transition.reason} onChange={(e) => setTransition({ ...transition, reason: e.target.value })} />
           </div>
-          <Button loading={busy} disabled={!transition.patientId || transition.fromFlow === transition.toFlow} onClick={() => void recordTransition()}>
-            Record transition
-          </Button>
+          <Can anyOf="qms:write:qms">
+            <Button loading={busy} disabled={!transition.patientId || transition.fromFlow === transition.toFlow} onClick={() => void recordTransition()}>
+              Record transition
+            </Button>
+          </Can>
         </div>
         <Table>
           <TableHeader>

@@ -174,7 +174,10 @@ export function SurgeryWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
   }
 
   async function createSchedule() {
-    if (!patient || !procedure || !startAt) return;
+    if (!patient || !procedure || !startAt) {
+      setError('Patient, procedure and start time are required to book a case.');
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
@@ -395,7 +398,9 @@ export function SurgeryWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
               Refresh
             </Button>
             <Can anyOf="surgery:write:surgery">
-              <Button onClick={() => setNewOpen(true)}>Book a case</Button>
+              <Can anyOf="surgery:write:surgery">
+            <Button onClick={() => setNewOpen(true)}>Book a case</Button>
+          </Can>
             </Can>
           </div>
         }
@@ -446,42 +451,44 @@ export function SurgeryWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
                     <Badge variant={statusTone(schedule.status)}>{schedule.status.replace('_', ' ')}</Badge>
                   </TableCell>
                   <TableCell>
-                    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                      {schedule.status === 'scheduled' ? (
-                        <Button size="sm" variant="outline" disabled={busy} onClick={() => void setStatus(schedule, 'confirmed')}>
-                          Confirm
-                        </Button>
-                      ) : null}
-                      <Button size="sm" variant="outline" disabled={busy} onClick={() => void openChecklist(schedule)}>
-                        Checklist
-                      </Button>
-                      <Button size="sm" variant="outline" disabled={busy} onClick={() => void openConsumables(schedule)}>
-                        Consumables
-                      </Button>
-                      {schedule.status === 'checklist_done' ? (
-                        <Button size="sm" disabled={busy} onClick={() => void setStatus(schedule, 'started')}>
-                          Start
-                        </Button>
-                      ) : null}
-                      {schedule.status === 'started' ? (
-                        <>
-                          <Button size="sm" variant="outline" disabled={busy} onClick={() => openNote(schedule, 'intra')}>
-                            Intra-op
+                    <Can anyOf={['surgery:write:surgery', 'anaesthesia:write:anaesthesia']}>
+                      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                        {schedule.status === 'scheduled' ? (
+                          <Button size="sm" variant="outline" disabled={busy} onClick={() => void setStatus(schedule, 'confirmed')}>
+                            Confirm
                           </Button>
-                          <Button size="sm" disabled={busy} onClick={() => void setStatus(schedule, 'completed')}>
-                            Complete
-                          </Button>
-                        </>
-                      ) : null}
-                      {schedule.status === 'completed' ? (
-                        <Button size="sm" variant="outline" disabled={busy} onClick={() => openNote(schedule, 'post')}>
-                          Post-op
+                        ) : null}
+                        <Button size="sm" variant="outline" disabled={busy} onClick={() => void openChecklist(schedule)}>
+                          Checklist
                         </Button>
-                      ) : null}
-                      <Button size="sm" variant="outline" disabled={busy} onClick={() => setAnaesthesiaTarget(schedule)}>
-                        Anaesthesia
-                      </Button>
-                    </div>
+                        <Button size="sm" variant="outline" disabled={busy} onClick={() => void openConsumables(schedule)}>
+                          Consumables
+                        </Button>
+                        {schedule.status === 'checklist_done' ? (
+                          <Button size="sm" disabled={busy} onClick={() => void setStatus(schedule, 'started')}>
+                            Start
+                          </Button>
+                        ) : null}
+                        {schedule.status === 'started' ? (
+                          <>
+                            <Button size="sm" variant="outline" disabled={busy} onClick={() => openNote(schedule, 'intra')}>
+                              Intra-op
+                            </Button>
+                            <Button size="sm" disabled={busy} onClick={() => void setStatus(schedule, 'completed')}>
+                              Complete
+                            </Button>
+                          </>
+                        ) : null}
+                        {schedule.status === 'completed' ? (
+                          <Button size="sm" variant="outline" disabled={busy} onClick={() => openNote(schedule, 'post')}>
+                            Post-op
+                          </Button>
+                        ) : null}
+                        <Button size="sm" variant="outline" disabled={busy} onClick={() => setAnaesthesiaTarget(schedule)}>
+                          Anaesthesia
+                        </Button>
+                      </div>
+                    </Can>
                   </TableCell>
                 </TableRow>
               ))}
@@ -526,6 +533,15 @@ export function SurgeryWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
           <Input label="Procedure" value={procedure} onChange={(e) => setProcedure(e.target.value)} placeholder="e.g. Laparoscopic cholecystectomy" />
           <Input label="Start" type="datetime-local" value={startAt} onChange={(e) => setStartAt(e.target.value)} />
           <Input label="End" type="datetime-local" value={endAt} onChange={(e) => setEndAt(e.target.value)} />
+          <span style={{ fontSize: 12, color: 'var(--sq-fg-muted)' }}>
+            Patient, procedure and start time are required. A signed consent is required before the case can be started.
+          </span>
+          {!patient || !procedure || !startAt ? (
+            <StatusIndicator
+              tone="information"
+              label={`Missing: ${[!patient ? 'patient' : null, !procedure ? 'procedure' : null, !startAt ? 'start time' : null].filter(Boolean).join(', ')}`}
+            />
+          ) : null}
         </Stack>
       </Modal>
 

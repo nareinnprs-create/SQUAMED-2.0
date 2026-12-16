@@ -304,6 +304,7 @@ data class OrderView(
   val orderedBy: UUID?,
   val orderedAt: Instant?,
   val createdAt: Instant?,
+  val linkedOrderId: UUID? = null,
 ) {
   companion object {
     fun from(entity: OrderEntry) =
@@ -321,6 +322,7 @@ data class OrderView(
         orderedBy = entity.orderedBy,
         orderedAt = entity.orderedAt,
         createdAt = entity.createdAt,
+        linkedOrderId = entity.linkedOrderId,
       )
   }
 }
@@ -492,3 +494,29 @@ data class DiagnosisCatalogEntryView(
       )
   }
 }
+
+data class TriageSummaryView(
+  val registrationId: java.util.UUID?,
+  val esiLevel: Int?,
+  val triageCategory: String?,
+  val priority: String,
+  val status: String,
+  val arrivalMode: String,
+  val arrivalAt: java.time.Instant?,
+  val presentingComplaint: String?,
+  val painScale: Int?,
+  val acuityNotes: String?,
+)
+
+/** V164: what the consultation screen needs before opening an encounter for a patient. */
+data class PatientConsultContextView(
+  val patientId: java.util.UUID,
+  val openEncounterId: java.util.UUID? = null,
+  val openEncounterType: String? = null,
+  val activeVisitId: java.util.UUID? = null,
+  val visitNumber: String? = null,
+  val activeToken: String? = null,
+  val tokenQueueType: String? = null,
+  val tokenStatus: String? = null,
+  val triage: TriageSummaryView? = null,
+)

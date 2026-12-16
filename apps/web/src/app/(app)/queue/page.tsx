@@ -219,56 +219,58 @@ export default function QueueBoardPage() {
                       : '—'}
                   </TableCell>
                   <TableCell>
-                    <Stack direction="row" gap={6}>
-                      {entry.status === 'waiting' ? (
-                        <>
+                    <Can anyOf="queue:manage:queue">
+                      <Stack direction="row" gap={6}>
+                        {entry.status === 'waiting' ? (
+                          <>
+                            <Button
+                              size="sm"
+                              loading={busy === `call:${entry.tokenNumber}`}
+                              onClick={() => void applyAction(entry.tokenNumber, 'call')}
+                            >
+                              Call
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              loading={busy === `skip:${entry.tokenNumber}`}
+                              onClick={() => void applyAction(entry.tokenNumber, 'skip')}
+                            >
+                              Skip
+                            </Button>
+                          </>
+                        ) : null}
+                        {entry.status === 'called' ? (
+                          <>
+                            <Button
+                              size="sm"
+                              loading={busy === `start:${entry.tokenNumber}`}
+                              onClick={() => void applyAction(entry.tokenNumber, 'start')}
+                            >
+                              Start
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              loading={busy === `skip:${entry.tokenNumber}`}
+                              onClick={() => void applyAction(entry.tokenNumber, 'skip')}
+                            >
+                              Skip
+                            </Button>
+                          </>
+                        ) : null}
+                        {entry.status === 'in-progress' ? (
                           <Button
                             size="sm"
-                            loading={busy === `call:${entry.tokenNumber}`}
-                            onClick={() => void applyAction(entry.tokenNumber, 'call')}
+                            variant="success"
+                            loading={busy === `complete:${entry.tokenNumber}`}
+                            onClick={() => void applyAction(entry.tokenNumber, 'complete')}
                           >
-                            Call
+                            Complete
                           </Button>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            loading={busy === `skip:${entry.tokenNumber}`}
-                            onClick={() => void applyAction(entry.tokenNumber, 'skip')}
-                          >
-                            Skip
-                          </Button>
-                        </>
-                      ) : null}
-                      {entry.status === 'called' ? (
-                        <>
-                          <Button
-                            size="sm"
-                            loading={busy === `start:${entry.tokenNumber}`}
-                            onClick={() => void applyAction(entry.tokenNumber, 'start')}
-                          >
-                            Start
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            loading={busy === `skip:${entry.tokenNumber}`}
-                            onClick={() => void applyAction(entry.tokenNumber, 'skip')}
-                          >
-                            Skip
-                          </Button>
-                        </>
-                      ) : null}
-                      {entry.status === 'in-progress' ? (
-                        <Button
-                          size="sm"
-                          variant="success"
-                          loading={busy === `complete:${entry.tokenNumber}`}
-                          onClick={() => void applyAction(entry.tokenNumber, 'complete')}
-                        >
-                          Complete
-                        </Button>
-                      ) : null}
-                    </Stack>
+                        ) : null}
+                      </Stack>
+                    </Can>
                   </TableCell>
                 </TableRow>
               ))

@@ -59,6 +59,8 @@ class Patient360Service(
   private val consentOptInRepository: ConsentChannelOptInRepository,
   private val documentRepository: PatientDocumentRepository,
   private val radiologyService: com.squamed.core.radiology.service.RadiologyService, // 02.05 imaging attach
+  private val emergencyRegistrationRepository: com.squamed.core.emergency.repository.EmergencyRegistrationRepository,
+  private val triageAssessmentRepository: com.squamed.core.emergency.repository.TriageAssessmentRepository,
 ) {
   @Transactional(readOnly = true)
   fun getPatient360(
@@ -112,7 +114,31 @@ class Patient360Service(
         )
       }
 
+    // V164: the ED triage travels with the patient, so the doctor sees ESI wherever they open the chart.
+    val edRegistration =
+      emergencyRegistrationRepository
+        .findByPatientId(hospitalId, patientId)
+        .filter { it.triageEsi != null }
+        .maxByOrNull { it.updatedAt ?: it.arrivalAt }
+    val triage =
+      edRegistration?.let { reg ->
+        val assessment = triageAssessmentRepository.findByRegistrationId(reg.id!!).maxByOrNull { it.assessedAt }
+        com.squamed.core.encounter.api.TriageSummaryView(
+          registrationId = reg.id,
+          esiLevel = reg.triageEsi,
+          triageCategory = assessment?.triageCategory,
+          priority = reg.priority,
+          status = reg.status,
+          arrivalMode = reg.arrivalMode,
+          arrivalAt = reg.arrivalAt,
+          presentingComplaint = reg.presentingComplaint,
+          painScale = assessment?.painScale,
+          acuityNotes = assessment?.acuityNotes,
+        )
+      }
+
     return Patient360View(
+      triage = triage,
       demographics = demographics,
       latestVitals = vitalSignRepository.findTopByPatientIdOrderByRecordedAtDesc(patientId)?.let { VitalSignView.from(it) },
       recentVitals = vitalSignRepository.findTop10ByPatientIdOrderByRecordedAtDesc(patientId).map { VitalSignView.from(it) },

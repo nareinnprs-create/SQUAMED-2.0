@@ -77,6 +77,36 @@ foreach ($code in $hospitalIds.Keys) {
 
 # --- one ward with beds, so an admission has somewhere to land -----------------
 $demoHospitalId = $hospitalIds['DEMO']
+# V164: departments, so kiosk and department pickers have something to offer.
+$existingDepts = (Api GET "/hospital-config/hospitals/$demoHospitalId/departments" $null $adminToken).data
+if (-not $existingDepts -or @($existingDepts).Count -eq 0) {
+  foreach ($d in @(
+      @{ name = 'Internal Medicine'; code = 'IM'; type = 'outpatient' },
+      @{ name = 'Surgery'; code = 'SURG'; type = 'outpatient' },
+      @{ name = 'Obstetrics & Gynaecology'; code = 'OBG'; type = 'outpatient' },
+      @{ name = 'Emergency'; code = 'EMER'; type = 'emergency' }
+    )) {
+    Api POST "/hospital-config/hospitals/$demoHospitalId/departments" $d $adminToken | Out-Null
+  }
+  Write-Output 'Created 4 departments for DEMO'
+}
+# V164: a starter formulary, so the pharmacy can dispense on a fresh container.
+$pharmacyLogin = (Api POST '/auth/login' @{ username = 'pharmacy@demo.squamed.local'; password = $Password } $null)
+if ($pharmacyLogin -and $pharmacyLogin.data.accessToken) {
+  $pharmacyToken = $pharmacyLogin.data.accessToken
+  $stockRows = (Api GET '/pharmacy/stock' $null $pharmacyToken).data
+  if (-not $stockRows -or @($stockRows).Count -eq 0) {
+    foreach ($s in @(
+        @{ drugName = 'Paracetamol'; drugCode = 'PARA-500'; batchNumber = 'B-PARA-01'; quantityOnHand = 200; reorderLevel = 20; unitPrice = 2.5; schedule = 'OTC' },
+        @{ drugName = 'Amoxicillin'; drugCode = 'AMOX-500'; batchNumber = 'B-AMOX-01'; quantityOnHand = 120; reorderLevel = 20; unitPrice = 8.0; schedule = 'H' },
+        @{ drugName = 'ORS'; drugCode = 'ORS-01'; batchNumber = 'B-ORS-01'; quantityOnHand = 150; reorderLevel = 20; unitPrice = 12.0; schedule = 'OTC' },
+        @{ drugName = 'Diazepam'; drugCode = 'DIAZ-5'; batchNumber = 'B-DIAZ-01'; quantityOnHand = 30; reorderLevel = 5; unitPrice = 12.0; schedule = 'H' }
+      )) {
+      Api POST '/pharmacy/stock' ($s + @{ hospitalId = $demoHospitalId }) $pharmacyToken | Out-Null
+    }
+    Write-Output 'Seeded 4 pharmacy stock lines'
+  }
+}
 $wards = (Api GET "/hospital-config/hospitals/$demoHospitalId/wards" $null $adminToken).data
 $ward = $wards | Where-Object { $_.code -eq 'W-A' } | Select-Object -First 1
 if (-not $ward) {

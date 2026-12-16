@@ -80,12 +80,17 @@ export default function PatientsPage() {
   const [submitting, setSubmitting] = useState(false);
   const [matches, setMatches] = useState<DuplicateMatch[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [page, setPage] = useState(0);
 
   const loadPatients = useCallback(
-    async (search: string) => {
+    async (search: string, nextPage = 0) => {
       try {
-        const data = await apiFetch<PatientSummary[]>(`/patients?query=${encodeURIComponent(search)}`);
+        const data = await apiFetch<PatientSummary[]>(
+          `/patients?query=${encodeURIComponent(search)}&page=${nextPage}&size=20`,
+        );
         setPatients(data ?? []);
+        setPage(nextPage);
         setError(null);
       } catch (e) {
         setError(e instanceof Error ? e.message : 'Failed to load patients');
@@ -108,8 +113,10 @@ export default function PatientsPage() {
   const requiredPresent = registrationRequired(form, unknownPatient);
 
   async function registerPatient() {
-    if (!requiredPresent) return;
+    if (!requiredPresent || submitting) return;
     setSubmitting(true);
+    setError(null);
+    setNotice(null);
     try {
       const data = await apiFetch<RegisterResponse>('/patients', {
         method: 'POST',
@@ -117,13 +124,18 @@ export default function PatientsPage() {
       });
       const found = data.matches ?? [];
       setMatches(found);
-      if (found.length === 0) {
-        setRegisterOpen(false);
-        setForm(emptyForm);
-        setUnknownPatient(false);
-        setIdValue('');
-        await loadPatients('');
-      }
+      // V164: the patient is created - close the form and show the list; matches are informational.
+      const mrn = data.patient?.mrn ?? '';
+      setNotice(
+        found.length === 0
+          ? `Patient registered${mrn ? ` (${mrn})` : ''}`
+          : `Patient registered${mrn ? ` (${mrn})` : ''} - ${found.length} possible duplicate(s) flagged for EMPI review`,
+      );
+      setRegisterOpen(false);
+      setForm(emptyForm);
+      setUnknownPatient(false);
+      setIdValue('');
+      await loadPatients('', 0);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to register patient');
     } finally {
@@ -144,6 +156,7 @@ export default function PatientsPage() {
       />
 
       {error ? <StatusIndicator tone="critical" label={error} /> : null}
+      {notice ? <StatusIndicator tone={notice.includes('duplicate') ? 'warning' : 'success'} label={notice} /> : null}
 
       <Stack gap={16}>
         <Stack direction="row" gap={8}>
@@ -201,6 +214,26 @@ export default function PatientsPage() {
               )}
             </TableBody>
           </Table>
+          {/* V164: the registry is paged; 20 per page, so older patients stay reachable. */}
+          <Stack direction="row" gap={8} align="center" style={{ marginTop: 12 }}>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={page === 0}
+              onClick={() => void loadPatients(query, Math.max(0, page - 1))}
+            >
+              Previous
+            </Button>
+            <span style={{ fontSize: 13, color: 'var(--sq-fg-muted)' }}>Page {page + 1}</span>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={patients.length < 20}
+              onClick={() => void loadPatients(query, page + 1)}
+            >
+              Next
+            </Button>
+          </Stack>
         </ContentPanel>
       </Stack>
 

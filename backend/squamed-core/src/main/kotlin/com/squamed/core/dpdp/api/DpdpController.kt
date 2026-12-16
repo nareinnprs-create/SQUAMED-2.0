@@ -33,20 +33,20 @@ class DpdpController(
 
   @PostMapping("/requests")
   @ResponseStatus(HttpStatus.CREATED)
-  @RequiresPermission("patient:write:patient")
+  @RequiresPermission("qms:write:qms")
   fun raise(
     @RequestBody dto: DpdpRequestCreateDto,
     @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ApiResponse<DpdpRequestView> = ApiResponse.ok(service.raise(hospitalId(principal), dto, principal.userId))
 
   @GetMapping("/requests")
-  @RequiresPermission("patient:read:patient")
+  @RequiresPermission("qms:read:qms")
   fun requests(
     @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ApiResponse<List<DpdpRequestView>> = ApiResponse.ok(service.requests(tenantResolver.pinOrDefault(principal, null)))
 
   @PostMapping("/requests/{id}/fulfil")
-  @RequiresPermission("patient:write:patient")
+  @RequiresPermission("qms:write:qms")
   fun fulfil(
     @PathVariable id: UUID,
     @AuthenticationPrincipal principal: SquamedPrincipal,
@@ -54,14 +54,14 @@ class DpdpController(
 
   @PostMapping("/transitions")
   @ResponseStatus(HttpStatus.CREATED)
-  @RequiresPermission("patient:write:patient")
+  @RequiresPermission("qms:write:qms")
   fun transition(
     @RequestBody dto: CareTransitionCreateDto,
     @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ApiResponse<CareTransitionView> = ApiResponse.ok(service.transition(hospitalId(principal), dto, principal.userId))
 
   @GetMapping("/transitions")
-  @RequiresPermission("patient:read:patient")
+  @RequiresPermission("qms:read:qms")
   fun transitions(
     @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ApiResponse<List<CareTransitionView>> = ApiResponse.ok(service.transitions(tenantResolver.pinOrDefault(principal, null)))

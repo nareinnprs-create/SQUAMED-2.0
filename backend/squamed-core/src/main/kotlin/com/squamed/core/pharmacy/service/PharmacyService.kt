@@ -343,6 +343,15 @@ class PharmacyService(
         ),
       )
     }
+    // V164: a dispensation against a prescription moves the prescription to dispensed.
+    if (dto.prescriptionId != null) {
+      prescriptionRepository.findById(dto.prescriptionId).ifPresent { rx ->
+        if (rx.status != "dispensed" && rx.status != "cancelled") {
+          rx.status = "dispensed"
+          prescriptionRepository.save(rx)
+        }
+      }
+    }
     eventPublisher.publish(
       DomainEvent(
         eventId = UUID.randomUUID(),

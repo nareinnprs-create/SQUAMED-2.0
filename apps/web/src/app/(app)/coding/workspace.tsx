@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { Badge, Button, ContentPanel, Input, Modal, PageHeader, Stack, StatusIndicator, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@squamed/ui';
+import { Can } from '@/components/can';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 import { DataTable } from '@/components/data-table';
 
@@ -119,9 +120,11 @@ export function CodingWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Req
                   <TableCell>{query.answer ?? '—'}</TableCell>
                   <TableCell>
                     {query.status !== 'answered' ? (
-                      <Button size="sm" variant="outline" disabled={busy} onClick={() => setAnswerTarget(query)}>
-                        Answer
-                      </Button>
+                      <Can anyOf="him:answer:query">
+                        <Button size="sm" variant="outline" disabled={busy} onClick={() => setAnswerTarget(query)}>
+                          Answer
+                        </Button>
+                      </Can>
                     ) : null}
                   </TableCell>
                 </TableRow>

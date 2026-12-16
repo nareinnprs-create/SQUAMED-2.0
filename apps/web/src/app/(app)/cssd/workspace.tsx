@@ -62,12 +62,14 @@ export function CssdWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
 
   const load = useCallback(async () => {
     try {
-      const [trayList, trace] = await Promise.all([
-        apiFetch<Tray[]>('/ops/cssd/trays').catch(() => [] as Tray[]),
-        apiFetch<Traceability[]>('/ops/cssd/traceability').catch(() => [] as Traceability[]),
-      ]);
+      const trayList = await apiFetch<Tray[]>('/ops/cssd/trays').catch(() => [] as Tray[]);
+      const trace = await Promise.all(
+        (trayList ?? []).map((tray) =>
+          apiFetch<Traceability>(`/ops/cssd/traceability?trayId=${encodeURIComponent(tray.id)}`).catch(() => null),
+        ),
+      );
       setTrays(trayList ?? []);
-      setTraceability(trace ?? []);
+      setTraceability(trace.filter((entry): entry is Traceability => entry !== null));
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to load CSSD');

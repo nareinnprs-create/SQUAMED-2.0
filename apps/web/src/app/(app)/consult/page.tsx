@@ -1288,6 +1288,7 @@ export default function ConsultBoardPage() {
         }
       >
         <Stack gap={12}>
+          {error ? <StatusIndicator tone="critical" label={error} /> : null}
           {allergyBlocked ? (
             <Stack gap={8}>
               <StatusIndicator tone="warning" label="No allergy status recorded for this patient." />

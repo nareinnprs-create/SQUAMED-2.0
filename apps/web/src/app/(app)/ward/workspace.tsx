@@ -629,6 +629,7 @@ export function WardWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
         }
       >
         <Stack gap={12}>
+          {error ? <StatusIndicator tone="critical" label={error} /> : null}
           {/* H1.14: assemble the summary draft, open checklist and bill draft in one read. */}
           <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
             <Button

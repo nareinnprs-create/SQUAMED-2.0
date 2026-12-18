@@ -131,7 +131,13 @@ for (const seat of seats) {
   }, { token: session.accessToken, refresh: session.refreshToken, user: session.user });
 
   try {
-    await page.goto(`${WEB}/dashboard`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+    try {
+      await page.goto(`${WEB}/dashboard`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+    } catch {
+      // One retry: a deploy propagation or cold edge can exceed the first navigation timeout.
+      await page.waitForTimeout(3000);
+      await page.goto(`${WEB}/dashboard`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+    }
     await page.locator('nav[aria-label="Sidebar navigation"]').waitFor({ timeout: 20000 }).catch(() => {});
     await page.waitForTimeout(500);
     const hrefs = await page
@@ -147,7 +153,13 @@ for (const seat of seats) {
       current = { route, api: [], console: [], pageErrors: [] };
       let status = 0;
       try {
-        const resp = await page.goto(`${WEB}${route}`, { waitUntil: 'domcontentloaded', timeout: 45000 });
+        let resp;
+        try {
+          resp = await page.goto(`${WEB}${route}`, { waitUntil: 'domcontentloaded', timeout: 45000 });
+        } catch {
+          await page.waitForTimeout(2000);
+          resp = await page.goto(`${WEB}${route}`, { waitUntil: 'domcontentloaded', timeout: 45000 });
+        }
         status = resp?.status() ?? 0;
         await page.waitForTimeout(900);
         await page.waitForLoadState('networkidle', { timeout: 4000 }).catch(() => {});
@@ -168,6 +180,8 @@ for (const seat of seats) {
       for (const err of new Set(current.console)) addFinding(`CONSOLE ${err}`, label, route);
     }
     seatSummaries.push(`${label}: ${routes.length} page(s)`);
+  } catch (e) {
+    addFinding(`SEAT ERROR: ${e.message.split('\n')[0].slice(0, 120)}`, label, '/');
   } finally {
     await context.close();
   }

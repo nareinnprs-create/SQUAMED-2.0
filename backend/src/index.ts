@@ -102,21 +102,22 @@ async function internal(
   }
 
   if (url.pathname === '/internal/db/reset' && request.method === 'POST') {
-    const deleted = await deleteAllObjects(env.DB_SNAPSHOTS);
-    const at = new Date().toISOString();
-    let restarted = false;
+    let stopped = false;
     try {
       const stub = env.SQUAMED_API.get(env.SQUAMED_API.idFromName('api'));
       const response = await stub.fetch('https://container.internal/__container/restart', {
         method: 'POST',
         headers: { 'x-squamed-internal': env.INTERNAL_TOKEN ?? '' },
       });
-      restarted = response.ok;
+      stopped = response.ok;
     } catch (error) {
-      console.log(JSON.stringify({ event: 'internal.db.reset.restart_failed', error: String(error) }));
+      console.log(JSON.stringify({ event: 'internal.db.reset.stop_failed', error: String(error) }));
     }
-    console.log(JSON.stringify({ event: 'internal.db.reset', deleted: deleted.length, at, restarted }));
-    return Response.json({ ok: true, deleted, count: deleted.length, at, restarted });
+    // Stop before deleting so the snapshot loop cannot recreate the dump after the wipe.
+    const deleted = await deleteAllObjects(env.DB_SNAPSHOTS);
+    const at = new Date().toISOString();
+    console.log(JSON.stringify({ event: 'internal.db.reset', deleted: deleted.length, at, stopped }));
+    return Response.json({ ok: true, deleted, count: deleted.length, at, stopped });
   }
 
   if (url.pathname === '/internal/health' && request.method === 'GET') {

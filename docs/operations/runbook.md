@@ -38,7 +38,7 @@ container and work while it is cold.
 | `GET /internal/db/snapshot` | Download `db/latest.dump`; add `?which=previous` for `db/previous.dump` |
 | `GET /internal/db/snapshot/meta` | Latest snapshot metadata plus `previous` (404 when no snapshot) |
 | `PUT /internal/db/snapshot` | Upload a new dump (>= 1 KiB), rotates latest -> previous |
-| `POST /internal/db/reset` | Delete **all** objects in `squamed-db-snapshots`; returns `{ ok, deleted, count, at }` |
+| `POST /internal/db/reset` | Stop the container, then delete **all** objects in `squamed-db-snapshots`; returns `{ ok, deleted, count, at, stopped }` |
 | `PUT /internal/audit/archive?day=YYYY-MM-DD&key=...` | Write an audit JSONL slice to `AUDIT_WORM` |
 | `GET /internal/audit/verify/<key>` | Recompute SHA-256 and compare with recorded metadata |
 
@@ -58,25 +58,22 @@ curl -sS -H "x-squamed-internal: $SQUAMED_INTERNAL_TOKEN" \
 
 ## Reset procedure (fresh seed)
 
-`POST /internal/db/reset` only clears the R2 snapshot objects. The currently running container keeps
-its in-memory PostgreSQL data; the fresh seed happens on the **next container start** because
-restore finds no snapshot (`RESTORED=0`).
+`POST /internal/db/reset` stops the running container first (so its snapshot loop cannot recreate
+the dump), then clears all R2 snapshot objects. The fresh seed happens on the **next container
+start** (the next API request), because restore finds no snapshot (`RESTORED=0`).
 
 ```bash
 curl -sS -X POST -H "x-squamed-internal: $SQUAMED_INTERNAL_TOKEN" \
   https://api.squamed-2.opraiz.com/internal/db/reset
-# {"ok":true,"deleted":["db/latest.dump","db/previous.dump"],"count":2,"at":"..."}
+# {"ok":true,"deleted":["db/latest.dump","db/previous.dump"],"count":2,"at":"...","stopped":true}
 
 # Confirm the bucket is empty:
 curl -sS -H "x-squamed-internal: $SQUAMED_INTERNAL_TOKEN" \
   https://api.squamed-2.opraiz.com/internal/health
 ```
 
-Then restart the container (a Worker redeploy, container instance recycle/stop from the Cloudflare
-dashboard or Containers API, or wait for the inactivity timeout). Do not expect existing browser
-sessions to see the reset until the container restarts. If the container is restarted while the
-entrypoint snapshot loop is still running, its next `PUT` recreates `db/latest.dump`; run reset and
-restart promptly, or stop the container first if an exact empty bucket is required.
+`node scripts/reset-demo.mjs` does the reset, waits for the API to boot and seed, and warms the first
+read paths. Existing browser sessions see the reset after the API comes back.
 
 ## Restore drill (quarterly / before demo)
 
@@ -220,7 +217,7 @@ Notes:
    `wrangler tail` for container boot logs; if it crash-loops, check the container logs for
    Postgres init / Flyway / seed failures. If the last snapshot is corrupt, the entrypoint logs
    `restore failed; falling back to a fresh demo` and reseeds; otherwise restore from previous or
-   reset (`POST /internal/db/reset` + restart) to reseed.
+   reset (`POST /internal/db/reset`) to reseed.
 2. **Snapshot missing/stale alert:** check `GET /internal/health`; confirm container is running and
    the entrypoint snapshot loop has `SQUAMED_INTERNAL_TOKEN` (restart container if token was just
    rotated); verify R2 bucket `squamed-db-snapshots` exists and Worker binding `DB_SNAPSHOTS` is
@@ -231,8 +228,8 @@ Notes:
    bucket lock blocks overwrites/deletes of existing audit objects for 30 days; write new keys
    instead of replacing.
 4. **Reset requested / bad data in demo:** call `POST /internal/db/reset`, confirm `GET
-   /internal/health` shows `snapshot.present:false`, restart the container, wait for fresh seed,
-   then verify login and counts. Audit archive is not deleted by reset.
+   /internal/health` shows `snapshot.present:false`; the next API request cold-starts the container
+   and reseeds, then verify login and counts. Audit archive is not deleted by reset.
 5. **Suspected secret leak:** rotate `INTERNAL_TOKEN` and `CLOUDFLARE_AI_TOKEN` (above), restart
    container, revoke leaked Cloudflare API/AI token in dashboard, review `wrangler tail` and
    Cloudflare audit logs. Do not commit `docker/*.env`; rotate any local file values.

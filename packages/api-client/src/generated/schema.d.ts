@@ -39137,7 +39137,9 @@ export interface operations {
     };
     routes: {
         parameters: {
-            query?: never;
+            query?: {
+                hospitalId?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -39157,7 +39159,9 @@ export interface operations {
     };
     configureRoute: {
         parameters: {
-            query?: never;
+            query?: {
+                hospitalId?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -39183,6 +39187,7 @@ export interface operations {
         parameters: {
             query?: {
                 status?: string;
+                hospitalId?: string;
             };
             header?: never;
             path?: never;
@@ -39203,7 +39208,9 @@ export interface operations {
     };
     dispatch: {
         parameters: {
-            query?: never;
+            query?: {
+                hospitalId?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -39227,7 +39234,9 @@ export interface operations {
     };
     recordResult: {
         parameters: {
-            query?: never;
+            query?: {
+                hospitalId?: string;
+            };
             header?: never;
             path: {
                 id: string;
@@ -39253,7 +39262,9 @@ export interface operations {
     };
     findings: {
         parameters: {
-            query?: never;
+            query?: {
+                hospitalId?: string;
+            };
             header?: never;
             path: {
                 id: string;
@@ -39275,7 +39286,9 @@ export interface operations {
     };
     recordFinding: {
         parameters: {
-            query?: never;
+            query?: {
+                hospitalId?: string;
+            };
             header?: never;
             path: {
                 id: string;
@@ -53583,7 +53596,9 @@ export interface operations {
     };
     wards: {
         parameters: {
-            query?: never;
+            query?: {
+                hospitalId?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -54567,4 +54582,4 @@ export interface operations {
         };
     };
 }
-// openapi snapshot sha256: 3783820408a8e76cfd84a930ef48912630b8f3357bb1abcb21cf11f27d996db9
+// openapi snapshot sha256: 6071ca2b4d88031645b6706fd0ca9adf3d3bee3acbb2156fc24936e2f62d889c

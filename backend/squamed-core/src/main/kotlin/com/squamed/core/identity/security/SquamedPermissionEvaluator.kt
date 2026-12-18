@@ -77,10 +77,12 @@ class SquamedPermissionEvaluator(
   }
 
   private fun loadRoles(userId: UUID): Set<String> =
-    userRoleRepository
-      .findByUserId(userId)
-      .map { it.role.name }
-      .toSet()
+    transactionTemplate.execute {
+      userRoleRepository
+        .findByUserId(userId)
+        .mapNotNull { it.role.name }
+        .toSet()
+    } ?: emptySet()
 
   private fun matchPermission(
     granted: String,

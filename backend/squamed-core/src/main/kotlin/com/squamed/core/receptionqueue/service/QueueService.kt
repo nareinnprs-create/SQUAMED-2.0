@@ -549,10 +549,13 @@ class QueueService(
     queueType: String,
     queueDate: LocalDate,
   ): String {
-    val latest = queueEntryRepository.findTopByQueueTypeAndQueueDateOrderByTokenNumberDesc(hospitalId, queueType, queueDate)
-    val sequence = latest?.tokenNumber?.substringAfter('-')?.toIntOrNull() ?: 0
     val prefix = queueType.take(1).uppercase()
-    return String.format("%s-%02d", prefix, sequence + 1)
+    // Count today's tokens rather than sorting token numbers: paper re-entry tokens (e.g. C-7979786)
+    // are arbitrary strings and must not hijack the daily sequence.
+    val used = queueEntryRepository.findTokenNumbers(hospitalId, queueType, queueDate).toSet()
+    var sequence = used.size + 1
+    while (used.contains(String.format("%s-%02d", prefix, sequence))) sequence += 1
+    return String.format("%s-%02d", prefix, sequence)
   }
 
   private fun findTodayEntry(

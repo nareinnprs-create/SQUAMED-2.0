@@ -245,3 +245,13 @@ touches have a measured number.
 
 ### Session 22 - audit log tenant scoping
 - Fixed the residual cross-tenant read noted in Session 21: GET /audit/logs now filters by the caller's hospital (platform admin with no hospital still sees all). Deployed API c70cdeef; sysadmin GET /audit/logs 200 after boot.
+
+### Session 23 - browser form submissions, Kotlin tests, and the last residuals
+- Four subagents submitted modal/form writes through the hosted browser by domain and one ran the full backend suite:
+  - Front desk/revenue: registration, visit/walk-in, passes/receipts, appointments, queue, downtime, patient detail, emergency triage/bay/mass casualty, billing charge/invoice/payment/cancel/tariff, insurance payer/policy/preauth/claim/risk, finance close, kiosk check-in, EMPI approve/reject/unmerge - all passed; fixed VisitDto patientName (VisitRegistrar resolves names for visits and queue entries) so reception no longer shows UUID fragments.
+  - Clinical/diagnostics: consult, nursing, ward, surgery, ICU, lab, radiology, therapy, blood bank, CSSD, kitchen, pharmacy submissions passed; fixed orders delayed encounter selection, radiology selected refresh after draft, lab Release visibility via resultStatus, anaesthesia airway enum values.
+  - Platform/governance: all forms passed; fixed marketplace installs hospitalId filter, communication member requirement, telemedicine cancel state, workflow step config JSON.
+  - Backend: gradlew test 77/77 + ktlintCheck + bootJar pass; task status/assignee and overdue assignee filters fixed in TaskService/TaskController; ktlint formatted 6 files.
+  - Residual queue bug found while re-running checks: paper re-entry tokens (C-7979786) hijacked nextToken's lexicographic max and duplicated token numbers caused 500 on GET /queue/entries/...; nextToken now counts today's tokens and skips used numbers, and token lookup returns the first row on duplicates.
+- Hosted verification after deploy: verify-role-writes 36/36, verify-audit-fixes 23/23, proof-demo 13/13, verify-ui-hosted 17/17, interaction sweep 35 seats PASS, and a dedicated read-only subagent re-verified all 10 deployed fixes in the hosted browser (all PASS).
+- Deployed API 29601f28 and web 3e161a17; contract regenerated from live /api-docs (950 operations) with api-client + sdk codegen. Cleaned probe admissions/beds back to available so the demo can admit again.

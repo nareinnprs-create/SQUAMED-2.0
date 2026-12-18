@@ -43,7 +43,7 @@ interface QueueEntryRepository : JpaRepository<QueueEntry, UUID> {
   ): List<QueueEntry>
 
   @Query(
-    "select e from QueueEntry e where (:hid is null or e.hospitalId = :hid) and e.queueType = :queueType and e.tokenNumber = :tokenNumber and e.queueDate = :queueDate",
+    "select e from QueueEntry e where (:hid is null or e.hospitalId = :hid) and e.queueType = :queueType and e.tokenNumber = :tokenNumber and e.queueDate = :queueDate order by e.createdAt asc limit 1",
   )
   fun findByQueueTypeAndTokenNumberAndQueueDate(
     @Param("hid") hospitalId: UUID?,
@@ -51,6 +51,15 @@ interface QueueEntryRepository : JpaRepository<QueueEntry, UUID> {
     @Param("tokenNumber") tokenNumber: String,
     @Param("queueDate") queueDate: LocalDate,
   ): QueueEntry?
+
+  @Query(
+    "select e.tokenNumber from QueueEntry e where (:hid is null or e.hospitalId = :hid) and e.queueType = :queueType and e.queueDate = :queueDate",
+  )
+  fun findTokenNumbers(
+    @Param("hid") hospitalId: UUID?,
+    @Param("queueType") queueType: String,
+    @Param("queueDate") queueDate: LocalDate,
+  ): List<String>
 
   @Query("select e from QueueEntry e where (:hid is null or e.hospitalId = :hid) and e.queueType = :queueType and e.queueDate = :queueDate")
   fun findByQueueTypeAndQueueDate(

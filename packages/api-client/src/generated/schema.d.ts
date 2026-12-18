@@ -13748,6 +13748,7 @@ export interface components {
             followUpOf?: string;
             /** Format: date-time */
             createdAt?: string;
+            patientName?: string;
         };
         ConsultReceiptIssueDto: {
             amountQar?: number;
@@ -41126,7 +41127,9 @@ export interface operations {
     };
     overdueTasks: {
         parameters: {
-            query?: never;
+            query?: {
+                assigneeId?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -45640,4 +45643,4 @@ export interface operations {
         };
     };
 }
-// openapi snapshot sha256: ce435e8cbdbfce8b6a866b7620d8323200c135c148f3b44195fa8fb5b8bd4e4a
+// openapi snapshot sha256: dc6f1d807df60e6237dd394266c12a62b7da212bfd97dc81568bf8b2348ae156

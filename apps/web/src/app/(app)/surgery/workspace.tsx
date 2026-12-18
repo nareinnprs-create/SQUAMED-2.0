@@ -19,6 +19,7 @@ import {
   TableRow,
 } from '@squamed/ui';
 import type { BadgeVariant } from '@squamed/ui';
+import { useOptionalAuth } from '@squamed/auth';
 import { Can } from '@/components/can';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 
@@ -90,6 +91,9 @@ const CHECKLIST_STAGES = [
  * post-op notes, and the anaesthesia record with monitoring.
  */
 export function SurgeryWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
+  const auth = useOptionalAuth();
+  const permissions = auth?.user?.permissions ?? [];
+  const canReadPatients = permissions.length === 0 || permissions.includes('patient:read:patient');
   const [rooms, setRooms] = useState<OtRoom[]>([]);
   const [schedules, setSchedules] = useState<Schedule[]>([]);
   const [names, setNames] = useState<Record<string, string>>({});
@@ -121,6 +125,7 @@ export function SurgeryWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
   useRealtimeRefresh(['anaesthesia', 'encounter'], load);
 
   useEffect(() => {
+    if (!canReadPatients) return;
     const ids = [...new Set(schedules.map((s) => s.patientId))].filter((id) => id && !names[id]);
     if (ids.length === 0) return;
     let cancelled = false;
@@ -136,7 +141,7 @@ export function SurgeryWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
     return () => {
       cancelled = true;
     };
-  }, [apiFetch, schedules, names]);
+  }, [apiFetch, schedules, names, canReadPatients]);
 
   async function setStatus(schedule: Schedule, status: string) {
     setBusy(true);

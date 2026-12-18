@@ -7,11 +7,19 @@ import { DataTable } from '@/components/data-table';
 
 type Row = Record<string, unknown>;
 
+// Local calendar date: toISOString() is UTC and slips a day for IST evenings/mornings.
+function localDate(date: Date): string {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+}
+
 export function GroupWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: RequestInit) => Promise<T> }) {
   const [groups, setGroups] = useState<Row[]>([]);
   const [groupId, setGroupId] = useState('');
-  const [from, setFrom] = useState(new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().slice(0, 10));
-  const [to, setTo] = useState(new Date().toISOString().slice(0, 10));
+  const [from, setFrom] = useState(() => {
+    const now = new Date();
+    return localDate(new Date(now.getFullYear(), now.getMonth(), 1));
+  });
+  const [to, setTo] = useState(() => localDate(new Date()));
   const [consolidation, setConsolidation] = useState<Row | null>(null);
   const [hospitals, setHospitals] = useState<Row[]>([]);
   const [intercompany, setIntercompany] = useState<Row[]>([]);
@@ -44,12 +52,12 @@ export function GroupWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Requ
     setBusy(true);
     try {
       const [cons, inter, refs, dir, intel, bench] = await Promise.all([
-        apiFetch<Row>(`/group/${groupId}/consolidation?from=${from}&to=${to}`).catch(() => null),
+        apiFetch<Row>(`/group/${groupId}/consolidation?from=${from}&to=${to}&currency=INR`).catch(() => null),
         apiFetch<Row[]>(`/group/${groupId}/intercompany`).catch(() => [] as Row[]),
         apiFetch<Row[]>('/group/referrals').catch(() => [] as Row[]),
-        apiFetch<Row[]>(`/group/${groupId}/directory`).catch(() => [] as Row[]),
-        apiFetch<Row>(`/group/${groupId}/intelligence`).catch(() => null),
-        apiFetch<Row>(`/group/${groupId}/benchmarks?metric=OCCUPANCY`).catch(() => null),
+        apiFetch<Row[]>(`/group/groups/${groupId}/directory`).catch(() => [] as Row[]),
+        apiFetch<Row>(`/group/groups/${groupId}/intelligence`).catch(() => null),
+        apiFetch<Row>(`/group/groups/${groupId}/benchmarks?metric=OCCUPANCY`).catch(() => null),
       ]);
       setConsolidation(cons);
       setHospitals(Array.isArray(cons?.hospitals) ? (cons.hospitals as Row[]) : []);

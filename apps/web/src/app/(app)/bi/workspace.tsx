@@ -6,8 +6,15 @@ import { DataTable } from '@/components/data-table';
 
 type Row = Record<string, unknown>;
 
+// Only these seats have a dashboard definition in BiService; every other reader gets the executive one.
+const DASHBOARD_ROLES = ['CEO', 'COO', 'CFO', 'CMO', 'NURSING', 'FACILITIES'];
+
+function localPeriod(date: Date): string {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+}
+
 export function BiWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: RequestInit) => Promise<T> }) {
-  const [period, setPeriod] = useState(new Date().toISOString().slice(0, 7));
+  const [period, setPeriod] = useState(() => localPeriod(new Date()));
   const [role, setRole] = useState('');
   const [kpis, setKpis] = useState<Row[] | Row | null>(null);
   const [dashboard, setDashboard] = useState<Row[] | Row | null>(null);
@@ -22,7 +29,8 @@ export function BiWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Request
     void (async () => {
       try {
         const me = await apiFetch<{ roles?: string[] }>('/auth/me');
-        setRole(me?.roles?.[0] ?? 'CEO');
+        const primary = (me?.roles?.[0] ?? 'CEO').toUpperCase();
+        setRole(DASHBOARD_ROLES.includes(primary) ? primary : 'CEO');
       } catch {
         setRole('CEO');
       }

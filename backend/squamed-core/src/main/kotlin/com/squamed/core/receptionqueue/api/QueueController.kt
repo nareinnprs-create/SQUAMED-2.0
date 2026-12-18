@@ -51,7 +51,7 @@ class QueueController(
 
   /** The doctors a token can be issued for: the reception form needs a pickable list. */
   @GetMapping("/doctors")
-  @RequiresPermission("queue:read:queue")
+  @RequiresPermission("reception:read:visit")
   @Transactional(readOnly = true)
   fun doctors(
     @AuthenticationPrincipal principal: SquamedPrincipal,

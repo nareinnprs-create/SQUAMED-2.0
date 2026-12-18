@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { PageHeader } from '@squamed/ui';
+import { useOptionalAuth } from '@squamed/auth';
 import { useApi } from '@/lib/use-api';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 import { REALTIME_EVENT, useRealtime, type RealtimeFrame } from '@/providers/RealtimeProvider';
@@ -58,7 +59,15 @@ function tile(label: string, value: string, tone?: 'critical' | 'warning') {
  */
 export default function WallboardPage() {
   const { apiFetch, isReady } = useApi();
+  const auth = useOptionalAuth();
   const { connected } = useRealtime();
+  const permissions = auth?.user?.permissions ?? [];
+  // Each panel is loaded only for seats that may read it, so a wallboard seat without ED or theatre
+  // rights still gets the bed board instead of three 403s.
+  const canRead = (permission: string) => permissions.length === 0 || permissions.includes(permission);
+  const canReadEd = canRead('ops:read:ops');
+  const canReadBeds = canRead('ipd:read:admission');
+  const canReadTheatre = canRead('surgery:read:surgery');
   const [ed, setEd] = useState<EdDashboard | null>(null);
   const [beds, setBeds] = useState<BedRow[]>([]);
   const [theatre, setTheatre] = useState<Schedule[]>([]);
@@ -68,14 +77,14 @@ export default function WallboardPage() {
   const load = useCallback(async () => {
     if (!isReady) return;
     const [edBoard, bedBoard, schedules] = await Promise.all([
-      apiFetch<EdDashboard>('/ops/ed/dashboard').catch(() => null),
-      apiFetch<BedRow[]>('/beds/board').catch(() => [] as BedRow[]),
-      apiFetch<Schedule[]>('/surgery/schedules').catch(() => [] as Schedule[]),
+      canReadEd ? apiFetch<EdDashboard>('/ops/ed/dashboard').catch(() => null) : Promise.resolve(null),
+      canReadBeds ? apiFetch<BedRow[]>('/beds/board').catch(() => [] as BedRow[]) : Promise.resolve([] as BedRow[]),
+      canReadTheatre ? apiFetch<Schedule[]>('/surgery/schedules').catch(() => [] as Schedule[]) : Promise.resolve([] as Schedule[]),
     ]);
     setEd(edBoard);
     setBeds(Array.isArray(bedBoard) ? bedBoard : []);
     setTheatre(Array.isArray(schedules) ? schedules : []);
-  }, [apiFetch, isReady]);
+  }, [apiFetch, isReady, canReadEd, canReadBeds, canReadTheatre]);
 
   useEffect(() => {
     void load();

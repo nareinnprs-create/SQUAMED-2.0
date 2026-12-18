@@ -19,6 +19,7 @@ import {
   TableRow,
 } from '@squamed/ui';
 import type { BadgeVariant } from '@squamed/ui';
+import { useOptionalAuth } from '@squamed/auth';
 import { Can } from '@/components/can';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 
@@ -77,6 +78,9 @@ function bedTone(status: string): BadgeVariant {
  * transfer/discharge/checklist/diet actions reception and administration run.
  */
 export function WardWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
+  const auth = useOptionalAuth();
+  const permissions = auth?.user?.permissions ?? [];
+  const canReadPatients = permissions.length === 0 || permissions.includes('patient:read:patient');
   const [beds, setBeds] = useState<BedRow[]>([]);
   const [admissions, setAdmissions] = useState<Admission[]>([]);
   const [requests, setRequests] = useState<AdmissionRequest[]>([]);
@@ -111,6 +115,7 @@ export function WardWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
   useRealtimeRefresh(['admission', 'patient', 'encounter'], load);
 
   useEffect(() => {
+    if (!canReadPatients) return;
     const ids = [...new Set([...admissions.map((a) => a.patientId), ...requests.map((r) => r.patientId), ...beds.map((b) => b.patientId ?? '')])].filter(
       (id) => id && !names[id],
     );
@@ -128,7 +133,7 @@ export function WardWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
     return () => {
       cancelled = true;
     };
-  }, [apiFetch, admissions, requests, beds, names]);
+  }, [apiFetch, admissions, requests, beds, names, canReadPatients]);
 
   const availableBeds = beds.filter((b) => b.status === 'available');
 

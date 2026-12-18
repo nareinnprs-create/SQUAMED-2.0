@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { useOptionalAuth } from '@squamed/auth';
 import { ApiError } from '@/lib/use-api';
 import {
   Badge,
@@ -113,6 +114,9 @@ export function DowntimeWorkspace({
   apiFetch: <T>(path: string, options?: RequestInit) => Promise<T>;
   hospitalId: string | null;
 }) {
+  const auth = useOptionalAuth();
+  const permissions = auth?.user?.permissions ?? [];
+  const canRead = (permission: string) => permissions.length === 0 || permissions.includes(permission);
   const [tab, setTab] = useState('log');
   const [windows, setWindows] = useState<DowntimeWindow[] | null>(null);
   const [reason, setReason] = useState('');
@@ -208,7 +212,7 @@ export function DowntimeWorkspace({
           throw e;
         }
       };
-      const list = await readOrEmpty<PackAppointment>('/appointments?limit=200');
+      const list = canRead('scheduling:read:appointment') ? await readOrEmpty<PackAppointment>('/appointments?limit=200') : [];
       const todays = (Array.isArray(list) ? list : []).filter((a) => (a.scheduledStart ?? '').slice(0, 10) === today);
       const [windowList, board] = await Promise.all([
         readOrEmpty<DowntimeWindow>('/downtime/windows'),
@@ -217,8 +221,8 @@ export function DowntimeWorkspace({
       const open = (Array.isArray(windowList) ? windowList : []).find((w) => w.open) ?? null;
       const appointments = await Promise.all(
         todays.map(async (a) => {
-          let patient = '—';
-          if (a.patientId) {
+          let patient = '-';
+          if (a.patientId && canRead('patient:read:patient')) {
             try {
               const p = await apiFetch<{ firstName?: string | null; lastName?: string | null }>(`/patients/${a.patientId}`);
               patient = [p?.firstName, p?.lastName].filter(Boolean).join(' ') || '—';

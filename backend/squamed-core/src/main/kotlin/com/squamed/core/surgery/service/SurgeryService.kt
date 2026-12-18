@@ -347,13 +347,15 @@ class SurgeryService(
   ): PreOpChecklistView {
     val schedule = findSchedule(id, hospitalId)
     val item = dto.checklistItem ?: throw IllegalArgumentException("SURGERY_CHECKLIST_ITEM_REQUIRED")
+    val stage = dto.stage?.trim()?.uppercase()?.takeIf { it in WHO_ITEMS.keys }
     return PreOpChecklistView.from(
       checklistRepository.save(
         PreOpChecklist(
           hospitalId = schedule.hospitalId,
           surgeryScheduleId = id,
           checklistItem = item,
-          category = dto.category,
+          category = dto.category ?: stage?.let { "who" },
+          stage = stage,
         ).also { it.createdBy = actorId },
       ),
     )
@@ -525,11 +527,32 @@ class SurgeryService(
       }
     }
     val rows = checklistRepository.findBySurgeryScheduleIdOrderByCreatedAtAsc(scheduleId)
+    return whoView(scheduleId, rows)
+  }
+
+  @Transactional(readOnly = true)
+  fun getWhoChecklist(
+    scheduleId: UUID,
+    hospitalId: UUID?,
+  ): WhoChecklistView {
+    findSchedule(scheduleId, hospitalId)
+    return whoView(scheduleId, checklistRepository.findBySurgeryScheduleIdOrderByCreatedAtAsc(scheduleId))
+  }
+
+  // The staged view groups on stage, falling back to category so items added before stage existed still show.
+  private fun whoView(
+    scheduleId: UUID,
+    rows: List<PreOpChecklist>,
+  ): WhoChecklistView {
+    fun stageOf(row: PreOpChecklist): String? {
+      val raw = row.stage?.takeIf { it.isNotBlank() } ?: row.category ?: return null
+      return raw.trim().uppercase().takeIf { it in WHO_ITEMS.keys }
+    }
     return WhoChecklistView(
       scheduleId = scheduleId,
-      signIn = rows.filter { it.stage == "SIGN_IN" }.map { PreOpChecklistView.from(it) },
-      timeOut = rows.filter { it.stage == "TIME_OUT" }.map { PreOpChecklistView.from(it) },
-      signOut = rows.filter { it.stage == "SIGN_OUT" }.map { PreOpChecklistView.from(it) },
+      signIn = rows.filter { stageOf(it) == "SIGN_IN" }.map { PreOpChecklistView.from(it) },
+      timeOut = rows.filter { stageOf(it) == "TIME_OUT" }.map { PreOpChecklistView.from(it) },
+      signOut = rows.filter { stageOf(it) == "SIGN_OUT" }.map { PreOpChecklistView.from(it) },
     )
   }
 

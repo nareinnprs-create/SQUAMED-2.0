@@ -136,6 +136,14 @@ class SurgeryController(
   ): ApiResponse<List<PreOpChecklistView>> = ApiResponse.ok(surgeryService.listChecklist(id, principal.hospitalId))
 
   // 04.06 WHO staged checklist, consumables -> charge events, SSI flag.
+  @GetMapping("/schedules/{id}/checklist/who")
+  @RequiresPermission("surgery:read:surgery")
+  @Transactional(readOnly = true)
+  fun getWhoChecklist(
+    @PathVariable id: UUID,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<WhoChecklistView> = ApiResponse.ok(surgeryService.getWhoChecklist(id, principal.hospitalId))
+
   @PostMapping("/schedules/{id}/checklist/who")
   @ResponseStatus(HttpStatus.CREATED)
   @RequiresPermission("surgery:write:surgery")

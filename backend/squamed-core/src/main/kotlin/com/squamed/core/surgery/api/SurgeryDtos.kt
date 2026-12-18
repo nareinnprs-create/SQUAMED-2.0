@@ -71,6 +71,7 @@ data class ImplantCreateDto(
 data class ChecklistCreateDto(
   val checklistItem: String? = null,
   val category: String? = null,
+  val stage: String? = null,
 )
 
 data class IntraOpCreateDto(

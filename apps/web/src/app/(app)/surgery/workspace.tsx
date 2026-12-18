@@ -94,6 +94,7 @@ export function SurgeryWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
   const auth = useOptionalAuth();
   const permissions = auth?.user?.permissions ?? [];
   const canReadPatients = permissions.length === 0 || permissions.includes('patient:read:patient');
+  const canWriteSurgery = permissions.length === 0 || permissions.includes('surgery:write:surgery');
   const [rooms, setRooms] = useState<OtRoom[]>([]);
   const [schedules, setSchedules] = useState<Schedule[]>([]);
   const [names, setNames] = useState<Record<string, string>>({});
@@ -220,8 +221,10 @@ export function SurgeryWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
   async function openChecklist(schedule: Schedule) {
     setChecklistTarget(schedule);
     setChecklist(null);
+    const path = `/surgery/schedules/${schedule.id}/checklist/who`;
     try {
-      setChecklist(await apiFetch<WhoChecklist>(`/surgery/schedules/${schedule.id}/checklist/who`));
+      // Writers seed the standard WHO items on first open (idempotent); readers only read.
+      setChecklist(canWriteSurgery ? await apiFetch<WhoChecklist>(path, { method: 'POST' }) : await apiFetch<WhoChecklist>(path));
     } catch {
       setChecklist({ signIn: [], timeOut: [], signOut: [] });
     }
@@ -233,7 +236,7 @@ export function SurgeryWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
     try {
       await apiFetch(`/surgery/schedules/${checklistTarget.id}/checklist`, {
         method: 'POST',
-        body: JSON.stringify({ checklistItem: newItem, category: newStage }),
+        body: JSON.stringify({ checklistItem: newItem, stage: newStage, category: 'who' }),
       });
       setNewItem('');
       setChecklist(await apiFetch<WhoChecklist>(`/surgery/schedules/${checklistTarget.id}/checklist/who`));

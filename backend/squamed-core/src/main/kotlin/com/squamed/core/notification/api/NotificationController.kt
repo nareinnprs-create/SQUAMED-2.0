@@ -5,12 +5,15 @@ import com.squamed.core.common.tenant.TenantResolver
 import com.squamed.core.identity.security.RequiresPermission
 import com.squamed.core.identity.security.SquamedPrincipal
 import com.squamed.core.notification.service.NotificationDispatchService
+import com.squamed.core.notification.service.NotificationProviderService
 import com.squamed.core.notification.service.NotificationService
+import com.squamed.core.notification.service.NotificationTemplateService
 import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.transaction.annotation.Transactional
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
+import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
@@ -22,6 +25,8 @@ import java.util.UUID
 class NotificationController(
   private val notificationService: NotificationService,
   private val dispatchService: NotificationDispatchService,
+  private val providerService: NotificationProviderService,
+  private val templateService: NotificationTemplateService,
   private val tenantResolver: TenantResolver,
 ) {
   @GetMapping
@@ -72,4 +77,55 @@ class NotificationController(
     @RequestParam(name = "patientId", required = false) patientId: UUID?,
     @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ApiResponse<List<NotificationRequestView>> = ApiResponse.ok(dispatchService.listRequests(patientId, tenantResolver.pin(principal, null)))
+
+  @PostMapping("/requests/{id}/retry")
+  @RequiresPermission("notification:send:notification")
+  @Transactional
+  fun retryRequest(
+    @PathVariable id: UUID,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<NotificationRequestView> = ApiResponse.ok(dispatchService.retry(tenantResolver.pin(principal, null), id, principal.userId))
+
+  @GetMapping("/providers")
+  @RequiresPermission("notification:send:notification")
+  @Transactional(readOnly = true)
+  fun listProviders(
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<List<ProviderConfigView>> = ApiResponse.ok(providerService.listProviders(tenantResolver.pinOrDefault(principal, null)))
+
+  @PutMapping("/providers/{channel}")
+  @RequiresPermission("notification:manage:provider")
+  @Transactional
+  fun upsertProvider(
+    @PathVariable channel: String,
+    @RequestBody dto: ProviderConfigUpsertDto,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<ProviderConfigView> =
+    ApiResponse.ok(providerService.upsertProvider(tenantResolver.pinOrDefault(principal, null), channel, dto, principal.userId))
+
+  @PostMapping("/providers/{channel}/test")
+  @RequiresPermission("notification:send:notification")
+  @Transactional
+  fun testProvider(
+    @PathVariable channel: String,
+    @RequestBody dto: ProviderTestDto,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<NotificationRequestView> =
+    ApiResponse.ok(dispatchService.testProvider(tenantResolver.pinOrDefault(principal, null), channel, dto, principal.userId))
+
+  @GetMapping("/templates")
+  @RequiresPermission("notification:send:notification")
+  @Transactional(readOnly = true)
+  fun listTemplates(
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<List<NotificationTemplateView>> = ApiResponse.ok(templateService.list(tenantResolver.pinOrDefault(principal, null)))
+
+  @PutMapping("/templates/{code}")
+  @RequiresPermission("notification:manage:template")
+  @Transactional
+  fun upsertTemplate(
+    @PathVariable code: String,
+    @RequestBody dto: NotificationTemplateUpsertDto,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<NotificationTemplateView> = ApiResponse.ok(templateService.upsert(tenantResolver.pinOrDefault(principal, null), code, dto, principal.userId))
 }

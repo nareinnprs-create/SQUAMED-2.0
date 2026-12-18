@@ -38,4 +38,6 @@ class EsanjeevaniReferral(
   var lastAttemptStatus: Int? = null,
   @Column(name = "last_attempt_detail", length = 500)
   var lastAttemptDetail: String? = null,
+  @Column(name = "mode", nullable = false, length = 20)
+  var mode: String = "SANDBOX",
 ) : BaseEntity()

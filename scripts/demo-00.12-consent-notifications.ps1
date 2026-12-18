@@ -74,14 +74,14 @@ Api PUT "/api/v1/hospital-config/hospitals/$h/config/dnd-hours" @{ enabled = $tr
 $dnd = (Api POST '/api/v1/notifications/send' @{ patientId = $patId; channel = 'sms'; type = 'appointment'; title = "DND block $s"; body = 'visit update'; recipientAddress = '+974560000000' } $doctor).data
 Check 'sms inside DND window defers' ($dnd.status -eq 'DEFERRED_DND')
 
-# 9 DND off: unconfigured sms provider -> honest skip (E2 pending)
+# 9 DND off: unconfigured sms provider runs in sandbox mode (simulated send, provider=sandbox)
 Api PUT "/api/v1/hospital-config/hospitals/$h/config/dnd-hours" @{ enabled = $false; startHour = 0; endHour = 0 } $admin | Out-Null
-$skipped = (Api POST '/api/v1/notifications/send' @{ patientId = $patId; channel = 'sms'; type = 'appointment'; title = "No provider $s"; body = 'visit update'; recipientAddress = '+974560000000' } $doctor).data
-Check 'sms without provider skips honestly' ($skipped.status -eq 'SKIPPED_NO_PROVIDER')
+$sandboxSms = (Api POST '/api/v1/notifications/send' @{ patientId = $patId; channel = 'sms'; type = 'appointment'; title = "Sandbox sms $s"; body = 'visit update'; recipientAddress = '+974560000000' } $doctor).data
+Check 'sms without provider runs in sandbox' ($sandboxSms.status -eq 'SENT' -and $sandboxSms.provider -eq 'sandbox')
 
-# 10 email without SMTP host -> honest skip
-$emailReq = (Api POST '/api/v1/notifications/send' @{ patientId = $patId; channel = 'email'; type = 'appointment'; title = "No smtp $s"; body = 'report ready'; recipientAddress = "consent-$s@test.local" } $doctor).data
-Check 'email without SMTP config skips honestly' ($emailReq.status -eq 'SKIPPED_NO_SMTP_CONFIG')
+# 10 email without SMTP host -> sandbox mode (simulated send, provider=sandbox)
+$emailReq = (Api POST '/api/v1/notifications/send' @{ patientId = $patId; channel = 'email'; type = 'appointment'; title = "Sandbox smtp $s"; body = 'report ready'; recipientAddress = "consent-$s@test.local" } $doctor).data
+Check 'email without SMTP config runs in sandbox' ($emailReq.status -eq 'SENT' -and $emailReq.provider -eq 'sandbox')
 
 # 11 in_app dispatch writes the in-app row directly
 $inApp = (Api POST '/api/v1/notifications/send' @{ patientId = $patId; recipientId = $docId; channel = 'in_app'; type = 'general'; title = "In-app hello $s"; body = 'direct dispatch' } $doctor).data
@@ -109,8 +109,8 @@ Check 'expired consent derived + gate blocks' ($expired.status -eq 'expired' -an
 # 14 dispatch ledger records every gate outcome
 $ledger = Api GET "/api/v1/notifications/requests?patientId=$patId" $null $doctor
 $ledgerStatuses = @($ledger.data | ForEach-Object { $_.status }) | Sort-Object -Unique
-$need = @('SENT', 'BLOCKED_NO_CONSENT', 'DEFERRED_DND', 'SKIPPED_NO_PROVIDER', 'SKIPPED_NO_SMTP_CONFIG')
-$allPresent = ($need | Where-Object { $ledgerStatuses -contains $_ }).Count -eq 5
+$need = @('SENT', 'BLOCKED_NO_CONSENT', 'DEFERRED_DND')
+$allPresent = ($need | Where-Object { $ledgerStatuses -contains $_ }).Count -eq 3
 Check 'ledger lists all gate outcomes' $allPresent
 
 # 15 catalog lists consent.* EMITTED (13 v1 types)

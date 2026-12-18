@@ -17,10 +17,13 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  t,
 } from '@squamed/ui';
 import type { BadgeVariant } from '@squamed/ui';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 import { Can } from '@/components/can';
+import { PatientPicker, type PatientOption } from '@/components/patient-picker';
+import { StaffPicker, type StaffOption } from '@/components/staff-picker';
 
 interface MarRow {
   id: string;
@@ -168,14 +171,15 @@ export function NursingWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
   const [patientBarcode, setPatientBarcode] = useState('');
   const [drugBarcode, setDrugBarcode] = useState('');
   const [prnReason, setPrnReason] = useState('');
-  const [secondCheckerId, setSecondCheckerId] = useState('');
+  const [secondChecker, setSecondChecker] = useState<StaffOption | null>(null);
+  const [marPatient, setMarPatient] = useState<PatientOption | null>(null);
 
   function openAdminister(row: MarRow) {
     setMedTarget(row);
     setPatientBarcode('');
     setDrugBarcode('');
     setPrnReason('');
-    setSecondCheckerId('');
+    setSecondChecker(null);
   }
 
   async function administer() {
@@ -189,7 +193,7 @@ export function NursingWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
           patientBarcode,
           drugBarcode,
           prnReason: prnReason.trim() || undefined,
-          secondCheckerId: secondCheckerId.trim() || undefined,
+          secondCheckerId: secondChecker?.id || undefined,
         }),
       });
       setMedTarget(null);
@@ -230,6 +234,7 @@ export function NursingWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
   const [vitalsOpen, setVitalsOpen] = useState(false);
   const [vitalsForm, setVitalsForm] = useState({ systolic: '', diastolic: '', heartRate: '', temperature: '', oxygenSaturation: '' });
   const [vitalsPatient, setVitalsPatient] = useState('');
+  const [vitalsPatientOption, setVitalsPatientOption] = useState<PatientOption | null>(null);
 
   async function recordVitals() {
     if (!vitalsPatient) return;
@@ -248,6 +253,8 @@ export function NursingWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
       });
       setVitalsOpen(false);
       setVitalsForm({ systolic: '', diastolic: '', heartRate: '', temperature: '', oxygenSaturation: '' });
+      setVitalsPatientOption(null);
+      setVitalsPatient('');
       setNotice('Observations recorded');
       await load();
     } catch (e) {
@@ -282,6 +289,7 @@ export function NursingWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
   // --- assessment -----------------------------------------------------------
   const [assessmentOpen, setAssessmentOpen] = useState(false);
   const [assessmentForm, setAssessmentForm] = useState({ patientId: '', assessmentType: 'nursing', findings: '', riskLevel: 'low' });
+  const [assessmentPatient, setAssessmentPatient] = useState<PatientOption | null>(null);
 
   async function saveAssessment() {
     if (!assessmentForm.patientId) return;
@@ -293,6 +301,7 @@ export function NursingWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
       });
       setAssessmentOpen(false);
       setAssessmentForm({ patientId: '', assessmentType: 'nursing', findings: '', riskLevel: 'low' });
+      setAssessmentPatient(null);
       setNotice('Assessment saved');
       await load();
     } catch (e) {
@@ -305,6 +314,7 @@ export function NursingWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
   // --- care plan ------------------------------------------------------------
   const [planOpen, setPlanOpen] = useState(false);
   const [planForm, setPlanForm] = useState({ patientId: '', title: '', problem: '', goal: '', interventions: '' });
+  const [planPatient, setPlanPatient] = useState<PatientOption | null>(null);
 
   async function savePlan() {
     if (!planForm.patientId) return;
@@ -313,6 +323,7 @@ export function NursingWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
       await apiFetch('/nursing/careplans', { method: 'POST', body: JSON.stringify(planForm) });
       setPlanOpen(false);
       setPlanForm({ patientId: '', title: '', problem: '', goal: '', interventions: '' });
+      setPlanPatient(null);
       setNotice('Care plan saved');
       await load();
     } catch (e) {
@@ -322,23 +333,24 @@ export function NursingWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
     }
   }
 
-  const patientOptions = Object.entries(names);
+  const visibleMar = marPatient ? mar.filter((row) => row.patientId === marPatient.id) : mar;
+  const patientLabel = (patientId: string) => names[patientId] ?? patientId.slice(0, 8);
 
   return (
     <div style={{ padding: 24 }}>
       <PageHeader
-        title="Nursing"
-        description="Medication round, observations, handover, assessments and care plans."
+        title={t('Nursing')}
+        description={t('Medication round, observations, handover, assessments and care plans.')}
         actions={
           <div style={{ display: 'flex', gap: 8 }}>
             <Button variant="outline" onClick={() => void load()}>
-              Refresh
+              {t('Refresh')}
             </Button>
             <Can anyOf="nursing:write:nursing">
               <Button variant="outline" onClick={() => setVitalsOpen(true)}>
-                Record observations
+                {t('Record observations')}
               </Button>
-              <Button onClick={() => setHandoverOpen(true)}>New handover</Button>
+              <Button onClick={() => setHandoverOpen(true)}>{t('New handover')}</Button>
             </Can>
           </div>
         }
@@ -349,26 +361,37 @@ export function NursingWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
 
       <Stack gap={16}>
         <ContentPanel>
-          <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Medication round (eMAR)</h2>
+          <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>{t('Medication round (eMAR)')}</h2>
+          <div style={{ maxWidth: 420, marginBottom: 12 }}>
+            <PatientPicker
+              apiFetch={apiFetch}
+              label="Filter medication round by patient"
+              value={marPatient}
+              onSelect={setMarPatient}
+              onClear={() => setMarPatient(null)}
+            />
+          </div>
           <Table>
-            <TableHead>
+            <TableHeader>
               <TableRow>
-                <TableHeader>Patient</TableHeader>
-                <TableHeader>Medicine</TableHeader>
-                <TableHeader>Dose</TableHeader>
-                <TableHeader>Route</TableHeader>
-                <TableHeader>Scheduled</TableHeader>
-                <TableHeader>Status</TableHeader>
-                <TableHeader />
+                <TableHead>{t('Patient')}</TableHead>
+                <TableHead>{t('Medicine')}</TableHead>
+                <TableHead>{t('Dose')}</TableHead>
+                <TableHead>{t('Route')}</TableHead>
+                <TableHead>{t('Scheduled')}</TableHead>
+                <TableHead>{t('Status')}</TableHead>
+                <TableHead />
               </TableRow>
-            </TableHead>
+            </TableHeader>
             <TableBody>
-              {mar.length === 0 ? (
+              {visibleMar.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={7}>No medication scheduled.</TableCell>
+                  <TableCell colSpan={7}>
+                    {marPatient ? 'No medication scheduled for this patient.' : 'No medication scheduled.'}
+                  </TableCell>
                 </TableRow>
               ) : null}
-              {mar.map((row) => (
+              {visibleMar.map((row) => (
                 <TableRow key={row.id}>
                   <TableCell>{names[row.patientId] ?? row.patientId.slice(0, 8)}</TableCell>
                   <TableCell>
@@ -385,10 +408,10 @@ export function NursingWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
                       <Can anyOf="nursing:write:nursing">
                         <div style={{ display: 'flex', gap: 6 }}>
                           <Button size="sm" disabled={busy} onClick={() => openAdminister(row)}>
-                            Administer
+                            {t('Administer')}
                           </Button>
                           <Button size="sm" variant="outline" disabled={busy} onClick={() => setOmitTarget(row)}>
-                            Omit
+                            {t('Omit')}
                           </Button>
                         </div>
                       </Can>
@@ -401,22 +424,22 @@ export function NursingWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
         </ContentPanel>
 
         <ContentPanel>
-          <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Observations</h2>
+          <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>{t('Observations')}</h2>
           <Table>
-            <TableHead>
+            <TableHeader>
               <TableRow>
-                <TableHeader>Patient</TableHeader>
-                <TableHeader>BP</TableHeader>
-                <TableHeader>HR</TableHeader>
-                <TableHeader>Temp</TableHeader>
-                <TableHeader>SpO2</TableHeader>
-                <TableHeader>Recorded</TableHeader>
+                <TableHead>{t('Patient')}</TableHead>
+                <TableHead>{t('BP')}</TableHead>
+                <TableHead>{t('HR')}</TableHead>
+                <TableHead>{t('Temp')}</TableHead>
+                <TableHead>{t('SpO2')}</TableHead>
+                <TableHead>{t('Recorded')}</TableHead>
               </TableRow>
-            </TableHead>
+            </TableHeader>
             <TableBody>
               {vitals.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={6}>No observations recorded.</TableCell>
+                  <TableCell colSpan={6}>{t('No observations recorded.')}</TableCell>
                 </TableRow>
               ) : null}
               {vitals.map((v) => (
@@ -436,14 +459,14 @@ export function NursingWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 16 }}>
           <ContentPanel>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-              <h2 style={{ margin: 0, fontSize: 16 }}>Handover</h2>
+              <h2 style={{ margin: 0, fontSize: 16 }}>{t('Handover')}</h2>
               <Can anyOf="nursing:write:nursing">
                 <Button size="sm" variant="outline" onClick={() => setHandoverOpen(true)}>
-                  New
+                  {t('New')}
                 </Button>
               </Can>
             </div>
-            {handovers.length === 0 ? <span style={{ fontSize: 13, color: 'var(--sq-fg-muted)' }}>No handovers.</span> : null}
+            {handovers.length === 0 ? <span style={{ fontSize: 13, color: 'var(--sq-fg-muted)' }}>{t('No handovers.')}</span> : null}
             <div style={{ display: 'grid', gap: 10 }}>
               {handovers.slice(0, 5).map((h) => (
                 <div key={h.id} style={{ borderTop: '1px solid var(--sq-border)', paddingTop: 8 }}>
@@ -458,14 +481,14 @@ export function NursingWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
 
           <ContentPanel>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-              <h2 style={{ margin: 0, fontSize: 16 }}>Assessments</h2>
+              <h2 style={{ margin: 0, fontSize: 16 }}>{t('Assessments')}</h2>
               <Can anyOf="nursing:write:nursing">
                 <Button size="sm" variant="outline" onClick={() => setAssessmentOpen(true)}>
-                  New
+                  {t('New')}
                 </Button>
               </Can>
             </div>
-            {assessments.length === 0 ? <span style={{ fontSize: 13, color: 'var(--sq-fg-muted)' }}>No assessments.</span> : null}
+            {assessments.length === 0 ? <span style={{ fontSize: 13, color: 'var(--sq-fg-muted)' }}>{t('No assessments.')}</span> : null}
             <div style={{ display: 'grid', gap: 8 }}>
               {assessments.slice(0, 5).map((a) => (
                 <div key={a.id} style={{ borderTop: '1px solid var(--sq-border)', paddingTop: 8 }}>
@@ -480,14 +503,14 @@ export function NursingWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
 
           <ContentPanel>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-              <h2 style={{ margin: 0, fontSize: 16 }}>Care plans</h2>
+              <h2 style={{ margin: 0, fontSize: 16 }}>{t('Care plans')}</h2>
               <Can anyOf="nursing:write:nursing">
                 <Button size="sm" variant="outline" onClick={() => setPlanOpen(true)}>
-                  New
+                  {t('New')}
                 </Button>
               </Can>
             </div>
-            {carePlans.length === 0 ? <span style={{ fontSize: 13, color: 'var(--sq-fg-muted)' }}>No care plans.</span> : null}
+            {carePlans.length === 0 ? <span style={{ fontSize: 13, color: 'var(--sq-fg-muted)' }}>{t('No care plans.')}</span> : null}
             <div style={{ display: 'grid', gap: 8 }}>
               {carePlans.slice(0, 5).map((c) => (
                 <div key={c.id} style={{ borderTop: '1px solid var(--sq-border)', paddingTop: 8 }}>
@@ -505,12 +528,12 @@ export function NursingWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
       <Modal
         open={Boolean(medTarget)}
         onClose={() => setMedTarget(null)}
-        title="Administer medicine"
+        title={t('Administer medicine')}
         description={medTarget ? `${medTarget.medicationName} ${medTarget.dose ?? ''}` : undefined}
         footer={
           <>
             <Button variant="outline" onClick={() => setMedTarget(null)}>
-              Cancel
+              {t('Cancel')}
             </Button>
             <Button
               loading={busy}
@@ -518,11 +541,11 @@ export function NursingWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
                 !patientBarcode ||
                 !drugBarcode ||
                 Boolean(medTarget?.isPrn && !prnReason.trim()) ||
-                Boolean(medTarget?.highAlert && !secondCheckerId.trim())
+                Boolean(medTarget?.highAlert && !secondChecker)
               }
               onClick={() => void administer()}
             >
-              Confirm administration
+              {t('Confirm administration')}
             </Button>
           </>
         }
@@ -535,14 +558,15 @@ export function NursingWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
             <Input label="PRN reason (required)" value={prnReason} onChange={(e) => setPrnReason(e.target.value)} />
           ) : null}
           {medTarget?.highAlert ? (
-            <Input
-              label="Second checker user ID (required)"
-              value={secondCheckerId}
-              onChange={(e) => setSecondCheckerId(e.target.value)}
+            <StaffPicker
+              apiFetch={apiFetch}
+              label="Second checker (required)"
+              value={secondChecker ? [secondChecker] : []}
+              onChange={(picked) => setSecondChecker(picked[0] ?? null)}
             />
           ) : null}
           <span style={{ fontSize: 12, color: 'var(--sq-fg-muted)' }}>
-            Demo aid — patient MRN: {medTarget ? mrns[medTarget.patientId] || 'loading…' : ''} · medicine barcode:{' '}
+            {medTarget ? patientLabel(medTarget.patientId) : ''} · patient MRN: {medTarget ? mrns[medTarget.patientId] || 'loading…' : ''} · medicine barcode:{' '}
             {medTarget?.drugCode ?? 'none on this order'}
           </span>
         </Stack>
@@ -551,65 +575,70 @@ export function NursingWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
       <Modal
         open={Boolean(omitTarget)}
         onClose={() => setOmitTarget(null)}
-        title="Omit dose"
-        description={omitTarget?.medicationName}
+        title={t('Omit dose')}
+        description={omitTarget ? `${omitTarget.medicationName} · ${patientLabel(omitTarget.patientId)}` : undefined}
         footer={
           <>
             <Button variant="outline" onClick={() => setOmitTarget(null)}>
-              Cancel
+              {t('Cancel')}
             </Button>
             <Button loading={busy} disabled={!omitReason} onClick={() => void omit()}>
-              Omit
+              {t('Omit')}
             </Button>
           </>
         }
       >
         <Stack gap={12}>
           {error ? <StatusIndicator tone="critical" label={error} /> : null}
-          <Select label="Reason code" value={omitCode} onChange={(e) => setOmitCode(e.target.value)}>
+          <Select label={t('Reason code')} value={omitCode} onChange={(e) => setOmitCode(e.target.value)}>
             {OMISSION_CODES.map((code) => (
               <option key={code} value={code}>
                 {code.replace(/_/g, ' ').toLowerCase()}
               </option>
             ))}
           </Select>
-          <Input label="Reason" value={omitReason} onChange={(e) => setOmitReason(e.target.value)} />
+          <Input label={t('Reason')} value={omitReason} onChange={(e) => setOmitReason(e.target.value)} />
         </Stack>
       </Modal>
 
       <Modal
         open={vitalsOpen}
         onClose={() => setVitalsOpen(false)}
-        title="Record observations"
+        title={t('Record observations')}
         footer={
           <>
             <Button variant="outline" onClick={() => setVitalsOpen(false)}>
-              Cancel
+              {t('Cancel')}
             </Button>
             <Button loading={busy} disabled={!vitalsPatient} onClick={() => void recordVitals()}>
-              Save
+              {t('Save')}
             </Button>
           </>
         }
       >
         <Stack gap={12}>
           {error ? <StatusIndicator tone="critical" label={error} /> : null}
-          <Select label="Patient" value={vitalsPatient} onChange={(e) => setVitalsPatient(e.target.value)}>
-            <option value="">Choose a patient</option>
-            {patientOptions.map(([id, name]) => (
-              <option key={id} value={id}>
-                {name}
-              </option>
-            ))}
-          </Select>
+          <PatientPicker
+            apiFetch={apiFetch}
+            label={t('Patient')}
+            value={vitalsPatientOption}
+            onSelect={(patient) => {
+              setVitalsPatientOption(patient);
+              setVitalsPatient(patient.id);
+            }}
+            onClear={() => {
+              setVitalsPatientOption(null);
+              setVitalsPatient('');
+            }}
+          />
           <div style={{ display: 'flex', gap: 12 }}>
-            <Input label="Systolic" type="number" value={vitalsForm.systolic} onChange={(e) => setVitalsForm({ ...vitalsForm, systolic: e.target.value })} />
-            <Input label="Diastolic" type="number" value={vitalsForm.diastolic} onChange={(e) => setVitalsForm({ ...vitalsForm, diastolic: e.target.value })} />
+            <Input label={t('Systolic')} type="number" value={vitalsForm.systolic} onChange={(e) => setVitalsForm({ ...vitalsForm, systolic: e.target.value })} />
+            <Input label={t('Diastolic')} type="number" value={vitalsForm.diastolic} onChange={(e) => setVitalsForm({ ...vitalsForm, diastolic: e.target.value })} />
           </div>
           <div style={{ display: 'flex', gap: 12 }}>
-            <Input label="Heart rate" type="number" value={vitalsForm.heartRate} onChange={(e) => setVitalsForm({ ...vitalsForm, heartRate: e.target.value })} />
-            <Input label="Temperature" type="number" value={vitalsForm.temperature} onChange={(e) => setVitalsForm({ ...vitalsForm, temperature: e.target.value })} />
-            <Input label="SpO2" type="number" value={vitalsForm.oxygenSaturation} onChange={(e) => setVitalsForm({ ...vitalsForm, oxygenSaturation: e.target.value })} />
+            <Input label={t('Heart rate')} type="number" value={vitalsForm.heartRate} onChange={(e) => setVitalsForm({ ...vitalsForm, heartRate: e.target.value })} />
+            <Input label={t('Temperature')} type="number" value={vitalsForm.temperature} onChange={(e) => setVitalsForm({ ...vitalsForm, temperature: e.target.value })} />
+            <Input label={t('SpO2')} type="number" value={vitalsForm.oxygenSaturation} onChange={(e) => setVitalsForm({ ...vitalsForm, oxygenSaturation: e.target.value })} />
           </div>
         </Stack>
       </Modal>
@@ -617,96 +646,106 @@ export function NursingWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
       <Modal
         open={handoverOpen}
         onClose={() => setHandoverOpen(false)}
-        title="New handover"
+        title={t('New handover')}
         footer={
           <>
             <Button variant="outline" onClick={() => setHandoverOpen(false)}>
-              Cancel
+              {t('Cancel')}
             </Button>
             <Button loading={busy} onClick={() => void saveHandover()}>
-              Save
+              {t('Save')}
             </Button>
           </>
         }
       >
         <Stack gap={12}>
           {error ? <StatusIndicator tone="critical" label={error} /> : null}
-          <Select label="Shift" value={handoverForm.shift} onChange={(e) => setHandoverForm({ ...handoverForm, shift: e.target.value })}>
-            <option value="morning">Morning</option>
-            <option value="evening">Evening</option>
-            <option value="night">Night</option>
+          <Select label={t('Shift')} value={handoverForm.shift} onChange={(e) => setHandoverForm({ ...handoverForm, shift: e.target.value })}>
+            <option value="morning">{t('Morning')}</option>
+            <option value="evening">{t('Evening')}</option>
+            <option value="night">{t('Night')}</option>
           </Select>
-          <Input label="Situation" value={handoverForm.situation} onChange={(e) => setHandoverForm({ ...handoverForm, situation: e.target.value })} />
-          <Input label="Background" value={handoverForm.background} onChange={(e) => setHandoverForm({ ...handoverForm, background: e.target.value })} />
-          <Input label="Assessment" value={handoverForm.assessment} onChange={(e) => setHandoverForm({ ...handoverForm, assessment: e.target.value })} />
-          <Input label="Recommendation" value={handoverForm.recommendation} onChange={(e) => setHandoverForm({ ...handoverForm, recommendation: e.target.value })} />
+          <Input label={t('Situation')} value={handoverForm.situation} onChange={(e) => setHandoverForm({ ...handoverForm, situation: e.target.value })} />
+          <Input label={t('Background')} value={handoverForm.background} onChange={(e) => setHandoverForm({ ...handoverForm, background: e.target.value })} />
+          <Input label={t('Assessment')} value={handoverForm.assessment} onChange={(e) => setHandoverForm({ ...handoverForm, assessment: e.target.value })} />
+          <Input label={t('Recommendation')} value={handoverForm.recommendation} onChange={(e) => setHandoverForm({ ...handoverForm, recommendation: e.target.value })} />
         </Stack>
       </Modal>
 
       <Modal
         open={assessmentOpen}
         onClose={() => setAssessmentOpen(false)}
-        title="New assessment"
+        title={t('New assessment')}
         footer={
           <>
             <Button variant="outline" onClick={() => setAssessmentOpen(false)}>
-              Cancel
+              {t('Cancel')}
             </Button>
             <Button loading={busy} disabled={!assessmentForm.patientId} onClick={() => void saveAssessment()}>
-              Save
+              {t('Save')}
             </Button>
           </>
         }
       >
         <Stack gap={12}>
           {error ? <StatusIndicator tone="critical" label={error} /> : null}
-          <Select label="Patient" value={assessmentForm.patientId} onChange={(e) => setAssessmentForm({ ...assessmentForm, patientId: e.target.value })}>
-            <option value="">Choose a patient</option>
-            {patientOptions.map(([id, name]) => (
-              <option key={id} value={id}>
-                {name}
-              </option>
-            ))}
+          <PatientPicker
+            apiFetch={apiFetch}
+            label={t('Patient')}
+            value={assessmentPatient}
+            onSelect={(patient) => {
+              setAssessmentPatient(patient);
+              setAssessmentForm({ ...assessmentForm, patientId: patient.id });
+            }}
+            onClear={() => {
+              setAssessmentPatient(null);
+              setAssessmentForm({ ...assessmentForm, patientId: '' });
+            }}
+          />
+          <Input label={t('Type')} value={assessmentForm.assessmentType} onChange={(e) => setAssessmentForm({ ...assessmentForm, assessmentType: e.target.value })} />
+          <Select label={t('Risk')} value={assessmentForm.riskLevel} onChange={(e) => setAssessmentForm({ ...assessmentForm, riskLevel: e.target.value })}>
+            <option value="low">{t('Low')}</option>
+            <option value="medium">{t('Medium')}</option>
+            <option value="high">{t('High')}</option>
           </Select>
-          <Input label="Type" value={assessmentForm.assessmentType} onChange={(e) => setAssessmentForm({ ...assessmentForm, assessmentType: e.target.value })} />
-          <Select label="Risk" value={assessmentForm.riskLevel} onChange={(e) => setAssessmentForm({ ...assessmentForm, riskLevel: e.target.value })}>
-            <option value="low">Low</option>
-            <option value="medium">Medium</option>
-            <option value="high">High</option>
-          </Select>
-          <Input label="Findings" value={assessmentForm.findings} onChange={(e) => setAssessmentForm({ ...assessmentForm, findings: e.target.value })} />
+          <Input label={t('Findings')} value={assessmentForm.findings} onChange={(e) => setAssessmentForm({ ...assessmentForm, findings: e.target.value })} />
         </Stack>
       </Modal>
 
       <Modal
         open={planOpen}
         onClose={() => setPlanOpen(false)}
-        title="New care plan"
+        title={t('New care plan')}
         footer={
           <>
             <Button variant="outline" onClick={() => setPlanOpen(false)}>
-              Cancel
+              {t('Cancel')}
             </Button>
             <Button loading={busy} disabled={!planForm.patientId || !planForm.title} onClick={() => void savePlan()}>
-              Save
+              {t('Save')}
             </Button>
           </>
         }
       >
         <Stack gap={12}>
           {error ? <StatusIndicator tone="critical" label={error} /> : null}
-          <Select label="Patient" value={planForm.patientId} onChange={(e) => setPlanForm({ ...planForm, patientId: e.target.value })}>
-            <option value="">Choose a patient</option>
-            {patientOptions.map(([id, name]) => (
-              <option key={id} value={id}>
-                {name}
-              </option>
-            ))}
-          </Select>
-          <Input label="Title" value={planForm.title} onChange={(e) => setPlanForm({ ...planForm, title: e.target.value })} />
-          <Input label="Problem" value={planForm.problem} onChange={(e) => setPlanForm({ ...planForm, problem: e.target.value })} />
-          <Input label="Goal" value={planForm.goal} onChange={(e) => setPlanForm({ ...planForm, goal: e.target.value })} />
-          <Input label="Interventions" value={planForm.interventions} onChange={(e) => setPlanForm({ ...planForm, interventions: e.target.value })} />
+          <PatientPicker
+            apiFetch={apiFetch}
+            label={t('Patient')}
+            value={planPatient}
+            onSelect={(patient) => {
+              setPlanPatient(patient);
+              setPlanForm({ ...planForm, patientId: patient.id });
+            }}
+            onClear={() => {
+              setPlanPatient(null);
+              setPlanForm({ ...planForm, patientId: '' });
+            }}
+          />
+          <Input label={t('Title')} value={planForm.title} onChange={(e) => setPlanForm({ ...planForm, title: e.target.value })} />
+          <Input label={t('Problem')} value={planForm.problem} onChange={(e) => setPlanForm({ ...planForm, problem: e.target.value })} />
+          <Input label={t('Goal')} value={planForm.goal} onChange={(e) => setPlanForm({ ...planForm, goal: e.target.value })} />
+          <Input label={t('Interventions')} value={planForm.interventions} onChange={(e) => setPlanForm({ ...planForm, interventions: e.target.value })} />
         </Stack>
       </Modal>
     </div>

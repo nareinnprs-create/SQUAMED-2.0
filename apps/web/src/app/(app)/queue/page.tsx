@@ -15,6 +15,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  t,
 } from '@squamed/ui';
 import type { BadgeVariant, StatusTone } from '@squamed/ui';
 import { Can } from '@/components/can';
@@ -143,7 +144,7 @@ export default function QueueBoardPage() {
   return (
     <div style={{ padding: 24 }}>
       <PageHeader
-        title="Queue Manager"
+        title={t('Queue Manager')}
         description="Monitor patient flow and manage each service queue."
         actions={
           <>
@@ -157,11 +158,11 @@ export default function QueueBoardPage() {
               </Select>
             </div>
             <Button variant="outline" onClick={() => void loadBoard()}>
-              Refresh
+              {t('Refresh')}
             </Button>
             <Can anyOf="queue:manage:queue">
               <Button loading={callingNext} onClick={() => void callNext()}>
-                Call next
+                {t('Call next')}
               </Button>
             </Can>
           </>
@@ -186,11 +187,11 @@ export default function QueueBoardPage() {
           <TableHeader>
             <TableRow>
               <TableHead>Token</TableHead>
-              <TableHead>Patient name</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>Priority</TableHead>
+              <TableHead>{t('Patient name')}</TableHead>
+              <TableHead>{t('Status')}</TableHead>
+              <TableHead>{t('Priority')}</TableHead>
               <TableHead>Estimated wait</TableHead>
-              <TableHead>Actions</TableHead>
+              <TableHead>{t('Actions')}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -236,7 +237,7 @@ export default function QueueBoardPage() {
                               loading={busy === `skip:${entry.tokenNumber}`}
                               onClick={() => void applyAction(entry.tokenNumber, 'skip')}
                             >
-                              Skip
+                              {t('Skip')}
                             </Button>
                           </>
                         ) : null}
@@ -247,7 +248,7 @@ export default function QueueBoardPage() {
                               loading={busy === `start:${entry.tokenNumber}`}
                               onClick={() => void applyAction(entry.tokenNumber, 'start')}
                             >
-                              Start
+                              {t('Start')}
                             </Button>
                             <Button
                               size="sm"
@@ -255,7 +256,7 @@ export default function QueueBoardPage() {
                               loading={busy === `skip:${entry.tokenNumber}`}
                               onClick={() => void applyAction(entry.tokenNumber, 'skip')}
                             >
-                              Skip
+                              {t('Skip')}
                             </Button>
                           </>
                         ) : null}
@@ -266,7 +267,7 @@ export default function QueueBoardPage() {
                             loading={busy === `complete:${entry.tokenNumber}`}
                             onClick={() => void applyAction(entry.tokenNumber, 'complete')}
                           >
-                            Complete
+                            {t('Complete')}
                           </Button>
                         ) : null}
                       </Stack>

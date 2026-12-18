@@ -114,14 +114,14 @@ class AnalyticsService {
       )
     val revenueToday =
       sumDouble(
-        "select coalesce(sum(i.amountPaidQar), 0) from Invoice i where i.status = 'paid' and i.issuedAt >= :from and i.issuedAt < :to and (:hid is null or i.hospitalId = :hid)",
+        "select coalesce(sum(i.amountPaidInr), 0) from Invoice i where i.status = 'paid' and i.issuedAt >= :from and i.issuedAt < :to and (:hid is null or i.hospitalId = :hid)",
         "from" to todayStart,
         "to" to tomorrowStart,
         "hid" to hospitalId,
       )
     val amountDue =
       sumDouble(
-        "select coalesce(sum(i.amountDueQar), 0) from Invoice i where i.status in ('issued', 'partially_paid') and (:hid is null or i.hospitalId = :hid)",
+        "select coalesce(sum(i.amountDueInr), 0) from Invoice i where i.status in ('issued', 'partially_paid') and (:hid is null or i.hospitalId = :hid)",
         "hid" to hospitalId,
       )
     val dispensationsToday =
@@ -145,8 +145,8 @@ class AnalyticsService {
       labOrdersToday = labOrdersToday,
       labPending = labPending,
       invoicesToday = invoicesToday,
-      revenueTodayQar = revenueToday,
-      amountDueQar = amountDue,
+      revenueTodayInr = revenueToday,
+      amountDueInr = amountDue,
       dispensationsToday = dispensationsToday,
     )
   }
@@ -366,14 +366,14 @@ class AnalyticsService {
 
     fun revenue(from: Instant): Double =
       sumDouble(
-        "select coalesce(sum(i.amountPaidQar), 0) from Invoice i where i.status = 'paid' and i.issuedAt >= :from and (:hid is null or i.hospitalId = :hid)",
+        "select coalesce(sum(i.amountPaidInr), 0) from Invoice i where i.status = 'paid' and i.issuedAt >= :from and (:hid is null or i.hospitalId = :hid)",
         "from" to from,
         "hid" to hospitalId,
       )
 
     val outstanding =
       sumDouble(
-        "select coalesce(sum(i.amountDueQar), 0) from Invoice i where i.status in ('issued', 'partially_paid') and (:hid is null or i.hospitalId = :hid)",
+        "select coalesce(sum(i.amountDueInr), 0) from Invoice i where i.status in ('issued', 'partially_paid') and (:hid is null or i.hospitalId = :hid)",
         "hid" to hospitalId,
       )
     val chargesToday =
@@ -385,10 +385,10 @@ class AnalyticsService {
       )
 
     return BillingStats(
-      revenueTodayQar = revenue(todayStart),
-      revenueThisWeekQar = revenue(weekStart),
-      revenueThisMonthQar = revenue(monthStart),
-      outstandingQar = outstanding,
+      revenueTodayInr = revenue(todayStart),
+      revenueThisWeekInr = revenue(weekStart),
+      revenueThisMonthInr = revenue(monthStart),
+      outstandingInr = outstanding,
       byStatus = groupBy("select i.status, count(i) from Invoice i where (:hid is null or i.hospitalId = :hid) group by i.status", "hid" to hospitalId),
       chargesPostedToday = chargesToday,
       chargesByCategory =

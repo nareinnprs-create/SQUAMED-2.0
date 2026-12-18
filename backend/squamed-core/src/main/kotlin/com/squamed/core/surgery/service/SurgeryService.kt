@@ -67,7 +67,19 @@ class SurgeryService(
   private val consentRepository: com.squamed.core.consent.repository.ConsentRepository,
   private val taskService: com.squamed.core.task.service.TaskService,
   private val eventPublisher: DomainEventPublisher,
+  private val patientRecordRepository: com.squamed.core.patient.repository.PatientRecordRepository,
 ) {
+  private fun scheduleView(schedule: SurgerySchedule): SurgeryScheduleView {
+    val patientName =
+      schedule.patientId?.let { id ->
+        patientRecordRepository
+          .findById(id)
+          .orElse(null)
+          ?.let { listOfNotNull(it.firstName, it.lastName).joinToString(" ").trim().ifBlank { null } }
+      }
+    return SurgeryScheduleView.from(schedule, patientName)
+  }
+
   @Transactional
   fun createOtRoom(
     dto: OtRoomCreateDto,
@@ -113,7 +125,7 @@ class SurgeryService(
         ).also { it.createdBy = actorId },
       )
     publishSurgeryEvent("surgery.scheduled", schedule, actorId)
-    return SurgeryScheduleView.from(schedule)
+    return scheduleView(schedule)
   }
 
   @Transactional(readOnly = true)
@@ -128,14 +140,14 @@ class SurgeryService(
         patientId != null -> scheduleRepository.findByPatientId(hospitalId, patientId)
         else -> scheduleRepository.findAllForHospital(hospitalId)
       }
-    return rows.sortedBy { it.scheduledStartAt }.map { SurgeryScheduleView.from(it) }
+    return rows.sortedBy { it.scheduledStartAt }.map { scheduleView(it) }
   }
 
   @Transactional(readOnly = true)
   fun getSchedule(
     id: UUID,
     hospitalId: UUID?,
-  ): SurgeryScheduleView = SurgeryScheduleView.from(findSchedule(id, hospitalId))
+  ): SurgeryScheduleView = scheduleView(findSchedule(id, hospitalId))
 
   @Transactional
   fun updateStatus(
@@ -182,7 +194,7 @@ class SurgeryService(
     schedule.updatedBy = actorId
     scheduleRepository.save(schedule)
     publishSurgeryEvent("surgery.${target.snakeToKebab()}", schedule, actorId)
-    return SurgeryScheduleView.from(schedule)
+    return scheduleView(schedule)
   }
 
   @Transactional
@@ -201,7 +213,7 @@ class SurgeryService(
     schedule.consentId = consent.id
     schedule.updatedBy = actorId
     scheduleRepository.save(schedule)
-    return SurgeryScheduleView.from(schedule)
+    return scheduleView(schedule)
   }
 
   @Transactional
@@ -213,11 +225,18 @@ class SurgeryService(
   ): OtAllocationView {
     val schedule = findSchedule(id, hospitalId)
     val otRoomId = dto.otRoomId ?: throw IllegalArgumentException("SURGERY_OT_ROOM_REQUIRED")
-    otRoomRepository.findById(otRoomId).orElseThrow { IllegalArgumentException("SURGERY_OT_ROOM_NOT_FOUND") }
+    val room = otRoomRepository.findById(otRoomId).orElseThrow { IllegalArgumentException("SURGERY_OT_ROOM_NOT_FOUND") }
+    if (room.hospitalId != schedule.hospitalId) throw IllegalArgumentException("SURGERY_OT_ROOM_NOT_FOUND")
     val start = dto.startTime ?: throw IllegalArgumentException("SURGERY_ALLOCATION_START_REQUIRED")
     val end = dto.endTime
+    if (end != null && !end.isAfter(start)) throw IllegalArgumentException("SURGERY_ALLOCATION_TIME_INVALID")
     val conflict =
-      end == null || allocationRepository.existsByOtRoomIdAndStartTimeLessThanAndEndTimeGreaterThan(otRoomId, end, start)
+      allocationRepository.findAllByOtRoomId(otRoomId).any { other ->
+        val otherEnd = other.endTime
+        other.surgeryScheduleId != id &&
+          other.status !in setOf("completed", "cancelled") &&
+          (end == null || otherEnd == null || (other.startTime < end && otherEnd > start))
+      }
     if (conflict) throw IllegalArgumentException("SURGERY_OT_CONFLICT")
     val existing = allocationRepository.findBySurgeryScheduleId(id)
     if (existing != null) {
@@ -238,6 +257,15 @@ class SurgeryService(
         ).also { it.createdBy = actorId },
       )
     return OtAllocationView.from(allocation)
+  }
+
+  @Transactional(readOnly = true)
+  fun getAllocation(
+    id: UUID,
+    hospitalId: UUID?,
+  ): OtAllocationView? {
+    findSchedule(id, hospitalId)
+    return allocationRepository.findBySurgeryScheduleId(id)?.let { OtAllocationView.from(it) }
   }
 
   @Transactional
@@ -303,6 +331,7 @@ class SurgeryService(
   ): InstrumentView {
     findSchedule(scheduleId, hospitalId)
     val instrument = findInstrument(instrumentId)
+    if (instrument.surgeryScheduleId != scheduleId) throw IllegalArgumentException("SURGERY_INSTRUMENT_NOT_FOUND")
     // 00.04 tenant sweep: instrumentId is not schedule-scoped, so check the row itself
     requireSameHospital(hospitalId, instrument.hospitalId)
     val status = dto.status ?: throw IllegalArgumentException("SURGERY_INSTRUMENT_STATUS_REQUIRED")
@@ -597,7 +626,7 @@ class SurgeryService(
           surgeryScheduleId = scheduleId,
           name = dto.name.trim(),
           quantity = dto.quantity,
-          unitPriceQar = dto.unitPriceQar,
+          unitPriceInr = dto.unitPriceInr,
           chargeEventId = eventId,
           recordedBy = actorId,
         ).also { it.createdBy = actorId },

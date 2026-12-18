@@ -67,20 +67,31 @@ data class ChannelMemberView(
   val lastReadAt: Instant?,
   val mutedUntil: Instant?,
   val notificationsEnabled: Boolean,
+  val displayName: String? = null,
 ) {
   companion object {
-    fun from(entity: ChannelMember) =
-      ChannelMemberView(
-        id = entity.id,
-        channelId = entity.channelId,
-        userId = entity.userId,
-        role = entity.role,
-        lastReadAt = entity.lastReadAt,
-        mutedUntil = entity.mutedUntil,
-        notificationsEnabled = entity.notificationsEnabled,
-      )
+    fun from(
+      entity: ChannelMember,
+      displayName: String? = null,
+    ) = ChannelMemberView(
+      id = entity.id,
+      channelId = entity.channelId,
+      userId = entity.userId,
+      role = entity.role,
+      lastReadAt = entity.lastReadAt,
+      mutedUntil = entity.mutedUntil,
+      notificationsEnabled = entity.notificationsEnabled,
+      displayName = displayName,
+    )
   }
 }
+
+data class DirectoryMemberView(
+  val userId: UUID,
+  val displayName: String,
+  val email: String,
+  val roles: List<String>,
+)
 
 data class MessageView(
   val id: UUID?,

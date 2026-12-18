@@ -77,7 +77,7 @@ async function main() {
       chargeCode: `RISK-${amount}`,
       category: 'procedure',
       quantity: 1,
-      unitPriceQar: amount,
+      unitPriceInr: amount,
       reason: 'H2.2 verification',
     });
     const invoice = await call(billing, 'POST', '/billing/invoices', { patientId: patient.id, invoiceType: 'OP' });

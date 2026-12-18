@@ -17,9 +17,11 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  t,
 } from '@squamed/ui';
 import type { BadgeVariant } from '@squamed/ui';
 import { Can } from '@/components/can';
+import { humanizeLabel } from '@/lib/labels';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 
 interface Tray {
@@ -41,6 +43,15 @@ interface Cycle {
 interface Traceability {
   tray: Tray;
   cycles: Cycle[];
+}
+
+interface ScheduleOption {
+  id: string;
+  patientId?: string;
+  patientName?: string | null;
+  procedureName: string;
+  status: string;
+  scheduledStartAt: string | null;
 }
 
 type ApiFetch = <T>(path: string, options?: RequestInit) => Promise<T>;
@@ -107,6 +118,7 @@ export function CssdWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
 
   async function createTray() {
     setBusy('new');
+    setError(null);
     try {
       await apiFetch('/ops/cssd/trays', { method: 'POST', body: JSON.stringify(trayForm) });
       setTrayOpen(false);
@@ -129,18 +141,52 @@ export function CssdWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
     if (ok) setCompleteTarget(null);
   }
 
+  const [issueTarget, setIssueTarget] = useState<Tray | null>(null);
+  const [issueScheduleId, setIssueScheduleId] = useState('');
+  const [schedules, setSchedules] = useState<ScheduleOption[]>([]);
+
+  async function openIssue(tray: Tray) {
+    setError(null);
+    setIssueTarget(tray);
+    setIssueScheduleId('');
+    setSchedules([]);
+    try {
+      setSchedules((await apiFetch<ScheduleOption[]>('/surgery/schedules').catch(() => [] as ScheduleOption[])) ?? []);
+    } catch {
+      setSchedules([]);
+    }
+  }
+
+  async function submitIssue() {
+    if (!issueTarget) return;
+    const ok = await act(
+      `/ops/cssd/trays/${issueTarget.id}/issue`,
+      { surgeryScheduleId: issueScheduleId || undefined },
+      issueTarget.id,
+      'Tray issued',
+    );
+    if (ok) setIssueTarget(null);
+  }
+
   return (
     <div style={{ padding: 24 }}>
       <PageHeader
-        title="CSSD"
-        description="Sterile trays, cycles and traceability."
+        title={t('CSSD')}
+        description={t('Sterile trays, cycles and traceability.')}
         actions={
           <div style={{ display: 'flex', gap: 8 }}>
             <Button variant="outline" onClick={() => void load()}>
-              Refresh
+              {t('Refresh')}
             </Button>
             <Can anyOf="ops:write:cssd">
-              <Button onClick={() => setTrayOpen(true)}>Register tray</Button>
+              <Button
+                onClick={() => {
+                  setError(null);
+                  setTrayOpen(true);
+                }}
+              >
+                {t('Register tray')}
+              </Button>
             </Can>
           </div>
         }
@@ -151,20 +197,20 @@ export function CssdWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
 
       <Stack gap={16}>
         <ContentPanel>
-          <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Trays</h2>
+          <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>{t('Trays')}</h2>
           <Table>
-            <TableHead>
+            <TableHeader>
               <TableRow>
-                <TableHeader>Code</TableHeader>
-                <TableHeader>Name</TableHeader>
-                <TableHeader>Status</TableHeader>
-                <TableHeader />
+                <TableHead>{t('Code')}</TableHead>
+                <TableHead>{t('Name')}</TableHead>
+                <TableHead>{t('Status')}</TableHead>
+                <TableHead />
               </TableRow>
-            </TableHead>
+            </TableHeader>
             <TableBody>
               {trays.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={4}>No trays registered.</TableCell>
+                  <TableCell colSpan={4}>{t('No trays registered.')}</TableCell>
                 </TableRow>
               ) : null}
               {trays.map((tray) => {
@@ -174,7 +220,7 @@ export function CssdWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
                     <TableCell>{tray.code}</TableCell>
                     <TableCell>{tray.name}</TableCell>
                     <TableCell>
-                      <Badge variant={trayTone(tray.status)}>{tray.status}</Badge>
+                      <Badge variant={trayTone(tray.status)}>{humanizeLabel(tray.status)}</Badge>
                     </TableCell>
                     <TableCell>
                       <Can anyOf="ops:write:cssd">
@@ -186,22 +232,25 @@ export function CssdWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
                               disabled={busy === tray.id}
                               onClick={() => void act(`/ops/cssd/trays/${tray.id}/cycles`, {}, tray.id, 'Cycle started')}
                             >
-                              Start cycle
+                              {t('Start cycle')}
                             </Button>
                           ) : null}
                           {latest && latest.status.toUpperCase() === 'RUNNING' ? (
-                            <Button size="sm" variant="outline" disabled={busy === latest.id} onClick={() => setCompleteTarget(latest)}>
-                              Complete cycle
-                            </Button>
-                          ) : null}
-                          {tray.status.toUpperCase() === 'AVAILABLE' ? (
                             <Button
                               size="sm"
                               variant="outline"
-                              disabled={busy === tray.id}
-                              onClick={() => void act(`/ops/cssd/trays/${tray.id}/issue`, {}, tray.id, 'Tray issued')}
+                              disabled={busy === latest.id}
+                              onClick={() => {
+                                setError(null);
+                                setCompleteTarget(latest);
+                              }}
                             >
-                              Issue
+                              {t('Complete cycle')}
+                            </Button>
+                          ) : null}
+                          {tray.status.toUpperCase() === 'AVAILABLE' ? (
+                            <Button size="sm" variant="outline" disabled={busy === tray.id} onClick={() => void openIssue(tray)}>
+                              {t('Issue')}
                             </Button>
                           ) : null}
                           {tray.status.toUpperCase() === 'ISSUED' ? (
@@ -211,7 +260,7 @@ export function CssdWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
                               disabled={busy === tray.id}
                               onClick={() => void act(`/ops/cssd/trays/${tray.id}/return`, {}, tray.id, 'Tray returned')}
                             >
-                              Return
+                              {t('Return')}
                             </Button>
                           ) : null}
                         </div>
@@ -225,20 +274,20 @@ export function CssdWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
         </ContentPanel>
 
         <ContentPanel>
-          <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Traceability</h2>
+          <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>{t('Traceability')}</h2>
           <Table>
-            <TableHead>
+            <TableHeader>
               <TableRow>
-                <TableHeader>Tray</TableHeader>
-                <TableHeader>Cycles</TableHeader>
-                <TableHeader>Last cycle</TableHeader>
-                <TableHeader>Last result</TableHeader>
+                <TableHead>Tray</TableHead>
+                <TableHead>Cycles</TableHead>
+                <TableHead>Last cycle</TableHead>
+                <TableHead>Last result</TableHead>
               </TableRow>
-            </TableHead>
+            </TableHeader>
             <TableBody>
               {traceability.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={4}>No cycles recorded.</TableCell>
+                  <TableCell colSpan={4}>{t('No cycles recorded.')}</TableCell>
                 </TableRow>
               ) : null}
               {traceability.map((entry) => {
@@ -247,8 +296,8 @@ export function CssdWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
                   <TableRow key={entry.tray.id}>
                     <TableCell>{entry.tray.code}</TableCell>
                     <TableCell>{entry.cycles.length}</TableCell>
-                    <TableCell>{last ? `#${last.cycleNumber} ${last.status}` : '—'}</TableCell>
-                    <TableCell>{last?.result ?? '—'}</TableCell>
+                    <TableCell>{last ? `#${last.cycleNumber} ${humanizeLabel(last.status)}` : '—'}</TableCell>
+                    <TableCell>{last?.result ? humanizeLabel(last.result) : '—'}</TableCell>
                   </TableRow>
                 );
               })}
@@ -260,45 +309,76 @@ export function CssdWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
       <Modal
         open={trayOpen}
         onClose={() => setTrayOpen(false)}
-        title="Register tray"
+        title={t('Register tray')}
         footer={
           <>
             <Button variant="outline" onClick={() => setTrayOpen(false)}>
-              Cancel
+              {t('Cancel')}
             </Button>
             <Button loading={busy === 'new'} disabled={!trayForm.code || !trayForm.name} onClick={() => void createTray()}>
-              Register
+              {t('Register')}
             </Button>
           </>
         }
       >
         <Stack gap={12}>
           {error ? <StatusIndicator tone="critical" label={error} /> : null}
-          <Input label="Code" value={trayForm.code} onChange={(e) => setTrayForm({ ...trayForm, code: e.target.value })} />
-          <Input label="Name" value={trayForm.name} onChange={(e) => setTrayForm({ ...trayForm, name: e.target.value })} />
+          <Input label={t('Code')} value={trayForm.code} onChange={(e) => setTrayForm({ ...trayForm, code: e.target.value })} />
+          <Input label={t('Name')} value={trayForm.name} onChange={(e) => setTrayForm({ ...trayForm, name: e.target.value })} />
         </Stack>
       </Modal>
 
       <Modal
         open={Boolean(completeTarget)}
         onClose={() => setCompleteTarget(null)}
-        title="Complete cycle"
+        title={t('Complete cycle')}
         footer={
           <>
             <Button variant="outline" onClick={() => setCompleteTarget(null)}>
-              Cancel
+              {t('Cancel')}
             </Button>
             <Button loading={Boolean(busy)} onClick={() => void completeCycle()}>
-              Complete
+              {t('Complete')}
             </Button>
           </>
         }
       >
         <Stack gap={12}>
           {error ? <StatusIndicator tone="critical" label={error} /> : null}
-          <Select label="Result" value={result} onChange={(e) => setResult(e.target.value)}>
-            <option value="pass">Pass</option>
-            <option value="fail">Fail</option>
+          <Select label={t('Result')} value={result} onChange={(e) => setResult(e.target.value)}>
+            <option value="pass">{t('Pass')}</option>
+            <option value="fail">{t('Fail')}</option>
+          </Select>
+        </Stack>
+      </Modal>
+
+      <Modal
+        open={Boolean(issueTarget)}
+        onClose={() => setIssueTarget(null)}
+        title={t('Issue tray')}
+        description={issueTarget ? `${issueTarget.code} · ${issueTarget.name}` : undefined}
+        footer={
+          <>
+            <Button variant="outline" onClick={() => setIssueTarget(null)}>
+              {t('Cancel')}
+            </Button>
+            <Button loading={busy === issueTarget?.id} onClick={() => void submitIssue()}>
+              {t('Issue tray')}
+            </Button>
+          </>
+        }
+      >
+        <Stack gap={12}>
+          {error ? <StatusIndicator tone="critical" label={error} /> : null}
+          <Select label={t('Surgery case')} value={issueScheduleId} onChange={(e) => setIssueScheduleId(e.target.value)}>
+            <option value="">{t('Not linked to a case')}</option>
+            {schedules.map((schedule) => (
+              <option key={schedule.id} value={schedule.id}>
+                {schedule.patientName ? `${schedule.patientName} · ` : ''}
+                {schedule.procedureName} · {humanizeLabel(schedule.status)}
+                {schedule.scheduledStartAt ? ` · ${new Date(schedule.scheduledStartAt).toLocaleString()}` : ''}
+              </option>
+            ))}
           </Select>
         </Stack>
       </Modal>

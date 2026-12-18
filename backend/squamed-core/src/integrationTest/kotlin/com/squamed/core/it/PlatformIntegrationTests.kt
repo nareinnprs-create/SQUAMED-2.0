@@ -706,7 +706,7 @@ class PlatformIntegrationTests {
             "code" to "JT-CONSULT",
             "name" to "Journey Consult",
             "category" to "consultation",
-            "priceQar" to 200,
+            "priceInr" to 200,
             "insuranceApplicable" to false,
           ),
           token,
@@ -724,7 +724,7 @@ class PlatformIntegrationTests {
             "chargeCode" to "JT-CONSULT",
             "chargeName" to "Journey Consult",
             "quantity" to 1,
-            "unitPriceQar" to 200,
+            "unitPriceInr" to 200,
             "insuranceClaimable" to false,
             "reason" to "journey consult fee",
           ),
@@ -738,7 +738,7 @@ class PlatformIntegrationTests {
       val invoiceNo = `data`(inv)["invoice"]["invoiceNumber"].asText()
       assertTrue(invoiceNo.startsWith("INV-"), "invoice number: $invoiceNo")
       val invoiceId = `data`(inv)["invoice"]["id"].asText()
-      val due = `data`(inv)["invoice"]["amountDueQar"].asDouble()
+      val due = `data`(inv)["invoice"]["amountDueInr"].asDouble()
       assertTrue(due > 0, "invoice unpaid")
 
       val pay =
@@ -747,7 +747,7 @@ class PlatformIntegrationTests {
           "/api/v1/billing/invoices/$invoiceId/payments",
           json(
             "method" to "CASH",
-            "amountQar" to due,
+            "amountInr" to due,
             "reference" to "JT-PAY",
           ),
           token,
@@ -757,7 +757,7 @@ class PlatformIntegrationTests {
 
       val settled = `data`(api(HttpMethod.GET, "/api/v1/billing/invoices/$invoiceId", token = token))
       assertEquals("paid", settled["invoice"]["status"].asText())
-      assertEquals(0.0, settled["invoice"]["amountDueQar"].asDouble(), 0.001, "invoice settled")
+      assertEquals(0.0, settled["invoice"]["amountDueInr"].asDouble(), 0.001, "invoice settled")
 
       val health = api(HttpMethod.GET, "/actuator/health", token = token)
       assert2xx(health, "actuator health")
@@ -2382,7 +2382,7 @@ class PlatformIntegrationTests {
               "code" to "CI-$s",
               "name" to "Charge Item $s",
               "category" to "procedure",
-              "priceQar" to 50.0,
+              "priceInr" to 50.0,
             ),
             token,
           ),
@@ -2662,7 +2662,7 @@ class PlatformIntegrationTests {
           api(
             HttpMethod.POST,
             "/api/v1/master-data/charge-items",
-            json("code" to "CI-REG-$s", "name" to "Registry Charge $s", "priceQar" to 100.0),
+            json("code" to "CI-REG-$s", "name" to "Registry Charge $s", "priceInr" to 100.0),
             token,
           ),
         )
@@ -2671,21 +2671,21 @@ class PlatformIntegrationTests {
           api(
             HttpMethod.POST,
             "/api/v1/master-data/price-lists",
-            json("code" to "PL-$s", "name" to "Standard $s", "currency" to "QAR", "validFrom" to "2026-01-01", "hospitalId" to h1),
+            json("code" to "PL-$s", "name" to "Standard $s", "currency" to "INR", "validFrom" to "2026-01-01", "hospitalId" to h1),
             token,
           ),
         )
       val plId = priceList["id"].asText()
       assert2xx(
-        api(HttpMethod.POST, "/api/v1/master-data/price-lists/$plId/items", json("chargeItemId" to chargeItem["id"].asText(), "priceQar" to 85.5), token),
+        api(HttpMethod.POST, "/api/v1/master-data/price-lists/$plId/items", json("chargeItemId" to chargeItem["id"].asText(), "priceInr" to 85.5), token),
         "add price list item",
       )
       // Upsert: same pair re-prices instead of failing.
       val repriced =
         `data`(
-          api(HttpMethod.POST, "/api/v1/master-data/price-lists/$plId/items", json("chargeItemId" to chargeItem["id"].asText(), "priceQar" to 90.0), token),
+          api(HttpMethod.POST, "/api/v1/master-data/price-lists/$plId/items", json("chargeItemId" to chargeItem["id"].asText(), "priceInr" to 90.0), token),
         )
-      assertEquals(0, java.math.BigDecimal("90.0").compareTo(repriced["priceQar"].decimalValue()), "price list upsert must reprice: $repriced")
+      assertEquals(0, java.math.BigDecimal("90.0").compareTo(repriced["priceInr"].decimalValue()), "price list upsert must reprice: $repriced")
 
       // Isolation: hospital-filtered lists never leak the other hospital's rows.
       val h1Vendors = `data`(api(HttpMethod.GET, "/api/v1/master-data/vendors?hospitalId=$h1&search=MedSupply", token = token))
@@ -5793,13 +5793,13 @@ class PlatformIntegrationTests {
               "code" to "FIN-$s",
               "name" to "Fin Tariff",
               "category" to "consultation",
-              "priceQar" to 150.0,
+              "priceInr" to 150.0,
             ),
             token,
           ),
         )
       assert2xx(
-        api(HttpMethod.PUT, "/api/v1/billing/tariffs/${tariff["id"].asText()}", json("priceQar" to 160.0), token),
+        api(HttpMethod.PUT, "/api/v1/billing/tariffs/${tariff["id"].asText()}", json("priceInr" to 160.0), token),
         "update tariff",
       )
       assert2xx(api(HttpMethod.GET, "/api/v1/billing/tariffs", token = token), "list tariffs")
@@ -5812,7 +5812,7 @@ class PlatformIntegrationTests {
             "chargeCode" to "FIN-CHA",
             "chargeName" to "Fin Charge",
             "quantity" to 1,
-            "unitPriceQar" to 150.0,
+            "unitPriceInr" to 150.0,
             "reason" to "financial coverage fixture",
           ),
           token,
@@ -7175,7 +7175,7 @@ class PlatformIntegrationTests {
         api(
           HttpMethod.POST,
           "/api/v1/billing/tariffs",
-          json("hospitalId" to hospitalId, "code" to testCode, "name" to "Capture Panel $s", "category" to "lab", "priceQar" to 75.0),
+          json("hospitalId" to hospitalId, "code" to testCode, "name" to "Capture Panel $s", "category" to "lab", "priceInr" to 75.0),
           token,
         ),
         "tariff for the performed lab code",
@@ -7184,7 +7184,7 @@ class PlatformIntegrationTests {
         api(
           HttpMethod.POST,
           "/api/v1/billing/tariffs",
-          json("hospitalId" to hospitalId, "code" to "CT", "name" to "CT study", "category" to "imaging", "priceQar" to 250.0),
+          json("hospitalId" to hospitalId, "code" to "CT", "name" to "CT study", "category" to "imaging", "priceInr" to 250.0),
           token,
         ),
         "tariff for the imaging modality",
@@ -7250,8 +7250,8 @@ class PlatformIntegrationTests {
       assertFalse(labCharge["sourceEventId"].isNull, "source event id recorded for idempotency")
       assertEquals(testCode, labCharge["chargeCode"].asText(), "performed test code carried")
       assertEquals("LAB", labCharge["category"].asText(), "charge category")
-      assertEquals(75.0, labCharge["unitPriceQar"].asDouble(), 1e-9, "priced from the matching tariff")
-      assertEquals(75.0, labCharge["totalQar"].asDouble(), 1e-9, "line total")
+      assertEquals(75.0, labCharge["unitPriceInr"].asDouble(), 1e-9, "priced from the matching tariff")
+      assertEquals(75.0, labCharge["totalInr"].asDouble(), 1e-9, "line total")
       assertEquals("posted", labCharge["status"].asText(), "posted, invoiceable")
 
       // Imaging study completion -> IMAGING ledger row priced from the modality tariff.
@@ -7282,7 +7282,7 @@ class PlatformIntegrationTests {
       }
       assertNotNull(imagingCharge, "imaging completion captured into the charge ledger")
       assertEquals("IMAGING", imagingCharge!!["category"].asText(), "imaging category")
-      assertEquals(250.0, imagingCharge["unitPriceQar"].asDouble(), 1e-9, "priced from the modality tariff")
+      assertEquals(250.0, imagingCharge["unitPriceInr"].asDouble(), 1e-9, "priced from the modality tariff")
 
       // Idempotency: replaying the same event never double-charges.
       val replayEvent =
@@ -7312,7 +7312,7 @@ class PlatformIntegrationTests {
         api(
           HttpMethod.POST,
           "/api/v1/billing/charges",
-          json("patientId" to patientId, "chargeCode" to "MAN-$s", "chargeName" to "Manual dressing", "quantity" to 1, "unitPriceQar" to 20.0),
+          json("patientId" to patientId, "chargeCode" to "MAN-$s", "chargeName" to "Manual dressing", "quantity" to 1, "unitPriceInr" to 20.0),
           token,
         )
       assert4xx(noReason, "manual charge without a reason")
@@ -7327,7 +7327,7 @@ class PlatformIntegrationTests {
               "chargeCode" to "MAN-$s",
               "chargeName" to "Manual dressing",
               "quantity" to 2,
-              "unitPriceQar" to 20.0,
+              "unitPriceInr" to 20.0,
               "reason" to "dressing performed but order not entered",
             ),
             token,
@@ -7411,7 +7411,7 @@ class PlatformIntegrationTests {
           "chargeCode" to code,
           "chargeName" to "Engine $code",
           "quantity" to quantity,
-          "unitPriceQar" to price,
+          "unitPriceInr" to price,
           "reason" to "billing engine coverage",
           "packageCode" to packageCode,
         ),
@@ -7426,25 +7426,25 @@ class PlatformIntegrationTests {
         api(
           HttpMethod.POST,
           "/api/v1/billing/rate-cards",
-          json("hospitalId" to hospitalId, "payerClass" to "tpa", "code" to rateCode, "priceQar" to 120.0),
+          json("hospitalId" to hospitalId, "payerClass" to "tpa", "code" to rateCode, "priceInr" to 120.0),
           staff,
         ),
         "tpa rate card 120",
       )
       val tpaInvoice =
         `data`(api(HttpMethod.POST, "/api/v1/billing/invoices", json("patientId" to p1, "payerClass" to "tpa"), staff))
-      assertEquals(120.0, tpaInvoice["invoice"]["subtotalQar"].asDouble(), 1e-9, "TPA rate card reprices the subtotal")
+      assertEquals(120.0, tpaInvoice["invoice"]["subtotalInr"].asDouble(), 1e-9, "TPA rate card reprices the subtotal")
       assertEquals("tpa", tpaInvoice["invoice"]["payerClass"].asText(), "payer class recorded")
       val tpaLine = tpaInvoice["lines"][0]
-      assertEquals(120.0, tpaLine["unitPriceQar"].asDouble(), 1e-9, "repriced unit")
-      assertEquals(100.0, tpaLine["basePriceQar"].asDouble(), 1e-9, "captured base price kept")
+      assertEquals(120.0, tpaLine["unitPriceInr"].asDouble(), 1e-9, "repriced unit")
+      assertEquals(100.0, tpaLine["basePriceInr"].asDouble(), 1e-9, "captured base price kept")
       assertFalse(tpaLine["rateCardId"].isNull, "rate card reference on the line")
 
       // Fallback: general payer with no card uses the captured price.
       val p1b = newPatient("2")
       assert2xx(manualCharge(p1b, "ENG2-$s", 90.0), "fallback charge")
       val generalInvoice = `data`(api(HttpMethod.POST, "/api/v1/billing/invoices", json("patientId" to p1b, "payerClass" to "general"), staff))
-      assertEquals(90.0, generalInvoice["invoice"]["subtotalQar"].asDouble(), 1e-9, "no card -> captured price")
+      assertEquals(90.0, generalInvoice["invoice"]["subtotalInr"].asDouble(), 1e-9, "no card -> captured price")
       assertTrue(generalInvoice["lines"][0]["rateCardId"].isNull, "no rate card reference on fallback")
 
       // 2. Packages: version pinned at capture; a later version does not reprice the pinned charge.
@@ -7458,31 +7458,31 @@ class PlatformIntegrationTests {
           api(
             HttpMethod.POST,
             "/api/v1/billing/packages/${pkg["id"].asText()}/versions",
-            json("priceQar" to 500.0),
+            json("priceInr" to 500.0),
             staff,
           ),
         )
       assertEquals(1, v1["packageVersion"].asInt(), "first package version")
       val p2 = newPatient("3")
       val pinnedCharge = `data`(manualCharge(p2, "PKGV1-$s", 0.0, 1, pkgCode))
-      assertEquals(500.0, pinnedCharge["unitPriceQar"].asDouble(), 1e-9, "package price applied at capture")
+      assertEquals(500.0, pinnedCharge["unitPriceInr"].asDouble(), 1e-9, "package price applied at capture")
       assertEquals(v1["id"].asText(), pinnedCharge["packageVersionId"].asText(), "version pinned on the charge")
       val v2 =
         `data`(
           api(
             HttpMethod.POST,
             "/api/v1/billing/packages/${pkg["id"].asText()}/versions",
-            json("priceQar" to 600.0),
+            json("priceInr" to 600.0),
             staff,
           ),
         )
       assertEquals(2, v2["packageVersion"].asInt(), "second package version")
       val pinnedAgain = `data`(manualCharge(p2, "PKGV2-$s", 0.0, 1, pkgCode))
-      assertEquals(600.0, pinnedAgain["unitPriceQar"].asDouble(), 1e-9, "new capture pins the new version")
+      assertEquals(600.0, pinnedAgain["unitPriceInr"].asDouble(), 1e-9, "new capture pins the new version")
       val p2Charges = `data`(api(HttpMethod.GET, "/api/v1/billing/charges?patientId=$p2", token = staff))
       assertEquals(
         500.0,
-        p2Charges.first { it["chargeCode"].asText() == "PKGV1-$s" }["unitPriceQar"].asDouble(),
+        p2Charges.first { it["chargeCode"].asText() == "PKGV1-$s" }["unitPriceInr"].asDouble(),
         1e-9,
         "pinned charge is not repriced by a later version",
       )
@@ -7499,15 +7499,15 @@ class PlatformIntegrationTests {
               "hospitalId" to hospitalId,
               "items" to
                 listOf(
-                  mapOf("code" to "EST-A", "name" to "Consult", "quantity" to 2, "unitPriceQar" to 100.0),
-                  mapOf("code" to "EST-B", "name" to "Dressing", "quantity" to 1, "unitPriceQar" to 50.0),
+                  mapOf("code" to "EST-A", "name" to "Consult", "quantity" to 2, "unitPriceInr" to 100.0),
+                  mapOf("code" to "EST-B", "name" to "Dressing", "quantity" to 1, "unitPriceInr" to 50.0),
                 ),
               "expiresInDays" to 7,
             ),
             staff,
           ),
         )
-      assertEquals(250.0, estimate["totalQar"].asDouble(), 1e-9, "estimate total")
+      assertEquals(250.0, estimate["totalInr"].asDouble(), 1e-9, "estimate total")
       assertTrue(estimate["estimateNumber"].asText().startsWith("EST-"), "estimate number")
       val estimates = `data`(api(HttpMethod.GET, "/api/v1/billing/estimates?patientId=$p3", token = staff))
       assertEquals(1, estimates.size(), "estimate listed")
@@ -7522,7 +7522,7 @@ class PlatformIntegrationTests {
           api(
             HttpMethod.POST,
             "/api/v1/billing/deposits",
-            json("patientId" to p4, "hospitalId" to hospitalId, "amountQar" to 200.0, "method" to "cash"),
+            json("patientId" to p4, "hospitalId" to hospitalId, "amountInr" to 200.0, "method" to "cash"),
             staff,
           ),
         )
@@ -7531,8 +7531,8 @@ class PlatformIntegrationTests {
       assertEquals("applied", applied["status"].asText(), "deposit applied")
       assertEquals(inv4Id, applied["appliedInvoiceId"].asText(), "invoice recorded on the deposit")
       val inv4After = `data`(api(HttpMethod.GET, "/api/v1/billing/invoices/$inv4Id", token = staff))["invoice"]
-      assertEquals(100.0, inv4After["amountPaidQar"].asDouble(), 1e-9, "invoice paid from the deposit")
-      assertEquals(0.0, inv4After["amountDueQar"].asDouble(), 1e-9, "nothing due")
+      assertEquals(100.0, inv4After["amountPaidInr"].asDouble(), 1e-9, "invoice paid from the deposit")
+      assertEquals(0.0, inv4After["amountDueInr"].asDouble(), 1e-9, "nothing due")
       assertEquals("paid", inv4After["status"].asText(), "invoice paid")
       val reapply = api(HttpMethod.POST, "/api/v1/billing/deposits/${deposit["id"].asText()}/apply", json("invoiceId" to inv4Id), staff)
       assert4xx(reapply, "deposit cannot be applied twice")
@@ -7542,7 +7542,7 @@ class PlatformIntegrationTests {
       val p5 = newPatient("6")
       assert2xx(manualCharge(p5, "ENG5-$s", 1000.0), "discount leg charge")
       val noReason =
-        api(HttpMethod.POST, "/api/v1/billing/invoices", json("patientId" to p5, "discountQar" to 50.0), staff)
+        api(HttpMethod.POST, "/api/v1/billing/invoices", json("patientId" to p5, "discountInr" to 50.0), staff)
       assert4xx(noReason, "discount without a reason")
       assertTrue(noReason.body.contains("DISCOUNT_REASON_REQUIRED"), "discount reason guard: ${noReason.body.take(200)}")
       val smallDiscount =
@@ -7550,11 +7550,11 @@ class PlatformIntegrationTests {
           api(
             HttpMethod.POST,
             "/api/v1/billing/invoices",
-            json("patientId" to p5, "discountQar" to 50.0, "discountReason" to "loyalty 5%"),
+            json("patientId" to p5, "discountInr" to 50.0, "discountReason" to "loyalty 5%"),
             staff,
           ),
         )
-      assertEquals(50.0, smallDiscount["invoice"]["discountQar"].asDouble(), 1e-9, "5% discount allowed for staff")
+      assertEquals(50.0, smallDiscount["invoice"]["discountInr"].asDouble(), 1e-9, "5% discount allowed for staff")
       assertEquals("loyalty 5%", smallDiscount["invoice"]["discountReason"].asText(), "reason recorded")
 
       val p6 = newPatient("7")
@@ -7563,7 +7563,7 @@ class PlatformIntegrationTests {
         api(
           HttpMethod.POST,
           "/api/v1/billing/invoices",
-          json("patientId" to p6, "discountQar" to 500.0, "discountReason" to "hardship"),
+          json("patientId" to p6, "discountInr" to 500.0, "discountReason" to "hardship"),
           staff,
         )
       assert4xx(bigStaff, "50% discount needs supervisor approval")
@@ -7573,12 +7573,12 @@ class PlatformIntegrationTests {
           api(
             HttpMethod.POST,
             "/api/v1/billing/invoices",
-            json("patientId" to p6, "discountQar" to 500.0, "discountReason" to "hardship"),
+            json("patientId" to p6, "discountInr" to 500.0, "discountReason" to "hardship"),
             supervisor,
           ),
         )
-      assertEquals(500.0, bigSupervisor["invoice"]["discountQar"].asDouble(), 1e-9, "supervisor approves 50%")
-      assertEquals(500.0, bigSupervisor["invoice"]["totalQar"].asDouble(), 1e-9, "total after discount")
+      assertEquals(500.0, bigSupervisor["invoice"]["discountInr"].asDouble(), 1e-9, "supervisor approves 50%")
+      assertEquals(500.0, bigSupervisor["invoice"]["totalInr"].asDouble(), 1e-9, "total after discount")
     }
 
     @Test
@@ -7617,7 +7617,7 @@ class PlatformIntegrationTests {
           api(
             HttpMethod.POST,
             "/api/v1/billing/tax-profile",
-            json("hospitalId" to hospitalId, "gstin" to "27AABCS1429B1Z1", "stateCode" to "27", "eInvoiceThresholdQar" to 1000.0),
+            json("hospitalId" to hospitalId, "gstin" to "27AABCS1429B1Z1", "stateCode" to "27", "eInvoiceThresholdInr" to 1000.0),
             staff,
           ),
         )
@@ -7666,7 +7666,7 @@ class PlatformIntegrationTests {
             "chargeName" to "Tax $code",
             "category" to category,
             "quantity" to quantity,
-            "unitPriceQar" to price,
+            "unitPriceInr" to price,
             "reason" to "tax engine coverage",
             "taxCategory" to taxCategory,
             "hsnCode" to hsnCode,
@@ -7681,8 +7681,8 @@ class PlatformIntegrationTests {
       val p1 = newPatient("1")
       assertEquals("EXEMPT_SERVICE", charge(p1, "TAX1-$s", 200.0, category = "consultation")["taxCategory"].asText(), "consultation defaults exempt")
       val inv1 = invoice(p1)
-      assertEquals(0.0, inv1["invoice"]["taxQar"].asDouble(), 1e-9, "exempt service has no tax")
-      assertEquals(200.0, inv1["invoice"]["totalQar"].asDouble(), 1e-9, "exempt total")
+      assertEquals(0.0, inv1["invoice"]["taxInr"].asDouble(), 1e-9, "exempt service has no tax")
+      assertEquals(200.0, inv1["invoice"]["totalInr"].asDouble(), 1e-9, "exempt total")
       assertEquals(1, inv1["taxLines"].size(), "one tax line")
       assertEquals(0.0, inv1["taxLines"][0]["ratePct"].asDouble(), 1e-9, "0% rate")
       assertTrue(inv1["taxLines"][0]["isExempt"].asBoolean(), "line flagged exempt")
@@ -7693,8 +7693,8 @@ class PlatformIntegrationTests {
       val p2 = newPatient("2")
       assertEquals("GOODS_GST_5", charge(p2, "TAX2-$s", 100.0, category = "pharmacy")["taxCategory"].asText(), "pharmacy defaults 5%")
       val inv2 = invoice(p2)
-      assertEquals(5.0, inv2["invoice"]["taxQar"].asDouble(), 1e-9, "5% tax")
-      assertEquals(105.0, inv2["invoice"]["totalQar"].asDouble(), 1e-9, "total with GST")
+      assertEquals(5.0, inv2["invoice"]["taxInr"].asDouble(), 1e-9, "5% tax")
+      assertEquals(105.0, inv2["invoice"]["totalInr"].asDouble(), 1e-9, "total with GST")
       assertEquals(5.0, inv2["taxLines"][0]["ratePct"].asDouble(), 1e-9, "5% rate line")
       assertEquals("3004", inv2["taxLines"][0]["hsnCode"].asText(), "HSN 3004")
 
@@ -7702,7 +7702,7 @@ class PlatformIntegrationTests {
       val p3 = newPatient("3")
       charge(p3, "TAX3-$s", 100.0, category = "device", taxCategory = "GOODS_GST_12", hsnCode = "9018")
       val inv3 = invoice(p3)
-      assertEquals(12.0, inv3["invoice"]["taxQar"].asDouble(), 1e-9, "12% tax")
+      assertEquals(12.0, inv3["invoice"]["taxInr"].asDouble(), 1e-9, "12% tax")
       assertEquals("9018", inv3["taxLines"][0]["hsnCode"].asText(), "explicit HSN")
 
       // 4. Mixed bill: exempt + 5% + 12% split into three tax lines.
@@ -7711,9 +7711,9 @@ class PlatformIntegrationTests {
       charge(p4, "TAX4B-$s", 100.0, category = "pharmacy")
       charge(p4, "TAX4C-$s", 50.0, category = "device", taxCategory = "GOODS_GST_12")
       val inv4 = invoice(p4)
-      assertEquals(350.0, inv4["invoice"]["subtotalQar"].asDouble(), 1e-9, "mixed subtotal")
-      assertEquals(11.0, inv4["invoice"]["taxQar"].asDouble(), 1e-9, "mixed tax 5+6")
-      assertEquals(361.0, inv4["invoice"]["totalQar"].asDouble(), 1e-9, "mixed total")
+      assertEquals(350.0, inv4["invoice"]["subtotalInr"].asDouble(), 1e-9, "mixed subtotal")
+      assertEquals(11.0, inv4["invoice"]["taxInr"].asDouble(), 1e-9, "mixed tax 5+6")
+      assertEquals(361.0, inv4["invoice"]["totalInr"].asDouble(), 1e-9, "mixed total")
       assertEquals(3, inv4["taxLines"].size(), "three tax lines")
 
       // 5. E-invoice threshold.
@@ -7728,7 +7728,7 @@ class PlatformIntegrationTests {
         api(
           HttpMethod.POST,
           "/api/v1/billing/invoices/${inv2["invoice"]["id"].asText()}/credit-notes",
-          json("amountQar" to 10.0, "reason" to "billing error"),
+          json("amountInr" to 10.0, "reason" to "billing error"),
           staff,
         ).status,
         "staff cannot issue credit notes",
@@ -7737,7 +7737,7 @@ class PlatformIntegrationTests {
         api(
           HttpMethod.POST,
           "/api/v1/billing/invoices/${inv2["invoice"]["id"].asText()}/credit-notes",
-          json("amountQar" to 10.0, "reason" to "  "),
+          json("amountInr" to 10.0, "reason" to "  "),
           supervisor,
         )
       assert4xx(blankNote, "credit note without a reason")
@@ -7746,7 +7746,7 @@ class PlatformIntegrationTests {
         api(
           HttpMethod.POST,
           "/api/v1/billing/invoices/${inv2["invoice"]["id"].asText()}/credit-notes",
-          json("amountQar" to 500.0, "reason" to "too much"),
+          json("amountInr" to 500.0, "reason" to "too much"),
           supervisor,
         )
       assert4xx(tooBig, "credit note above the invoice total")
@@ -7756,14 +7756,14 @@ class PlatformIntegrationTests {
           api(
             HttpMethod.POST,
             "/api/v1/billing/invoices/${inv2["invoice"]["id"].asText()}/credit-notes",
-            json("amountQar" to 50.0, "reason" to "dispensed item returned"),
+            json("amountInr" to 50.0, "reason" to "dispensed item returned"),
             supervisor,
           ),
         )
       assertTrue(note["noteNumber"].asText().startsWith("CN-"), "credit note number")
       assertFalse(note["issuedBy"].isNull, "issuer recorded")
       val inv2After = `data`(api(HttpMethod.GET, "/api/v1/billing/invoices/${inv2["invoice"]["id"].asText()}", token = staff))
-      assertEquals(55.0, inv2After["invoice"]["totalQar"].asDouble(), 1e-9, "credit note reduces the invoice total")
+      assertEquals(55.0, inv2After["invoice"]["totalInr"].asDouble(), 1e-9, "credit note reduces the invoice total")
       assertEquals(1, inv2After["creditNotes"].size(), "credit note listed on the invoice")
 
       // 7. Tax correctness table: 40 cases across the three categories with rounding.
@@ -7792,10 +7792,10 @@ class PlatformIntegrationTests {
         val (quantity, unit) = qtyUnit
         charge(tablePatient, "TBL$index-$s", unit.toDouble(), quantity, category = "misc", taxCategory = category)
         val caseInvoice = invoice(tablePatient)
-        assertEquals(expectedTax.toDouble(), caseInvoice["invoice"]["taxQar"].asDouble(), 1e-9, "case $index ($category x$quantity @$unit) tax")
+        assertEquals(expectedTax.toDouble(), caseInvoice["invoice"]["taxInr"].asDouble(), 1e-9, "case $index ($category x$quantity @$unit) tax")
         assertEquals(
           unit.multiply(java.math.BigDecimal(quantity)).add(expectedTax).toDouble(),
-          caseInvoice["invoice"]["totalQar"].asDouble(),
+          caseInvoice["invoice"]["totalInr"].asDouble(),
           1e-9,
           "case $index total",
         )
@@ -7940,7 +7940,7 @@ class PlatformIntegrationTests {
           "chargeCode" to code,
           "chargeName" to "Integrity $code",
           "quantity" to 1,
-          "unitPriceQar" to price,
+          "unitPriceInr" to price,
           "reason" to "integrity fixture",
         ),
         sup,
@@ -8058,7 +8058,7 @@ class PlatformIntegrationTests {
               "chargeCode" to "CASH$tag-$s",
               "chargeName" to "Cash leg $tag",
               "quantity" to 1,
-              "unitPriceQar" to 100.0,
+              "unitPriceInr" to 100.0,
               "reason" to "collections coverage",
             ),
             staff,
@@ -8069,35 +8069,35 @@ class PlatformIntegrationTests {
         val invId = inv["invoice"]["id"].asText()
         val payment =
           `data`(
-            api(HttpMethod.POST, "/api/v1/billing/invoices/$invId/payments", json("method" to "cash", "amountQar" to 100.0), staff),
+            api(HttpMethod.POST, "/api/v1/billing/invoices/$invId/payments", json("method" to "cash", "amountInr" to 100.0), staff),
           )
         return invId to payment["id"].asText()
       }
 
       // Shift cash-up: expected = float + cash collected; clean close.
-      val cashup1 = `data`(api(HttpMethod.POST, "/api/v1/billing/cashups", json("hospitalId" to hospitalId, "openingFloatQar" to 200.0), staff))
+      val cashup1 = `data`(api(HttpMethod.POST, "/api/v1/billing/cashups", json("hospitalId" to hospitalId, "openingFloatInr" to 200.0), staff))
       assertEquals("OPEN", cashup1["status"].asText(), "cashup opens")
       assert4xx(
-        api(HttpMethod.POST, "/api/v1/billing/cashups", json("hospitalId" to hospitalId, "openingFloatQar" to 0.0), staff),
+        api(HttpMethod.POST, "/api/v1/billing/cashups", json("hospitalId" to hospitalId, "openingFloatInr" to 0.0), staff),
         "second open cashup rejected",
       )
       paidInvoice("1")
       val closed1 =
-        `data`(api(HttpMethod.POST, "/api/v1/billing/cashups/${cashup1["id"].asText()}/close", json("countedCashQar" to 300.0, "note" to "balanced"), staff))
+        `data`(api(HttpMethod.POST, "/api/v1/billing/cashups/${cashup1["id"].asText()}/close", json("countedCashInr" to 300.0, "note" to "balanced"), staff))
       assertEquals("CLOSED", closed1["status"].asText(), "cashup closes")
-      assertEquals(100.0, closed1["cashCollectedQar"].asDouble(), 1e-9, "cash collected during the shift")
-      assertEquals(0.0, closed1["varianceQar"].asDouble(), 1e-9, "balanced drawer")
+      assertEquals(100.0, closed1["cashCollectedInr"].asDouble(), 1e-9, "cash collected during the shift")
+      assertEquals(0.0, closed1["varianceInr"].asDouble(), 1e-9, "balanced drawer")
       assert4xx(
-        api(HttpMethod.POST, "/api/v1/billing/cashups/${cashup1["id"].asText()}/close", json("countedCashQar" to 300.0), staff),
+        api(HttpMethod.POST, "/api/v1/billing/cashups/${cashup1["id"].asText()}/close", json("countedCashInr" to 300.0), staff),
         "double close rejected",
       )
 
       // Variance beyond tolerance raises a supervisor task.
-      val cashup2 = `data`(api(HttpMethod.POST, "/api/v1/billing/cashups", json("hospitalId" to hospitalId, "openingFloatQar" to 0.0), staff))
+      val cashup2 = `data`(api(HttpMethod.POST, "/api/v1/billing/cashups", json("hospitalId" to hospitalId, "openingFloatInr" to 0.0), staff))
       paidInvoice("2")
       val closed2 =
-        `data`(api(HttpMethod.POST, "/api/v1/billing/cashups/${cashup2["id"].asText()}/close", json("countedCashQar" to 10.0, "note" to "short"), staff))
-      assertEquals(-90.0, closed2["varianceQar"].asDouble(), 1e-9, "short drawer variance")
+        `data`(api(HttpMethod.POST, "/api/v1/billing/cashups/${cashup2["id"].asText()}/close", json("countedCashInr" to 10.0, "note" to "short"), staff))
+      assertEquals(-90.0, closed2["varianceInr"].asDouble(), 1e-9, "short drawer variance")
       val tasks = `data`(api(HttpMethod.GET, "/api/v1/tasks", token = token))
       assertTrue(
         tasks.any { it["relatedType"].asText() == "CASHUP" && it["relatedId"].asText() == cashup2["id"].asText() },
@@ -8120,44 +8120,44 @@ class PlatformIntegrationTests {
           api(
             HttpMethod.POST,
             "/api/v1/billing/recon/statements",
-            json("hospitalId" to hospitalId, "method" to "cash", "periodStart" to from, "periodEnd" to to, "statementTotalQar" to 200.0),
+            json("hospitalId" to hospitalId, "method" to "cash", "periodStart" to from, "periodEnd" to to, "statementTotalInr" to 200.0),
             staff,
           ),
         )
       assertEquals("MATCHED", matched["status"].asText(), "statement matches recorded cash: $matched")
-      assertEquals(200.0, matched["recordedTotalQar"].asDouble(), 1e-9, "recorded cash total")
+      assertEquals(200.0, matched["recordedTotalInr"].asDouble(), 1e-9, "recorded cash total")
       val variance =
         `data`(
           api(
             HttpMethod.POST,
             "/api/v1/billing/recon/statements",
-            json("hospitalId" to hospitalId, "method" to "upi", "periodStart" to from, "periodEnd" to to, "statementTotalQar" to 5.0),
+            json("hospitalId" to hospitalId, "method" to "upi", "periodStart" to from, "periodEnd" to to, "statementTotalInr" to 5.0),
             staff,
           ),
         )
       assertEquals("VARIANCE", variance["status"].asText(), "no recorded UPI but a statement total")
-      assertEquals(5.0, variance["varianceQar"].asDouble(), 1e-9, "variance amount")
+      assertEquals(5.0, variance["varianceInr"].asDouble(), 1e-9, "variance amount")
 
       // Refunds: supervisor-gated, reason mandatory, capped at the payment.
       val (inv3, pay3) = paidInvoice("3")
       assertEquals(
         403,
-        api(HttpMethod.POST, "/api/v1/billing/payments/$pay3/refund", json("amountQar" to 40.0, "reason" to "duplicate payment"), staff).status,
+        api(HttpMethod.POST, "/api/v1/billing/payments/$pay3/refund", json("amountInr" to 40.0, "reason" to "duplicate payment"), staff).status,
         "staff cannot refund",
       )
-      val blank = api(HttpMethod.POST, "/api/v1/billing/payments/$pay3/refund", json("amountQar" to 40.0, "reason" to "  "), sup)
+      val blank = api(HttpMethod.POST, "/api/v1/billing/payments/$pay3/refund", json("amountInr" to 40.0, "reason" to "  "), sup)
       assert4xx(blank, "refund without a reason")
       assertTrue(blank.body.contains("REFUND_REASON_REQUIRED"), "refund reason guard: ${blank.body.take(200)}")
-      val tooMuch = api(HttpMethod.POST, "/api/v1/billing/payments/$pay3/refund", json("amountQar" to 150.0, "reason" to "too much"), sup)
+      val tooMuch = api(HttpMethod.POST, "/api/v1/billing/payments/$pay3/refund", json("amountInr" to 150.0, "reason" to "too much"), sup)
       assert4xx(tooMuch, "refund above the payment")
       assertTrue(tooMuch.body.contains("REFUND_EXCEEDS_PAYMENT"), "refund cap guard: ${tooMuch.body.take(200)}")
       val refund =
-        `data`(api(HttpMethod.POST, "/api/v1/billing/payments/$pay3/refund", json("amountQar" to 40.0, "reason" to "duplicate payment"), sup))
-      assertEquals(40.0, refund["amountQar"].asDouble(), 1e-9, "refund amount")
+        `data`(api(HttpMethod.POST, "/api/v1/billing/payments/$pay3/refund", json("amountInr" to 40.0, "reason" to "duplicate payment"), sup))
+      assertEquals(40.0, refund["amountInr"].asDouble(), 1e-9, "refund amount")
       assertFalse(refund["issuedBy"].isNull, "refund issuer recorded")
       val inv3After = `data`(api(HttpMethod.GET, "/api/v1/billing/invoices/$inv3", token = staff))["invoice"]
-      assertEquals(60.0, inv3After["amountPaidQar"].asDouble(), 1e-9, "paid reduced by the refund")
-      assertEquals(40.0, inv3After["amountDueQar"].asDouble(), 1e-9, "due increased by the refund")
+      assertEquals(60.0, inv3After["amountPaidInr"].asDouble(), 1e-9, "paid reduced by the refund")
+      assertEquals(40.0, inv3After["amountDueInr"].asDouble(), 1e-9, "due increased by the refund")
       assertEquals("partial", inv3After["status"].asText(), "invoice back to partial")
       assertEquals(1, `data`(api(HttpMethod.GET, "/api/v1/billing/refunds", token = staff)).size(), "refund listed")
 
@@ -8165,12 +8165,12 @@ class PlatformIntegrationTests {
       val journal = `data`(api(HttpMethod.GET, "/api/v1/billing/journal/export?from=$from&to=$to", token = staff))
       val lines = journal["lines"]
       assertTrue(lines.size() >= 6, "journal lines present: $journal")
-      assertTrue(lines.any { it["account"].asText() == "CASH_CASH_IN" && it["debitQar"].asDouble() > 0 }, "cash debit line")
-      assertTrue(lines.any { it["account"].asText() == "REVENUE" && it["creditQar"].asDouble() > 0 }, "revenue credit line")
-      assertTrue(lines.any { it["account"].asText() == "REVENUE_REFUND" && it["debitQar"].asDouble() == 40.0 }, "refund debit line")
+      assertTrue(lines.any { it["account"].asText() == "CASH_CASH_IN" && it["debitInr"].asDouble() > 0 }, "cash debit line")
+      assertTrue(lines.any { it["account"].asText() == "REVENUE" && it["creditInr"].asDouble() > 0 }, "revenue credit line")
+      assertTrue(lines.any { it["account"].asText() == "REVENUE_REFUND" && it["debitInr"].asDouble() == 40.0 }, "refund debit line")
       assertEquals(
-        journal["totalDebitQar"].asDouble(),
-        journal["totalCreditQar"].asDouble(),
+        journal["totalDebitInr"].asDouble(),
+        journal["totalCreditInr"].asDouble(),
         1e-9,
         "journal balances",
       )
@@ -8405,7 +8405,7 @@ class PlatformIntegrationTests {
             "chargeCode" to "IPD-$s",
             "chargeName" to "Bed charge",
             "quantity" to 1,
-            "unitPriceQar" to 500.0,
+            "unitPriceInr" to 500.0,
             "reason" to "IPD bed charge",
           ),
           token,
@@ -9071,7 +9071,7 @@ class PlatformIntegrationTests {
           api(
             HttpMethod.POST,
             "/api/v1/surgery/schedules/$scheduleId/consumables",
-            json("name" to "Laparotomy pack", "quantity" to 2, "unitPriceQar" to 350.0),
+            json("name" to "Laparotomy pack", "quantity" to 2, "unitPriceInr" to 350.0),
             token,
           ),
         )
@@ -9368,7 +9368,7 @@ class PlatformIntegrationTests {
         api(
           HttpMethod.POST,
           "/api/v1/billing/tariffs",
-          json("hospitalId" to hospitalId, "code" to "ROOM-STANDARD", "name" to "Standard room/hour", "category" to "room", "priceQar" to 100.0),
+          json("hospitalId" to hospitalId, "code" to "ROOM-STANDARD", "name" to "Standard room/hour", "category" to "room", "priceInr" to 100.0),
           token,
         ),
         "room tariff",
@@ -9423,10 +9423,10 @@ class PlatformIntegrationTests {
       val roomCharge = `data`(api(HttpMethod.POST, "/api/v1/admissions/$admissionId/room-charge", json("hours" to 3), token))
       assertEquals("room", roomCharge["category"].asText(), "room charge category")
       assertEquals(3, roomCharge["quantity"].asInt(), "three bed-hours")
-      assertEquals(100.0, roomCharge["unitPriceQar"].asDouble(), 1e-9, "tariff rate")
-      assertEquals(300.0, roomCharge["totalQar"].asDouble(), 1e-9, "room charge total")
+      assertEquals(100.0, roomCharge["unitPriceInr"].asDouble(), 1e-9, "tariff rate")
+      assertEquals(300.0, roomCharge["totalInr"].asDouble(), 1e-9, "room charge total")
       val interim = `data`(api(HttpMethod.POST, "/api/v1/admissions/$admissionId/interim-bill", json(), token))
-      assertEquals(300.0, interim["invoice"]["totalQar"].asDouble(), 1e-9, "interim bill total")
+      assertEquals(300.0, interim["invoice"]["totalInr"].asDouble(), 1e-9, "interim bill total")
 
       // A bed type without a tariff blocks the room charge.
       val patient2 = patient("2")
@@ -13392,10 +13392,10 @@ class PlatformIntegrationTests {
       // Consult-fee receipts: issue → void (audit kept) → sequence continues.
       val rcp1 =
         `data`(
-          api(HttpMethod.POST, "/api/v1/reception/visits/$visitId/receipts", json("amountQar" to 500, "mode" to "cash"), rec),
+          api(HttpMethod.POST, "/api/v1/reception/visits/$visitId/receipts", json("amountInr" to 500, "mode" to "cash"), rec),
         )
       assertEquals("RCP-0001", rcp1["receiptNumber"].asText(), "first receipt number")
-      assertEquals(0, java.math.BigDecimal("500").compareTo(rcp1["amountQar"].decimalValue()), "amount carried")
+      assertEquals(0, java.math.BigDecimal("500").compareTo(rcp1["amountInr"].decimalValue()), "amount carried")
       val voided = `data`(api(HttpMethod.PATCH, "/api/v1/reception/receipts/${rcp1["id"].asText()}/void", null, rec))
       assertEquals("voided", voided["status"].asText(), "void keeps the row (audit trail)")
       assertNotNull(voided["voidedAt"].asText(), "voidedAt stamped")
@@ -13404,7 +13404,7 @@ class PlatformIntegrationTests {
         api(HttpMethod.PATCH, "/api/v1/reception/receipts/${rcp1["id"].asText()}/void", null, rec).status,
         "re-voiding a voided receipt is a conflict",
       )
-      val rcp2 = `data`(api(HttpMethod.POST, "/api/v1/reception/visits/$visitId/receipts", json("amountQar" to 300, "mode" to "card"), rec))
+      val rcp2 = `data`(api(HttpMethod.POST, "/api/v1/reception/visits/$visitId/receipts", json("amountInr" to 300, "mode" to "card"), rec))
       assertEquals("RCP-0002", rcp2["receiptNumber"].asText(), "receipt sequence continues after void")
       val receipts = `data`(api(HttpMethod.GET, "/api/v1/reception/visits/$visitId/receipts", null, rec))
       assertEquals(2, receipts.size(), "both receipts listed (1 voided + 1 issued)")
@@ -15895,8 +15895,8 @@ class PlatformIntegrationTests {
               "notes" to "Restock",
               "lines" to
                 listOf(
-                  mapOf("itemCode" to "GLOVE-$s", "itemName" to "Sterile gloves", "quantity" to 10, "unitPriceQar" to 5.0),
-                  mapOf("itemCode" to "SUT-$s", "itemName" to "Suture pack", "quantity" to 4, "unitPriceQar" to 25.0),
+                  mapOf("itemCode" to "GLOVE-$s", "itemName" to "Sterile gloves", "quantity" to 10, "unitPriceInr" to 5.0),
+                  mapOf("itemCode" to "SUT-$s", "itemName" to "Suture pack", "quantity" to 4, "unitPriceInr" to 25.0),
                 ),
             ),
             procurement,
@@ -15904,7 +15904,7 @@ class PlatformIntegrationTests {
         )
       val reqId = requisition["id"].asText()
       assertEquals("DRAFT", requisition["status"].asText(), "requisition draft")
-      assertEquals(150.0, requisition["totalQar"].asDouble(), 1e-9, "requisition total")
+      assertEquals(150.0, requisition["totalInr"].asDouble(), 1e-9, "requisition total")
       val earlyOrder = api(HttpMethod.POST, "/api/v1/ops/procurement/requisitions/$reqId/order", json(), procurement)
       assertEquals(409, earlyOrder.status, "order before approval blocked")
       assertTrue(earlyOrder.body.contains("REQUISITION_NOT_APPROVED"), "requisition approval guard")
@@ -15912,7 +15912,7 @@ class PlatformIntegrationTests {
       assert2xx(api(HttpMethod.POST, "/api/v1/ops/procurement/requisitions/$reqId/status", json("status" to "APPROVED"), procurement), "approved")
       val order = `data`(api(HttpMethod.POST, "/api/v1/ops/procurement/requisitions/$reqId/order", json(), procurement))
       assertEquals("ISSUED", order["status"].asText(), "purchase order issued")
-      assertEquals(150.0, order["totalQar"].asDouble(), 1e-9, "PO total")
+      assertEquals(150.0, order["totalInr"].asDouble(), 1e-9, "PO total")
       val receipt =
         `data`(
           api(
@@ -16252,7 +16252,7 @@ class PlatformIntegrationTests {
             "chargeName" to "Consultation",
             "category" to "consultation",
             "quantity" to 1,
-            "unitPriceQar" to 120.0,
+            "unitPriceInr" to 120.0,
             "reason" to "portal test",
           ),
           token,
@@ -16274,7 +16274,7 @@ class PlatformIntegrationTests {
             "chargeName" to "Consultation B",
             "category" to "consultation",
             "quantity" to 1,
-            "unitPriceQar" to 80.0,
+            "unitPriceInr" to 80.0,
             "reason" to "portal test",
           ),
           token,
@@ -16293,7 +16293,7 @@ class PlatformIntegrationTests {
       assertTrue(crossPay.body.contains("PORTAL_ACCESS_DENIED"), "bill ownership guard")
       val paid = `data`(api(HttpMethod.POST, "/api/v1/portal/bills/${invoiceA["id"].asText()}/pay", json(), portalA))
       assertEquals("paid", paid["status"].asText(), "own bill paid online")
-      assertEquals(0.0, paid["amountDueQar"].asDouble(), 1e-9, "nothing due after payment")
+      assertEquals(0.0, paid["amountDueInr"].asDouble(), 1e-9, "nothing due after payment")
 
       // Prescription, lab order and care plan surface in the portal.
       val enc =
@@ -17529,7 +17529,7 @@ class PlatformIntegrationTests {
             "/api/v1/ops/procurement/requisitions",
             json(
               "department" to "Theatre",
-              "lines" to listOf(mapOf("itemCode" to "OGLOVE-$s", "itemName" to "Sterile gloves", "quantity" to 10, "unitPriceQar" to 5.0)),
+              "lines" to listOf(mapOf("itemCode" to "OGLOVE-$s", "itemName" to "Sterile gloves", "quantity" to 10, "unitPriceInr" to 5.0)),
             ),
             sys,
           ),
@@ -17695,7 +17695,7 @@ class PlatformIntegrationTests {
         api(
           HttpMethod.POST,
           "/api/v1/billing/tax-profile",
-          json("hospitalId" to hospitalId, "gstin" to "27AABCS1429B1Z1", "stateCode" to "27", "eInvoiceThresholdQar" to 1000.0),
+          json("hospitalId" to hospitalId, "gstin" to "27AABCS1429B1Z1", "stateCode" to "27", "eInvoiceThresholdInr" to 1000.0),
           sys,
         ),
         "GST profile",
@@ -17729,7 +17729,7 @@ class PlatformIntegrationTests {
             "chargeCode" to "FIN-$s",
             "chargeName" to "Finance procedure",
             "quantity" to 1,
-            "unitPriceQar" to 1000.0,
+            "unitPriceInr" to 1000.0,
             "reason" to "finance coverage",
             "taxCategory" to "GOODS_GST_5",
             "hsnCode" to "3004",
@@ -17740,15 +17740,15 @@ class PlatformIntegrationTests {
       )
       val invoice = `data`(api(HttpMethod.POST, "/api/v1/billing/invoices", json("patientId" to patientId), sys))["invoice"]
       val invoiceId = invoice["id"].asText()
-      assertEquals(1000.0, invoice["subtotalQar"].asDouble(), 1e-9, "invoice subtotal")
-      assertEquals(50.0, invoice["taxQar"].asDouble(), 1e-9, "5% GST")
-      assertEquals(1050.0, invoice["totalQar"].asDouble(), 1e-9, "invoice total")
+      assertEquals(1000.0, invoice["subtotalInr"].asDouble(), 1e-9, "invoice subtotal")
+      assertEquals(50.0, invoice["taxInr"].asDouble(), 1e-9, "5% GST")
+      assertEquals(1050.0, invoice["totalInr"].asDouble(), 1e-9, "invoice total")
       val payment =
         `data`(
           api(
             HttpMethod.POST,
             "/api/v1/billing/invoices/$invoiceId/payments",
-            json("method" to "cash", "amountQar" to 1050.0, "reference" to "CASH-$s"),
+            json("method" to "cash", "amountInr" to 1050.0, "reference" to "CASH-$s"),
             sys,
           ),
         )
@@ -17756,7 +17756,7 @@ class PlatformIntegrationTests {
         api(
           HttpMethod.POST,
           "/api/v1/billing/payments/${payment["id"].asText()}/refund",
-          json("amountQar" to 50.0, "reason" to "price correction"),
+          json("amountInr" to 50.0, "reason" to "price correction"),
           sys,
         ),
         "refund issued",
@@ -17775,7 +17775,7 @@ class PlatformIntegrationTests {
               "number" to "AP-$s",
               "invoiceDate" to today.toString(),
               "dueDate" to today.plusDays(30).toString(),
-              "amountQar" to 300.0,
+              "amountInr" to 300.0,
               "costCentre" to "THEATRE",
             ),
             sys,
@@ -17785,7 +17785,7 @@ class PlatformIntegrationTests {
         api(
           HttpMethod.POST,
           "/api/v1/finance/ap/invoices/${ap["id"].asText()}/pay",
-          json("amountQar" to 100.0, "paidOn" to today.toString(), "method" to "bank"),
+          json("amountInr" to 100.0, "paidOn" to today.toString(), "method" to "bank"),
           sys,
         ),
         "AP part payment",
@@ -17799,7 +17799,7 @@ class PlatformIntegrationTests {
             "vendorName" to "V",
             "number" to "AP-$s",
             "invoiceDate" to today.toString(),
-            "amountQar" to 1.0,
+            "amountInr" to 1.0,
           ),
           sys,
         ).status,
@@ -17835,7 +17835,7 @@ class PlatformIntegrationTests {
           json(
             "accountCode" to "5100",
             "period" to period,
-            "amountQar" to 500.0,
+            "amountInr" to 500.0,
             "costCentre" to "THEATRE",
           ),
           sys,
@@ -17857,7 +17857,7 @@ class PlatformIntegrationTests {
               "code" to "CT-$s",
               "name" to "CT scanner",
               "category" to "imaging",
-              "costQar" to 12000.0,
+              "costInr" to 12000.0,
               "usefulLifeMonths" to 12,
               "acquiredOn" to periodStart.toString(),
             ),
@@ -17866,7 +17866,7 @@ class PlatformIntegrationTests {
         )
       assertEquals(0.0, asset["accumulatedDepreciation"].asDouble(), 1e-9, "new asset not depreciated")
       val dep = `data`(api(HttpMethod.POST, "/api/v1/finance/depreciation/$period", json(), sys))
-      assertEquals(1000.0, dep["totalQar"].asDouble(), 1e-9, "monthly depreciation")
+      assertEquals(1000.0, dep["totalInr"].asDouble(), 1e-9, "monthly depreciation")
       val assets = `data`(api(HttpMethod.GET, "/api/v1/finance/assets", token = sys))
       assertEquals(1000.0, assets.first { it["id"].asText() == asset["id"].asText() }["accumulatedDepreciation"].asDouble(), 1e-9, "accumulated depreciation")
       val pnl = `data`(api(HttpMethod.GET, "/api/v1/finance/reports/pnl?period=$period", token = sys))
@@ -17888,8 +17888,8 @@ class PlatformIntegrationTests {
       // GST pack.
       val gst = `data`(api(HttpMethod.POST, "/api/v1/finance/gst/$period/generate", json(), sys))
       assertEquals(1000.0, gst["taxableValue"].asDouble(), 1e-9, "taxable value")
-      assertEquals(25.0, gst["cgstQar"].asDouble(), 1e-9, "CGST half")
-      assertEquals(25.0, gst["sgstQar"].asDouble(), 1e-9, "SGST half")
+      assertEquals(25.0, gst["cgstInr"].asDouble(), 1e-9, "CGST half")
+      assertEquals(25.0, gst["sgstInr"].asDouble(), 1e-9, "SGST half")
       assertEquals("DRAFT", gst["status"].asText(), "return draft")
       assertEquals("FILED", `data`(api(HttpMethod.POST, "/api/v1/finance/gst/$period/file", json(), sys))["status"].asText(), "return filed")
       assertEquals(409, api(HttpMethod.POST, "/api/v1/finance/gst/$period/file", json(), sys).status, "filing is once")
@@ -17903,7 +17903,7 @@ class PlatformIntegrationTests {
           "/api/v1/finance/bank/accounts/${bank["id"].asText()}/statement-lines",
           json(
             "statementDate" to today.toString(),
-            "amountQar" to 1050.0,
+            "amountInr" to 1050.0,
             "reference" to "CASH-$s",
           ),
           sys,
@@ -17916,7 +17916,7 @@ class PlatformIntegrationTests {
           "/api/v1/finance/bank/accounts/${bank["id"].asText()}/statement-lines",
           json(
             "statementDate" to today.toString(),
-            "amountQar" to 999.0,
+            "amountInr" to 999.0,
           ),
           sys,
         ),
@@ -17929,7 +17929,7 @@ class PlatformIntegrationTests {
       // Month close ties the trial balance to the operational ledger.
       val close = `data`(api(HttpMethod.POST, "/api/v1/finance/close/$period", json(), sys))
       assertEquals("CLOSED", close["status"].asText(), "period closed")
-      assertEquals(0.0, close["varianceQar"].asDouble(), 1e-9, "no close variance")
+      assertEquals(0.0, close["varianceInr"].asDouble(), 1e-9, "no close variance")
       assertEquals(409, api(HttpMethod.POST, "/api/v1/finance/close/$period", json(), sys).status, "close is once")
       assertEquals(400, api(HttpMethod.GET, "/api/v1/finance/reports/trial-balance?period=2026-13", token = sys).status, "period format validated")
 
@@ -18357,7 +18357,7 @@ class PlatformIntegrationTests {
               "chargeCode" to code,
               "chargeName" to "Kiosk charge",
               "quantity" to 1,
-              "unitPriceQar" to 200.0,
+              "unitPriceInr" to 200.0,
               "reason" to "kiosk coverage",
             ),
             sys,
@@ -18376,7 +18376,7 @@ class PlatformIntegrationTests {
         )
       assertEquals(patientId, lookup["patientId"].asText(), "lookup resolves the patient")
       val dueInvoice = lookup["invoices"].first { it["invoiceId"].asText() == invoiceId }
-      assertEquals(200.0, dueInvoice["dueQar"].asDouble(), 1e-9, "invoice due")
+      assertEquals(200.0, dueInvoice["dueInr"].asDouble(), 1e-9, "invoice due")
       val receipt =
         `data`(
           api(
@@ -18386,7 +18386,7 @@ class PlatformIntegrationTests {
               "identifierType" to "mobile",
               "identifier" to phone,
               "invoiceId" to invoiceId,
-              "amountQar" to 50.0,
+              "amountInr" to 50.0,
               "method" to "card",
               "locale" to "en",
             ),
@@ -18394,13 +18394,13 @@ class PlatformIntegrationTests {
           ),
         )
       assertTrue(receipt["receiptNumber"].asText().startsWith("KP-"), "payment receipt number")
-      assertEquals(150.0, receipt["remainingDueQar"].asDouble(), 1e-9, "remaining due")
+      assertEquals(150.0, receipt["remainingDueInr"].asDouble(), 1e-9, "remaining due")
       assertEquals(
         400,
         api(
           HttpMethod.POST,
           "/api/v1/kiosk/payment/pay",
-          json("identifierType" to "mobile", "identifier" to phone, "invoiceId" to invoiceId, "amountQar" to 999.0, "method" to "card"),
+          json("identifierType" to "mobile", "identifier" to phone, "invoiceId" to invoiceId, "amountInr" to 999.0, "method" to "card"),
           kiosk,
         ).status,
         "overpay blocked",
@@ -18410,13 +18410,13 @@ class PlatformIntegrationTests {
         api(
           HttpMethod.POST,
           "/api/v1/kiosk/payment/pay",
-          json("identifierType" to "mobile", "identifier" to phone, "invoiceId" to otherInvoiceId, "amountQar" to 10.0, "method" to "cash"),
+          json("identifierType" to "mobile", "identifier" to phone, "invoiceId" to otherInvoiceId, "amountInr" to 10.0, "method" to "cash"),
           kiosk,
         ).status,
         "another patient's invoice is hidden",
       )
       val afterPay = `data`(api(HttpMethod.POST, "/api/v1/kiosk/payment/lookup", json("identifierType" to "mobile", "identifier" to phone), kiosk))
-      assertEquals(150.0, afterPay["invoices"].first { it["invoiceId"].asText() == invoiceId }["dueQar"].asDouble(), 1e-9, "due reduced")
+      assertEquals(150.0, afterPay["invoices"].first { it["invoiceId"].asText() == invoiceId }["dueInr"].asDouble(), 1e-9, "due reduced")
 
       // Report collection kiosk: seed a released lab report for this patient's order.
       val orderId =
@@ -18952,7 +18952,7 @@ class PlatformIntegrationTests {
             "chargeCode" to "BIC-$s",
             "chargeName" to "BI charge",
             "quantity" to 1,
-            "unitPriceQar" to 500.0,
+            "unitPriceInr" to 500.0,
             "reason" to "bi coverage",
           ),
           sys,
@@ -18975,13 +18975,13 @@ class PlatformIntegrationTests {
       val sync = `data`(syncResp)
       assertEquals(period, sync["period"].asText(), "sync period")
       assertEquals(1.0, sync["kpis"]["ADMISSIONS"].asDouble(), 1e-9, "admissions KPI")
-      assertEquals(500.0, sync["kpis"]["REVENUE_QAR"].asDouble(), 1e-9, "revenue KPI")
+      assertEquals(500.0, sync["kpis"]["REVENUE_INR"].asDouble(), 1e-9, "revenue KPI")
       assertEquals(1.0, sync["kpis"]["LAB_ORDERS"].asDouble(), 1e-9, "lab orders KPI")
 
       val kpis = `data`(api(HttpMethod.GET, "/api/v1/bi/kpis?period=$period", token = sys))
       val byCode = kpis["kpis"].associateBy { it["code"].asText() }
       assertEquals(1.0, byCode.getValue("ADMISSIONS")["value"].asDouble(), 1e-9, "dictionary admissions")
-      assertEquals("QAR", byCode.getValue("REVENUE_QAR")["unit"].asText(), "dictionary unit")
+      assertEquals("INR", byCode.getValue("REVENUE_INR")["unit"].asText(), "dictionary unit")
 
       val ceo = `data`(api(HttpMethod.GET, "/api/v1/bi/dashboards/ceo?period=$period", token = sys))
       assertEquals("CEO", ceo["role"].asText(), "role command centre")
@@ -20500,7 +20500,7 @@ class PlatformIntegrationTests {
               "chargeCode" to code,
               "chargeName" to "Ins $code",
               "quantity" to 1,
-              "unitPriceQar" to price,
+              "unitPriceInr" to price,
               "insuranceClaimable" to true,
               "reason" to "insurance test",
             ),
@@ -20873,6 +20873,17 @@ class PlatformIntegrationTests {
         )
       assertEquals(400, badScope.status, "invalid scope refused")
 
+      // 2b. An app without a hospital is refused: its API key would be unscoped and its agents unactivatable.
+      val unbound =
+        api(
+          HttpMethod.POST,
+          "/api/v1/developer/apps",
+          json("developerId" to developerId, "name" to "Unbound $s", "scopes" to listOf("patient:read:patient")),
+          sys,
+        )
+      assertEquals(400, unbound.status, "app registration requires a hospital")
+      assertTrue(unbound.body.contains("DEVELOPER_APP_HOSPITAL_REQUIRED"), "tenant binding code: ${unbound.body.take(200)}")
+
       // 3. The secret is shown once and authenticates as the app.
       val issued = `data`(api(HttpMethod.POST, "/api/v1/developer/apps/$appId/credentials", json(), sys))
       val secret = issued["secret"].asText()
@@ -21043,6 +21054,16 @@ class PlatformIntegrationTests {
           sys,
         ),
       )
+      val agentEval =
+        `data`(
+          api(
+            HttpMethod.POST,
+            "/api/v1/agent-sdk/agents/$agentId/evals",
+            json("suiteName" to "third_party_agent", "casesPassed" to 10, "casesTotal" to 10),
+            sys,
+          ),
+        )
+      assertEquals("PASS", agentEval["verdict"].asText(), "agent eval endpoint records a PASS")
       assertEquals(
         "ACTIVE",
         `data`(api(HttpMethod.POST, "/api/v1/agent-sdk/agents/$agentId/activate", json(), sys))["status"].asText(),
@@ -21166,8 +21187,8 @@ class PlatformIntegrationTests {
             "description" to "revenue A $s",
             "lines" to
               listOf(
-                mapOf("accountCode" to "1100", "debitQar" to 1000),
-                mapOf("accountCode" to "4000", "creditQar" to 1000),
+                mapOf("accountCode" to "1100", "debitInr" to 1000),
+                mapOf("accountCode" to "4000", "creditInr" to 1000),
               ),
           ),
           sysA,
@@ -21183,8 +21204,8 @@ class PlatformIntegrationTests {
             "description" to "expense B $s",
             "lines" to
               listOf(
-                mapOf("accountCode" to "5000", "debitQar" to 500),
-                mapOf("accountCode" to "1100", "creditQar" to 500),
+                mapOf("accountCode" to "5000", "debitInr" to 500),
+                mapOf("accountCode" to "1100", "creditInr" to 500),
               ),
           ),
           sysB,
@@ -21231,7 +21252,7 @@ class PlatformIntegrationTests {
       assertTrue(consolidated["hospitals"].all { it["balanced"].asBoolean() }, "each hospital balances")
 
       // The same period in QAR: the recorded rate is applied, not assumed.
-      val inQar =
+      val inrConsolidated =
         `data`(
           api(
             HttpMethod.GET,
@@ -21239,8 +21260,8 @@ class PlatformIntegrationTests {
             token = admin,
           ),
         )
-      assertEquals(2548.2, inQar["totalRevenue"].asDouble(), 1.0, "revenue converted at the recorded rate")
-      assertEquals(728.1, inQar["totalExpenses"].asDouble(), 1.0, "expense converted at the recorded rate")
+      assertEquals(2548.2, inrConsolidated["totalRevenue"].asDouble(), 1.0, "revenue converted at the recorded rate")
+      assertEquals(728.1, inrConsolidated["totalExpenses"].asDouble(), 1.0, "expense converted at the recorded rate")
 
       // A missing pair is an error, not a silent 1:1.
       val missing =
@@ -21621,6 +21642,21 @@ class PlatformIntegrationTests {
           ),
         )
       assertEquals("CT", route["modality"].asText(), "route configured")
+      val duplicateRoute =
+        api(
+          HttpMethod.POST,
+          "/api/v1/imaging/ai/routes",
+          json(
+            "listingId" to listingId,
+            "modality" to "CT",
+            "destinationAe" to "VISION_AI",
+            "destinationHost" to "10.0.0.50",
+            "destinationPort" to 11112,
+          ),
+          sys,
+        )
+      assertEquals(409, duplicateRoute.status, "duplicate route is a conflict")
+      assertTrue(duplicateRoute.body.contains("IMAGING_AI_ROUTE_EXISTS"), "duplicate route code: ${duplicateRoute.body.take(200)}")
 
       // 3. A completed CT study queues exactly one dispatch.
       val patientId =
@@ -22792,7 +22828,7 @@ class PlatformIntegrationTests {
               "chargeCode" to "CUR-$code-$s",
               "chargeName" to "Consultation",
               "quantity" to 1,
-              "unitPriceQar" to 500,
+              "unitPriceInr" to 500,
               "insuranceClaimable" to false,
               "reason" to "currency test",
             ),
@@ -22820,8 +22856,8 @@ class PlatformIntegrationTests {
               "description" to "INR revenue $s",
               "lines" to
                 listOf(
-                  mapOf("accountCode" to "1100", "debitQar" to 1000),
-                  mapOf("accountCode" to "4000", "creditQar" to 1000),
+                  mapOf("accountCode" to "1100", "debitInr" to 1000),
+                  mapOf("accountCode" to "4000", "creditInr" to 1000),
                 ),
             ),
             inr,
@@ -22915,7 +22951,7 @@ class PlatformIntegrationTests {
             "chargeCode" to "BAL-$s",
             "chargeName" to "Consultation",
             "quantity" to 1,
-            "unitPriceQar" to 500,
+            "unitPriceInr" to 500,
             "insuranceClaimable" to false,
             "reason" to "balance test",
           ),
@@ -22930,7 +22966,7 @@ class PlatformIntegrationTests {
         api(
           HttpMethod.POST,
           "/api/v1/finance/ap/invoices",
-          json("vendorName" to "Supplier $s", "number" to "AP-$s", "invoiceDate" to "2026-11-15", "amountQar" to 300),
+          json("vendorName" to "Supplier $s", "number" to "AP-$s", "invoiceDate" to "2026-11-15", "amountInr" to 300),
           sysB,
         ),
         "create AP invoice",
@@ -23413,7 +23449,7 @@ class PlatformIntegrationTests {
               "department" to "Theatre",
               "lines" to
                 listOf(
-                  mapOf("itemCode" to "GLOVE-$s", "itemName" to "Sterile gloves", "quantity" to quantity, "unitPriceQar" to 2.0),
+                  mapOf("itemCode" to "GLOVE-$s", "itemName" to "Sterile gloves", "quantity" to quantity, "unitPriceInr" to 2.0),
                 ),
             ),
             token,
@@ -23432,7 +23468,7 @@ class PlatformIntegrationTests {
       val gloves = consolidated["items"].first { it["itemCode"].asText() == "GLOVE-$s" }
       assertEquals(25, gloves["quantity"].asInt(), "quantities add up across the group")
       assertEquals(2, gloves["hospitals"].asInt(), "both hospitals are asking")
-      assertEquals(50.0, gloves["estimatedValueQar"].asDouble(), "10x2 + 15x2")
+      assertEquals(50.0, gloves["estimatedValueInr"].asDouble(), "10x2 + 15x2")
 
       // A draft is not a commitment: it must not appear in the consolidation.
       requisition(sysA, 99)
@@ -23447,7 +23483,7 @@ class PlatformIntegrationTests {
       // A orders its 10 gloves: 20 QAR of group spend, at one hospital.
       assert2xx(api(HttpMethod.POST, "/api/v1/ops/procurement/requisitions/$reqA/status", json("status" to "APPROVED"), sysA), "approve A")
       val order = `data`(api(HttpMethod.POST, "/api/v1/ops/procurement/requisitions/$reqA/order", json(), sysA))
-      assertEquals(20.0, order["totalQar"].asDouble(), 1e-9, "PO total")
+      assertEquals(20.0, order["totalInr"].asDouble(), 1e-9, "PO total")
 
       val today = java.time.LocalDate.now()
       val spend =
@@ -23703,8 +23739,8 @@ class PlatformIntegrationTests {
             "description" to "Revenue $s",
             "lines" to
               listOf(
-                mapOf("accountCode" to "1000", "debitQar" to 700, "creditQar" to 0),
-                mapOf("accountCode" to "4000", "debitQar" to 0, "creditQar" to 700),
+                mapOf("accountCode" to "1000", "debitInr" to 700, "creditInr" to 0),
+                mapOf("accountCode" to "4000", "debitInr" to 0, "creditInr" to 700),
               ),
           ),
           sys,

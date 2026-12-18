@@ -68,6 +68,7 @@ class LabService(
   private val patientRecordRepository: PatientRecordRepository,
   private val hospitalRepository: HospitalRepository,
   private val eventPublisher: DomainEventPublisher,
+  private val notificationEventService: com.squamed.core.notification.service.NotificationEventService,
 ) {
   /** Delta % change that blocks verification without an explicit override note (02.02 deviation closed in 02.03). */
   private val deltaBlockThresholdPct = 100.0
@@ -97,12 +98,15 @@ class LabService(
       )
     val orderId = saved.id ?: throw IllegalStateException("LAB_ORDER_SAVE_FAILED")
     dto.tests.forEach { test ->
+      val master = labTestRepository.findByCode(test.testCode).firstOrNull { it.isActive }
       labTestRequestRepository.save(
         LabTestRequest(
           labOrderId = orderId,
           testCode = test.testCode,
           testName = test.testName,
           status = "ordered",
+          unit = master?.unit,
+          referenceRange = master?.referenceRange,
         ),
       )
     }
@@ -122,8 +126,8 @@ class LabService(
       } else {
         labOrderRepository.findAllForHospital(hospitalId)
       }
-    if (status != null) orders = orders.filter { it.status == status }
-    if (resultStatus != null) orders = orders.filter { it.resultStatus == resultStatus }
+    if (status != null) orders = orders.filter { it.status.equals(status, ignoreCase = true) }
+    if (resultStatus != null) orders = orders.filter { it.resultStatus.equals(resultStatus, ignoreCase = true) }
     return orders
       .sortedByDescending { it.orderedAt ?: Instant.EPOCH }
       .map { LabOrderView.from(it) }
@@ -200,6 +204,9 @@ class LabService(
   ): LabOrderDetailView {
     val labOrder = findOrder(orderId)
     if (labOrder.status != "processing") throw IllegalArgumentException("LAB_ORDER_WRONG_STATUS")
+    if (results.isEmpty()) throw IllegalArgumentException("LAB_RESULTS_REQUIRED")
+    if (results.map { it.testRequestId }.distinct().size != results.size) throw IllegalArgumentException("LAB_RESULT_DUPLICATE")
+    if (results.any { it.resultValue.isNullOrBlank() }) throw IllegalArgumentException("LAB_RESULT_VALUE_REQUIRED")
     val now = Instant.now()
     results.forEach { result ->
       val request =
@@ -207,12 +214,26 @@ class LabService(
           .findById(result.testRequestId)
           .orElseThrow { IllegalArgumentException("LAB_TEST_REQUEST_NOT_FOUND") }
       if (request.labOrderId != orderId) throw IllegalArgumentException("LAB_TEST_REQUEST_NOT_FOUND")
+      if (request.status == "resulted") throw IllegalArgumentException("LAB_RESULT_ALREADY_ENTERED")
+      val master = labTestRepository.findByCode(request.testCode).firstOrNull { it.isActive }
       request.resultValue = result.resultValue
-      if (result.unit != null) request.unit = result.unit
-      // 02.04 age/sex reference range: manual entry wins, then structured range, then prior string.
-      val effectiveRange = result.referenceRange ?: resolveStructuredRange(labOrder, request.testCode)?.rangeText
+      if (result.unit != null) {
+        request.unit = result.unit
+      } else if (request.unit == null) {
+        request.unit = master?.unit
+      }
+      // 02.04 age/sex reference range: manual entry wins, then structured range, then prior/master string.
+      val structured = resolveStructuredRange(labOrder, request.testCode)
+      val effectiveRange = result.referenceRange ?: structured?.rangeText ?: request.referenceRange ?: master?.referenceRange
       if (effectiveRange != null) request.referenceRange = effectiveRange
-      request.isAbnormal = computeIsAbnormal(request.resultValue, effectiveRange ?: request.referenceRange, result.isAbnormal)
+      request.isAbnormal =
+        computeIsAbnormal(
+          request.resultValue,
+          effectiveRange ?: request.referenceRange,
+          result.isAbnormal,
+          structured?.lowValue,
+          structured?.highValue,
+        )
       request.enteredVia = enteredVia
       applyDeltaCheck(labOrder, request, result.resultValue)
       detectCriticalResult(labOrder, request)
@@ -251,6 +272,9 @@ class LabService(
   ): LabOrderDetailView {
     val labOrder = findOrder(orderId)
     if (labOrder.status != "resulted") throw IllegalArgumentException("LAB_ORDER_WRONG_STATUS")
+    if (labTestRequestRepository.findByLabOrderId(orderId).any { it.resultValue.isNullOrBlank() }) {
+      throw IllegalArgumentException("LAB_RESULTS_INCOMPLETE")
+    }
     val deltaBlocked = labTestRequestRepository.findByLabOrderId(orderId).any { it.isDeltaBlocked }
     if (deltaBlocked && overrideNote == null) throw IllegalArgumentException("DELTA_THRESHOLD_BLOCK")
     labOrder.resultStatus = "verified"
@@ -389,18 +413,30 @@ class LabService(
         master.criticalHigh != null && value > master.criticalHigh!! -> "CRITICAL_HIGH"
         else -> return
       }
-    criticalResultRepository.save(
-      CriticalResult(
-        hospitalId = labOrder.hospitalId ?: throw IllegalStateException("LAB_ORDER_HOSPITAL_REQUIRED"),
-        labOrderId = labOrder.id!!,
-        labTestRequestId = request.id!!,
-        patientId = labOrder.patientId,
-        testCode = request.testCode,
-        testName = request.testName,
-        resultValue = request.resultValue,
-        criticality = criticality,
-        slaMinutes = master.criticalSlaMinutes,
-      ),
+    val critical =
+      criticalResultRepository.save(
+        CriticalResult(
+          hospitalId = labOrder.hospitalId ?: throw IllegalStateException("LAB_ORDER_HOSPITAL_REQUIRED"),
+          labOrderId = labOrder.id!!,
+          labTestRequestId = request.id!!,
+          patientId = labOrder.patientId,
+          testCode = request.testCode,
+          testName = request.testName,
+          resultValue = request.resultValue,
+          criticality = criticality,
+          slaMinutes = master.criticalSlaMinutes,
+        ),
+      )
+    notificationEventService.notifyPatient(
+      patientId = labOrder.patientId,
+      hospitalId = critical.hospitalId,
+      templateCode = "critical_lab_alert",
+      variables =
+        mapOf(
+          "testName" to request.testName,
+          "resultValue" to (request.resultValue ?: ""),
+          "criticality" to criticality,
+        ),
     )
   }
 
@@ -576,8 +612,16 @@ class LabService(
     resultValue: String?,
     referenceRange: String?,
     fallback: Boolean?,
+    lowValue: java.math.BigDecimal? = null,
+    highValue: java.math.BigDecimal? = null,
   ): Boolean {
     val value = resultValue?.trim()?.toDoubleOrNull()
+    if (value != null && (lowValue != null || highValue != null)) {
+      val lower = lowValue?.toDouble()
+      val upper = highValue?.toDouble()
+      if ((lower != null && value < lower) || (upper != null && value > upper)) return true
+      if (lower != null || upper != null) return false
+    }
     val range = referenceRange?.trim()?.split("-")
     if (value != null && range != null && range.size == 2) {
       val lower = range[0].trim().toDoubleOrNull()
@@ -789,6 +833,9 @@ class LabService(
     if (dto.sex !in setOf("M", "F", "ANY")) throw IllegalArgumentException("REFERENCE_RANGE_SEX_INVALID")
     if (dto.ageMinYears > dto.ageMaxYears) throw IllegalArgumentException("REFERENCE_RANGE_AGE_INVALID")
     if (dto.rangeText.isBlank()) throw IllegalArgumentException("REFERENCE_RANGE_TEXT_REQUIRED")
+    if (dto.lowValue != null && dto.highValue != null && dto.lowValue > dto.highValue) {
+      throw IllegalArgumentException("REFERENCE_RANGE_BOUNDS_INVALID")
+    }
     val saved =
       labReferenceRangeRepository.save(
         LabReferenceRange(
@@ -798,6 +845,8 @@ class LabService(
           ageMinYears = dto.ageMinYears,
           ageMaxYears = dto.ageMaxYears,
           rangeText = dto.rangeText,
+          lowValue = dto.lowValue,
+          highValue = dto.highValue,
         ),
       )
     return ReferenceRangeView.from(saved)

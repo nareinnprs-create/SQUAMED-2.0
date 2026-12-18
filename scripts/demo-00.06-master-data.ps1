@@ -50,13 +50,13 @@ Check "employee search" ($empSearch.Count -ge 1 -and $empSearch[0].code -eq "EMP
 
 # 5. price list + item on a charge item, upsert re-prices
 $ci = (Invoke-RestMethod -Method Post -Uri "$base/master-data/charge-items" -Headers $auth -ContentType "application/json" `
-  -Body (@{ code = "CI-$suffix"; name = "Demo Charge $suffix"; priceQar = 100.0 } | ConvertTo-Json) -SkipHttpErrorCheck).data
+  -Body (@{ code = "CI-$suffix"; name = "Demo Charge $suffix"; priceInr = 100.0 } | ConvertTo-Json) -SkipHttpErrorCheck).data
 $pl = (Invoke-RestMethod -Method Post -Uri "$base/master-data/price-lists" -Headers $auth -ContentType "application/json" `
-  -Body (@{ code = "PL-$suffix"; name = "Standard $suffix"; currency = "QAR"; hospitalId = $hid } | ConvertTo-Json) -SkipHttpErrorCheck).data
+  -Body (@{ code = "PL-$suffix"; name = "Standard $suffix"; currency = "INR"; hospitalId = $hid } | ConvertTo-Json) -SkipHttpErrorCheck).data
 $null = Invoke-RestMethod -Method Post -Uri "$base/master-data/price-lists/$($pl.id)/items" -Headers $auth -ContentType "application/json" `
-  -Body (@{ chargeItemId = $ci.id; priceQar = 85.5 } | ConvertTo-Json) -SkipHttpErrorCheck
+  -Body (@{ chargeItemId = $ci.id; priceInr = 85.5 } | ConvertTo-Json) -SkipHttpErrorCheck
 $items = (Invoke-RestMethod -Method Get -Uri "$base/master-data/price-lists/$($pl.id)/items" -Headers $auth -SkipHttpErrorCheck).data
-Check "price list item created" ($items.Count -eq 1 -and $items[0].priceQar -eq 85.5) "items=$($items.Count) price=$($items[0].priceQar)"
+Check "price list item created" ($items.Count -eq 1 -and $items[0].priceInr -eq 85.5) "items=$($items.Count) price=$($items[0].priceInr)"
 
 # 6. tenant isolation: second hospital sees no rows of the first
 $hid2 = (Invoke-RestMethod -Method Post -Uri "$base/hospital-config/hospitals" -Headers $auth `

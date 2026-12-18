@@ -6,6 +6,7 @@ import com.squamed.core.ecosystem.domain.DeveloperAccount
 import com.squamed.core.ecosystem.repository.ApiCredentialRepository
 import com.squamed.core.ecosystem.repository.AppRegistrationRepository
 import com.squamed.core.ecosystem.repository.DeveloperAccountRepository
+import com.squamed.core.hospitalconfig.repository.HospitalRepository
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.data.redis.core.StringRedisTemplate
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder
@@ -67,6 +68,7 @@ class DeveloperService(
   private val developerRepository: DeveloperAccountRepository,
   private val appRepository: AppRegistrationRepository,
   private val credentialRepository: ApiCredentialRepository,
+  private val hospitalRepository: HospitalRepository,
   private val redis: StringRedisTemplate,
   @Value("\${squamed.developer.rate-limit-per-minute:600}") private val rateLimitPerMinute: Int,
 ) {
@@ -115,11 +117,14 @@ class DeveloperService(
     require(scopes.isNotEmpty()) { "DEVELOPER_APP_SCOPES_REQUIRED" }
     val invalid = scopes.filterNot { SCOPE_PATTERN.matches(it) }
     require(invalid.isEmpty()) { "DEVELOPER_SCOPE_INVALID: ${invalid.joinToString(",")}" }
+    // 08.02: an agent's eval gate is keyed by the app's hospital, so an unbound app can never activate.
+    val boundHospitalId = hospitalId ?: throw IllegalArgumentException("DEVELOPER_APP_HOSPITAL_REQUIRED")
+    if (!hospitalRepository.existsById(boundHospitalId)) throw IllegalArgumentException("HOSPITAL_NOT_FOUND")
     val app =
       appRepository.save(
         AppRegistration(
           developerId = developerId,
-          hospitalId = hospitalId,
+          hospitalId = boundHospitalId,
           name = name,
           description = description,
           scopes = scopes.joinToString(","),

@@ -38,7 +38,9 @@ class RequisitionLine(
   @Column(name = "quantity", nullable = false)
   var quantity: Int,
   @Column(name = "unit_price_qar", nullable = false)
-  var unitPriceQar: BigDecimal = BigDecimal.ZERO,
+  var unitPriceInr: BigDecimal = BigDecimal.ZERO,
+  @Column(name = "drug_id")
+  var drugId: UUID? = null,
 ) : BaseEntity()
 
 @Entity
@@ -55,7 +57,7 @@ class PurchaseOrder(
   @Column(name = "status", nullable = false, length = 20)
   var status: String = "ISSUED",
   @Column(name = "total_qar", nullable = false)
-  var totalQar: BigDecimal = BigDecimal.ZERO,
+  var totalInr: BigDecimal = BigDecimal.ZERO,
   @Column(name = "issued_at", nullable = false)
   var issuedAt: Instant = Instant.now(),
 ) : BaseEntity()
@@ -84,6 +86,35 @@ class GoodsReceiptLine(
   var itemCode: String,
   @Column(name = "quantity", nullable = false)
   var quantity: Int,
+  @Column(name = "drug_id")
+  var drugId: UUID? = null,
+  @Column(name = "batch_number", length = 100)
+  var batchNumber: String? = null,
+  @Column(name = "expiry_date")
+  var expiryDate: LocalDate? = null,
+  @Column(name = "unit_price")
+  var unitPrice: BigDecimal? = null,
+) : BaseEntity()
+
+@Entity
+@Table(name = "vendor_payment", schema = "ops")
+class VendorPayment(
+  @Column(name = "hospital_id", nullable = false)
+  var hospitalId: UUID,
+  @Column(name = "vendor_id", nullable = false)
+  var vendorId: UUID,
+  @Column(name = "po_id")
+  var poId: UUID? = null,
+  @Column(name = "amount_qar", nullable = false)
+  var amountInr: BigDecimal,
+  @Column(name = "method", nullable = false, length = 30)
+  var method: String = "BANK_TRANSFER",
+  @Column(name = "reference", length = 120)
+  var reference: String? = null,
+  @Column(name = "paid_at", nullable = false)
+  var paidAt: Instant = Instant.now(),
+  @Column(name = "notes", length = 400)
+  var notes: String? = null,
 ) : BaseEntity()
 
 @Entity

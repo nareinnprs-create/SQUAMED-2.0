@@ -1,6 +1,8 @@
 'use client';
 
-import { ContentPanel, PageHeader, StatusIndicator } from '@squamed/ui';
+import { ContentPanel, PageHeader, StatusIndicator,
+  t,
+} from '@squamed/ui';
 import { useAuth } from '@squamed/auth';
 import { useApi } from '../../../lib/use-api';
 import { useShellStore } from '@/lib/shell-store';
@@ -17,8 +19,8 @@ export default function DowntimePackPage() {
     return (
       <div style={{ padding: 24 }}>
         <PageHeader
-          title="Downtime pack"
-          description="Paper-mode fallback for reception and queue outages."
+          title={t('Downtime pack')}
+          description={t('Paper-mode fallback for reception and queue outages.')}
         />
         <ContentPanel>
           <StatusIndicator tone="information" label="Loading downtime pack..." />

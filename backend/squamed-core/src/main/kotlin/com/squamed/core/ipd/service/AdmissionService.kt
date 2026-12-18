@@ -69,6 +69,7 @@ class AdmissionService(
   private val patientRecordRepository: PatientRecordRepository,
   private val taskService: TaskService,
   private val eventPublisher: DomainEventPublisher,
+  private val notificationEventService: com.squamed.core.notification.service.NotificationEventService,
 ) {
   @Transactional
   fun admit(
@@ -110,7 +111,7 @@ class AdmissionService(
     publish(admission, "admission.created", now, mapOf("patientId" to patientId, "admissionType" to admissionType))
     publish(admission, "admission.admitted", now, mapOf("patientId" to patientId, "bedId" to bed.id, "admissionType" to admissionType))
     publish(admission, "admission.bed_assigned", now, mapOf("bedId" to bed.id, "isolationType" to isolation))
-    return AdmissionView.from(admission)
+    return admissionView(admission)
   }
 
   @Transactional(readOnly = true)
@@ -129,7 +130,7 @@ class AdmissionService(
       }
     return admissions
       .sortedByDescending { it.admittedAt ?: Instant.EPOCH }
-      .map { AdmissionView.from(it) }
+      .map { admissionView(it) }
   }
 
   @Transactional(readOnly = true)
@@ -140,7 +141,7 @@ class AdmissionService(
     val admission = findAdmission(id)
     // 00.04 tenant sweep: the parent admission's hospital gates this read.
     requireSameHospital(hospitalId, admission.hospitalId)
-    return AdmissionView.from(admission)
+    return admissionView(admission)
   }
 
   @Transactional(readOnly = true)
@@ -211,7 +212,7 @@ class AdmissionService(
       ),
     )
     publish(admission, "admission.bed_assigned", now, mapOf("patientId" to admission.patientId, "bedId" to toBedId, "fromBedId" to currentBedId))
-    return AdmissionView.from(admission)
+    return admissionView(admission)
   }
 
   @Transactional
@@ -251,7 +252,21 @@ class AdmissionService(
       )
     }
     publish(admission, "admission.discharged", now, mapOf("patientId" to admission.patientId, "dischargeType" to dto.dischargeType))
-    return AdmissionView.from(admission)
+    notificationEventService.notifyPatient(
+      patientId = admission.patientId,
+      hospitalId = admission.hospitalId,
+      templateCode = "discharge_summary",
+      variables =
+        mapOf(
+          "dischargeDate" to now.toString(),
+          "summary" to (summary?.summaryText ?: ""),
+          "followUpPlan" to (summary?.followUpPlan ?: ""),
+          "instructions" to (summary?.instructions ?: ""),
+          "medications" to (summary?.medicationsAtDischarge ?: ""),
+        ),
+      actorId = actorId,
+    )
+    return admissionView(admission)
   }
 
   // -- 04.01 expected-discharge planning + checklist + summary signature --
@@ -268,7 +283,7 @@ class AdmissionService(
     admission.updatedBy = actorId
     admissionRepository.save(admission)
     publish(admission, "admission.discharge_planned", Instant.now(), mapOf("expectedDischargeAt" to dto.expectedDischargeAt.toString()))
-    return AdmissionView.from(admission)
+    return admissionView(admission)
   }
 
   @Transactional
@@ -365,6 +380,11 @@ class AdmissionService(
         .findAllByHospital(hospitalId)
         .filter { it.status == "admitted" && it.bedId != null }
         .associateBy { it.bedId }
+    val names =
+      occupants.values
+        .mapNotNull { it.patientId }
+        .distinct()
+        .associateWith { patientName(it) }
     return beds
       .sortedWith(compareBy({ it.wardId?.toString() ?: "" }, { it.label }))
       .map { bed ->
@@ -380,6 +400,7 @@ class AdmissionService(
           admissionId = occupant?.id,
           patientId = occupant?.patientId,
           admittedAt = occupant?.admittedAt,
+          patientName = occupant?.patientId?.let { names[it] },
         )
       }
   }
@@ -395,7 +416,7 @@ class AdmissionService(
     if (status !in setOf("cleaning", "available")) throw IllegalArgumentException("BED_STATUS_INVALID")
     bed.status = status
     val saved = bedRepository.save(bed)
-    return BedBoardRowView(saved.id, saved.label, saved.wardId, saved.roomId, saved.status, saved.isolationType, saved.genderPolicy, null, null, null)
+    return BedBoardRowView(saved.id, saved.label, saved.wardId, saved.roomId, saved.status, saved.isolationType, saved.genderPolicy, null, null, null, null)
   }
 
   @Transactional
@@ -575,9 +596,9 @@ class AdmissionService(
     val room = bed?.roomId?.let { roomRepository.findById(it).orElse(null) }
     val roomCode = "ROOM-" + (bed?.type ?: "standard").uppercase()
     val rate =
-      dto.unitPriceQar
+      dto.unitPriceInr
         ?: room?.tariffPerDay?.takeIf { it.signum() > 0 }
-        ?: tariffItemRepository.findByCode(admission.hospitalId, roomCode).firstOrNull { it.isActive }?.priceQar
+        ?: tariffItemRepository.findByCode(admission.hospitalId, roomCode).firstOrNull { it.isActive }?.priceInr
         ?: throw IllegalArgumentException("ROOM_RATE_NOT_CONFIGURED")
     return billingService.postCharge(
       PostChargeDto(
@@ -587,7 +608,7 @@ class AdmissionService(
         chargeName = "IPD room charge (${bed?.type ?: "standard"})",
         category = "room",
         quantity = hours,
-        unitPriceQar = rate,
+        unitPriceInr = rate,
         reason = "IPD room charge: $hours hour(s) at $rate",
       ),
       principal.userId,
@@ -630,7 +651,7 @@ class AdmissionService(
         chargeName = "Room rent (${room.type})",
         category = "room",
         quantity = days,
-        unitPriceQar = tariff,
+        unitPriceInr = tariff,
         reason = "Room rent for $days day(s)",
         sourceEventId = sourceId,
       ),
@@ -687,6 +708,7 @@ class AdmissionService(
         dietType = order.dietType,
         restrictions = order.restrictions,
         notes = order.notes,
+        dietOrderId = order.id,
       )
     }
 
@@ -702,7 +724,7 @@ class AdmissionService(
     if (priority !in REQUEST_PRIORITIES) throw IllegalArgumentException("ADMISSION_REQUEST_INVALID_PRIORITY")
     // One open request per patient: a second click must not queue a duplicate for reception.
     val open = admissionRequestRepository.findByPatientIdOrderByCreatedAtDesc(patientId).firstOrNull { it.status == "requested" }
-    if (open != null) return AdmissionRequestView.from(open)
+    if (open != null) return requestView(open)
     val saved =
       admissionRequestRepository.save(
         AdmissionRequest(
@@ -714,14 +736,14 @@ class AdmissionService(
           requestedBy = actorId,
         ),
       )
-    return AdmissionRequestView.from(saved)
+    return requestView(saved)
   }
 
   @Transactional(readOnly = true)
   fun listAdmissionRequests(
     hospitalId: UUID?,
     status: String?,
-  ): List<AdmissionRequestView> = admissionRequestRepository.list(hospitalId, status).map(AdmissionRequestView::from)
+  ): List<AdmissionRequestView> = admissionRequestRepository.list(hospitalId, status).map { requestView(it) }
 
   @Transactional
   fun completeAdmissionRequest(
@@ -772,8 +794,18 @@ class AdmissionService(
     request.decidedBy = actorId
     request.decidedAt = Instant.now()
     request.note = note
-    return AdmissionRequestView.from(admissionRequestRepository.save(request))
+    return requestView(admissionRequestRepository.save(request))
   }
+
+  private fun patientName(patientId: UUID): String? =
+    patientRecordRepository
+      .findById(patientId)
+      .orElse(null)
+      ?.let { listOfNotNull(it.firstName, it.lastName).joinToString(" ").trim().ifBlank { null } }
+
+  private fun admissionView(admission: Admission): AdmissionView = AdmissionView.from(admission, admission.patientId?.let { patientName(it) })
+
+  private fun requestView(request: AdmissionRequest): AdmissionRequestView = AdmissionRequestView.from(request, patientName(request.patientId))
 
   private fun findAdmission(id: UUID): Admission = admissionRepository.findById(id).orElseThrow { IllegalArgumentException("ADMISSION_NOT_FOUND") }
 

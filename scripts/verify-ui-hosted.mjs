@@ -112,6 +112,17 @@ try {
     admissionDiagnosis: 'ui smoke admission',
     source: 'opd',
   });
+  await api(doctor.accessToken, 'POST', `/patients/${patient.id}/allergies`, { allergen: 'NKA', severity: 'none' });
+  const probeEncounter = await api(doctor.accessToken, 'POST', '/encounters', { patientId: patient.id, visitId: visit.visit.id });
+  await api(doctor.accessToken, 'POST', `/encounters/${probeEncounter.id}/prescriptions`, {
+    drugName: 'Paracetamol',
+    dose: '500 mg',
+    frequency: 'twice daily',
+    frequencyCode: '1-0-1',
+    route: 'oral',
+    quantity: 6,
+    patientMrn: patient.mrn,
+  });
   const cssdTrays = await api(cssd.accessToken, 'GET', '/ops/cssd/trays');
   const probeTray = cssdTrays[0];
 
@@ -128,9 +139,9 @@ try {
   {
     const { context, page, bad, pageErrors } = await openPage(pharmacist, '/pharmacy');
     await page.getByRole('button', { name: 'Dispensing' }).click();
-    await page.getByLabel('Find patient').fill('Audit Fix');
+    await page.getByLabel('Find patient').fill(`Flow${stamp}`);
     await page.getByRole('button', { name: 'Search' }).first().click();
-    const row = page.getByRole('button', { name: /Audit Fix/i }).first();
+    const row = page.getByRole('button', { name: new RegExp(`Flow${stamp}`, 'i') }).first();
     await row.waitFor({ timeout: 30000 });
     await row.click();
     await page.getByLabel('Prescription (optional)').waitFor({ timeout: 30000 });

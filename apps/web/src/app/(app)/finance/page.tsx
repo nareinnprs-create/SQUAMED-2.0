@@ -1,6 +1,8 @@
 'use client';
 
-import { ContentPanel, PageHeader, StatusIndicator } from '@squamed/ui';
+import { ContentPanel, PageHeader, StatusIndicator,
+  t,
+} from '@squamed/ui';
 import { useApi } from '../../../lib/use-api';
 import { FinanceWorkspace } from './workspace';
 
@@ -10,9 +12,9 @@ export default function FinancePage() {
   if (!isReady) {
     return (
       <div style={{ padding: 24 }}>
-        <PageHeader title="Finance" description="Loading..." />
+        <PageHeader title={t('Finance')} description={t('Loading...')} />
         <ContentPanel>
-          <StatusIndicator tone="information" label="Loading..." />
+          <StatusIndicator tone="information" label={t('Loading...')} />
         </ContentPanel>
       </div>
     );

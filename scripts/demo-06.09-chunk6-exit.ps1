@@ -132,7 +132,7 @@ $portalBills = (Api GET '/api/v1/portal/bills' $null $pbUser).data
 Check 'portal bills are own-data only (none yet)' ($portalBills.Count -eq 0)
 
 # 8 ops on hospital A: procurement -> stock, CSSD cycle, ED encounter
-$req = (Api POST '/api/v1/ops/procurement/requisitions' @{ department = 'Theatre'; lines = @(@{ itemCode = "G6-$s"; itemName = 'Sterile pack'; quantity = 5; unitPriceQar = 20.0 }) } $gov).data
+$req = (Api POST '/api/v1/ops/procurement/requisitions' @{ department = 'Theatre'; lines = @(@{ itemCode = "G6-$s"; itemName = 'Sterile pack'; quantity = 5; unitPriceInr = 20.0 }) } $gov).data
 Api POST "/api/v1/ops/procurement/requisitions/$($req.id)/status" @{ status = 'SUBMITTED' } $gov | Out-Null
 Api POST "/api/v1/ops/procurement/requisitions/$($req.id)/status" @{ status = 'APPROVED' } $gov | Out-Null
 $po = (Api POST "/api/v1/ops/procurement/requisitions/$($req.id)/order" @{} $gov).data

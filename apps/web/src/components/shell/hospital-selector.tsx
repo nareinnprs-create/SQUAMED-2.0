@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Select, t } from '@squamed/ui';
+import { Select, useI18n } from '@squamed/ui';
 import { useAuth, usePermission } from '@squamed/auth';
 import { useApi } from '@/lib/use-api';
 import { useShellStore } from '@/lib/shell-store';
@@ -36,6 +36,7 @@ export function hospitalIdFromToken(accessToken: string | null): string | null {
 }
 
 export function HospitalSelector() {
+  const { t } = useI18n();
   const { accessToken } = useAuth();
   const { apiFetch, isReady } = useApi();
   const canList = usePermission('hospital-config:read:hospital');

@@ -29,4 +29,8 @@ class ControlledRegisterEntry(
   var secondAuthorizerId: UUID,
   @Column(name = "occurred_at", nullable = false)
   var occurredAt: Instant? = null,
+  @Column(name = "schedule", length = 10)
+  var schedule: String? = null,
+  @Column(name = "patient_id")
+  var patientId: UUID? = null,
 ) : BaseEntity()

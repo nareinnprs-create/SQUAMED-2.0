@@ -20,7 +20,7 @@ class ConsultReceipt(
   @Column(name = "receipt_number", nullable = false, length = 20)
   var receiptNumber: String,
   @Column(name = "amount_qar", nullable = false, precision = 12, scale = 2)
-  var amountQar: BigDecimal,
+  var amountInr: BigDecimal,
   @Column(name = "mode", nullable = false, length = 20)
   var mode: String = "cash",
   @Column(name = "status", nullable = false, length = 20)

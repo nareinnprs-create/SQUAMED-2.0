@@ -19,9 +19,11 @@ class TariffItem(
   @Column(name = "category", length = 100)
   var category: String? = null,
   @Column(name = "price_qar", nullable = false, precision = 12, scale = 2)
-  var priceQar: BigDecimal = BigDecimal.ZERO,
+  var priceInr: BigDecimal = BigDecimal.ZERO,
   @Column(name = "insurance_applicable", nullable = false)
   var insuranceApplicable: Boolean = true,
   @Column(name = "is_active", nullable = false)
   var isActive: Boolean = true,
+  @Column(name = "hsn_code", length = 12)
+  var hsnCode: String? = null,
 ) : BaseEntity()

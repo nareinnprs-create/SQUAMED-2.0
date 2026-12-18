@@ -11,6 +11,12 @@ interface ImagingAiRouteRepository : JpaRepository<ImagingAiRoute, UUID> {
     modality: String,
   ): List<ImagingAiRoute>
 
+  fun findByHospitalIdAndModalityAndListingId(
+    hospitalId: UUID,
+    modality: String,
+    listingId: UUID,
+  ): ImagingAiRoute?
+
   fun findByHospitalIdOrderByCreatedAtDesc(hospitalId: UUID): List<ImagingAiRoute>
 }
 

@@ -3,12 +3,16 @@
   "name": "squamed-api",
   "main": "backend/src/index.ts",
   "compatibility_date": "2026-12-01",
+  "observability": { "enabled": true },
   "containers": [
     {
       "class_name": "SquamedApi",
       "image": "./Dockerfile.api",
       "max_instances": 1,
-      "instance_type": "standard-3"
+      "instance_type": "standard-3",
+      // Cloudflare has no India container region; APAC is the closest supported placement.
+      "constraints": { "regions": ["APAC"] },
+      "observability": { "enabled": true, "logs": { "enabled": true } }
     }
   ],
   "durable_objects": {

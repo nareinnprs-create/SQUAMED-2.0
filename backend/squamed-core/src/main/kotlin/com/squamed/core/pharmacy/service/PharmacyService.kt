@@ -5,23 +5,32 @@ import com.squamed.core.common.tenant.requireSameHospital
 import com.squamed.core.encounter.repository.PrescriptionRepository
 import com.squamed.core.events.DomainEvent
 import com.squamed.core.events.DomainEventPublisher
+import com.squamed.core.identity.domain.UserStatus
+import com.squamed.core.identity.repository.UserAccountRepository
+import com.squamed.core.identity.repository.UserProfileRepository
 import com.squamed.core.identity.security.SquamedPrincipal
 import com.squamed.core.masterdata.domain.Drug
 import com.squamed.core.masterdata.repository.DrugRepository
 import com.squamed.core.medsafety.api.MedSafetyOverrideDto
 import com.squamed.core.medsafety.service.MedicationSafetyService
+import com.squamed.core.pharmacy.api.AuthorizerView
 import com.squamed.core.pharmacy.api.ControlledRegisterView
 import com.squamed.core.pharmacy.api.DispensationView
 import com.squamed.core.pharmacy.api.DispenseRequestDto
+import com.squamed.core.pharmacy.api.DispensingRegisterRow
+import com.squamed.core.pharmacy.api.ExpiryAlertsView
 import com.squamed.core.pharmacy.api.FormularyEntryView
 import com.squamed.core.pharmacy.api.FormularyRequestDto
+import com.squamed.core.pharmacy.api.IndentIssueRequestDto
 import com.squamed.core.pharmacy.api.IndentReceiveRequestDto
 import com.squamed.core.pharmacy.api.IndentRequestDto
+import com.squamed.core.pharmacy.api.IndentReturnRequestDto
 import com.squamed.core.pharmacy.api.IndentView
 import com.squamed.core.pharmacy.api.PharmacyStockView
 import com.squamed.core.pharmacy.api.ReorderApproveDto
 import com.squamed.core.pharmacy.api.ReorderProposalView
 import com.squamed.core.pharmacy.api.ReorderRejectDto
+import com.squamed.core.pharmacy.api.StockAdjustRequestDto
 import com.squamed.core.pharmacy.api.StockLedgerView
 import com.squamed.core.pharmacy.api.StockRequestDto
 import com.squamed.core.pharmacy.api.StockUpdateDto
@@ -61,6 +70,8 @@ class PharmacyService(
   private val eventPublisher: DomainEventPublisher,
   private val tenantResolver: TenantResolver,
   private val medicationSafetyService: MedicationSafetyService, // 02.07 safety gate
+  private val userAccountRepository: UserAccountRepository,
+  private val userProfileRepository: UserProfileRepository,
 ) {
   // 02.06: near-expiry BLOCK window for dispensing (days).
   private val nearExpiryDays = 30L
@@ -243,9 +254,18 @@ class PharmacyService(
     if ((dto.substitutedDrugId != null || dto.substitutedDrugName != null) && dto.substitutionReason.isNullOrBlank()) {
       throw IllegalArgumentException("SUBSTITUTION_REASON_REQUIRED")
     }
-    val drug = dto.drugId?.let { requireActiveDrug(it) } // 02.06 drug-master activation gate
+    val requestedStock =
+      dto.stockId?.let {
+        val s = pharmacyStockRepository.findById(it).orElseThrow { IllegalArgumentException("STOCK_NOT_FOUND") }
+        requireSameHospital(hospitalId, s.hospitalId) // 00.04 tenant sweep (D8)
+        s
+      }
+    val effectiveDrugId = dto.drugId ?: requestedStock?.drugId
+    val drug = effectiveDrugId?.let { requireActiveDrug(it) } // 02.06 drug-master activation gate
+    val schedule = (requestedStock?.schedule ?: drug?.schedule ?: "OTC").uppercase()
+    val controlled = drug?.isControlled == true || schedule == "X"
     // 02.06 / CS-04 pharmacist leg: controlled drugs need a second authorized user.
-    if (drug?.isControlled == true && dto.secondAuthorizerId == null) {
+    if (controlled && dto.secondAuthorizerId == null) {
       throw IllegalArgumentException("SECOND_AUTHORIZER_REQUIRED")
     }
     // 02.07 medication safety gate: BLOCK hard-fails unless an audited override reason is recorded.
@@ -276,18 +296,13 @@ class PharmacyService(
           dispensationRepository
             .findByPrescriptionId(dto.prescriptionId)
             .filter { it.status != "returned" && it.status != "cancelled" }
-            .sumOf { it.quantity }
+            .sumOf { (it.quantity - it.returnedQuantity).coerceAtLeast(0) }
         if (already + dto.quantity > prescribed) throw IllegalArgumentException("DISPENSE_EXCEEDS_PRESCRIBED")
       }
     }
     val stock =
-      if (dto.stockId != null) {
-        val s =
-          pharmacyStockRepository
-            .findById(dto.stockId)
-            .orElseThrow { IllegalArgumentException("STOCK_NOT_FOUND") }
-        requireSameHospital(hospitalId, s.hospitalId) // 00.04 tenant sweep (D8)
-        s
+      if (requestedStock != null) {
+        requestedStock
       } else if (drug != null) {
         pickFefoStock(drug.id!!, hospitalId, dto.quantity)
       } else {
@@ -306,7 +321,7 @@ class PharmacyService(
           prescriptionId = dto.prescriptionId,
           patientId = dto.patientId,
           encounterId = dto.encounterId,
-          drugId = dto.drugId,
+          drugId = effectiveDrugId,
           drugName = dto.drugName,
           quantity = dto.quantity,
           status = "dispensed",
@@ -321,6 +336,7 @@ class PharmacyService(
           substitutedDrugId = dto.substitutedDrugId,
           substitutedDrugName = dto.substitutedDrugName,
           substitutionReason = dto.substitutionReason,
+          schedule = schedule,
         ),
       )
     stock?.let {
@@ -328,18 +344,20 @@ class PharmacyService(
       val saved = pharmacyStockRepository.saveAndFlush(it)
       recordLedger(saved, "DISPENSE", -dto.quantity, "dispensation", dispensation.id, dto.notes, dispensedBy)
     }
-    if (drug?.isControlled == true) {
+    if (controlled) {
       controlledRegisterRepository.save(
         ControlledRegisterEntry(
           hospitalId = hospitalId ?: throw IllegalArgumentException("HOSPITAL_REQUIRED"),
           dispensationId = dispensation.id,
-          drugId = drug.id,
+          drugId = effectiveDrugId,
           drugName = dto.drugName,
           batchNumber = stock?.batchNumber,
           quantity = dto.quantity,
           dispensedBy = dispensedBy,
           secondAuthorizerId = dto.secondAuthorizerId!!,
           occurredAt = Instant.now(),
+          schedule = if (schedule == "OTC") "X" else schedule,
+          patientId = dto.patientId,
         ),
       )
     }
@@ -392,22 +410,30 @@ class PharmacyService(
     dispId: UUID,
     reason: String? = null,
     hospitalId: UUID?,
+    requestedQuantity: Int? = null,
   ): DispensationView {
     val dispensation =
       dispensationRepository
         .findById(dispId)
         .orElseThrow { IllegalArgumentException("DISPENSATION_NOT_FOUND") }
     requireSameHospital(hospitalId, dispensation.hospitalId) // 00.04 tenant sweep (D8)
-    val restock: Boolean
+    var restockQuantity = 0
     when (dispensation.status) {
       "pending" -> {
         dispensation.status = "cancelled"
-        restock = false
       }
 
       "dispensed", "verified" -> {
-        dispensation.status = "returned"
-        restock = true
+        val remaining = (dispensation.quantity - dispensation.returnedQuantity).coerceAtLeast(0)
+        if (remaining <= 0) throw IllegalArgumentException("DISPENSATION_NOT_RETURNABLE")
+        val qty = requestedQuantity ?: remaining
+        if (qty <= 0) throw IllegalArgumentException("QUANTITY_POSITIVE_REQUIRED")
+        if (qty > remaining) throw IllegalArgumentException("RETURN_EXCEEDS_DISPENSED")
+        dispensation.returnedQuantity += qty
+        restockQuantity = qty
+        if (dispensation.returnedQuantity >= dispensation.quantity) {
+          dispensation.status = "returned"
+        }
       }
 
       else -> {
@@ -417,7 +443,7 @@ class PharmacyService(
     reason?.let {
       dispensation.notes = listOfNotNull(dispensation.notes, it).joinToString(" | ")
     }
-    if (restock) {
+    if (restockQuantity > 0) {
       // 02.06: restock the dispensed batch (stock_id) when known, not an arbitrary tenant row.
       val restockStockId = dispensation.stockId
       val stock =
@@ -435,9 +461,9 @@ class PharmacyService(
           }
         }
       if (stock != null) {
-        stock.quantityOnHand += dispensation.quantity
+        stock.quantityOnHand += restockQuantity
         val saved = pharmacyStockRepository.saveAndFlush(stock)
-        recordLedger(saved, "RESTOCK", dispensation.quantity, "dispensation", dispensation.id, reason, null)
+        recordLedger(saved, "RESTOCK", restockQuantity, "dispensation", dispensation.id, reason, null)
       }
     }
     return DispensationView.from(dispensationRepository.save(dispensation))
@@ -519,6 +545,7 @@ class PharmacyService(
     val hospitalId = tenantResolver.pinOrDefault(principal, null)
     val drug = dto.drugId?.let { requireActiveDrug(it) } // 02.06 drug-master activation gate
     val drugName = drug?.name ?: dto.drugName ?: throw IllegalArgumentException("DRUG_NAME_REQUIRED")
+    if (dto.quantityRequested <= 0) throw IllegalArgumentException("QUANTITY_POSITIVE_REQUIRED")
     val indent =
       indentRepository.save(
         Indent(
@@ -528,9 +555,81 @@ class PharmacyService(
           quantityRequested = dto.quantityRequested,
           note = dto.note,
           requestedBy = principal.userId,
+          ward = dto.ward?.trim()?.ifEmpty { null },
         ),
       )
     return IndentView.from(indent)
+  }
+
+  @Transactional
+  fun issueIndent(
+    id: UUID,
+    dto: IndentIssueRequestDto,
+    hospitalId: UUID?,
+    principal: SquamedPrincipal,
+  ): IndentView {
+    val indent = indentRepository.findById(id).orElseThrow { IllegalArgumentException("INDENT_NOT_FOUND") }
+    requireSameHospital(hospitalId, indent.hospitalId)
+    if (indent.status !in setOf("requested", "partially_issued")) {
+      throw IllegalArgumentException("INDENT_NOT_ISSUABLE")
+    }
+    val remaining = indent.quantityRequested - indent.quantityIssued
+    val qty = dto.quantity ?: remaining
+    if (qty <= 0 || qty > remaining) throw IllegalArgumentException("INDENT_QUANTITY_INVALID")
+    val drugId = indent.drugId ?: throw IllegalArgumentException("INDENT_DRUG_REQUIRED")
+    val stock =
+      if (dto.stockId != null) {
+        val s = pharmacyStockRepository.findById(dto.stockId).orElseThrow { IllegalArgumentException("STOCK_NOT_FOUND") }
+        requireSameHospital(hospitalId, s.hospitalId)
+        if (s.drugId != drugId) throw IllegalArgumentException("STOCK_DRUG_MISMATCH")
+        if (s.quantityOnHand < qty) throw IllegalArgumentException("INSUFFICIENT_STOCK")
+        s
+      } else {
+        pickFefoStock(drugId, indent.hospitalId, qty)
+      }
+    stock.quantityOnHand -= qty
+    val savedStock = pharmacyStockRepository.saveAndFlush(stock)
+    recordLedger(savedStock, "ISSUE", -qty, "indent", indent.id, dto.note ?: indent.note, principal.userId)
+    indent.quantityIssued += qty
+    indent.status = if (indent.quantityIssued >= indent.quantityRequested) "issued" else "partially_issued"
+    indent.issuedBy = principal.userId
+    indent.issuedAt = Instant.now()
+    return IndentView.from(indentRepository.save(indent))
+  }
+
+  @Transactional
+  fun returnIndent(
+    id: UUID,
+    dto: IndentReturnRequestDto,
+    hospitalId: UUID?,
+    principal: SquamedPrincipal,
+  ): IndentView {
+    val indent = indentRepository.findById(id).orElseThrow { IllegalArgumentException("INDENT_NOT_FOUND") }
+    requireSameHospital(hospitalId, indent.hospitalId)
+    if (indent.status !in setOf("issued", "partially_issued", "partially_returned")) {
+      throw IllegalArgumentException("INDENT_NOT_RETURNABLE")
+    }
+    val returnable = indent.quantityIssued - indent.quantityReturned
+    if (dto.quantity <= 0) throw IllegalArgumentException("QUANTITY_POSITIVE_REQUIRED")
+    if (dto.quantity > returnable) throw IllegalArgumentException("INDENT_RETURN_EXCEEDS_ISSUED")
+    val drugId = indent.drugId ?: throw IllegalArgumentException("INDENT_DRUG_REQUIRED")
+    val stock =
+      if (dto.stockId != null) {
+        val s = pharmacyStockRepository.findById(dto.stockId).orElseThrow { IllegalArgumentException("STOCK_NOT_FOUND") }
+        requireSameHospital(hospitalId, s.hospitalId)
+        if (s.drugId != drugId) throw IllegalArgumentException("STOCK_DRUG_MISMATCH")
+        s
+      } else {
+        pharmacyStockRepository.findByDrugId(drugId).firstOrNull { it.hospitalId == indent.hospitalId }
+          ?: PharmacyStock(hospitalId = indent.hospitalId, drugId = drugId, drugName = indent.drugName)
+      }
+    stock.quantityOnHand += dto.quantity
+    val savedStock = pharmacyStockRepository.saveAndFlush(stock)
+    recordLedger(savedStock, "RETURN", dto.quantity, "indent", indent.id, dto.reason, principal.userId)
+    indent.quantityReturned += dto.quantity
+    indent.status = if (indent.quantityReturned >= indent.quantityIssued) "returned" else "partially_returned"
+    indent.returnedAt = Instant.now()
+    return IndentView.from(indentRepository.save(indent))
   }
 
   @Transactional
@@ -610,10 +709,98 @@ class PharmacyService(
       .sortedBy { it.drugName }
       .map { PharmacyStockView.from(it) }
 
+  @Transactional(readOnly = true)
+  fun expiryAlerts(
+    hospitalId: UUID?,
+    days: Long = 30,
+  ): ExpiryAlertsView {
+    val window = days.coerceIn(1, 365)
+    val today = LocalDate.now()
+    val cutoff = today.plusDays(window)
+    val active = pharmacyStockRepository.findAllForHospital(hospitalId).filter { it.isActive && it.expiryDate != null }
+    val expired = active.filter { it.expiryDate!!.isBefore(today) }.sortedBy { it.expiryDate }.map { PharmacyStockView.from(it) }
+    val nearExpiry =
+      active
+        .filter { !it.expiryDate!!.isBefore(today) && !it.expiryDate!!.isAfter(cutoff) }
+        .sortedBy { it.expiryDate }
+        .map { PharmacyStockView.from(it) }
+    return ExpiryAlertsView(windowDays = window, expired = expired, nearExpiry = nearExpiry)
+  }
+
+  @Transactional
+  fun adjustStock(
+    stockId: UUID,
+    dto: StockAdjustRequestDto,
+    hospitalId: UUID?,
+    principal: SquamedPrincipal,
+  ): PharmacyStockView {
+    val stock = pharmacyStockRepository.findById(stockId).orElseThrow { IllegalArgumentException("STOCK_NOT_FOUND") }
+    requireSameHospital(hospitalId, stock.hospitalId)
+    if (dto.quantityDelta == 0) throw IllegalArgumentException("ADJUSTMENT_NONZERO_REQUIRED")
+    if (dto.reason.isBlank()) throw IllegalArgumentException("ADJUSTMENT_REASON_REQUIRED")
+    if (dto.quantityDelta < 0 && stock.quantityOnHand < -dto.quantityDelta) {
+      throw IllegalArgumentException("INSUFFICIENT_STOCK")
+    }
+    stock.quantityOnHand += dto.quantityDelta
+    val saved = pharmacyStockRepository.saveAndFlush(stock)
+    recordLedger(saved, "ADJUST", dto.quantityDelta, "stock", stockId, dto.reason.trim(), principal.userId)
+    return PharmacyStockView.from(saved)
+  }
+
   // 02.06 controlled register: CS-04 pharmacist leg (second authorized user recorded per dispense).
   @Transactional(readOnly = true)
   fun listControlledRegister(hospitalId: UUID?): List<ControlledRegisterView> =
     controlledRegisterRepository.findAllForHospital(hospitalId).map { ControlledRegisterView.from(it) }
+
+  @Transactional(readOnly = true)
+  fun listAuthorizers(): List<AuthorizerView> =
+    userAccountRepository
+      .findByStatus(UserStatus.ACTIVE)
+      .mapNotNull { user ->
+        val profile = userProfileRepository.findByUserId(user.id!!).orElse(null)
+        AuthorizerView(
+          id = user.id!!,
+          displayName = profile?.effectiveDisplayName ?: user.email,
+          email = user.email,
+        )
+      }.sortedBy { it.displayName }
+
+  /** Statutory Schedule H / H1 / X dispensing register derived from dispensations and batch schedule snapshots. */
+  @Transactional(readOnly = true)
+  fun dispensingRegister(
+    hospitalId: UUID?,
+    schedule: String? = null,
+  ): List<DispensingRegisterRow> {
+    val stockScheduleById = pharmacyStockRepository.findAllForHospital(hospitalId).associate { it.id to it.schedule.uppercase() }
+    val filter = schedule?.trim()?.uppercase()?.takeIf { it.isNotEmpty() && it != "ALL" }
+    return dispensationRepository
+      .findAllForHospital(hospitalId)
+      .filter { it.status != "cancelled" }
+      .mapNotNull { d ->
+        val resolved =
+          d.schedule?.uppercase()
+            ?: d.stockId?.let { stockScheduleById[it] }
+            ?: "OTC"
+        if (filter != null && resolved != filter) return@mapNotNull null
+        if (filter == null && resolved !in setOf("H", "H1", "X")) return@mapNotNull null
+        DispensingRegisterRow(
+          dispensationId = d.id,
+          prescriptionId = d.prescriptionId,
+          patientId = d.patientId,
+          drugId = d.drugId,
+          drugName = d.drugName,
+          schedule = resolved,
+          batchNumber = d.batchNumber,
+          quantity = d.quantity,
+          returnedQuantity = d.returnedQuantity,
+          status = d.status,
+          dispensedAt = d.dispensedAt,
+          dispensedBy = d.dispensedBy,
+          verifiedAt = d.verifiedAt,
+          notes = d.notes,
+        )
+      }.sortedByDescending { it.dispensedAt ?: Instant.EPOCH }
+  }
 
   // 02.08 reorder proposals: min-level rows become PROPOSED drafts; an open proposal per stock is not
   // duplicated (a partial unique index backs this up). Quantity tops the batch back up to twice its

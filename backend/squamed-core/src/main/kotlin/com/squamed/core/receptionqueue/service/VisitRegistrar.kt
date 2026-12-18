@@ -30,6 +30,7 @@ class VisitRegistrar(
   private val visitPassRepository: VisitPassRepository,
   private val consultReceiptRepository: ConsultReceiptRepository,
   private val patientRecordRepository: PatientRecordRepository,
+  private val notificationEventService: com.squamed.core.notification.service.NotificationEventService,
 ) {
   private fun patientName(patientId: UUID): String? =
     patientRecordRepository.findById(patientId).orElse(null)?.let { p ->
@@ -92,6 +93,17 @@ class VisitRegistrar(
       } else {
         null
       }
+    notificationEventService.notifyPatient(
+      patientId = patientId,
+      hospitalId = hospitalId,
+      templateCode = "visit_token",
+      variables =
+        mapOf(
+          "visitNumber" to visit.visitNumber,
+          "tokenNumber" to (queueEntry?.tokenNumber ?: "-"),
+          "visitType" to visit.visitType,
+        ),
+    )
     return VisitCreateResult(visit = VisitDto.from(visit, displayName), queueEntry = queueEntry)
   }
 
@@ -240,7 +252,7 @@ class VisitRegistrar(
   ): ConsultReceiptDto {
     val visit = findVisit(visitId, hospitalId)
     if (visit.status == "cancelled") throw IllegalStateException("VISIT_CANCELLED")
-    val amount = dto.amountQar ?: throw IllegalArgumentException("AMOUNT_REQUIRED")
+    val amount = dto.amountInr ?: throw IllegalArgumentException("AMOUNT_REQUIRED")
     if (amount <= BigDecimal.ZERO) throw IllegalArgumentException("AMOUNT_POSITIVE_REQUIRED")
     // Compute the receipt number before any mutation (01.02 auto-flush lesson).
     val sequence =
@@ -256,7 +268,7 @@ class VisitRegistrar(
           visitId = visitId,
           patientId = visit.patientId,
           receiptNumber = String.format("RCP-%04d", sequence + 1),
-          amountQar = amount,
+          amountInr = amount,
           mode = dto.mode ?: "cash",
           issuedAt = Instant.now(),
         ),

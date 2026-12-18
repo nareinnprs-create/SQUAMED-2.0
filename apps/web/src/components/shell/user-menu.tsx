@@ -1,14 +1,15 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Badge, Button, Divider, setLocale, t } from '@squamed/ui';
+import { Badge, Button, Divider, setLocale, useI18n } from '@squamed/ui';
 import { useAuth } from '@squamed/auth';
 import { useShellStore } from '@/lib/shell-store';
 import type { Locale } from '@squamed/ui';
 
-const LANGUAGES: Array<{ value: Locale; label: string }> = [
+export const LANGUAGES: Array<{ value: Locale; label: string }> = [
   { value: 'en', label: 'English' },
   { value: 'hi', label: 'हिन्दी' },
+  { value: 'ta', label: 'தமிழ்' },
 ];
 
 /**
@@ -17,6 +18,7 @@ const LANGUAGES: Array<{ value: Locale; label: string }> = [
  * existed) rather than hiding inside the dropdown.
  */
 export function UserMenu() {
+  const { t } = useI18n();
   const { user, logout } = useAuth();
   const locale = useShellStore((state) => state.locale);
   const setStoreLocale = useShellStore((state) => state.setLocale);

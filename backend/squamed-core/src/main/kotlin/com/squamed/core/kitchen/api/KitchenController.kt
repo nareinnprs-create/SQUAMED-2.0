@@ -14,8 +14,23 @@ import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
+import java.time.Instant
 import java.time.LocalDate
 import java.util.UUID
+
+data class KitchenTrayView(
+  val id: UUID?,
+  val hospitalId: UUID,
+  val dietOrderId: UUID,
+  val patientId: UUID,
+  val patientName: String? = null,
+  val productionDate: LocalDate,
+  val meal: String,
+  val status: String,
+  val preparedAt: Instant? = null,
+  val deliveredAt: Instant? = null,
+  val deliveredBy: UUID? = null,
+)
 
 data class MenuItemRequest(
   val dietType: String,
@@ -107,7 +122,7 @@ class KitchenController(
   fun prepareTray(
     @RequestBody dto: TrayRequest,
     @AuthenticationPrincipal principal: SquamedPrincipal,
-  ): ApiResponse<Any> =
+  ): ApiResponse<KitchenTrayView> =
     ApiResponse.ok(
       kitchenService.prepareTray(
         tenantResolver.pinOrDefault(principal, null),
@@ -124,12 +139,12 @@ class KitchenController(
     @RequestParam(name = "productionDate") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) productionDate: LocalDate,
     @RequestParam(name = "meal") meal: String,
     @AuthenticationPrincipal principal: SquamedPrincipal,
-  ): ApiResponse<Any> = ApiResponse.ok(kitchenService.trays(tenantResolver.pinOrDefault(principal, null), productionDate, meal))
+  ): ApiResponse<List<KitchenTrayView>> = ApiResponse.ok(kitchenService.trays(tenantResolver.pinOrDefault(principal, null), productionDate, meal))
 
   @PostMapping("/trays/{id}/deliver")
   @RequiresPermission("kitchen:write:kitchen")
   fun deliverTray(
     @PathVariable id: UUID,
     @AuthenticationPrincipal principal: SquamedPrincipal,
-  ): ApiResponse<Any> = ApiResponse.ok(kitchenService.deliverTray(id, tenantResolver.pinOrDefault(principal, null), principal.userId))
+  ): ApiResponse<KitchenTrayView> = ApiResponse.ok(kitchenService.deliverTray(id, tenantResolver.pinOrDefault(principal, null), principal.userId))
 }

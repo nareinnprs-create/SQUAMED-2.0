@@ -1,6 +1,8 @@
 'use client';
 
-import { ContentPanel, PageHeader, StatusIndicator } from '@squamed/ui';
+import { ContentPanel, PageHeader, StatusIndicator,
+  t,
+} from '@squamed/ui';
 import { useApi } from '@/lib/use-api';
 import { DeveloperWorkspace } from './workspace';
 
@@ -11,8 +13,8 @@ export default function DeveloperPage() {
     return (
       <div style={{ padding: 24 }}>
         <PageHeader
-          title="Developer platform"
-          description="Third-party apps, their API keys and the scopes they are allowed to use."
+          title={t('Developer platform')}
+          description={t('Third-party apps, their API keys and the scopes they are allowed to use.')}
         />
         <ContentPanel>
           <StatusIndicator tone="information" label="Loading the developer platform..." />
@@ -24,8 +26,8 @@ export default function DeveloperPage() {
   return (
     <div style={{ padding: 24 }}>
       <PageHeader
-        title="Developer platform"
-        description="Third-party apps, their API keys and the scopes they are allowed to use."
+        title={t('Developer platform')}
+        description={t('Third-party apps, their API keys and the scopes they are allowed to use.')}
       />
       <DeveloperWorkspace apiFetch={apiFetch} />
     </div>

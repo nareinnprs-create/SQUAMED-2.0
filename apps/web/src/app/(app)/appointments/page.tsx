@@ -25,6 +25,7 @@ import {
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 import { useApi } from '@/lib/use-api';
 import { Can } from '@/components/can';
+import { DoctorPicker } from '@/components/doctor-picker';
 
 interface Appointment {
   id: string | null;
@@ -135,7 +136,7 @@ function PatientPicker({ apiFetch, value, onSelect }: PatientPickerProps) {
       <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end' }}>
         <Input
           label={value ? 'Change patient' : 'Patient search'}
-          placeholder="Search by name or MRN"
+          placeholder={t('Search by name or MRN')}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => {
@@ -143,13 +144,13 @@ function PatientPicker({ apiFetch, value, onSelect }: PatientPickerProps) {
           }}
         />
         <Button variant="outline" size="sm" loading={searching} onClick={() => void runSearch()}>
-          Search
+          {t('Search')}
         </Button>
       </div>
       {value ? <StatusIndicator tone="success" label={`Selected: ${value.label}`} /> : null}
       {searchError ? <StatusIndicator tone="critical" label={searchError} /> : null}
       {searched && results.length === 0 ? (
-        <span style={{ fontSize: 13, color: 'var(--sq-fg-muted)' }}>No patients found.</span>
+        <span style={{ fontSize: 13, color: 'var(--sq-fg-muted)' }}>{t('No patients found.')}</span>
       ) : null}
       {results.length > 0 ? (
         <div style={{ border: '1px solid var(--sq-border)', borderRadius: 8, maxHeight: 180, overflowY: 'auto' }}>
@@ -344,7 +345,7 @@ export default function AppointmentsPage() {
       return;
     }
     if (!form.doctorId.trim()) {
-      setError('Doctor ID is required');
+      setError('Select a doctor');
       return;
     }
     if (!form.date) {
@@ -365,6 +366,7 @@ export default function AppointmentsPage() {
     setError(null);
     try {
       const slot = slots.find((s) => s.id === selectedSlotId);
+      const localStart = new Date(`${form.date}T${form.time}:00`);
       await apiFetch<Appointment>('/appointments', {
         method: 'POST',
         body: JSON.stringify(
@@ -382,8 +384,8 @@ export default function AppointmentsPage() {
                 patientId: selectedPatient.id,
                 doctorId: form.doctorId.trim(),
                 appointmentType: form.appointmentType,
-                scheduledStart: `${form.date}T${form.time}:00Z`,
-                scheduledEnd: new Date(new Date(`${form.date}T${form.time}:00Z`).getTime() + durationMinutes * 60_000).toISOString(),
+                scheduledStart: localStart.toISOString(),
+                scheduledEnd: new Date(localStart.getTime() + durationMinutes * 60_000).toISOString(),
                 durationMinutes,
                 reason: form.reason,
                 priority: form.priority,
@@ -439,11 +441,11 @@ export default function AppointmentsPage() {
   return (
     <div style={{ padding: 24 }}>
       <PageHeader
-        title="Appointments"
-        description="Schedule, confirm and manage clinic appointments."
+        title={t('Appointments')}
+        description={t('Schedule, confirm and manage clinic appointments.')}
         actions={
           <Can anyOf="scheduling:write:appointment">
-            <Button onClick={openModal}>New appointment</Button>
+            <Button onClick={openModal}>{t('New appointment')}</Button>
           </Can>
         }
       />
@@ -462,17 +464,17 @@ export default function AppointmentsPage() {
             }}
           >
             <Select
-              label="Status"
+              label={t('Status')}
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
               style={{ width: 200 }}
             >
-              <option value="all">All</option>
-              <option value="scheduled">Scheduled</option>
+              <option value="all">{t('All')}</option>
+              <option value="scheduled">{t('Scheduled')}</option>
               <option value="confirmed">Confirmed</option>
               <option value="arrived">Arrived</option>
-              <option value="completed">Completed</option>
-              <option value="cancelled">Cancelled</option>
+              <option value="completed">{t('Completed')}</option>
+              <option value="cancelled">{t('Cancelled')}</option>
               <option value="no-show">No-show</option>
             </Select>
             {loading ? <StatusIndicator tone="neutral" label="Loading&hellip;" /> : null}
@@ -482,17 +484,17 @@ export default function AppointmentsPage() {
             <TableHeader>
               <TableRow>
                 <TableHead>Date/Time</TableHead>
-                <TableHead>Type</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Priority</TableHead>
-                <TableHead>Reason</TableHead>
-                <TableHead>Actions</TableHead>
+                <TableHead>{t('Type')}</TableHead>
+                <TableHead>{t('Status')}</TableHead>
+                <TableHead>{t('Priority')}</TableHead>
+                <TableHead>{t('Reason')}</TableHead>
+                <TableHead>{t('Actions')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {appointments.length === 0 ? (
                 <TableRow>
-                  <TableCell>No appointments found.</TableCell>
+                  <TableCell>{t('No appointments found.')}</TableCell>
                 </TableRow>
               ) : (
                 appointments.map((appointment) => (
@@ -511,7 +513,7 @@ export default function AppointmentsPage() {
                         <div style={{ display: 'flex', gap: 8 }}>
                           {appointment.status === 'scheduled' ? (
                             <Button size="sm" variant="outline" onClick={() => void updateStatus(appointment, 'confirmed')}>
-                              Confirm
+                              {t('Confirm')}
                             </Button>
                           ) : null}
                           {appointment.status === 'confirmed' ? (
@@ -521,16 +523,16 @@ export default function AppointmentsPage() {
                           ) : null}
                           {appointment.status === 'arrived' ? (
                             <Button size="sm" variant="outline" onClick={() => void updateStatus(appointment, 'completed')}>
-                              Complete
+                              {t('Complete')}
                             </Button>
                           ) : null}
                           {appointment.status === 'scheduled' || appointment.status === 'confirmed' ? (
                             <>
                               <Button size="sm" variant="outline" onClick={() => openReschedule(appointment)}>
-                                Reschedule
+                                {t('Reschedule')}
                               </Button>
                               <Button size="sm" variant="ghost" onClick={() => void updateStatus(appointment, 'cancelled')}>
-                                Cancel
+                                {t('Cancel')}
                               </Button>
                             </>
                           ) : null}
@@ -548,12 +550,12 @@ export default function AppointmentsPage() {
       <Modal
         open={modalOpen}
         onClose={closeModal}
-        title="New appointment"
+        title={t('New appointment')}
         description="Schedule a new outpatient appointment."
         footer={
           <>
             <Button variant="outline" onClick={closeModal}>
-              Cancel
+              {t('Cancel')}
             </Button>
             <Button loading={submitting} onClick={() => void createAppointment()}>
               Create appointment
@@ -565,25 +567,25 @@ export default function AppointmentsPage() {
           <Stack gap={12}>
             {error ? <StatusIndicator tone="critical" label={error} /> : null}
             <PatientPicker apiFetch={apiFetch} value={selectedPatient} onSelect={setSelectedPatient} />
-            <Input
-              label="Doctor ID"
-              placeholder="UUID of the doctor"
+            <DoctorPicker
+              apiFetch={apiFetch}
+              label={t('Doctor')}
               value={form.doctorId}
-              onChange={(e) => setForm({ ...form, doctorId: e.target.value })}
+              onChange={(doctorId) => setForm({ ...form, doctorId })}
             />
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
               <Select
-                label="Type"
+                label={t('Type')}
                 value={form.appointmentType}
                 onChange={(e) => setForm({ ...form, appointmentType: e.target.value })}
               >
-                <option value="consultation">Consultation</option>
-                <option value="follow-up">Follow-up</option>
+                <option value="consultation">{t('Consultation')}</option>
+                <option value="follow-up">{t('Follow-up')}</option>
                 <option value="review">Review</option>
-                <option value="emergency">Emergency</option>
+                <option value="emergency">{t('Emergency')}</option>
               </Select>
               <Select
-                label="Duration"
+                label={t('Duration')}
                 value={form.durationMinutes}
                 onChange={(e) => setForm({ ...form, durationMinutes: e.target.value })}
               >
@@ -596,13 +598,13 @@ export default function AppointmentsPage() {
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
               <Input
                 type="date"
-                label="Date"
+                label={t('Date')}
                 value={form.date}
                 onChange={(e) => setForm({ ...form, date: e.target.value })}
               />
               <Input
                 type="time"
-                label="Time"
+                label={t('Time')}
                 value={form.time}
                 onChange={(e) => setForm({ ...form, time: e.target.value })}
               />
@@ -638,16 +640,16 @@ export default function AppointmentsPage() {
               )
             ) : null}
             <Select
-              label="Priority"
+              label={t('Priority')}
               value={form.priority}
               onChange={(e) => setForm({ ...form, priority: e.target.value })}
             >
-              <option value="routine">Routine</option>
-              <option value="urgent">Urgent</option>
-              <option value="emergency">Emergency</option>
+              <option value="routine">{t('Routine')}</option>
+              <option value="urgent">{t('Urgent')}</option>
+              <option value="emergency">{t('Emergency')}</option>
             </Select>
             <Input
-              label="Reason"
+              label={t('Reason')}
               placeholder="Reason for the appointment"
               value={form.reason}
               onChange={(e) => setForm({ ...form, reason: e.target.value })}
@@ -668,14 +670,14 @@ export default function AppointmentsPage() {
         footer={
           <>
             <Button variant="outline" onClick={() => setRescheduleTarget(null)}>
-              Close
+              {t('Close')}
             </Button>
             <Button
               loading={rescheduleSubmitting}
               disabled={rescheduleSlotId === ''}
               onClick={() => void rescheduleAppointment()}
             >
-              Reschedule
+              {t('Reschedule')}
             </Button>
           </>
         }
@@ -683,11 +685,11 @@ export default function AppointmentsPage() {
         {rescheduleTarget ? (
           <Stack gap={12}>
             {error ? <StatusIndicator tone="critical" label={error} /> : null}
-            <Input
-              label="Doctor ID"
-              placeholder="UUID of the doctor"
+            <DoctorPicker
+              apiFetch={apiFetch}
+              label={t('Doctor')}
               value={rescheduleForm.doctorId}
-              onChange={(e) => setRescheduleForm({ ...rescheduleForm, doctorId: e.target.value })}
+              onChange={(doctorId) => setRescheduleForm({ ...rescheduleForm, doctorId })}
             />
             <Input
               type="date"

@@ -23,8 +23,8 @@ data class OverviewStats(
   val labOrdersToday: Long,
   val labPending: Long,
   val invoicesToday: Long,
-  val revenueTodayQar: Double,
-  val amountDueQar: Double,
+  val revenueTodayInr: Double,
+  val amountDueInr: Double,
   val dispensationsToday: Long,
 )
 
@@ -70,10 +70,10 @@ data class LabStats(
 )
 
 data class BillingStats(
-  val revenueTodayQar: Double,
-  val revenueThisWeekQar: Double,
-  val revenueThisMonthQar: Double,
-  val outstandingQar: Double,
+  val revenueTodayInr: Double,
+  val revenueThisWeekInr: Double,
+  val revenueThisMonthInr: Double,
+  val outstandingInr: Double,
   val byStatus: List<NameCount>,
   val chargesPostedToday: Long,
   val chargesByCategory: List<NameCount>,

@@ -14,6 +14,8 @@ import com.squamed.core.qms.repository.InfectionCaseRepository
 import com.squamed.core.qms.repository.LitigationHoldRepository
 import com.squamed.core.qms.repository.OutbreakRepository
 import com.squamed.core.qms.repository.QmsAuditRepository
+import com.squamed.core.qms.repository.QmsCommitteeMeetingRepository
+import com.squamed.core.qms.repository.QmsIncidentRepository
 import com.squamed.core.qms.repository.QmsIndicatorRepository
 import com.squamed.core.qms.repository.QmsRiskRepository
 import org.springframework.stereotype.Service
@@ -34,6 +36,8 @@ class QmsService(
   private val outbreakRepository: OutbreakRepository,
   private val handHygieneRepository: HandHygieneRepository,
   private val holdRepository: LitigationHoldRepository,
+  private val incidentRepository: QmsIncidentRepository,
+  private val meetingRepository: QmsCommitteeMeetingRepository,
 ) {
   @Transactional
   fun upsertIndicator(
@@ -70,6 +74,10 @@ class QmsService(
     action: String,
     dueOn: LocalDate?,
     actorId: UUID?,
+    correctiveAction: String? = null,
+    preventiveAction: String? = null,
+    severity: String? = null,
+    incidentId: UUID? = null,
   ): Capa {
     if (code.isBlank() || title.isBlank() || action.isBlank()) throw IllegalArgumentException("CAPA_FIELDS_REQUIRED")
     return capaRepository.save(
@@ -80,8 +88,43 @@ class QmsService(
         rootCause = rootCause,
         action = action.trim(),
         dueOn = dueOn,
+        correctiveAction = correctiveAction?.trim()?.ifEmpty { null },
+        preventiveAction = preventiveAction?.trim()?.ifEmpty { null },
+        severity = severity?.trim()?.uppercase()?.ifEmpty { null },
+        incidentId = incidentId,
       ).also { it.createdBy = actorId },
     )
+  }
+
+  @Transactional
+  fun updateCapa(
+    id: UUID,
+    hospitalId: UUID,
+    rootCause: String?,
+    correctiveAction: String?,
+    preventiveAction: String?,
+    action: String?,
+    dueOn: LocalDate?,
+    status: String?,
+    actorId: UUID?,
+  ): Capa {
+    val capa = capaRepository.findByIdAndHospitalId(id, hospitalId) ?: throw IllegalArgumentException("CAPA_NOT_FOUND")
+    rootCause?.let { capa.rootCause = it.trim().ifEmpty { null } }
+    correctiveAction?.let { capa.correctiveAction = it.trim().ifEmpty { null } }
+    preventiveAction?.let { capa.preventiveAction = it.trim().ifEmpty { null } }
+    action?.let {
+      if (it.isBlank()) throw IllegalArgumentException("CAPA_FIELDS_REQUIRED")
+      capa.action = it.trim()
+    }
+    dueOn?.let { capa.dueOn = it }
+    status?.let {
+      val next = it.trim().uppercase()
+      if (next !in setOf("OPEN", "IN_PROGRESS", "CLOSED")) throw IllegalArgumentException("CAPA_STATUS_INVALID")
+      capa.status = next
+      capa.closedAt = if (next == "CLOSED") Instant.now() else null
+    }
+    capa.updatedBy = actorId
+    return capaRepository.save(capa)
   }
 
   @Transactional
@@ -338,5 +381,8 @@ class QmsService(
       "activeInfections" to infections(hospitalId, "ACTIVE").size,
       "activeOutbreaks" to outbreaks(hospitalId, "ACTIVE").size,
       "activeHolds" to holds(hospitalId).count { it.active },
+      "openIncidents" to incidentRepository.findByHospitalIdOrderByOccurredAtDesc(hospitalId).count { it.status != "CLOSED" },
+      "openAudits" to audits(hospitalId).count { it.status != "COMPLETED" },
+      "scheduledMeetings" to meetingRepository.findByHospitalIdOrderByScheduledOnDesc(hospitalId).count { it.status == "SCHEDULED" },
     )
 }

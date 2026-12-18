@@ -47,6 +47,8 @@ data class NotificationDispatchDto(
   val title: String? = null,
   val body: String? = null,
   val payload: String? = null,
+  val templateCode: String? = null,
+  val variables: Map<String, String>? = null,
 )
 
 /** Dispatch ledger view: one outbound attempt with its gate outcome (consent/DND/provider). */
@@ -63,6 +65,12 @@ data class NotificationRequestView(
   val status: String,
   val providerRef: String?,
   val errorMessage: String?,
+  val templateCode: String? = null,
+  val provider: String? = null,
+  val attemptCount: Int = 0,
+  val maxAttempts: Int = 8,
+  val lastAttemptAt: Instant? = null,
+  val nextAttemptAt: Instant? = null,
   val createdAt: Instant?,
 ) {
   companion object {
@@ -80,7 +88,55 @@ data class NotificationRequestView(
         status = request.status,
         providerRef = request.providerRef,
         errorMessage = request.errorMessage,
+        templateCode = request.templateCode,
+        provider = request.provider,
+        attemptCount = request.attemptCount,
+        maxAttempts = request.maxAttempts,
+        lastAttemptAt = request.lastAttemptAt,
+        nextAttemptAt = request.nextAttemptAt,
         createdAt = request.createdAt,
       )
   }
 }
+
+data class ProviderConfigUpsertDto(
+  val provider: String? = null,
+  val enabled: Boolean? = null,
+  val config: Map<String, String>? = null,
+)
+
+data class ProviderConfigView(
+  val channel: String,
+  val provider: String,
+  val enabled: Boolean,
+  /** LIVE | SANDBOX | DISABLED */
+  val mode: String,
+  val liveReady: Boolean,
+  val config: Map<String, String?>,
+  val secretsConfigured: List<String>,
+  val supportedProviders: List<String>,
+  val updatedAt: Instant?,
+)
+
+data class ProviderTestDto(
+  val to: String? = null,
+  val subject: String? = null,
+  val body: String? = null,
+)
+
+data class NotificationTemplateView(
+  val id: UUID?,
+  val code: String,
+  val name: String,
+  val subject: String?,
+  val body: String,
+  val enabled: Boolean,
+  val hospitalOverride: Boolean,
+)
+
+data class NotificationTemplateUpsertDto(
+  val name: String? = null,
+  val subject: String? = null,
+  val body: String? = null,
+  val enabled: Boolean? = null,
+)

@@ -8,6 +8,7 @@ import com.squamed.core.qms.service.QmsService
 import org.springframework.format.annotation.DateTimeFormat
 import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.PatchMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
@@ -30,8 +31,21 @@ data class CapaDto(
   val code: String,
   val title: String,
   val rootCause: String? = null,
-  val action: String,
+  val action: String = "",
   val dueOn: LocalDate? = null,
+  val correctiveAction: String? = null,
+  val preventiveAction: String? = null,
+  val severity: String? = null,
+  val incidentId: UUID? = null,
+)
+
+data class CapaUpdateDto(
+  val rootCause: String? = null,
+  val correctiveAction: String? = null,
+  val preventiveAction: String? = null,
+  val action: String? = null,
+  val dueOn: LocalDate? = null,
+  val status: String? = null,
 )
 
 data class AuditDto(
@@ -111,15 +125,48 @@ class QmsController(
   fun createCapa(
     @RequestBody dto: CapaDto,
     @AuthenticationPrincipal principal: SquamedPrincipal,
-  ): ApiResponse<Any> =
-    ApiResponse.ok(
+  ): ApiResponse<Any> {
+    val action =
+      dto.action.trim().ifEmpty {
+        dto.correctiveAction
+          ?.trim()
+          .orEmpty()
+          .ifEmpty { dto.preventiveAction?.trim().orEmpty() }
+      }
+    return ApiResponse.ok(
       qmsService.createCapa(
         tenantResolver.pinOrDefault(principal, null),
         dto.code,
         dto.title,
         dto.rootCause,
+        action,
+        dto.dueOn,
+        principal.userId,
+        dto.correctiveAction,
+        dto.preventiveAction,
+        dto.severity,
+        dto.incidentId,
+      ),
+    )
+  }
+
+  @PatchMapping("/capa/{id}")
+  @RequiresPermission("qms:write:qms")
+  fun updateCapa(
+    @PathVariable id: UUID,
+    @RequestBody dto: CapaUpdateDto,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<Any> =
+    ApiResponse.ok(
+      qmsService.updateCapa(
+        id,
+        tenantResolver.pinOrDefault(principal, null),
+        dto.rootCause,
+        dto.correctiveAction,
+        dto.preventiveAction,
         dto.action,
         dto.dueOn,
+        dto.status,
         principal.userId,
       ),
     )

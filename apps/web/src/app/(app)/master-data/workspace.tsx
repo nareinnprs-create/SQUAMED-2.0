@@ -21,9 +21,11 @@ import {
   TabsContent,
   TabsList,
   TabsTrigger,
+  t,
 } from '@squamed/ui';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 import { Can } from '@/components/can';
+import { formatInr } from '@/lib/format-inr';
 
 export type CatalogKey =
   | 'drugs'
@@ -112,9 +114,9 @@ export const CATALOGS: CatalogSpec[] = [
     label: 'Charge items',
     details: [
       { key: 'category', label: 'Category' },
-      { key: 'priceQar', label: 'Price (₹)' },
+      { key: 'priceInr', label: 'Price (₹)' },
     ],
-    fields: [CODE_FIELD, NAME_FIELD, { key: 'priceQar', label: 'Price (₹)', kind: 'number' }],
+    fields: [CODE_FIELD, NAME_FIELD, { key: 'priceInr', label: 'Price (₹)', kind: 'number' }],
   },
   {
     key: 'vendors',
@@ -179,7 +181,7 @@ export interface CatalogDto {
   bodyPart?: string | null;
   system?: string | null;
   chapter?: string | null;
-  priceQar?: number | null;
+  priceInr?: number | null;
   contactPerson?: string | null;
   phone?: string | null;
   taxId?: string | null;
@@ -251,7 +253,9 @@ export function missingRequired(spec: CatalogSpec, values: Record<string, string
 
 export function detailValue(row: CatalogRow, key: string): string {
   const value = row.detail[key] ?? '';
-  return value === '' ? '—' : value;
+  if (value === '') return '—';
+  if (key === 'priceInr' && Number.isFinite(Number(value))) return formatInr(value);
+  return value;
 }
 
 export type ApiFetch = <T>(path: string, options?: RequestInit) => Promise<T>;
@@ -414,8 +418,8 @@ export function MasterDataWorkspace({ apiFetch, hospitalId }: MasterDataWorkspac
   return (
     <div style={{ padding: 24 }}>
       <PageHeader
-        title="Master data"
-        description="Clinical catalogs used across orders, prescriptions and billing."
+        title={t('Master data')}
+        description={t('Clinical catalogs used across orders, prescriptions and billing.')}
         actions={
           <Can anyOf="master-data:write:catalog">
             <Button size="sm" onClick={() => { setError(null); setCreateOpen(true); }}>New entry</Button>
@@ -454,17 +458,17 @@ export function MasterDataWorkspace({ apiFetch, hospitalId }: MasterDataWorkspac
                 />
               </div>
               <Button variant="outline" onClick={() => { setPage(0); setAppliedSearch(search); }}>
-                Search
+                {t('Search')}
               </Button>
               <div style={{ width: 160 }}>
-                <Select label="Status" value={active} onChange={(e) => { setPage(0); setActive(e.target.value as ActiveFilter); }}>
-                  <option value="all">All</option>
-                  <option value="active">Active</option>
-                  <option value="inactive">Inactive</option>
+                <Select label={t('Status')} value={active} onChange={(e) => { setPage(0); setActive(e.target.value as ActiveFilter); }}>
+                  <option value="all">{t('All')}</option>
+                  <option value="active">{t('Active')}</option>
+                  <option value="inactive">{t('Inactive')}</option>
                 </Select>
               </div>
               <Button variant="outline" onClick={() => void load()}>
-                Refresh
+                {t('Refresh')}
               </Button>
             </Stack>
 
@@ -475,13 +479,13 @@ export function MasterDataWorkspace({ apiFetch, hospitalId }: MasterDataWorkspac
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Code</TableHead>
-                      <TableHead>Name</TableHead>
+                      <TableHead>{t('Code')}</TableHead>
+                      <TableHead>{t('Name')}</TableHead>
                       {spec.details.map((entry) => (
                         <TableHead key={entry.key}>{entry.label}</TableHead>
                       ))}
-                      <TableHead>Status</TableHead>
-                      <TableHead>Actions</TableHead>
+                      <TableHead>{t('Status')}</TableHead>
+                      <TableHead>{t('Actions')}</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>

@@ -117,7 +117,7 @@ class GroupFinanceController(
     @PathVariable groupId: UUID,
     @RequestParam(name = "from") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) from: LocalDate,
     @RequestParam(name = "to") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) to: LocalDate,
-    @RequestParam(name = "currency", defaultValue = "QAR") currency: String,
+    @RequestParam(name = "currency", defaultValue = "INR") currency: String,
   ): ApiResponse<ConsolidationView> = ApiResponse.ok(groupFinanceService.consolidate(groupId, from, to, currency))
 
   // 08.06: closing-rate revaluation of open foreign-currency balances, idempotent per closing date.

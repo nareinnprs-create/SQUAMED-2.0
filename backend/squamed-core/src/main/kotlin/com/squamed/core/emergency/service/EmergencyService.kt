@@ -1,6 +1,7 @@
 package com.squamed.core.emergency.service
 
 import com.squamed.core.common.tenant.requireSameHospital
+import com.squamed.core.emergency.api.EmergencyMlcDto
 import com.squamed.core.emergency.api.EmergencyRegisterDto
 import com.squamed.core.emergency.api.EmergencyRegistrationView
 import com.squamed.core.emergency.api.EmergencyStatusDto
@@ -29,6 +30,7 @@ class EmergencyService(
   private val eventPublisher: DomainEventPublisher,
   // India: the ED dispositions a patient straight into a bed; the admission is created here.
   private val admissionService: com.squamed.core.ipd.service.AdmissionService,
+  private val edService: com.squamed.core.ops.service.EdService,
 ) {
   @Transactional
   fun register(
@@ -48,6 +50,12 @@ class EmergencyService(
           arrivalAt = dto.arrivalAt ?: Instant.now(),
           presentingComplaint = dto.presentingComplaint,
           registeredBy = actorId,
+          emsAgency = dto.emsAgency?.trim()?.ifEmpty { null },
+          emsUnit = dto.emsUnit?.trim()?.ifEmpty { null },
+          emsContact = dto.emsContact?.trim()?.ifEmpty { null },
+          mlcFlag = dto.mlcFlag ?: false,
+          mlcNotes = dto.mlcNotes?.trim()?.ifEmpty { null },
+          policeIntimatedAt = if (dto.policeIntimated == true) Instant.now() else null,
         ).also { it.createdBy = actorId },
       )
     val registrationId = registration.id ?: throw IllegalStateException("EMERGENCY_REGISTRATION_ID_MISSING")
@@ -255,6 +263,9 @@ class EmergencyService(
       }
     }
     registrationRepository.save(registration)
+    if (status in setOf("in_treatment", "admitted", "discharged")) {
+      edService.syncDisposition(registration.hospitalId, registration.patientId, status, actorId)
+    }
     eventPublisher.publish(
       DomainEvent(
         eventId = UUID.randomUUID(),
@@ -268,6 +279,24 @@ class EmergencyService(
       ),
     )
     return EmergencyRegistrationView.from(registration)
+  }
+
+  @Transactional
+  fun updateMlc(
+    registrationId: UUID,
+    dto: EmergencyMlcDto,
+    actorId: UUID,
+    hospitalId: UUID?,
+  ): EmergencyRegistrationView {
+    val registration = findRegistration(registrationId, hospitalId)
+    dto.mlcFlag?.let { registration.mlcFlag = it }
+    dto.mlcNotes?.let { registration.mlcNotes = it.trim().ifEmpty { null } }
+    dto.policeIntimated?.let { informed ->
+      registration.policeIntimatedAt = if (informed) (registration.policeIntimatedAt ?: Instant.now()) else null
+      if (informed) registration.mlcFlag = true
+    }
+    registration.updatedBy = actorId
+    return EmergencyRegistrationView.from(registrationRepository.save(registration))
   }
 
   private fun findRegistration(

@@ -1,6 +1,8 @@
 'use client';
 
-import { ContentPanel, PageHeader, StatusIndicator } from '@squamed/ui';
+import { ContentPanel, PageHeader, StatusIndicator,
+  t,
+} from '@squamed/ui';
 import { useAuth } from '@squamed/auth';
 import { useApi } from '../../../lib/use-api';
 import { useShellStore } from '@/lib/shell-store';
@@ -19,8 +21,8 @@ export default function KioskPage() {
     return (
       <div style={{ padding: 24 }}>
         <PageHeader
-          title="Self-service kiosk"
-          description="Check in with ABHA, ABHA address or mobile number and print your queue token."
+          title={t('Self-service kiosk')}
+          description={t('Check in with ABHA, ABHA address or mobile number and print your queue token.')}
         />
         <ContentPanel>
           <StatusIndicator tone="information" label="Loading kiosk..." />

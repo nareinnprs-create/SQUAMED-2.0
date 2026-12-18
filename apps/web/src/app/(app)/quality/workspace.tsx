@@ -2,16 +2,43 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { DpdpPanel } from './dpdp-panel';
+import { AbdmPanel } from './abdm-panel';
 import { Can } from '@/components/can';
-import { Button, ContentPanel, Input, PageHeader, Select, Stack, StatusIndicator, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@squamed/ui';
+import { Button, ContentPanel, Input, PageHeader, Select, Stack, StatusIndicator, Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+  t,
+} from '@squamed/ui';
 
 type Row = Record<string, unknown>;
-type Tab = 'mlc' | 'births' | 'deaths' | 'bmw' | 'idsp' | 'schedule-h';
+type Tab = 'indicators' | 'incidents' | 'capa' | 'audits' | 'meetings' | 'risks' | 'mlc' | 'births' | 'deaths' | 'bmw' | 'idsp' | 'schedule-h';
 
-const TABS: Array<{ id: Tab; label: string; path: string; columns: Array<[string, string]> }> = [
+const QMS_TABS: Tab[] = ['indicators', 'incidents', 'capa', 'audits', 'meetings', 'risks'];
+const STATUTORY_TABS: Tab[] = ['mlc', 'births', 'deaths', 'bmw', 'idsp', 'schedule-h'];
+
+const TAB_LABELS: Record<Tab, string> = {
+  indicators: 'Quality indicators (NABH)',
+  incidents: 'Incident reporting',
+  capa: 'CAPA workflow',
+  audits: 'Internal audits',
+  meetings: 'Committee meetings',
+  risks: 'Risk register',
+  mlc: 'MLC register',
+  births: 'Birth register',
+  deaths: 'Death register',
+  bmw: 'Bio-medical waste',
+  idsp: 'IDSP notifications',
+  'schedule-h': 'Schedule H register',
+};
+
+const STATUTORY_CONFIG: Record<
+  string,
   {
-    id: 'mlc',
-    label: 'MLC',
+    path: string;
+    columns: Array<[string, string]>;
+    fields: Array<[string, string]>;
+    printPath?: (id: string) => string;
+  }
+> = {
+  mlc: {
     path: '/statutory/mlc',
     columns: [
       ['caseNumber', 'Case'],
@@ -19,10 +46,16 @@ const TABS: Array<{ id: Tab; label: string; path: string; columns: Array<[string
       ['injuryType', 'Injury'],
       ['status', 'Status'],
     ],
+    fields: [
+      ['patientId', 'Patient id'],
+      ['policeStation', 'Police station'],
+      ['firNumber', 'FIR number'],
+      ['broughtBy', 'Brought by'],
+      ['injuryType', 'Injury type'],
+    ],
+    printPath: (id) => `/statutory/mlc/${id}/intimation`,
   },
-  {
-    id: 'births',
-    label: 'Births',
+  births: {
     path: '/statutory/births',
     columns: [
       ['registrationNumber', 'Registration'],
@@ -30,20 +63,29 @@ const TABS: Array<{ id: Tab; label: string; path: string; columns: Array<[string
       ['weightGrams', 'Weight (g)'],
       ['deliveryType', 'Delivery'],
     ],
+    fields: [
+      ['motherPatientId', 'Mother patient id'],
+      ['babySex', 'Baby sex (male/female)'],
+      ['weightGrams', 'Weight (g)'],
+      ['deliveryType', 'Delivery type'],
+    ],
+    printPath: (id) => `/statutory/births/${id}/certificate`,
   },
-  {
-    id: 'deaths',
-    label: 'Deaths',
+  deaths: {
     path: '/statutory/deaths',
     columns: [
       ['registrationNumber', 'Registration'],
       ['immediateCause', 'Immediate cause'],
       ['manner', 'Manner'],
     ],
+    fields: [
+      ['patientId', 'Patient id'],
+      ['immediateCause', 'Immediate cause'],
+      ['manner', 'Manner'],
+    ],
+    printPath: (id) => `/statutory/deaths/${id}/certificate`,
   },
-  {
-    id: 'bmw',
-    label: 'Bio-medical waste',
+  bmw: {
     path: '/statutory/bmw',
     columns: [
       ['category', 'Category'],
@@ -51,20 +93,26 @@ const TABS: Array<{ id: Tab; label: string; path: string; columns: Array<[string
       ['manifestNumber', 'Manifest'],
       ['handedTo', 'Handed to'],
     ],
+    fields: [
+      ['category', 'Category (YELLOW/RED/WHITE/BLUE)'],
+      ['weightKg', 'Weight (kg)'],
+      ['handedTo', 'Handed to'],
+    ],
   },
-  {
-    id: 'idsp',
-    label: 'IDSP',
+  idsp: {
     path: '/statutory/idsp',
     columns: [
       ['diseaseCode', 'Disease'],
       ['status', 'Status'],
       ['notes', 'Notes'],
     ],
+    fields: [
+      ['patientId', 'Patient id'],
+      ['diseaseCode', 'Disease code'],
+      ['notes', 'Notes'],
+    ],
   },
-  {
-    id: 'schedule-h',
-    label: 'Schedule H',
+  'schedule-h': {
     path: '/statutory/schedule-h',
     columns: [
       ['drugName', 'Drug'],
@@ -72,101 +120,334 @@ const TABS: Array<{ id: Tab; label: string; path: string; columns: Array<[string
       ['quantity', 'Qty'],
       ['dispensedAt', 'Dispensed'],
     ],
+    fields: [],
   },
-];
+};
 
-/** H2.5: the registers an Indian hospital must keep, plus the quality indicators computed from them. */
-export function QualityWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: RequestInit) => Promise<T> }) {
+function cleanForm(form: Record<string, string>): Record<string, unknown> {
+  const body: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(form)) {
+    if (value.trim() !== '') body[key] = value.trim();
+  }
+  return body;
+}
+
+function triggerDownload(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
+/** QMS workflow (incidents, CAPA, audits, indicators, meetings) plus the statutory registers. */
+export function QualityWorkspace({
+  apiFetch,
+  apiFetchRaw,
+}: {
+  apiFetch: <T>(p: string, o?: RequestInit) => Promise<T>;
+  apiFetchRaw?: (p: string, o?: RequestInit) => Promise<Response>;
+}) {
   const [tab, setTab] = useState<Tab>('mlc');
   const [rows, setRows] = useState<Row[]>([]);
   const [indicators, setIndicators] = useState<Row[]>([]);
+  const [qmsIndicators, setQmsIndicators] = useState<Row[]>([]);
+  const [auditDetail, setAuditDetail] = useState<Row | null>(null);
+  const [selectedAuditId, setSelectedAuditId] = useState('');
+  const [selectedIncidentId, setSelectedIncidentId] = useState('');
+  const [selectedMeetingId, setSelectedMeetingId] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [form, setForm] = useState<Record<string, string>>({});
+  const [incidentEdit, setIncidentEdit] = useState<Record<string, string>>({});
+  const [meetingEdit, setMeetingEdit] = useState<Record<string, string>>({});
+  const [auditFindings, setAuditFindings] = useState('');
 
-  const active = TABS.find((t) => t.id === tab) ?? TABS[0];
+  const isStatutory = STATUTORY_TABS.includes(tab);
+  const statutory = isStatutory ? STATUTORY_CONFIG[tab] : null;
 
   const load = useCallback(async () => {
     setBusy(true);
     try {
-      const [list, inds] = await Promise.all([
-        apiFetch<Row[]>(active.path).catch(() => [] as Row[]),
-        apiFetch<Row[]>('/statutory/indicators').catch(() => [] as Row[]),
-      ]);
+      const indicatorPromise = apiFetch<Row[]>('/statutory/indicators').catch(() => [] as Row[]);
+      const qmsIndicatorPromise = apiFetch<{ rows?: Row[] }>('/qms/indicators/dashboard')
+        .then((data) => data?.rows ?? [])
+        .catch(() => [] as Row[]);
+      let listPromise: Promise<Row[]>;
+      if (tab === 'incidents') listPromise = apiFetch<Row[]>('/qms/incidents').catch(() => [] as Row[]);
+      else if (tab === 'capa') listPromise = apiFetch<Row[]>('/qms/capa').catch(() => [] as Row[]);
+      else if (tab === 'audits') listPromise = apiFetch<Row[]>('/qms/audits').catch(() => [] as Row[]);
+      else if (tab === 'meetings') listPromise = apiFetch<Row[]>('/qms/meetings').catch(() => [] as Row[]);
+      else if (tab === 'risks') listPromise = apiFetch<Row[]>('/qms/risks').catch(() => [] as Row[]);
+      else if (statutory) listPromise = apiFetch<Row[]>(statutory.path).catch(() => [] as Row[]);
+      else listPromise = Promise.resolve([] as Row[]);
+
+      const [list, inds, qmsInds] = await Promise.all([listPromise, indicatorPromise, qmsIndicatorPromise]);
       setRows(list ?? []);
       setIndicators(inds ?? []);
+      setQmsIndicators(qmsInds ?? []);
+      if (tab === 'audits' && selectedAuditId) {
+        const detail = await apiFetch<Row>(`/qms/audits/${selectedAuditId}`).catch(() => null);
+        setAuditDetail(detail);
+      } else if (tab !== 'audits') {
+        setAuditDetail(null);
+      }
       setError(null);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to load the register');
+      setError(e instanceof Error ? e.message : 'Failed to load quality data');
     } finally {
       setBusy(false);
     }
-  }, [apiFetch, active.path]);
+  }, [apiFetch, tab, statutory, selectedAuditId]);
 
   useEffect(() => {
     void load();
   }, [load]);
 
-  async function file() {
+  useEffect(() => {
+    setForm({});
+    setSelectedIncidentId('');
+    setSelectedMeetingId('');
+    setSelectedAuditId('');
+    setAuditDetail(null);
+  }, [tab]);
+
+  async function run(action: () => Promise<unknown>, message: string) {
     setBusy(true);
     setError(null);
     try {
-      const body: Record<string, unknown> = {};
-      for (const [key, value] of Object.entries(form)) {
-        if (value.trim() !== '') body[key] = value.trim();
-      }
-      await apiFetch(active.path, { method: 'POST', body: JSON.stringify(body) });
-      setNotice(`Entry filed in ${active.label}`);
-      setForm({});
+      await action();
+      setNotice(message);
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to file the entry');
+      setError(e instanceof Error ? e.message : 'Action failed');
     } finally {
       setBusy(false);
     }
   }
 
-  const fields: Record<Tab, Array<[string, string]>> = {
-    mlc: [
-      ['patientId', 'Patient id'],
-      ['policeStation', 'Police station'],
-      ['broughtBy', 'Brought by'],
-      ['injuryType', 'Injury type'],
-    ],
-    births: [
-      ['motherPatientId', 'Mother patient id'],
-      ['babySex', 'Baby sex (male/female)'],
-      ['weightGrams', 'Weight (g)'],
-      ['deliveryType', 'Delivery type'],
-    ],
-    deaths: [
-      ['patientId', 'Patient id'],
-      ['immediateCause', 'Immediate cause'],
-      ['manner', 'Manner'],
-    ],
-    bmw: [
-      ['category', 'Category (YELLOW/RED/WHITE/BLUE)'],
-      ['weightKg', 'Weight (kg)'],
-      ['handedTo', 'Handed to'],
-    ],
-    idsp: [
-      ['patientId', 'Patient id'],
-      ['diseaseCode', 'Disease code'],
-      ['notes', 'Notes'],
-    ],
-    'schedule-h': [],
+  async function fileStatutory() {
+    if (!statutory) return;
+    await run(() => apiFetch(statutory.path, { method: 'POST', body: JSON.stringify(cleanForm(form)) }), `Entry filed in ${TAB_LABELS[tab]}`);
+    setForm({});
+  }
+
+  async function exportCsv() {
+    if (!apiFetchRaw) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const response = await apiFetchRaw(`/statutory/${tab}/export`);
+      triggerDownload(await response.blob(), `${tab}.csv`);
+      setNotice(`Exported ${TAB_LABELS[tab]} CSV.`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to export');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function printStatutory(row: Row) {
+    if (!apiFetchRaw || !statutory?.printPath) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const response = await apiFetchRaw(statutory.printPath(String(row.id)));
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const win = window.open(url, '_blank');
+      if (!win) triggerDownload(blob, `${tab}-${String(row.id)}.html`);
+      setNotice('Printable output generated.');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to generate printable output');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function startIncidentEdit(row: Row) {
+    setSelectedIncidentId(String(row.id ?? ''));
+    setIncidentEdit({
+      title: String(row.title ?? ''),
+      severity: String(row.severity ?? 'MEDIUM'),
+      status: String(row.status ?? 'OPEN'),
+      rootCause: String(row.rootCause ?? ''),
+      correctiveAction: String(row.correctiveAction ?? ''),
+      preventiveAction: String(row.preventiveAction ?? ''),
+    });
+  }
+
+  function startMeetingEdit(row: Row) {
+    setSelectedMeetingId(String(row.id ?? ''));
+    setMeetingEdit({
+      status: String(row.status ?? 'SCHEDULED'),
+      minutes: String(row.minutes ?? ''),
+      actionItems: String(row.actionItems ?? ''),
+    });
+  }
+
+  const renderActions = (row: Row) => {
+    if (tab === 'incidents') {
+      return (
+        <Can anyOf="qms:write:qms">
+          <div style={{ display: 'flex', gap: 6 }}>
+            {row.status !== 'CLOSED' ? (
+              <>
+                <Button variant="outline" onClick={() => startIncidentEdit(row)}>
+                  Update
+                </Button>
+                <Button
+                  variant="outline"
+                  loading={busy}
+                  onClick={() =>
+                    void run(
+                      () => apiFetch(`/qms/incidents/${String(row.id)}/capa`, { method: 'POST', body: '{}' }),
+                      'CAPA created from incident',
+                    )
+                  }
+                >
+                  {t('Create CAPA')}
+                </Button>
+              </>
+            ) : (
+              '—'
+            )}
+          </div>
+        </Can>
+      );
+    }
+    if (tab === 'capa') {
+      return (
+        <Can anyOf="qms:write:qms">
+          {row.status !== 'CLOSED' ? (
+            <div style={{ display: 'flex', gap: 6 }}>
+              {row.status === 'OPEN' ? (
+                <Button
+                  variant="outline"
+                  loading={busy}
+                  onClick={() =>
+                    void run(
+                      () => apiFetch(`/qms/capa/${String(row.id)}`, { method: 'PATCH', body: JSON.stringify({ status: 'IN_PROGRESS' }) }),
+                      'CAPA moved to in progress',
+                    )
+                  }
+                >
+                  {t('Start')}
+                </Button>
+              ) : null}
+              <Button
+                variant="outline"
+                loading={busy}
+                onClick={() => void run(() => apiFetch(`/qms/capa/${String(row.id)}/close`, { method: 'POST', body: '{}' }), 'CAPA closed')}
+              >
+                {t('Close')}
+              </Button>
+            </div>
+          ) : (
+            '—'
+          )}
+        </Can>
+      );
+    }
+    if (tab === 'audits') {
+      return (
+        <Button
+          variant="outline"
+          onClick={() => {
+            setSelectedAuditId(String(row.id ?? ''));
+            setAuditFindings(String(row.findings ?? ''));
+          }}
+        >
+          {t('Checklist')}
+        </Button>
+      );
+    }
+    if (tab === 'meetings') {
+      return (
+        <Can anyOf="qms:write:qms">
+          <Button variant="outline" onClick={() => startMeetingEdit(row)}>
+            Update
+          </Button>
+        </Can>
+      );
+    }
+    if (isStatutory && statutory?.printPath) {
+      return (
+        <Button variant="outline" loading={busy} onClick={() => void printStatutory(row)}>
+          Print
+        </Button>
+      );
+    }
+    return null;
   };
+
+  const qmsColumns: Record<string, Array<[string, string]>> = {
+    incidents: [
+      ['code', 'Code'],
+      ['title', 'Title'],
+      ['incidentType', 'Type'],
+      ['severity', 'Severity'],
+      ['status', 'Status'],
+      ['rootCause', 'Root cause'],
+      ['correctiveAction', 'Corrective'],
+      ['preventiveAction', 'Preventive'],
+    ],
+    capa: [
+      ['code', 'Code'],
+      ['title', 'Title'],
+      ['severity', 'Severity'],
+      ['status', 'Status'],
+      ['rootCause', 'Root cause'],
+      ['correctiveAction', 'Corrective'],
+      ['preventiveAction', 'Preventive'],
+      ['dueOn', 'Due'],
+    ],
+    audits: [
+      ['title', 'Title'],
+      ['scheduledOn', 'Scheduled'],
+      ['status', 'Status'],
+      ['findings', 'Findings'],
+    ],
+    meetings: [
+      ['title', 'Title'],
+      ['committee', 'Committee'],
+      ['scheduledOn', 'Scheduled'],
+      ['status', 'Status'],
+      ['minutes', 'Minutes'],
+      ['actionItems', 'Action items'],
+    ],
+    risks: [
+      ['title', 'Title'],
+      ['likelihood', 'Likelihood'],
+      ['impact', 'Impact'],
+      ['score', 'Score'],
+      ['owner', 'Owner'],
+      ['status', 'Status'],
+    ],
+  };
+
+  const columns = isStatutory && statutory ? statutory.columns : (qmsColumns[tab] ?? []);
+  const showActions = tab === 'incidents' || tab === 'capa' || tab === 'audits' || tab === 'meetings' || (isStatutory && Boolean(statutory?.printPath));
+  const showIndicators = tab === 'indicators';
 
   return (
     <div style={{ padding: 24 }}>
       <PageHeader
-        title="Quality & statutory registers"
-        description="MLC, births, deaths, bio-medical waste, IDSP and the Schedule H dispensing register."
+        title={t('Quality & statutory registers')}
+        description="Incidents, CAPA, audits, NABH indicators, committee meetings, MLC and statutory registers."
         actions={
-          <Button variant="outline" loading={busy} onClick={() => void load()}>
-            Refresh
-          </Button>
+          <div style={{ display: 'flex', gap: 8 }}>
+            {isStatutory && apiFetchRaw ? (
+              <Button variant="outline" loading={busy} onClick={() => void exportCsv()}>
+                {t('Export CSV')}
+              </Button>
+            ) : null}
+            <Button variant="outline" loading={busy} onClick={() => void load()}>
+              {t('Refresh')}
+            </Button>
+          </div>
         }
       />
 
@@ -176,94 +457,486 @@ export function QualityWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Re
       <Stack gap={16}>
         <DpdpPanel apiFetch={apiFetch} />
 
-        <ContentPanel>
-          <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Indicators</h2>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Indicator</TableHead>
-                <TableHead>Value</TableHead>
-                <TableHead>Basis</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {indicators.length === 0 ? (
-                <TableRow>
-                  <TableCell>No indicators yet.</TableCell>
-                </TableRow>
-              ) : (
-                indicators.map((row, index) => (
-                  <TableRow key={index}>
-                    <TableCell>{String(row.label ?? row.code ?? '')}</TableCell>
-                    <TableCell>
-                      {String(row.value ?? '')} {String(row.unit ?? '')}
-                    </TableCell>
-                    <TableCell>{String(row.basis ?? '')}</TableCell>
-                  </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
-        </ContentPanel>
+        <AbdmPanel apiFetch={apiFetch} />
 
         <ContentPanel>
-          <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end', marginBottom: 12 }}>
-            <div style={{ width: 220 }}>
-              <Select label="Register" value={tab} onChange={(e) => setTab(e.target.value as Tab)}>
-                {TABS.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.label}
+          <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end', marginBottom: 12, flexWrap: 'wrap' }}>
+            <div style={{ width: 260 }}>
+              <Select label="Module" value={tab} onChange={(e) => setTab(e.target.value as Tab)}>
+                {[...QMS_TABS, ...STATUTORY_TABS].map((t) => (
+                  <option key={t} value={t}>
+                    {TAB_LABELS[t]}
                   </option>
                 ))}
               </Select>
             </div>
           </div>
 
-          {fields[tab].length > 0 ? (
+          {showIndicators ? (
+            <Stack gap={12}>
+              <h3 style={{ margin: 0, fontSize: 15 }}>QMS indicators (target vs actual)</h3>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>{t('Code')}</TableHead>
+                    <TableHead>{t('Indicator')}</TableHead>
+                    <TableHead>{t('Period')}</TableHead>
+                    <TableHead>{t('Target')}</TableHead>
+                    <TableHead>Actual</TableHead>
+                    <TableHead>Variance</TableHead>
+                    <TableHead>Achievement %</TableHead>
+                    <TableHead>{t('Status')}</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {qmsIndicators.length === 0 ? (
+                    <TableRow>
+                      <TableCell>No QMS indicators recorded yet.</TableCell>
+                    </TableRow>
+                  ) : (
+                    qmsIndicators.map((row, index) => (
+                      <TableRow key={String(row.id ?? index)}>
+                        <TableCell>{String(row.code ?? '')}</TableCell>
+                        <TableCell>{String(row.name ?? '')}</TableCell>
+                        <TableCell>{String(row.period ?? '')}</TableCell>
+                        <TableCell>{String(row.target ?? '')}</TableCell>
+                        <TableCell>{String(row.actual ?? '')}</TableCell>
+                        <TableCell>{String(row.variance ?? '')}</TableCell>
+                        <TableCell>{row.achievementPct === null || row.achievementPct === undefined ? '—' : String(row.achievementPct)}</TableCell>
+                        <TableCell>{String(row.status ?? '')}</TableCell>
+                      </TableRow>
+                    ))
+                  )}
+                </TableBody>
+              </Table>
+              <Can anyOf="qms:write:qms">
+                <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end', flexWrap: 'wrap' }}>
+                  {[
+                    ['code', 'Indicator code'],
+                    ['name', 'Indicator name'],
+                    ['target', 'Target'],
+                    ['actual', 'Actual'],
+                    ['period', 'Period (yyyy-MM)'],
+                  ].map(([key, label]) => (
+                    <div key={key} style={{ width: 180 }}>
+                      <Input label={label} value={form[key] ?? ''} onChange={(e) => setForm({ ...form, [key]: e.target.value })} />
+                    </div>
+                  ))}
+                  <Button
+                    loading={busy}
+                    onClick={() =>
+                      void run(
+                        () =>
+                          apiFetch('/qms/indicators', {
+                            method: 'POST',
+                            body: JSON.stringify({
+                              ...cleanForm(form),
+                              target: Number(form.target ?? 0),
+                              actual: Number(form.actual ?? 0),
+                            }),
+                          }),
+                        'Indicator saved',
+                      )
+                    }
+                  >
+                    Save indicator
+                  </Button>
+                </div>
+              </Can>
+              <h3 style={{ margin: '8px 0 0', fontSize: 15 }}>Derived statutory indicators</h3>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>{t('Indicator')}</TableHead>
+                    <TableHead>Value</TableHead>
+                    <TableHead>Basis</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {indicators.length === 0 ? (
+                    <TableRow>
+                      <TableCell>No indicators yet.</TableCell>
+                    </TableRow>
+                  ) : (
+                    indicators.map((row, index) => (
+                      <TableRow key={index}>
+                        <TableCell>{String(row.label ?? row.code ?? '')}</TableCell>
+                        <TableCell>
+                          {String(row.value ?? '')} {String(row.unit ?? '')}
+                        </TableCell>
+                        <TableCell>{String(row.basis ?? '')}</TableCell>
+                      </TableRow>
+                    ))
+                  )}
+                </TableBody>
+              </Table>
+            </Stack>
+          ) : null}
+
+          {tab === 'incidents' ? (
             <Can anyOf="qms:write:qms">
               <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end', flexWrap: 'wrap', marginBottom: 12 }}>
-                {fields[tab].map(([key, label]) => (
-                  <div key={key} style={{ width: 240 }}>
-                    <Input
-                      label={label}
-                      value={form[key] ?? ''}
-                      onChange={(e) => setForm({ ...form, [key]: e.target.value })}
-                    />
+                <div style={{ width: 220 }}>
+                  <Input label="Incident title" value={form.title ?? ''} onChange={(e) => setForm({ ...form, title: e.target.value })} />
+                </div>
+                <div style={{ width: 160 }}>
+                  <Input label="Incident type" value={form.incidentType ?? ''} onChange={(e) => setForm({ ...form, incidentType: e.target.value })} />
+                </div>
+                <div style={{ width: 140 }}>
+                  <Select label={t('Severity')} value={form.severity ?? 'MEDIUM'} onChange={(e) => setForm({ ...form, severity: e.target.value })}>
+                    <option value="LOW">LOW</option>
+                    <option value="MEDIUM">MEDIUM</option>
+                    <option value="HIGH">HIGH</option>
+                    <option value="CRITICAL">CRITICAL</option>
+                  </Select>
+                </div>
+                <div style={{ width: 160 }}>
+                  <Input label={t('Location')} value={form.location ?? ''} onChange={(e) => setForm({ ...form, location: e.target.value })} />
+                </div>
+                <div style={{ width: 220 }}>
+                  <Input label={t('Description')} value={form.description ?? ''} onChange={(e) => setForm({ ...form, description: e.target.value })} />
+                </div>
+                <Button
+                  loading={busy}
+                  onClick={() => {
+                    void run(() => apiFetch('/qms/incidents', { method: 'POST', body: JSON.stringify(cleanForm(form)) }), 'Incident reported');
+                    setForm({});
+                  }}
+                >
+                  Report incident
+                </Button>
+              </div>
+            </Can>
+          ) : null}
+
+          {tab === 'capa' ? (
+            <Can anyOf="qms:write:qms">
+              <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end', flexWrap: 'wrap', marginBottom: 12 }}>
+                {[
+                  ['code', 'CAPA code'],
+                  ['title', 'CAPA title'],
+                  ['rootCause', 'Root cause'],
+                  ['correctiveAction', 'Corrective action'],
+                  ['preventiveAction', 'Preventive action'],
+                  ['dueOn', 'Due date (yyyy-MM-dd)'],
+                ].map(([key, label]) => (
+                  <div key={key} style={{ width: 190 }}>
+                    <Input label={label} value={form[key] ?? ''} onChange={(e) => setForm({ ...form, [key]: e.target.value })} />
                   </div>
                 ))}
-                <Button loading={busy} onClick={() => void file()}>
+                <Button
+                  loading={busy}
+                  onClick={() => {
+                    void run(() => apiFetch('/qms/capa', { method: 'POST', body: JSON.stringify(cleanForm(form)) }), 'CAPA created');
+                    setForm({});
+                  }}
+                >
+                  {t('Create CAPA')}
+                </Button>
+              </div>
+            </Can>
+          ) : null}
+
+          {tab === 'audits' ? (
+            <Can anyOf="qms:write:qms">
+              <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end', flexWrap: 'wrap', marginBottom: 12 }}>
+                <div style={{ width: 240 }}>
+                  <Input label="Audit title" value={form.title ?? ''} onChange={(e) => setForm({ ...form, title: e.target.value })} />
+                </div>
+                <div style={{ width: 160 }}>
+                  <Input label="Scheduled on" type="date" value={form.scheduledOn ?? ''} onChange={(e) => setForm({ ...form, scheduledOn: e.target.value })} />
+                </div>
+                <Button
+                  loading={busy}
+                  onClick={() => {
+                    void run(() => apiFetch('/qms/audits', { method: 'POST', body: JSON.stringify(cleanForm(form)) }), 'Audit scheduled');
+                    setForm({});
+                  }}
+                >
+                  Schedule audit
+                </Button>
+              </div>
+            </Can>
+          ) : null}
+
+          {tab === 'meetings' ? (
+            <Can anyOf="qms:write:qms">
+              <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end', flexWrap: 'wrap', marginBottom: 12 }}>
+                <div style={{ width: 220 }}>
+                  <Input label="Meeting title" value={form.title ?? ''} onChange={(e) => setForm({ ...form, title: e.target.value })} />
+                </div>
+                <div style={{ width: 180 }}>
+                  <Input label="Committee" value={form.committee ?? ''} onChange={(e) => setForm({ ...form, committee: e.target.value })} />
+                </div>
+                <div style={{ width: 160 }}>
+                  <Input label="Meeting date" type="date" value={form.scheduledOn ?? ''} onChange={(e) => setForm({ ...form, scheduledOn: e.target.value })} />
+                </div>
+                <div style={{ width: 220 }}>
+                  <Input label="Agenda" value={form.agenda ?? ''} onChange={(e) => setForm({ ...form, agenda: e.target.value })} />
+                </div>
+                <Button
+                  loading={busy}
+                  onClick={() => {
+                    void run(() => apiFetch('/qms/meetings', { method: 'POST', body: JSON.stringify(cleanForm(form)) }), 'Committee meeting scheduled');
+                    setForm({});
+                  }}
+                >
+                  Schedule meeting
+                </Button>
+              </div>
+            </Can>
+          ) : null}
+
+          {tab === 'risks' ? (
+            <Can anyOf="qms:write:qms">
+              <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end', flexWrap: 'wrap', marginBottom: 12 }}>
+                <div style={{ width: 240 }}>
+                  <Input label="Risk title" value={form.title ?? ''} onChange={(e) => setForm({ ...form, title: e.target.value })} />
+                </div>
+                <div style={{ width: 140 }}>
+                  <Input label="Likelihood (1-5)" value={form.likelihood ?? ''} onChange={(e) => setForm({ ...form, likelihood: e.target.value })} />
+                </div>
+                <div style={{ width: 140 }}>
+                  <Input label="Impact (1-5)" value={form.impact ?? ''} onChange={(e) => setForm({ ...form, impact: e.target.value })} />
+                </div>
+                <div style={{ width: 180 }}>
+                  <Input label="Risk owner" value={form.owner ?? ''} onChange={(e) => setForm({ ...form, owner: e.target.value })} />
+                </div>
+                <Button
+                  loading={busy}
+                  onClick={() => {
+                    void run(
+                      () =>
+                        apiFetch('/qms/risks', {
+                          method: 'POST',
+                          body: JSON.stringify({
+                            ...cleanForm(form),
+                            likelihood: Number(form.likelihood ?? 1),
+                            impact: Number(form.impact ?? 1),
+                          }),
+                        }),
+                      'Risk recorded',
+                    );
+                    setForm({});
+                  }}
+                >
+                  Add risk
+                </Button>
+              </div>
+            </Can>
+          ) : null}
+
+          {isStatutory && statutory && statutory.fields.length > 0 ? (
+            <Can anyOf="qms:write:qms">
+              <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end', flexWrap: 'wrap', marginBottom: 12 }}>
+                {statutory.fields.map(([key, label]) => (
+                  <div key={key} style={{ width: 240 }}>
+                    <Input label={label} value={form[key] ?? ''} onChange={(e) => setForm({ ...form, [key]: e.target.value })} />
+                  </div>
+                ))}
+                <Button loading={busy} onClick={() => void fileStatutory()}>
                   File entry
                 </Button>
               </div>
             </Can>
-          ) : (
-            <StatusIndicator tone="information" label="Derived from dispensations of Schedule H / H1 / X drugs." />
-          )}
+          ) : null}
 
-          <Table>
-            <TableHeader>
-              <TableRow>
-                {active.columns.map(([key, label]) => (
-                  <TableHead key={key}>{label}</TableHead>
-                ))}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {rows.length === 0 ? (
+          {tab === 'schedule-h' ? (
+            <StatusIndicator tone="information" label="Derived from dispensations of Schedule H / H1 / X drugs." />
+          ) : null}
+
+          {tab !== 'indicators' ? (
+            <Table>
+              <TableHeader>
                 <TableRow>
-                  <TableCell>No entries in this register yet.</TableCell>
+                  {columns.map(([key, label]) => (
+                    <TableHead key={key}>{label}</TableHead>
+                  ))}
+                  {showActions ? <TableHead>{t('Actions')}</TableHead> : null}
                 </TableRow>
-              ) : (
-                rows.map((row, index) => (
-                  <TableRow key={String(row.id ?? index)}>
-                    {active.columns.map(([key]) => (
-                      <TableCell key={key}>{row[key] === null || row[key] === undefined ? '—' : String(row[key])}</TableCell>
-                    ))}
+              </TableHeader>
+              <TableBody>
+                {rows.length === 0 ? (
+                  <TableRow>
+                    <TableCell>No entries yet.</TableCell>
                   </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
+                ) : (
+                  rows.map((row, index) => (
+                    <TableRow key={String(row.id ?? index)}>
+                      {columns.map(([key]) => (
+                        <TableCell key={key}>{row[key] === null || row[key] === undefined ? '—' : String(row[key])}</TableCell>
+                      ))}
+                      {showActions ? <TableCell>{renderActions(row)}</TableCell> : null}
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
+            </Table>
+          ) : null}
+
+          {tab === 'incidents' && selectedIncidentId ? (
+            <Can anyOf="qms:write:qms">
+              <div style={{ marginTop: 16 }}>
+                <h3 style={{ margin: '0 0 8px', fontSize: 14 }}>Update incident {selectedIncidentId}</h3>
+                <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end', flexWrap: 'wrap' }}>
+                  <div style={{ width: 220 }}>
+                    <Input label="Update title" value={incidentEdit.title ?? ''} onChange={(e) => setIncidentEdit({ ...incidentEdit, title: e.target.value })} />
+                  </div>
+                  <div style={{ width: 140 }}>
+                    <Select label="Update severity" value={incidentEdit.severity ?? 'MEDIUM'} onChange={(e) => setIncidentEdit({ ...incidentEdit, severity: e.target.value })}>
+                      <option value="LOW">LOW</option>
+                      <option value="MEDIUM">MEDIUM</option>
+                      <option value="HIGH">HIGH</option>
+                      <option value="CRITICAL">CRITICAL</option>
+                    </Select>
+                  </div>
+                  <div style={{ width: 160 }}>
+                    <Select label="Update status" value={incidentEdit.status ?? 'OPEN'} onChange={(e) => setIncidentEdit({ ...incidentEdit, status: e.target.value })}>
+                      <option value="OPEN">OPEN</option>
+                      <option value="INVESTIGATING">INVESTIGATING</option>
+                      <option value="CAPA_INITIATED">CAPA_INITIATED</option>
+                      <option value="CLOSED">CLOSED</option>
+                    </Select>
+                  </div>
+                  <div style={{ width: 200 }}>
+                    <Input label="Incident root cause" value={incidentEdit.rootCause ?? ''} onChange={(e) => setIncidentEdit({ ...incidentEdit, rootCause: e.target.value })} />
+                  </div>
+                  <div style={{ width: 200 }}>
+                    <Input label="Incident corrective" value={incidentEdit.correctiveAction ?? ''} onChange={(e) => setIncidentEdit({ ...incidentEdit, correctiveAction: e.target.value })} />
+                  </div>
+                  <div style={{ width: 200 }}>
+                    <Input label="Incident preventive" value={incidentEdit.preventiveAction ?? ''} onChange={(e) => setIncidentEdit({ ...incidentEdit, preventiveAction: e.target.value })} />
+                  </div>
+                  <Button
+                    loading={busy}
+                    onClick={() =>
+                      void run(
+                        () => apiFetch(`/qms/incidents/${selectedIncidentId}`, { method: 'PATCH', body: JSON.stringify(cleanForm(incidentEdit)) }),
+                        'Incident updated',
+                      )
+                    }
+                  >
+                    Save incident
+                  </Button>
+                </div>
+              </div>
+            </Can>
+          ) : null}
+
+          {tab === 'meetings' && selectedMeetingId ? (
+            <Can anyOf="qms:write:qms">
+              <div style={{ marginTop: 16 }}>
+                <h3 style={{ margin: '0 0 8px', fontSize: 14 }}>Update meeting {selectedMeetingId}</h3>
+                <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end', flexWrap: 'wrap' }}>
+                  <div style={{ width: 160 }}>
+                    <Select label="Meeting status" value={meetingEdit.status ?? 'SCHEDULED'} onChange={(e) => setMeetingEdit({ ...meetingEdit, status: e.target.value })}>
+                      <option value="SCHEDULED">SCHEDULED</option>
+                      <option value="HELD">HELD</option>
+                      <option value="CLOSED">CLOSED</option>
+                      <option value="CANCELLED">CANCELLED</option>
+                    </Select>
+                  </div>
+                  <div style={{ width: 240 }}>
+                    <Input label="Meeting minutes" value={meetingEdit.minutes ?? ''} onChange={(e) => setMeetingEdit({ ...meetingEdit, minutes: e.target.value })} />
+                  </div>
+                  <div style={{ width: 240 }}>
+                    <Input label="Meeting action items" value={meetingEdit.actionItems ?? ''} onChange={(e) => setMeetingEdit({ ...meetingEdit, actionItems: e.target.value })} />
+                  </div>
+                  <Button
+                    loading={busy}
+                    onClick={() =>
+                      void run(
+                        () => apiFetch(`/qms/meetings/${selectedMeetingId}`, { method: 'PATCH', body: JSON.stringify(cleanForm(meetingEdit)) }),
+                        'Meeting updated',
+                      )
+                    }
+                  >
+                    Save meeting
+                  </Button>
+                </div>
+              </div>
+            </Can>
+          ) : null}
+
+          {tab === 'audits' && selectedAuditId && auditDetail ? (
+            <div style={{ marginTop: 16 }}>
+              <h3 style={{ margin: '0 0 8px', fontSize: 14 }}>
+                Checklist for {String((auditDetail.audit as Row | undefined)?.title ?? selectedAuditId)} (
+                {String((auditDetail.audit as Row | undefined)?.status ?? '')})
+              </h3>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>{t('Checklist item')}</TableHead>
+                    <TableHead>Compliant</TableHead>
+                    <TableHead>{t('Finding')}</TableHead>
+                    <TableHead>{t('Action')}</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {(() => {
+                    const checklist = Array.isArray(auditDetail.checklist) ? (auditDetail.checklist as Row[]) : [];
+                    if (checklist.length === 0) {
+                      return (
+                        <TableRow>
+                          <TableCell>No checklist items yet.</TableCell>
+                        </TableRow>
+                      );
+                    }
+                    return checklist.map((item, index) => (
+                      <TableRow key={String(item.id ?? index)}>
+                        <TableCell>{String(item.item ?? '')}</TableCell>
+                        <TableCell>{item.compliant === null || item.compliant === undefined ? '—' : item.compliant ? 'Yes' : 'No'}</TableCell>
+                        <TableCell>{String(item.finding ?? '—')}</TableCell>
+                        <TableCell>{String(item.action ?? '—')}</TableCell>
+                      </TableRow>
+                    ));
+                  })()}
+                </TableBody>
+              </Table>
+              <Can anyOf="qms:write:qms">
+                <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end', flexWrap: 'wrap', marginTop: 12 }}>
+                  <div style={{ width: 220 }}>
+                    <Input label={t('Checklist item')} value={form.item ?? ''} onChange={(e) => setForm({ ...form, item: e.target.value })} />
+                  </div>
+                  <div style={{ width: 140 }}>
+                    <Select label="Checklist compliant" value={form.compliant ?? ''} onChange={(e) => setForm({ ...form, compliant: e.target.value })}>
+                      <option value="">Not assessed</option>
+                      <option value="true">{t('Yes')}</option>
+                      <option value="false">{t('No')}</option>
+                    </Select>
+                  </div>
+                  <div style={{ width: 200 }}>
+                    <Input label="Checklist finding" value={form.finding ?? ''} onChange={(e) => setForm({ ...form, finding: e.target.value })} />
+                  </div>
+                  <div style={{ width: 200 }}>
+                    <Input label="Checklist action" value={form.action ?? ''} onChange={(e) => setForm({ ...form, action: e.target.value })} />
+                  </div>
+                  <Button
+                    loading={busy}
+                    onClick={() => {
+                      const body: Record<string, unknown> = cleanForm({ item: form.item ?? '', finding: form.finding ?? '', action: form.action ?? '' });
+                      if (form.compliant === 'true') body.compliant = true;
+                      if (form.compliant === 'false') body.compliant = false;
+                      void run(() => apiFetch(`/qms/audits/${selectedAuditId}/checklist`, { method: 'POST', body: JSON.stringify(body) }), 'Checklist item added');
+                      setForm({});
+                    }}
+                  >
+                    Add checklist item
+                  </Button>
+                  <div style={{ width: 240 }}>
+                    <Input label="Audit closure findings" value={auditFindings} onChange={(e) => setAuditFindings(e.target.value)} />
+                  </div>
+                  <Button
+                    loading={busy}
+                    onClick={() => void run(() => apiFetch(`/qms/audits/${selectedAuditId}/complete`, { method: 'POST', body: JSON.stringify({ findings: auditFindings }) }), 'Audit completed')}
+                  >
+                    Close audit
+                  </Button>
+                </div>
+              </Can>
+            </div>
+          ) : null}
         </ContentPanel>
       </Stack>
     </div>

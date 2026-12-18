@@ -23,22 +23,22 @@ class Invoice(
   @Column(name = "invoice_number", nullable = false, length = 50)
   var invoiceNumber: String,
   @Column(name = "subtotal_qar", nullable = false, precision = 12, scale = 2)
-  var subtotalQar: BigDecimal = BigDecimal.ZERO,
+  var subtotalInr: BigDecimal = BigDecimal.ZERO,
   @Column(name = "discount_qar", nullable = false, precision = 12, scale = 2)
-  var discountQar: BigDecimal = BigDecimal.ZERO,
+  var discountInr: BigDecimal = BigDecimal.ZERO,
   @Column(name = "tax_qar", nullable = false, precision = 12, scale = 2)
-  var taxQar: BigDecimal = BigDecimal.ZERO,
+  var taxInr: BigDecimal = BigDecimal.ZERO,
   @Column(name = "total_qar", nullable = false, precision = 12, scale = 2)
-  var totalQar: BigDecimal = BigDecimal.ZERO,
+  var totalInr: BigDecimal = BigDecimal.ZERO,
   @Column(name = "amount_paid_qar", nullable = false, precision = 12, scale = 2)
-  var amountPaidQar: BigDecimal = BigDecimal.ZERO,
+  var amountPaidInr: BigDecimal = BigDecimal.ZERO,
   @Column(name = "amount_due_qar", nullable = false, precision = 12, scale = 2)
-  var amountDueQar: BigDecimal = BigDecimal.ZERO,
+  var amountDueInr: BigDecimal = BigDecimal.ZERO,
   @Column(name = "status", nullable = false, length = 20)
   var status: String = "unpaid",
   // 08.05: the unit the amount columns are in. The *_qar names are legacy (see V131).
   @Column(name = "currency", nullable = false, length = 10)
-  var currency: String = "QAR",
+  var currency: String = "INR",
   @Column(name = "insurance_claim_status", length = 30)
   var insuranceClaimStatus: String? = null,
   // 03.02: payer-class repricing + gated discount reason.

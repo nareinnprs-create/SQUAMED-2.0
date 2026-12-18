@@ -11,17 +11,46 @@ const label = (key: string) =>
     .replace(/^\w/, (c) => c.toUpperCase())
     .trim();
 
-const cell = (value: unknown): string => {
+function summarizeItem(item: unknown): string {
+  if (item === null || item === undefined) return '-';
+  if (typeof item !== 'object') return String(item);
+  const row = item as Row;
+  const name = row.name ?? row.label ?? row.code ?? row.metric ?? row.field;
+  const value = row.value ?? row.actual ?? row.count ?? row.total;
+  if (name !== undefined && value !== undefined) {
+    const unit = row.unit !== undefined && row.unit !== null && row.unit !== '' ? ` ${String(row.unit)}` : '';
+    return `${String(name)}: ${String(value)}${unit}`;
+  }
+  return Object.entries(row)
+    .filter(([, v]) => v !== null && v !== undefined && v !== '')
+    .map(([k, v]) => `${label(k)}: ${cell(v)}`)
+    .join(', ');
+}
+
+function cell(value: unknown): string {
   if (value === null || value === undefined) return '—';
-  if (typeof value === 'object') return JSON.stringify(value);
   if (typeof value === 'boolean') return value ? 'yes' : 'no';
+  if (Array.isArray(value)) {
+    if (value.length === 0) return '—';
+    return value.map(summarizeItem).join('; ');
+  }
+  if (typeof value === 'object') {
+    const row = value as Row;
+    if (Array.isArray(row.kpis)) return cell(row.kpis);
+    if (Array.isArray(row.metrics)) return cell(row.metrics);
+    if (Array.isArray(row.rows)) return cell(row.rows);
+    return Object.entries(row)
+      .filter(([, v]) => v !== null && v !== undefined && v !== '')
+      .map(([k, v]) => `${label(k)}: ${cell(v)}`)
+      .join(', ');
+  }
   return String(value);
-};
+}
 
 /**
- * Renders whatever shape the finance/insurance/report endpoints return: an array of objects becomes
- * a table with inferred columns; an object becomes a label/value table. Keeps the report screens
- * honest without a bespoke type for every report.
+ * Renders whatever shape the finance/insurance/report/BI endpoints return: an array of objects becomes
+ * a table with inferred columns; an object becomes a label/value table; nested arrays/objects are
+ * summarised instead of dumped as raw JSON.
  */
 export function DataTable({ rows, empty = 'No rows.' }: { rows: Row[] | Row | null; empty?: string }) {
   const list = Array.isArray(rows) ? rows : rows ? [rows] : [];
@@ -33,13 +62,13 @@ export function DataTable({ rows, empty = 'No rows.' }: { rows: Row[] | Row | nu
 
   return (
     <Table>
-      <TableHead>
+      <TableHeader>
         <TableRow>
           {keys.map((key) => (
-            <TableHeader key={key}>{label(key)}</TableHeader>
+            <TableHead key={key}>{label(key)}</TableHead>
           ))}
         </TableRow>
-      </TableHead>
+      </TableHeader>
       <TableBody>
         {display.map((row, index) => (
           <TableRow key={String((row as Row).id ?? index)}>

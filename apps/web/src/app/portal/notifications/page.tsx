@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { Button, ContentPanel, PageHeader, StatusIndicator } from '@squamed/ui';
+import { Button, ContentPanel, PageHeader, StatusIndicator, useI18n } from '@squamed/ui';
 import { useApi } from '@/lib/use-api';
 
 interface Notification {
@@ -14,6 +14,7 @@ interface Notification {
 }
 
 export default function PortalNotifications() {
+  const { t } = useI18n();
   const { apiFetch, isReady } = useApi();
   const [rows, setRows] = useState<Notification[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -23,9 +24,9 @@ export default function PortalNotifications() {
       setRows((await apiFetch<Notification[]>('/portal/notifications')) ?? []);
       setError(null);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not load notifications');
+      setError(e instanceof Error ? e.message : t('Could not load notifications'));
     }
-  }, [apiFetch]);
+  }, [apiFetch, t]);
 
   useEffect(() => {
     if (isReady) void load();
@@ -36,16 +37,16 @@ export default function PortalNotifications() {
       await apiFetch(`/portal/notifications/${id}/read`, { method: 'POST', body: '{}' });
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not mark it read');
+      setError(e instanceof Error ? e.message : t('Could not mark it read'));
     }
   }
 
   return (
     <div style={{ display: 'grid', gap: 18 }}>
-      <PageHeader title="Notifications" description="Appointment reminders, results and messages." />
+      <PageHeader title={t('Notifications')} description={t('Appointment reminders, results and messages.')} />
       {error && <StatusIndicator tone="critical" label={error} />}
       <ContentPanel bordered>
-        {rows.length === 0 && <p style={{ margin: 0, color: 'var(--sq-fg-muted)' }}>Nothing to read.</p>}
+        {rows.length === 0 && <p style={{ margin: 0, color: 'var(--sq-fg-muted)' }}>{t('Nothing to read.')}</p>}
         <div style={{ display: 'grid', gap: 12 }}>
           {rows.map((n) => (
             <div
@@ -67,7 +68,7 @@ export default function PortalNotifications() {
                   {n.createdAt ? ` · ${new Date(n.createdAt).toLocaleString()}` : ''}
                 </div>
               </div>
-              {!n.readAt && <Button onClick={() => void markRead(n.id)}>Mark read</Button>}
+              {!n.readAt && <Button onClick={() => void markRead(n.id)}>{t('Mark read')}</Button>}
             </div>
           ))}
         </div>

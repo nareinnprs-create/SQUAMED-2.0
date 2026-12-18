@@ -131,6 +131,10 @@ class TransfusionReaction(
   @Column(name = "symptoms") var symptoms: String? = null,
   @Column(name = "actions") var actions: String? = null,
   @Column(name = "reported_by") var reportedBy: UUID? = null,
+  // Reaction resolution trail.
+  @Column(name = "resolution") var resolution: String? = null,
+  @Column(name = "resolved_by") var resolvedBy: UUID? = null,
+  @Column(name = "resolved_at") var resolvedAt: Instant? = null,
 ) : BaseEntity()
 
 // 07.09 NAT screening integration: one assay-level record per unit.

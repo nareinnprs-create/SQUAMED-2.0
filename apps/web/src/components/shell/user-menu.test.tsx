@@ -67,6 +67,15 @@ describe('UserMenu', () => {
     expect(screen.getByRole('button', { name: 'साइन आउट' })).toBeTruthy();
   });
 
+  it('offers Tamil as well as English and Hindi', async () => {
+    const user = userEvent.setup();
+    render(<UserMenu />);
+    await user.click(screen.getByRole('button', { name: 'Account menu' }));
+    await user.click(await screen.findByRole('button', { name: 'தமிழ்' }));
+    expect(useShellStore.getState().locale).toBe('ta');
+    expect(t('shell.user.signOut')).toBe('வெளியேறு');
+  });
+
   it('marks the active language as pressed', async () => {
     const user = userEvent.setup();
     render(<UserMenu />);

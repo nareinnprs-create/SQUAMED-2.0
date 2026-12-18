@@ -89,4 +89,13 @@ class EmergencyController(
     @RequestBody dto: EmergencyStatusDto,
     @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ApiResponse<EmergencyRegistrationView> = ApiResponse.ok(emergencyService.updateStatus(id, dto, principal.userId, principal.hospitalId))
+
+  @PatchMapping("/registrations/{id}/mlc")
+  @RequiresPermission("emergency:write:emergency")
+  @Transactional
+  fun updateMlc(
+    @PathVariable id: UUID,
+    @RequestBody dto: EmergencyMlcDto,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<EmergencyRegistrationView> = ApiResponse.ok(emergencyService.updateMlc(id, dto, principal.userId, principal.hospitalId))
 }

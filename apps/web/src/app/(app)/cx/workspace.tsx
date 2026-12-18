@@ -1,7 +1,9 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { Badge, Button, ContentPanel, PageHeader, Stack, StatusIndicator, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@squamed/ui';
+import { Badge, Button, ContentPanel, PageHeader, Stack, StatusIndicator, Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+  t,
+} from '@squamed/ui';
 import { Can } from '@/components/can';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 import { DataTable } from '@/components/data-table';
@@ -65,11 +67,11 @@ export function CxWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Request
   return (
     <div style={{ padding: 24 }}>
       <PageHeader
-        title="Patient experience"
-        description="Feedback, contact interactions and international patients."
+        title={t('Patient experience')}
+        description={t('Feedback, contact interactions and international patients.')}
         actions={
           <Button variant="outline" onClick={() => void load()}>
-            Refresh
+            {t('Refresh')}
           </Button>
         }
       />
@@ -80,16 +82,16 @@ export function CxWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Request
         <ContentPanel>
           <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Feedback</h2>
           <Table>
-            <TableHead>
+            <TableHeader>
               <TableRow>
-                <TableHeader>Patient</TableHeader>
-                <TableHeader>Score</TableHeader>
-                <TableHeader>Category</TableHeader>
-                <TableHeader>Comment</TableHeader>
-                <TableHeader>Status</TableHeader>
-                <TableHeader />
+                <TableHead>{t('Patient')}</TableHead>
+                <TableHead>Score</TableHead>
+                <TableHead>{t('Category')}</TableHead>
+                <TableHead>Comment</TableHead>
+                <TableHead>{t('Status')}</TableHead>
+                <TableHead />
               </TableRow>
-            </TableHead>
+            </TableHeader>
             <TableBody>
               {feedback.length === 0 ? (
                 <TableRow>
@@ -110,7 +112,7 @@ export function CxWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Request
                       <div style={{ display: 'flex', gap: 6 }}>
                         {['NEW', 'OPEN'].includes(String(row.status).toUpperCase()) ? (
                           <Button size="sm" variant="outline" disabled={busy === row.id} onClick={() => void act(`/cx/feedback/${row.id}/acknowledge`, row.id)}>
-                            Acknowledge
+                            {t('Acknowledge')}
                           </Button>
                         ) : null}
                         {String(row.status).toUpperCase() !== 'RESOLVED' ? (

@@ -1,5 +1,6 @@
-'use client'
+'use client';
 
+import { t } from '@squamed/ui';
 import { useCallback, useEffect, useState } from 'react'
 import {
   Badge,
@@ -43,6 +44,8 @@ interface ScribeSession {
   draft: string | null
   durationSeconds: number
   signedAt: string | null
+  consentId?: string | null
+  recording?: boolean
   createdAt: string | null
 }
 
@@ -351,8 +354,8 @@ export default function ScribePage() {
   return (
     <div style={{ padding: 24 }}>
       <PageHeader
-        title="AI Scribe"
-        description="Record consultations, separate speakers, generate Clinical SOAP drafts and sign them."
+        title={t('AI Scribe')}
+        description={t('Record consultations, separate speakers, generate Clinical SOAP drafts and sign them.')}
         actions={
           <Button size="sm" onClick={() => { setCreateError(null); setCreateOpen(true) }}>
             New session
@@ -365,14 +368,14 @@ export default function ScribePage() {
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
             <strong style={{ fontSize: 14 }}>Sessions</strong>
             <Button size="sm" variant="ghost" loading={loading} onClick={() => void loadSessions()}>
-              Refresh
+              {t('Refresh')}
             </Button>
           </div>
           {error ? <StatusIndicator tone="critical" label={error} /> : null}
           {loading ? (
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '16px 0' }}>
               <Spinner size="sm" />
-              <span style={{ fontSize: 13, color: 'var(--sq-fg-muted)' }}>Loading…</span>
+              <span style={{ fontSize: 13, color: 'var(--sq-fg-muted)' }}>{t('Loading…')}</span>
             </div>
           ) : sessions.length === 0 ? (
             <div style={{ padding: '28px 8px', textAlign: 'center', fontSize: 13, color: 'var(--sq-fg-muted)' }}>
@@ -439,9 +442,12 @@ export default function ScribePage() {
                     </span>
                   </Stack>
                   <Stack direction="row" gap={8} align="center">
+                    {detail.recording || detail.stage === 'TRANSCRIBING' ? (
+                      <Badge variant="warning" size="sm">RECORDING</Badge>
+                    ) : null}
                     <Badge variant={stageVariants[detail.stage] ?? 'neutral'} size="sm">{detail.stage}</Badge>
                     <Button size="sm" variant="danger" loading={busy === `delete:${detail.id}`} onClick={() => void deleteSession(detail.id)}>
-                      Delete
+                      {t('Delete')}
                     </Button>
                   </Stack>
                 </div>
@@ -450,6 +456,11 @@ export default function ScribePage() {
                     <strong>Chief complaint:</strong> {detail.chiefComplaint}
                   </div>
                 ) : null}
+                <div style={{ ...mutedText, marginTop: 6 }}>
+                  <strong>Consent:</strong>{' '}
+                  {detail.consentId ? `linked (${detail.consentId.slice(0, 8)})` : 'no patient-linked consent recorded'}
+                  {detail.patientId ? ` - patient ${detail.patientId.slice(0, 8)}` : ''}
+                </div>
               </div>
 
               <div>
@@ -580,10 +591,10 @@ export default function ScribePage() {
         footer={
           <>
             <Button variant="outline" onClick={() => setCreateOpen(false)}>
-              Cancel
+              {t('Cancel')}
             </Button>
             <Button loading={creating} disabled={!createForm.patientName.trim()} onClick={() => void createSession()}>
-              Create
+              {t('Create')}
             </Button>
           </>
         }
@@ -595,14 +606,14 @@ export default function ScribePage() {
               <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end' }}>
                 <div style={{ flex: 1 }}>
                   <Input
-                    label="Patient search"
+                    label={t('Patient search')}
                     value={patientQuery}
                     onChange={(e) => setPatientQuery(e.target.value)}
-                    placeholder="Name, MRN or phone"
+                    placeholder={t('Name, MRN or phone')}
                   />
                 </div>
                 <Button variant="outline" onClick={() => void searchPatients()}>
-                  Search
+                  {t('Search')}
                 </Button>
               </div>
               {patientResults.length > 0 ? (
@@ -627,7 +638,7 @@ export default function ScribePage() {
             </>
           ) : null}
           <Input
-            label="Patient name"
+            label={t('Patient name')}
             required
             value={createForm.patientName}
             onChange={(e) => {
@@ -636,7 +647,7 @@ export default function ScribePage() {
             }}
           />
           <Textarea
-            label="Chief complaint"
+            label={t('Chief complaint')}
             rows={3}
             value={createForm.chiefComplaint}
             placeholder="e.g. Persistent cough and wheeze for 5 days"

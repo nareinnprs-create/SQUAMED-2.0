@@ -46,8 +46,8 @@ class AiIntentServiceTest {
         labOrdersToday = 8,
         labPending = 3,
         invoicesToday = 9,
-        revenueTodayQar = 2500.0,
-        amountDueQar = 1200.5,
+        revenueTodayInr = 2500.0,
+        amountDueInr = 1200.5,
         dispensationsToday = 1,
       )
     every { patientService.search(any(), any()) } returns
@@ -122,8 +122,8 @@ class AiIntentServiceTest {
     val intent = intentService.parse("revenue today", null)
     assertEquals(AiIntentType.ANALYTICS, intent.type)
     val rendered = intentService.render(intent, "revenue today", null)
-    assertTrue(rendered.contains("QR 2500.00"))
-    assertTrue(rendered.contains("QR 1200.50"))
+    assertTrue(rendered.contains("₹ 2500.00"))
+    assertTrue(rendered.contains("₹ 1200.50"))
   }
 
   @Test

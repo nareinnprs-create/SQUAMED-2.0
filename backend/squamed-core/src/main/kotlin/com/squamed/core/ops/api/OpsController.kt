@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PatchMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
+import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
@@ -84,6 +85,48 @@ class OpsController(
   fun vendorPerformance(
     @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ApiResponse<List<VendorPerformanceView>> = ApiResponse.ok(procurementService.vendorPerformance(tenantResolver.pinOrDefault(principal, null)))
+
+  @GetMapping("/procurement/vendors")
+  @RequiresPermission("ops:read:ops")
+  fun vendors(
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<List<ProcurementVendorDto>> = ApiResponse.ok(procurementService.vendors(tenantResolver.pinOrDefault(principal, null)))
+
+  @PostMapping("/procurement/vendors")
+  @RequiresPermission("ops:write:procurement")
+  fun createVendor(
+    @RequestBody dto: ProcurementVendorCreateDto,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<ProcurementVendorDto> = ApiResponse.ok(procurementService.createVendor(tenantResolver.pinOrDefault(principal, null), dto, principal.userId))
+
+  @PutMapping("/procurement/vendors/{id}")
+  @RequiresPermission("ops:write:procurement")
+  fun updateVendor(
+    @PathVariable id: UUID,
+    @RequestBody dto: ProcurementVendorCreateDto,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<ProcurementVendorDto> =
+    ApiResponse.ok(procurementService.updateVendor(id, tenantResolver.pinOrDefault(principal, null), dto, principal.userId))
+
+  @GetMapping("/procurement/receipts")
+  @RequiresPermission("ops:read:ops")
+  fun receipts(
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<List<ReceiptView>> = ApiResponse.ok(procurementService.receipts(tenantResolver.pinOrDefault(principal, null)))
+
+  @GetMapping("/procurement/vendor-payments")
+  @RequiresPermission("ops:read:ops")
+  fun vendorPayments(
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<List<VendorPaymentView>> = ApiResponse.ok(procurementService.vendorPayments(tenantResolver.pinOrDefault(principal, null)))
+
+  @PostMapping("/procurement/vendor-payments")
+  @RequiresPermission("ops:write:procurement")
+  fun createVendorPayment(
+    @RequestBody dto: VendorPaymentCreateDto,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<VendorPaymentView> =
+    ApiResponse.ok(procurementService.createVendorPayment(tenantResolver.pinOrDefault(principal, null), dto, principal.userId))
 
   // ---- CSSD ----
   @PostMapping("/cssd/trays")
@@ -234,6 +277,21 @@ class EdConfigController(
   fun bays(
     @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ApiResponse<List<EdBayView>> = ApiResponse.ok(edService.bays(tenantResolver.pinOrDefault(principal, null)))
+
+  @PutMapping("/bays/{id}")
+  @RequiresPermission("ops:write:ed")
+  fun updateBay(
+    @PathVariable id: UUID,
+    @RequestBody dto: EdBayDto,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<EdBayView> = ApiResponse.ok(edService.updateBay(id, tenantResolver.pinOrDefault(principal, null), dto, principal.userId))
+
+  @PostMapping("/bays/{id}/free")
+  @RequiresPermission("ops:write:ed")
+  fun freeBay(
+    @PathVariable id: UUID,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<EdBayView> = ApiResponse.ok(edService.freeBay(id, tenantResolver.pinOrDefault(principal, null), principal.userId))
 
   @PostMapping("/encounters/{id}/bay")
   @RequiresPermission("ops:write:ed")

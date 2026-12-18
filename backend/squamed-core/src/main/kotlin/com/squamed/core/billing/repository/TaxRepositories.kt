@@ -31,3 +31,7 @@ interface TaxLineRepository : JpaRepository<TaxLine, UUID> {
 interface CreditNoteRepository : JpaRepository<CreditNote, UUID> {
   fun findByInvoiceId(invoiceId: UUID): List<CreditNote>
 }
+
+interface EInvoiceSubmissionRepository : JpaRepository<com.squamed.core.billing.domain.EInvoiceSubmission, UUID> {
+  fun findByInvoiceIdOrderBySubmittedAtDesc(invoiceId: UUID): List<com.squamed.core.billing.domain.EInvoiceSubmission>
+}

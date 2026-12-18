@@ -1,9 +1,12 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { Badge, Button, ContentPanel, Input, PageHeader, Stack, StatusIndicator, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@squamed/ui';
+import { Badge, Button, ContentPanel, Input, PageHeader, Stack, StatusIndicator, Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+  t,
+} from '@squamed/ui';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 import { Can } from '@/components/can';
+import { PatientPicker, type PatientOption } from '@/components/patient-picker';
 
 interface Referral {
   id: string;
@@ -12,6 +15,20 @@ interface Referral {
   reason: string;
   status: string;
   externalRef: string | null;
+  endpointUrl?: string | null;
+  lastAttemptAt?: string | null;
+  lastAttemptStatus?: number | null;
+  lastAttemptDetail?: string | null;
+  mode?: string | null;
+}
+
+interface EsanjeevaniStatus {
+  mode: string;
+  configuredMode: string;
+  urlConfigured: boolean;
+  credentialsConfigured: boolean;
+  defaultUrl: string | null;
+  sandbox: boolean;
 }
 
 interface Consult {
@@ -32,15 +49,31 @@ export function TelemedicineWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o
   const [busy, setBusy] = useState<string | null>(null);
   const [referrals, setReferrals] = useState<Referral[]>([]);
   const [referral, setReferral] = useState({ patientId: '', specialty: '', reason: '' });
+  const [referralPatient, setReferralPatient] = useState<PatientOption | null>(null);
+  const [esanjeevaniStatus, setEsanjeevaniStatus] = useState<EsanjeevaniStatus | null>(null);
 
   async function createReferral() {
     try {
       await apiFetch('/telemedicine/esanjeevani', { method: 'POST', body: JSON.stringify(referral) });
       setReferral({ patientId: '', specialty: '', reason: '' });
+      setReferralPatient(null);
       setNotice('eSanjeevani referral filed');
       await load();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to file the referral');
+    }
+  }
+
+  async function sendReferral(row: Referral) {
+    setBusy(row.id);
+    try {
+      const result = await apiFetch<Referral>(`/telemedicine/esanjeevani/${row.id}/send`, { method: 'POST', body: '{}' });
+      setNotice(result.lastAttemptDetail ? `eSanjeevani send: ${result.status} - ${result.lastAttemptDetail}` : `eSanjeevani send: ${result.status}`);
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to send the referral');
+    } finally {
+      setBusy(null);
     }
   }
 
@@ -59,10 +92,14 @@ export function TelemedicineWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o
 
   const load = useCallback(async () => {
     try {
-      const consultRows = await apiFetch<Consult[]>('/telemedicine/consults');
-      const referralRows = await apiFetch<Referral[]>('/telemedicine/esanjeevani').catch(() => [] as Referral[]);
+      const [consultRows, referralRows, statusRow] = await Promise.all([
+        apiFetch<Consult[]>('/telemedicine/consults'),
+        apiFetch<Referral[]>('/telemedicine/esanjeevani').catch(() => [] as Referral[]),
+        apiFetch<EsanjeevaniStatus>('/telemedicine/esanjeevani/status').catch(() => null),
+      ]);
       setConsults(Array.isArray(consultRows) ? consultRows : []);
       setReferrals(Array.isArray(referralRows) ? referralRows : []);
+      setEsanjeevaniStatus(statusRow && typeof statusRow === 'object' && 'mode' in statusRow ? statusRow : null);
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to load telemedicine consults');
@@ -92,11 +129,11 @@ export function TelemedicineWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o
   return (
     <div style={{ padding: 24 }}>
       <PageHeader
-        title="Telemedicine"
-        description="Remote consultations and their state."
+        title={t('Telemedicine')}
+        description={t('Remote consultations and their state.')}
         actions={
           <Button variant="outline" onClick={() => void load()}>
-            Refresh
+            {t('Refresh')}
           </Button>
         }
       />
@@ -107,16 +144,16 @@ export function TelemedicineWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o
       <Stack gap={16}>
         <ContentPanel>
           <Table>
-            <TableHead>
+            <TableHeader>
               <TableRow>
-                <TableHeader>Patient</TableHeader>
-                <TableHeader>Type</TableHeader>
-                <TableHeader>Mode</TableHeader>
-                <TableHeader>Scheduled</TableHeader>
-                <TableHeader>Status</TableHeader>
-                <TableHeader />
+                <TableHead>{t('Patient')}</TableHead>
+                <TableHead>{t('Type')}</TableHead>
+                <TableHead>{t('Mode')}</TableHead>
+                <TableHead>{t('Scheduled')}</TableHead>
+                <TableHead>{t('Status')}</TableHead>
+                <TableHead />
               </TableRow>
-            </TableHead>
+            </TableHeader>
             <TableBody>
               {consults.length === 0 ? (
                 <TableRow>
@@ -139,17 +176,17 @@ export function TelemedicineWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o
                       <div style={{ display: 'flex', gap: 6 }}>
                         {String(consult.status).toUpperCase() === 'SCHEDULED' ? (
                           <Button size="sm" disabled={busy === consult.id} onClick={() => void act(consult, 'start')}>
-                            Start
+                            {t('Start')}
                           </Button>
                         ) : null}
                         {String(consult.status).toUpperCase() === 'IN_PROGRESS' ? (
                           <Button size="sm" variant="outline" disabled={busy === consult.id} onClick={() => void act(consult, 'complete')}>
-                            Complete
+                            {t('Complete')}
                           </Button>
                         ) : null}
                         {String(consult.status).toUpperCase() === 'SCHEDULED' ? (
                           <Button size="sm" variant="outline" disabled={busy === consult.id} onClick={() => void act(consult, 'cancel')}>
-                            Cancel
+                            {t('Cancel')}
                           </Button>
                         ) : null}
                       </div>
@@ -163,41 +200,64 @@ export function TelemedicineWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o
 
         {/* H3.5: eSanjeevani referrals, tracked until the national service answers. */}
         <ContentPanel>
-          <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>eSanjeevani referrals</h2>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 10 }}>
+            <h2 style={{ margin: 0, fontSize: 16 }}>eSanjeevani referrals</h2>
+            <Badge variant={esanjeevaniStatus?.mode === 'LIVE' ? 'success' : 'warning'}>
+              {esanjeevaniStatus?.mode ?? 'SANDBOX'}
+            </Badge>
+            <span style={{ fontSize: 12, color: 'var(--sq-fg-muted)' }}>
+              Endpoint configured: {esanjeevaniStatus?.urlConfigured ? 'yes' : 'no (sandbox simulates send)'} - credentials:{' '}
+              {esanjeevaniStatus?.credentialsConfigured ? 'yes' : 'no'}
+            </span>
+          </div>
           <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end', flexWrap: 'wrap', marginBottom: 12 }}>
-            <div style={{ width: 240 }}>
-              <Input label="Patient id" value={referral.patientId} onChange={(e) => setReferral({ ...referral, patientId: e.target.value })} />
+            <div style={{ width: 280 }}>
+              <PatientPicker
+                apiFetch={apiFetch}
+                label={t('Patient')}
+                value={referralPatient}
+                onSelect={(patient) => {
+                  setReferralPatient(patient);
+                  setReferral({ ...referral, patientId: patient.id });
+                }}
+                onClear={() => {
+                  setReferralPatient(null);
+                  setReferral({ ...referral, patientId: '' });
+                }}
+              />
             </div>
             <div style={{ width: 200 }}>
               <Input label="Specialty" value={referral.specialty} onChange={(e) => setReferral({ ...referral, specialty: e.target.value })} />
             </div>
             <div style={{ flex: 1, minWidth: 240 }}>
-              <Input label="Reason" value={referral.reason} onChange={(e) => setReferral({ ...referral, reason: e.target.value })} />
+              <Input label={t('Reason')} value={referral.reason} onChange={(e) => setReferral({ ...referral, reason: e.target.value })} />
             </div>
-            <Can anyOf="scheduling:write:appointment">
+            <Can anyOf="esanjeevani:write:referral">
               <Button
                 disabled={!referral.patientId || !referral.specialty || !referral.reason}
                 onClick={() => void createReferral()}
               >
-                Refer
+                {t('Refer')}
               </Button>
             </Can>
           </div>
           <Table>
-            <TableHead>
+            <TableHeader>
               <TableRow>
-                <TableHeader>Patient</TableHeader>
-                <TableHeader>Specialty</TableHeader>
-                <TableHeader>Reason</TableHeader>
-                <TableHeader>Status</TableHeader>
-                <TableHeader>External ref</TableHeader>
-                <TableHeader />
+                <TableHead>{t('Patient')}</TableHead>
+                <TableHead>Specialty</TableHead>
+                <TableHead>{t('Reason')}</TableHead>
+                <TableHead>{t('Status')}</TableHead>
+                <TableHead>{t('Mode')}</TableHead>
+                <TableHead>External ref</TableHead>
+                <TableHead>Last attempt</TableHead>
+                <TableHead />
               </TableRow>
-            </TableHead>
+            </TableHeader>
             <TableBody>
               {referrals.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={6}>No referrals yet.</TableCell>
+                  <TableCell colSpan={8}>{t('No referrals yet.')}</TableCell>
                 </TableRow>
               ) : null}
               {referrals.map((row) => (
@@ -210,10 +270,27 @@ export function TelemedicineWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o
                       {row.status}
                     </Badge>
                   </TableCell>
-                  <TableCell>{row.externalRef ?? '—'}</TableCell>
+                  <TableCell>{row.mode ?? 'SANDBOX'}</TableCell>
+                  <TableCell>{row.externalRef ?? '-'}</TableCell>
                   <TableCell>
-                    {String(row.status).toUpperCase() !== 'COMPLETED' && String(row.status).toUpperCase() !== 'CANCELLED' ? (
-                      <Can anyOf="scheduling:write:appointment">
+                    {row.lastAttemptDetail ? (
+                      <span style={{ fontSize: 12 }}>
+                        {row.lastAttemptStatus ?? '-'} - {row.lastAttemptDetail}
+                        {row.endpointUrl ? ` (${row.endpointUrl})` : ''}
+                      </span>
+                    ) : (
+                      '-'
+                    )}
+                  </TableCell>
+                  <TableCell>
+                    {String(row.status).toUpperCase() === 'CREATED' ? (
+                      <Can anyOf="esanjeevani:write:referral">
+                        <Button size="sm" disabled={busy === row.id} onClick={() => void sendReferral(row)}>
+                          {t('Send')}
+                        </Button>
+                      </Can>
+                    ) : String(row.status).toUpperCase() !== 'COMPLETED' && String(row.status).toUpperCase() !== 'CANCELLED' ? (
+                      <Can anyOf="esanjeevani:write:referral">
                         <Button size="sm" variant="outline" onClick={() => void advanceReferral(row)}>
                           Advance
                         </Button>

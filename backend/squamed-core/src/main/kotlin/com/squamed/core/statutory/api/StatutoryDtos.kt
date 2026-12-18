@@ -46,7 +46,7 @@ data class MlcView(
         e.broughtBy,
         e.injuryType,
         e.informedPoliceAt,
-        e.status,
+        e.status.uppercase(),
         e.notes,
         e.createdAt,
       )
@@ -172,7 +172,7 @@ data class IdspView(
   val createdAt: Instant?,
 ) {
   companion object {
-    fun from(e: IdspNotification) = IdspView(e.id, e.hospitalId, e.patientId, e.diseaseCode, e.notifiedAt, e.status, e.notes, e.createdAt)
+    fun from(e: IdspNotification) = IdspView(e.id, e.hospitalId, e.patientId, e.diseaseCode, e.notifiedAt, e.status.uppercase(), e.notes, e.createdAt)
   }
 }
 

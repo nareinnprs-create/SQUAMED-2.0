@@ -23,8 +23,10 @@ import {
   TabsList,
   TabsTrigger,
   Textarea,
+  t,
 } from '@squamed/ui';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
+import { formatIndianDateTime, localDate } from '@/lib/format-inr';
 
 export type DowntimeWindow = {
   id: string;
@@ -204,7 +206,7 @@ export function DowntimeWorkspace({
     setBusy(true);
     setError(null);
     try {
-      const today = new Date().toISOString().slice(0, 10);
+      const today = localDate();
       // The pack prints what this role may read; a role without the appointment or queue read
       // still gets a usable downtime pack rather than "your role does not include this area".
       const readOrEmpty = async <T,>(path: string): Promise<T[]> => {
@@ -258,8 +260,8 @@ export function DowntimeWorkspace({
     <div style={{ padding: 24 }}>
       <style>{DOWNTIME_PRINT_CSS}</style>
       <PageHeader
-        title="Downtime pack"
-        description="Paper-mode fallback for reception and queue outages: open a window, print the pack, then re-enter paper tokens and check-ins without loss."
+        title={t('Downtime pack')}
+        description={t('Paper-mode fallback for reception and queue outages: open a window, print the pack, then re-enter paper tokens and check-ins without loss.')}
       />
 
       {message ? <StatusIndicator tone="success" label={message} /> : null}
@@ -295,11 +297,11 @@ export function DowntimeWorkspace({
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Reason</TableHead>
+                  <TableHead>{t('Reason')}</TableHead>
                   <TableHead>Started</TableHead>
                   <TableHead>Ended</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Actions</TableHead>
+                  <TableHead>{t('Status')}</TableHead>
+                  <TableHead>{t('Actions')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -380,16 +382,16 @@ export function DowntimeWorkspace({
             <div id="downtime-pack" style={{ marginTop: 16, border: '1px solid var(--sq-border)', padding: 16 }}>
               <h2 style={{ fontSize: 18, margin: '0 0 4px' }}>Downtime pack — reception &amp; queue</h2>
               <p style={{ fontSize: 12, margin: '0 0 12px' }}>
-                Printed {new Date().toISOString().slice(0, 19).replace('T', ' ')} · Hospital {hospitalId?.slice(0, 8) ?? '—'}
+                Printed {formatIndianDateTime(new Date())} · Hospital {hospitalId?.slice(0, 8) ?? '—'}
                 {pack.window ? ` · Downtime since ${pack.window.startedAt.slice(0, 19).replace('T', ' ')}: ${pack.window.reason}` : ' · No open downtime window'}
               </p>
               <h3 style={{ fontSize: 14, margin: '0 0 4px' }}>A. Today&apos;s appointment sheet</h3>
               <table>
                 <thead>
                   <tr>
-                    <th>Time</th>
-                    <th>Patient</th>
-                    <th>Status</th>
+                    <th>{t('Time')}</th>
+                    <th>{t('Patient')}</th>
+                    <th>{t('Status')}</th>
                     <th>Seen (paper)</th>
                   </tr>
                 </thead>
@@ -415,9 +417,9 @@ export function DowntimeWorkspace({
                 <thead>
                   <tr>
                     <th>Token</th>
-                    <th>Patient</th>
-                    <th>Priority</th>
-                    <th>Status</th>
+                    <th>{t('Patient')}</th>
+                    <th>{t('Priority')}</th>
+                    <th>{t('Status')}</th>
                   </tr>
                 </thead>
                 <tbody>

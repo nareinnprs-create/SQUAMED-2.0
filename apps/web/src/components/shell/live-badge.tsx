@@ -1,5 +1,6 @@
 'use client';
 
+import { useI18n } from '@squamed/ui';
 import { useRealtime } from '@/providers/RealtimeProvider';
 
 /**
@@ -7,13 +8,14 @@ import { useRealtime } from '@/providers/RealtimeProvider';
  * instead of quietly showing a stale board while the presenter talks over it.
  */
 export function LiveBadge() {
+  const { t } = useI18n();
   const { connected } = useRealtime();
   return (
     <span
       title={
         connected
-          ? 'Realtime connected — other seats’ actions appear here instantly'
-          : 'Realtime reconnecting — this screen falls back to polling'
+          ? t('Realtime connected — other seats’ actions appear here instantly')
+          : t('Realtime reconnecting — this screen falls back to polling')
       }
       style={{
         display: 'inline-flex',
@@ -37,7 +39,7 @@ export function LiveBadge() {
           background: connected ? 'var(--sq-success)' : 'var(--sq-critical)',
         }}
       />
-      {connected ? 'LIVE' : 'RECONNECTING'}
+      {connected ? t('LIVE') : t('RECONNECTING')}
     </span>
   );
 }

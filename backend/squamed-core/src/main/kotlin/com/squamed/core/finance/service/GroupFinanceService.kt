@@ -211,10 +211,10 @@ class GroupFinanceService(
     val rows =
       hospitals.map { hospital ->
         val lines = journalLineRepository.findForPeriod(hospital.id!!, from, to)
-        val revenue = lines.filter { it.accountCode.startsWith(REVENUE_PREFIX) }.fold(BigDecimal.ZERO) { acc, line -> acc + line.creditQar - line.debitQar }
-        val expenses = lines.filter { it.accountCode.startsWith(EXPENSE_PREFIX) }.fold(BigDecimal.ZERO) { acc, line -> acc + line.debitQar - line.creditQar }
-        val debits = lines.fold(BigDecimal.ZERO) { acc, line -> acc + line.debitQar }
-        val credits = lines.fold(BigDecimal.ZERO) { acc, line -> acc + line.creditQar }
+        val revenue = lines.filter { it.accountCode.startsWith(REVENUE_PREFIX) }.fold(BigDecimal.ZERO) { acc, line -> acc + line.creditInr - line.debitInr }
+        val expenses = lines.filter { it.accountCode.startsWith(EXPENSE_PREFIX) }.fold(BigDecimal.ZERO) { acc, line -> acc + line.debitInr - line.creditInr }
+        val debits = lines.fold(BigDecimal.ZERO) { acc, line -> acc + line.debitInr }
+        val credits = lines.fold(BigDecimal.ZERO) { acc, line -> acc + line.creditInr }
         val fx = rateFor(hospital.currency, currency, to)
         // Elimination is side-specific: the seller's intercompany amount is revenue the group earned
         // from itself, and the buyer's is expense it paid to itself. Removing both from each side
@@ -231,12 +231,12 @@ class GroupFinanceService(
         // 08.06: the balance-sheet side. An unpaid invoice is a receivable; an unpaid AP invoice is a
         // payable. Intercompany balances are eliminated on the same side-specific rule.
         val receivables =
-          invoiceRepository.findByHospitalId(hospital.id!!).filter { it.amountDueQar.signum() > 0 }.fold(BigDecimal.ZERO) { acc, invoice ->
-            acc + convert(invoice.amountDueQar, invoice.currency, currency, to)
+          invoiceRepository.findByHospitalId(hospital.id!!).filter { it.amountDueInr.signum() > 0 }.fold(BigDecimal.ZERO) { acc, invoice ->
+            acc + convert(invoice.amountDueInr, invoice.currency, currency, to)
           }
         val payables =
           apInvoiceRepository.findByHospitalIdOrderByInvoiceDateDesc(hospital.id!!).fold(BigDecimal.ZERO) { acc, invoice ->
-            val outstanding = invoice.amountQar - invoice.paidQar
+            val outstanding = invoice.amountInr - invoice.paidInr
             if (outstanding.signum() > 0) acc + convert(outstanding, hospital.currency, currency, to) else acc
           }
         val expensesConverted = (expenses - eliminatedExpense).multiply(averageRateFor(hospital.currency, currency, from, to)).setScale(2, RoundingMode.HALF_UP)

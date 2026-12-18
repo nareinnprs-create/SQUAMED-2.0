@@ -23,7 +23,7 @@ class Estimate(
   @Column(name = "items_json", nullable = false, columnDefinition = "TEXT")
   var itemsJson: String,
   @Column(name = "total_qar", nullable = false, precision = 12, scale = 2)
-  var totalQar: BigDecimal = BigDecimal.ZERO,
+  var totalInr: BigDecimal = BigDecimal.ZERO,
   @Column(name = "status", nullable = false, length = 10)
   var status: String = "open",
   @Column(name = "expires_at")
@@ -39,7 +39,7 @@ class Deposit(
   @Column(name = "patient_id", nullable = false)
   var patientId: UUID,
   @Column(name = "amount_qar", nullable = false, precision = 12, scale = 2)
-  var amountQar: BigDecimal,
+  var amountInr: BigDecimal,
   @Column(name = "method", nullable = false, length = 20)
   var method: String,
   @Column(name = "reference", length = 100)

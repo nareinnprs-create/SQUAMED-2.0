@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DowntimeWorkspace, parseTokenLines, parseVisitIds } from './workspace';
 import { clickButton, fixtureApi, flush, mount, textIncludes, typeInto } from '@/test-support/react-dom-test';
 import { act } from 'react';
+import { localDate } from '@/lib/format-inr';
 
 /** Textarea twin of typeInto (test-support covers HTMLInputElement only); prototype setter bypasses React's value tracker. */
 async function typeIntoTextarea(container: HTMLElement, label: string, value: string): Promise<void> {
@@ -144,7 +145,7 @@ describe('DowntimeWorkspace print pack', () => {
   });
 
   it('loads today sheet, board and patient names, then prints', async () => {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = localDate();
     const fixture = fixtureApi((path) => {
       if (path === '/appointments?limit=200') {
         return [{ id: 'appt-1', patientId: 'p-1', scheduledStart: `${today}T09:00:00Z`, status: 'scheduled', type: 'consult' }];

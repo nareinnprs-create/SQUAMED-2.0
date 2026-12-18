@@ -358,7 +358,7 @@ if ($r.ok) {
 # --------------------------------------------------------------- billing
 Write-Host "`n> Billing" -ForegroundColor Yellow
 $r = Send-Api -Method Post -Path "/api/v1/billing/tariffs" -Body @{
-    code = "E2E-CONSULT"; name = "E2E Consultation"; category = "consultation"; priceQar = 200; insuranceApplicable = $false
+    code = "E2E-CONSULT"; name = "E2E Consultation"; category = "consultation"; priceInr = 200; insuranceApplicable = $false
 }
 Assert-Check "create tariff" $r.ok
 
@@ -368,23 +368,23 @@ $r = Send-Api -Method Post -Path "/api/v1/billing/charges" -Body @{
     chargeCode = "E2E-CONSULT"
     chargeName = "E2E Consultation"
     quantity = 1
-    unitPriceQar = 200
+    unitPriceInr = 200
     insuranceClaimable = $false
 }
-Assert-Check "post charge (200 QAR)" $r.ok
+Assert-Check "post charge (200 INR)" $r.ok
 
 $r = Send-Api -Method Post -Path "/api/v1/billing/invoices" -Body @{ patientId = $patientId; encounterId = $encounterId }
 Assert-Check "issue invoice (INV-...)" ($r.ok -and $r.data.invoice.invoiceNumber -match "^INV-")
 if ($r.ok) {
     $invoiceId = $r.data.invoice.id
-    $due = [decimal]$r.data.invoice.amountDueQar
+    $due = [decimal]$r.data.invoice.amountDueInr
     Assert-Check "invoice unpaid (due > 0)" ($due -gt 0)
     $p = Send-Api -Method Post -Path "/api/v1/billing/invoices/$invoiceId/payments" -Body @{
-        method = "CASH"; amountQar = $due; reference = "E2E-PAY"
+        method = "CASH"; amountInr = $due; reference = "E2E-PAY"
     }
     Assert-Check "pay invoice in full" ($p.ok -and $p.data.status -eq "completed")
     $inv2 = Send-Api -Method Get -Path "/api/v1/billing/invoices/$invoiceId"
-    Assert-Check "invoice settled (status paid, due 0)" ($inv2.data.invoice.status -eq "paid" -and [decimal]$inv2.data.invoice.amountDueQar -eq 0)
+    Assert-Check "invoice settled (status paid, due 0)" ($inv2.data.invoice.status -eq "paid" -and [decimal]$inv2.data.invoice.amountDueInr -eq 0)
 }
 
 # ----------------------------------------------------------------- tasks
@@ -512,7 +512,7 @@ if ($wdef.ok) {
 # ----------------------------------------------------------- analytics
 Write-Host "`n> Analytics" -ForegroundColor Yellow
 $ao = Send-Api -Method Get -Path "/api/v1/analytics/overview"
-Assert-Check "analytics overview" ($ao.ok -and $null -ne $ao.data.totalPatients -and $null -ne $ao.data.revenueTodayQar)
+Assert-Check "analytics overview" ($ao.ok -and $null -ne $ao.data.totalPatients -and $null -ne $ao.data.revenueTodayInr)
 $ap = Send-Api -Method Get -Path "/api/v1/analytics/patients"
 Assert-Check "analytics patients" ($ap.ok -and $null -ne $ap.data.byGender)
 $ae = Send-Api -Method Get -Path "/api/v1/analytics/encounters"
@@ -522,7 +522,7 @@ Assert-Check "analytics queue" ($aq.ok -and $null -ne $aq.data.byQueueType)
 $al = Send-Api -Method Get -Path "/api/v1/analytics/lab"
 Assert-Check "analytics lab" ($al.ok -and $null -ne $al.data.byResultStatus)
 $ab = Send-Api -Method Get -Path "/api/v1/analytics/billing"
-Assert-Check "analytics billing" ($ab.ok -and $null -ne $ab.data.revenueThisMonthQar)
+Assert-Check "analytics billing" ($ab.ok -and $null -ne $ab.data.revenueThisMonthInr)
 
 # ------------------------------------------------------- FHIR / HL7 interoperability
 Write-Host "`n> Interoperability (FHIR / HL7 / MLLP)" -ForegroundColor Yellow
@@ -563,7 +563,7 @@ Assert-Check "AI command count" ($acomCnt.ok -and $acomCnt.data.intent -eq "coun
 $acomApp = Send-Api -Method Post -Path "/api/v1/ai/command" -Body @{ query = "pending approvals" }
 Assert-Check "AI command workflow" ($acomApp.ok -and $acomApp.data.intent -eq "workflow")
 $acomRev = Send-Api -Method Post -Path "/api/v1/ai/command" -Body @{ query = "revenue today" }
-Assert-Check "AI command analytics" ($acomRev.ok -and $acomRev.data.intent -eq "analytics" -and $acomRev.data.message -match "QR")
+Assert-Check "AI command analytics" ($acomRev.ok -and $acomRev.data.intent -eq "analytics" -and $acomRev.data.message -match "₹")
 $acomSrv = Send-Api -Method Post -Path "/api/v1/ai/command" -Body @{ query = "search patient Sara" }
 Assert-Check "AI command search" ($acomSrv.ok -and $acomSrv.data.intent -eq "search_patients")
 $achat = Send-Api -Method Post -Path "/api/v1/ai/chat" -Body @{ messages = @(@{ role = "user"; content = "how many patients?" }) }

@@ -140,3 +140,96 @@ data class PayrollExportView(
   val to: LocalDate,
   val rows: List<PayrollRowView>,
 )
+
+data class EmployeeView(
+  val id: UUID?,
+  val code: String,
+  val name: String,
+  val department: String?,
+  val designation: String?,
+  val licenseNumber: String?,
+  val licenseExpiry: LocalDate?,
+  val isActive: Boolean,
+) {
+  companion object {
+    fun from(entity: com.squamed.core.masterdata.domain.Employee) =
+      EmployeeView(
+        id = entity.id,
+        code = entity.code,
+        name = "${entity.firstName} ${entity.lastName}".trim(),
+        department = entity.department,
+        designation = entity.designation,
+        licenseNumber = entity.licenseNumber,
+        licenseExpiry = entity.licenseExpiry,
+        isActive = entity.isActive,
+      )
+  }
+}
+
+data class ShiftScheduleRowView(
+  val id: UUID?,
+  val rosterId: UUID,
+  val employeeId: UUID,
+  val employeeCode: String?,
+  val employeeName: String?,
+  val department: String?,
+  val shiftDate: LocalDate,
+  val shiftCode: String,
+  val role: String,
+  val wardId: UUID?,
+  val rosterStatus: String?,
+)
+
+data class AttendancePunchDto(
+  val employeeId: UUID,
+  val at: Instant? = null,
+  val workDate: LocalDate? = null,
+)
+
+data class LeaveBalanceUpsertDto(
+  val employeeId: UUID,
+  val leaveType: String,
+  val year: Int,
+  val entitledDays: java.math.BigDecimal,
+)
+
+data class LeaveBalanceView(
+  val id: UUID?,
+  val employeeId: UUID,
+  val employeeName: String?,
+  val leaveType: String,
+  val year: Int,
+  val entitledDays: java.math.BigDecimal,
+  val usedDays: java.math.BigDecimal,
+  val remainingDays: java.math.BigDecimal,
+) {
+  companion object {
+    fun from(
+      entity: com.squamed.core.hr.domain.LeaveBalance,
+      employeeName: String?,
+    ) = LeaveBalanceView(
+      id = entity.id,
+      employeeId = entity.employeeId,
+      employeeName = employeeName,
+      leaveType = entity.leaveType,
+      year = entity.year,
+      entitledDays = entity.entitledDays,
+      usedDays = entity.usedDays,
+      remainingDays = entity.entitledDays.subtract(entity.usedDays),
+    )
+  }
+}
+
+data class CredentialAlertView(
+  val id: UUID?,
+  val employeeId: UUID,
+  val employeeName: String?,
+  val employeeCode: String?,
+  val department: String?,
+  val credentialType: String,
+  val identifier: String?,
+  val expiresOn: LocalDate,
+  val status: String,
+  val daysToExpiry: Long,
+  val renewalTaskId: UUID?,
+)

@@ -1,6 +1,9 @@
 package com.squamed.core.scheduling.api
 
 import com.squamed.core.common.api.ApiResponse
+import com.squamed.core.identity.domain.UserStatus
+import com.squamed.core.identity.repository.UserAccountRepository
+import com.squamed.core.identity.repository.UserProfileRepository
 import com.squamed.core.identity.security.RequiresPermission
 import com.squamed.core.identity.security.SquamedPrincipal
 import com.squamed.core.scheduling.service.SchedulingService
@@ -29,7 +32,36 @@ import java.util.UUID
 @RequestMapping("/api/v1/schedules")
 class SchedulingController(
   private val schedulingService: SchedulingService,
+  private val userAccountRepository: UserAccountRepository,
+  private val userProfileRepository: UserProfileRepository,
 ) {
+  private val doctorRoles = setOf("DOCTOR", "SURGEON", "ANAESTHESIOLOGIST", "RADIOLOGIST", "PATHOLOGIST", "CMO")
+
+  /** Searchable doctor picker source for appointment booking; readable by any scheduling reader. */
+  @GetMapping("/doctors")
+  @RequiresPermission("scheduling:read:appointment")
+  @Transactional(readOnly = true)
+  fun doctors(
+    @RequestParam(name = "query", required = false) query: String?,
+  ): ApiResponse<List<DoctorOptionView>> {
+    val needle = query?.trim()?.takeIf { it.isNotEmpty() }
+    val rows =
+      userAccountRepository
+        .findByStatus(UserStatus.ACTIVE)
+        .mapNotNull { user ->
+          val id = user.id ?: return@mapNotNull null
+          val roles = userAccountRepository.findActiveRolesForUser(id).map { it.role.name }.distinct()
+          if (roles.none { it in doctorRoles || it.contains("DOCTOR") }) return@mapNotNull null
+          val profile = userProfileRepository.findByUserId(id).orElse(null)
+          val name = profile?.effectiveDisplayName ?: user.email
+          if (needle != null && !name.contains(needle, ignoreCase = true) && !user.email.contains(needle, ignoreCase = true)) {
+            return@mapNotNull null
+          }
+          DoctorOptionView(id = id, name = name, email = user.email, roles = roles)
+        }.sortedBy { it.name.lowercase() }
+    return ApiResponse.ok(rows)
+  }
+
   @PostMapping("/templates")
   @ResponseStatus(HttpStatus.CREATED)
   @RequiresPermission("scheduling:write:schedule")

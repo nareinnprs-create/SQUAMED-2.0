@@ -1,5 +1,6 @@
 package com.squamed.core.ecosystem.api
 
+import com.squamed.core.ai.service.EvalRunView
 import com.squamed.core.common.api.ApiResponse
 import com.squamed.core.ecosystem.service.AgentSdkService
 import com.squamed.core.ecosystem.service.AgentView
@@ -30,6 +31,13 @@ data class AgentRegisterRequest(
 
 data class AgentSuspendRequest(
   val reason: String,
+)
+
+data class AgentEvalRequest(
+  val casesPassed: Int,
+  val casesTotal: Int,
+  val suiteName: String = "third_party_agent",
+  val notes: String? = null,
 )
 
 data class KnowledgeRequest(
@@ -93,6 +101,30 @@ class AgentSdkController(
     @RequestBody req: AgentSuspendRequest,
     @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ApiResponse<AgentView> = ApiResponse.ok(agentSdkService.suspend(agentId, req.reason, principal.userId))
+
+  @GetMapping("/agents/{agentId}/evals")
+  @RequiresPermission("agent-sdk:read:agent")
+  fun evals(
+    @PathVariable agentId: UUID,
+  ): ApiResponse<List<EvalRunView>> = ApiResponse.ok(agentSdkService.evals(agentId))
+
+  @PostMapping("/agents/{agentId}/evals")
+  @RequiresPermission("agent-sdk:manage:agent")
+  fun recordEval(
+    @PathVariable agentId: UUID,
+    @RequestBody req: AgentEvalRequest,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<EvalRunView> =
+    ApiResponse.ok(
+      agentSdkService.recordEval(
+        agentId,
+        req.suiteName,
+        req.casesPassed,
+        req.casesTotal,
+        req.notes,
+        principal.userId,
+      ),
+    )
 
   @GetMapping("/agents/{agentId}/invocations")
   @RequiresPermission("agent-sdk:read:agent")

@@ -111,6 +111,9 @@ class GroupService(
   fun hospitalsOf(groupId: UUID): List<GroupHospitalView> =
     hospitalRepository.findAll().filter { it.groupId == groupId }.map { GroupHospitalView(it.id, it.name, it.code) }
 
+  @Transactional(readOnly = true)
+  fun availableHospitals(): List<GroupHospitalView> = hospitalRepository.findAll().sortedBy { it.name }.map { GroupHospitalView(it.id, it.name, it.code) }
+
   private fun view(group: HospitalGroup) =
     GroupView(
       id = group.id,
@@ -209,7 +212,8 @@ class GroupShareService(
     ) {
       others
         .filter { it.id != patientId && it.hospitalId != null && it.hospitalId != fromHospital }
-        .filter { groupFor(it.hospitalId!!).id == group.id }
+        // Other patients may belong to standalone or other-group hospitals; skip them rather than fail the lookup.
+        .filter { other -> hospitalRepository.findById(other.hospitalId!!).orElse(null)?.groupId == group.id }
         .forEach { other ->
           val existing = matches[other.id!!]
           if (existing == null || existing.score < score) {

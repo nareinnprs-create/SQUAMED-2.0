@@ -267,4 +267,14 @@ class BloodBankController(
     @PathVariable id: UUID,
     @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ApiResponse<List<ReactionView>> = ApiResponse.ok(bloodBankService.listReactions(id, principal.hospitalId))
+
+  @PatchMapping("/transfusions/{id}/reactions/{reactionId}/resolve")
+  @RequiresPermission("bloodbank:write:bloodbank")
+  @Transactional
+  fun resolveReaction(
+    @PathVariable id: UUID,
+    @PathVariable reactionId: UUID,
+    @RequestBody dto: ReactionResolveDto,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<ReactionView> = ApiResponse.ok(bloodBankService.resolveReaction(id, reactionId, dto, principal.userId, principal.hospitalId))
 }

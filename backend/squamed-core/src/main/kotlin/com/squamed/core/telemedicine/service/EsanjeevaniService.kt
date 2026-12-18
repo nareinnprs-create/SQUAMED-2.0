@@ -2,6 +2,7 @@ package com.squamed.core.telemedicine.service
 
 import com.squamed.core.telemedicine.domain.EsanjeevaniReferral
 import com.squamed.core.telemedicine.repository.EsanjeevaniReferralRepository
+import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.Instant
@@ -15,7 +16,7 @@ data class EsanjeevaniCreateDto(
 )
 
 data class EsanjeevaniSendDto(
-  // Optional override of the configured eSanjeevani endpoint (sandbox or a state instance).
+  // Optional override of the configured eSanjeevani endpoint (sandbox, echo receiver or state instance).
   val endpointUrl: String? = null,
 )
 
@@ -40,6 +41,7 @@ data class EsanjeevaniReferralView(
   val lastAttemptAt: Instant? = null,
   val lastAttemptStatus: Int? = null,
   val lastAttemptDetail: String? = null,
+  val mode: String = "SANDBOX",
 ) {
   companion object {
     fun from(e: EsanjeevaniReferral) =
@@ -58,15 +60,24 @@ data class EsanjeevaniReferralView(
         e.lastAttemptAt,
         e.lastAttemptStatus,
         e.lastAttemptDetail,
+        e.mode,
       )
   }
 }
 
-/** H3.5: eSanjeevani referrals - created, sent, accepted, completed, or cancelled, never silent. */
+/**
+ * H3.5: eSanjeevani referrals - created, sent, accepted, completed, or cancelled, never silent.
+ * Sandbox mode (default) simulates the send when no endpoint is configured and still calls a
+ * configured endpoint (for example the interop echo receiver). ESANJEEVANI_MODE=live requires
+ * ESANJEEVANI_URL; credentials are forwarded as X-Client-Id / X-Client-Secret when set.
+ */
 @Service
 class EsanjeevaniService(
   private val repository: EsanjeevaniReferralRepository,
-  @org.springframework.beans.factory.annotation.Value("\${squamed.esanjeevani.url:}") private val defaultUrl: String,
+  @Value("\${squamed.esanjeevani.mode:sandbox}") private val mode: String,
+  @Value("\${squamed.esanjeevani.url:}") private val defaultUrl: String,
+  @Value("\${squamed.esanjeevani.client-id:}") private val clientId: String,
+  @Value("\${squamed.esanjeevani.client-secret:}") private val clientSecret: String,
   private val objectMapper: com.fasterxml.jackson.databind.ObjectMapper,
 ) {
   private val http: java.net.http.HttpClient =
@@ -75,7 +86,20 @@ class EsanjeevaniService(
       .connectTimeout(java.time.Duration.ofSeconds(10))
       .build()
 
-  /** H3.5: post the referral to eSanjeevani and record what the target answered. */
+  private fun liveRequested(): Boolean = mode.trim().lowercase() == "live"
+
+  @Transactional(readOnly = true)
+  fun status(): Map<String, Any?> =
+    mapOf(
+      "mode" to if (liveRequested()) "LIVE" else "SANDBOX",
+      "configuredMode" to mode.trim().uppercase().ifBlank { "SANDBOX" },
+      "urlConfigured" to defaultUrl.isNotBlank(),
+      "credentialsConfigured" to (clientId.isNotBlank() && clientSecret.isNotBlank()),
+      "defaultUrl" to defaultUrl.ifBlank { null },
+      "sandbox" to !liveRequested(),
+    )
+
+  /** H3.5: post the referral to eSanjeevani (or simulate in sandbox) and record what happened. */
   @Transactional
   fun send(
     hospitalId: UUID,
@@ -87,8 +111,11 @@ class EsanjeevaniService(
       repository.findByIdAndHospitalId(id, hospitalId)
         ?: throw IllegalArgumentException("ESANJEEVANI_REFERRAL_NOT_FOUND")
     if (referral.status == "COMPLETED" || referral.status == "CANCELLED") throw IllegalStateException("ESANJEEVANI_REFERRAL_CLOSED")
-    val target = (endpointUrl?.takeIf { it.isNotBlank() } ?: defaultUrl).trimEnd('/')
-    if (target.isBlank()) throw IllegalStateException("ESANJEEVANI_URL_NOT_CONFIGURED")
+    val live = liveRequested()
+    if (live && defaultUrl.isBlank() && endpointUrl.isNullOrBlank()) {
+      throw IllegalStateException("ESANJEEVANI_LIVE_NOT_CONFIGURED")
+    }
+    val target = (endpointUrl?.trim()?.ifEmpty { null } ?: defaultUrl.trim()).trimEnd('/')
     val payload =
       objectMapper.writeValueAsString(
         mapOf(
@@ -98,15 +125,28 @@ class EsanjeevaniService(
           "reason" to referral.reason,
         ),
       )
-    referral.endpointUrl = target
+    referral.mode = if (live) "LIVE" else "SANDBOX"
     referral.lastAttemptAt = Instant.now()
+    referral.updatedBy = actorId
+    if (target.isBlank()) {
+      referral.endpointUrl = "sandbox://esanjeevani"
+      referral.lastAttemptStatus = 200
+      referral.status = "SENT"
+      referral.externalRef = "ESNJ-SBX-" + (referral.id?.toString() ?: UUID.randomUUID().toString()).take(8).uppercase()
+      referral.lastAttemptDetail = "SANDBOX: referral accepted (${payload.length} bytes)"
+      return EsanjeevaniReferralView.from(repository.save(referral))
+    }
+    referral.endpointUrl = target
     try {
       val request =
         java.net.http.HttpRequest
           .newBuilder(java.net.URI.create("$target/referral"))
           .timeout(java.time.Duration.ofSeconds(20))
           .header("Content-Type", "application/json")
-          .POST(
+          .apply {
+            if (clientId.isNotBlank()) header("X-Client-Id", clientId)
+            if (clientSecret.isNotBlank()) header("X-Client-Secret", clientSecret)
+          }.POST(
             java.net.http.HttpRequest.BodyPublishers
               .ofString(payload),
           ).build()
@@ -119,7 +159,7 @@ class EsanjeevaniService(
       referral.lastAttemptStatus = response.statusCode()
       if (response.statusCode() in 200..299) {
         referral.status = "SENT"
-        referral.externalRef = response.body().take(120).ifBlank { referral.externalRef }
+        referral.externalRef = externalRefFrom(response.body()) ?: referral.externalRef
         referral.lastAttemptDetail = "accepted (${payload.length} bytes)"
       } else {
         referral.lastAttemptDetail = "HTTP ${response.statusCode()}".take(500)
@@ -127,7 +167,6 @@ class EsanjeevaniService(
     } catch (ex: Exception) {
       referral.lastAttemptDetail = "TARGET_UNREACHABLE: ${ex.message}".take(500)
     }
-    referral.updatedBy = actorId
     return EsanjeevaniReferralView.from(repository.save(referral))
   }
 
@@ -151,6 +190,7 @@ class EsanjeevaniService(
           specialty = specialty,
           reason = reason,
           referredBy = actorId,
+          mode = if (liveRequested()) "LIVE" else "SANDBOX",
         ).also { it.createdBy = actorId },
       )
     return EsanjeevaniReferralView.from(saved)
@@ -178,6 +218,17 @@ class EsanjeevaniService(
     dto.externalRef?.let { referral.externalRef = it.trim().ifEmpty { null } }
     referral.updatedBy = actorId
     return EsanjeevaniReferralView.from(repository.save(referral))
+  }
+
+  private fun externalRefFrom(body: String): String? {
+    val parsed =
+      runCatching {
+        val root = objectMapper.readTree(body)
+        listOf("referralId", "externalRef", "id")
+          .mapNotNull { field -> root.path(field).asText("").ifBlank { null } }
+          .firstOrNull()
+      }.getOrNull()
+    return (parsed ?: body.take(120).ifBlank { null })?.take(120)
   }
 
   companion object {

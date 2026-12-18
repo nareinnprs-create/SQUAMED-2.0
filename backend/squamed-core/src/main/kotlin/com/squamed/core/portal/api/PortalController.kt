@@ -9,6 +9,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
+import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
@@ -33,6 +34,41 @@ class PortalController(
   fun me(
     @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ApiResponse<PortalMeView> = ApiResponse.ok(portalService.meFor(principal.userId))
+
+  @PutMapping("/profile")
+  @RequiresPermission("portal:update:self")
+  fun updateProfile(
+    @RequestBody dto: PortalProfileUpdateDto,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<PortalMeView> = ApiResponse.ok(portalService.updateProfile(principal.userId, dto))
+
+  @PostMapping("/appointments/{id}/cancel")
+  @RequiresPermission("portal:book:self")
+  fun cancelAppointment(
+    @PathVariable id: UUID,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<PortalAppointmentView> = ApiResponse.ok(portalService.cancelAppointment(principal.userId, id))
+
+  @GetMapping("/consents")
+  @RequiresPermission("portal:read:self")
+  fun consents(
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<List<PortalConsentView>> = ApiResponse.ok(portalService.consents(principal.userId))
+
+  @PostMapping("/consents")
+  @RequiresPermission("portal:update:self")
+  fun captureConsent(
+    @RequestBody dto: PortalConsentCaptureDto,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<PortalConsentView> = ApiResponse.ok(portalService.captureConsent(principal.userId, dto))
+
+  @PostMapping("/consents/{id}/withdraw")
+  @RequiresPermission("portal:update:self")
+  fun withdrawConsent(
+    @PathVariable id: UUID,
+    @RequestBody dto: PortalConsentWithdrawDto,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<PortalConsentView> = ApiResponse.ok(portalService.withdrawConsent(principal.userId, id, dto.reason))
 
   @GetMapping("/doctors")
   @RequiresPermission("portal:book:self")

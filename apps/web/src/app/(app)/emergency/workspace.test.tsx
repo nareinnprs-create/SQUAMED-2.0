@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { EmergencyWorkspace } from './workspace';
-import { chooseOption, clickButton, fixtureApi, flush, mount, textIncludes } from '@/test-support/react-dom-test';
+import { chooseOption, clickButton, fixtureApi, flush, mount, textIncludes, typeInto } from '@/test-support/react-dom-test';
 
 const registration = {
   id: 'r1',
@@ -75,6 +75,85 @@ describe('EmergencyWorkspace', () => {
     await flush();
 
     expect(fixture.calls.some((call) => call.path === '/ops/ed/mass-casualty/mc1/stand-down')).toBe(true);
+    mounted.unmount();
+  });
+
+  it('creates a bay and frees an occupied bay', async () => {
+    const fixture = fixtureApi((path, options) => {
+      if (path === '/ops/ed/bays' && options?.method === 'POST') return { id: 'b2', code: 'B2', name: 'Bay 2', type: 'acute', status: 'AVAILABLE' };
+      if (path === '/ops/ed/bays/b1/free') return { id: 'b1', code: 'B1', name: 'Bay 1', type: 'acute', status: 'AVAILABLE' };
+      if (path === '/ops/ed/bays') {
+        return [{ id: 'b1', code: 'B1', name: 'Bay 1', type: 'acute', status: 'OCCUPIED' }];
+      }
+      return fixtures(path);
+    });
+    const mounted = mount(<EmergencyWorkspace apiFetch={fixture.apiFetch} />);
+    await flush();
+    await flush();
+
+    await clickButton(mounted.container, 'Free');
+    await flush();
+    expect(fixture.calls.some((call) => call.path === '/ops/ed/bays/b1/free' && call.options?.method === 'POST')).toBe(true);
+
+    await clickButton(mounted.container, 'Add bay');
+    await typeInto(document.body, 'Bay code', 'B2');
+    await typeInto(document.body, 'Bay name', 'Bay 2');
+    await clickButton(document.body, 'Save bay');
+    await flush();
+    const create = fixture.calls.find((call) => call.path === '/ops/ed/bays' && call.options?.method === 'POST');
+    expect(JSON.parse(String(create?.options?.body))).toEqual({ code: 'B2', name: 'Bay 2', type: 'acute' });
+    mounted.unmount();
+  });
+
+  it('captures EMS handover details on arrival registration', async () => {
+    const fixture = fixtureApi((path, options) => {
+      if (path.startsWith('/patients?')) return [{ id: 'p1', firstName: 'Asha', lastName: 'Rao', mrn: 'M-1' }];
+      if (path === '/emergency/registrations' && options?.method === 'POST') return {};
+      return fixtures(path);
+    });
+    const mounted = mount(<EmergencyWorkspace apiFetch={fixture.apiFetch} />);
+    await flush();
+    await flush();
+
+    await clickButton(mounted.container, 'Register arrival');
+    await typeInto(document.body, 'Patient search', 'Asha');
+    await clickButton(document.body, 'Search');
+    await flush();
+    await clickButton(document.body, 'Asha Rao · M-1');
+    await chooseOption(document.body, 'Arrival mode', 'ambulance');
+    await typeInto(document.body, 'EMS agency', 'Hamad EMS');
+    await typeInto(document.body, 'EMS unit / call sign', 'A-12');
+    await typeInto(document.body, 'Presenting complaint', 'Chest pain');
+    await clickButton(document.body, 'Register');
+    await flush();
+
+    const call = fixture.calls.find((entry) => entry.path === '/emergency/registrations' && entry.options?.method === 'POST');
+    expect(JSON.parse(String(call?.options?.body))).toMatchObject({
+      patientId: 'p1',
+      arrivalMode: 'ambulance',
+      emsAgency: 'Hamad EMS',
+      emsUnit: 'A-12',
+    });
+    mounted.unmount();
+  });
+
+  it('updates MLC / police intimation on a registration', async () => {
+    const fixture = fixtureApi((path, options) => {
+      if (path === '/emergency/registrations/r1/mlc' && options?.method === 'PATCH') return {};
+      return fixtures(path);
+    });
+    const mounted = mount(<EmergencyWorkspace apiFetch={fixture.apiFetch} />);
+    await flush();
+    await flush();
+
+    await clickButton(mounted.container, 'MLC');
+    await typeInto(document.body, 'MLC / police notes', 'Brought by police, station 4');
+    await clickButton(document.body, 'Save');
+    await flush();
+
+    const call = fixture.calls.find((entry) => entry.path === '/emergency/registrations/r1/mlc');
+    expect(call?.options?.method).toBe('PATCH');
+    expect(JSON.parse(String(call?.options?.body))).toMatchObject({ mlcNotes: 'Brought by police, station 4' });
     mounted.unmount();
   });
 });

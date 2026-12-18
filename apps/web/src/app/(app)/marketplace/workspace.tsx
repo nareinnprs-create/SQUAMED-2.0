@@ -20,9 +20,11 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  t,
 } from '@squamed/ui';
 import type { BadgeVariant } from '@squamed/ui';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
+import { statusLabel } from '@/lib/labels';
 import { Can } from '@/components/can';
 
 export interface ListingDto {
@@ -30,11 +32,17 @@ export interface ListingDto {
   code: string;
   name: string;
   listingType: string;
+  developerId?: string;
+  description?: string | null;
   version: string;
   status: string;
   securityGate: string;
+  securityNotes?: string | null;
   certifiedAt: string | null;
   publishedAt: string | null;
+  revokedReason?: string | null;
+  linkedAgentCode?: string | null;
+  countryCode?: string | null;
   listingFee: number;
   feeCurrency: string;
 }
@@ -68,6 +76,13 @@ export const LISTING_TYPES = [
   'IMAGING_AI',
 ];
 
+export const CERTIFICATION_CRITERIA = [
+  { key: 'security_review', label: 'Security review' },
+  { key: 'eval_passed', label: 'Eval passed' },
+  { key: 'docs_complete', label: 'Docs complete' },
+  { key: 'support_contact', label: 'Support contact' },
+] as const;
+
 export interface SubmitForm {
   code: string;
   name: string;
@@ -76,6 +91,7 @@ export interface SubmitForm {
   version: string;
   fee: string;
   currency: string;
+  linkedAgentCode?: string;
 }
 
 export function buildListingPayload(form: SubmitForm): Record<string, unknown> {
@@ -89,11 +105,12 @@ export function buildListingPayload(form: SubmitForm): Record<string, unknown> {
     // A fee that is not a number is not silently sent as zero; the field is required and numeric.
     listingFee: Number.isFinite(fee) && fee >= 0 ? fee : 0,
     feeCurrency: (form.currency.trim() || 'USD').toUpperCase(),
+    ...(form.linkedAgentCode?.trim() ? { linkedAgentCode: form.linkedAgentCode.trim() } : {}),
   };
 }
 
 export function listingBadge(status: string): { tone: BadgeVariant; label: string } {
-  switch (status) {
+  switch (status.toUpperCase()) {
     case 'PUBLISHED':
       return { tone: 'success', label: 'Published' };
     case 'CERTIFIED':
@@ -103,13 +120,65 @@ export function listingBadge(status: string): { tone: BadgeVariant; label: strin
     case 'REVOKED':
       return { tone: 'critical', label: 'Revoked' };
     default:
-      return { tone: 'neutral', label: status };
+      return { tone: 'neutral', label: statusLabel(status) };
   }
 }
 
 /** A listing is installable only once published; the platform refuses anything else. */
 export function canInstall(listing: ListingDto): boolean {
-  return listing.status === 'PUBLISHED';
+  return listing.status.toUpperCase() === 'PUBLISHED';
+}
+
+/** Compares semantic versions segment by segment; a missing segment counts as zero. */
+export function compareVersions(left: string, right: string): number {
+  const a = left.split('.').map((part) => Number.parseInt(part, 10) || 0);
+  const b = right.split('.').map((part) => Number.parseInt(part, 10) || 0);
+  for (let index = 0; index < Math.max(a.length, b.length); index += 1) {
+    const diff = (a[index] ?? 0) - (b[index] ?? 0);
+    if (diff !== 0) return diff;
+  }
+  return 0;
+}
+
+/** Suggests the next minor version for a new listing version. */
+export function nextVersion(version: string): string {
+  const parts = version.split('.').map((part) => Number.parseInt(part, 10) || 0);
+  const major = parts[0] ?? 1;
+  const minor = parts[1] ?? 0;
+  return `${major}.${minor + 1}.0`;
+}
+
+/** The newest published listing of the same code that is strictly newer than the install. */
+export function newerPublishedListing(listings: ListingDto[], install: InstallDto): ListingDto | null {
+  const current = listings.find((listing) => listing.id === install.listingId);
+  if (!current) return null;
+  const installedVersion = install.installedVersion ?? current.version;
+  const candidates = listings.filter(
+    (listing) =>
+      listing.code === current.code &&
+      listing.status.toUpperCase() === 'PUBLISHED' &&
+      compareVersions(listing.version, installedVersion) > 0,
+  );
+  candidates.sort((a, b) => compareVersions(b.version, a.version));
+  return candidates[0] ?? null;
+}
+
+function shortId(value: string | null | undefined): string {
+  if (!value) return '—';
+  return value.length > 8 ? value.slice(0, 8) : value;
+}
+
+function emptySubmitForm(): SubmitForm {
+  return {
+    code: '',
+    name: '',
+    listingType: LISTING_TYPES[0],
+    developerId: '',
+    version: '1.0.0',
+    fee: '0',
+    currency: 'USD',
+    linkedAgentCode: '',
+  };
 }
 
 function Panel({
@@ -146,36 +215,35 @@ export function MarketplaceWorkspace({
   const [developers, setDevelopers] = useState<DeveloperDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [submitOpen, setSubmitOpen] = useState(false);
-  const [form, setForm] = useState<SubmitForm>({
-    code: '',
-    name: '',
-    listingType: LISTING_TYPES[0],
-    developerId: '',
-    version: '1.0.0',
-    fee: '0',
-    currency: 'USD',
-  });
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [form, setForm] = useState<SubmitForm>(emptySubmitForm());
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const [published, installed, devs] = await Promise.all([
-        apiFetch<ListingDto[]>('/marketplace/listings'),
-        apiFetch<InstallDto[]>(`/marketplace/installs${hospitalId ? `?hospitalId=${encodeURIComponent(hospitalId)}` : ''}`),
-        apiFetch<DeveloperDto[]>('/developer/accounts'),
-      ]);
-      setListings(published);
-      setInstalls(installed);
-      setDevelopers(devs);
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Could not load the marketplace.');
-    } finally {
-      setLoading(false);
-    }
-  }, [apiFetch, hospitalId]);
+  const load = useCallback(
+    async (silent = false) => {
+      if (!silent) setLoading(true);
+      try {
+        const [published, installed, devs] = await Promise.all([
+          apiFetch<ListingDto[]>('/marketplace/listings'),
+          hospitalId
+            ? apiFetch<InstallDto[]>(`/marketplace/installs?hospitalId=${encodeURIComponent(hospitalId)}`)
+            : Promise.resolve([] as InstallDto[]),
+          apiFetch<DeveloperDto[]>('/developer/accounts'),
+        ]);
+        setListings(Array.isArray(published) ? published : []);
+        setInstalls(Array.isArray(installed) ? installed : []);
+        setDevelopers(Array.isArray(devs) ? devs : []);
+        if (!silent) setError(null);
+      } catch (cause) {
+        setError(cause instanceof Error ? cause.message : 'Could not load the marketplace.');
+      } finally {
+        if (!silent) setLoading(false);
+      }
+    },
+    [apiFetch, hospitalId],
+  );
 
   useEffect(() => {
     void load();
@@ -196,7 +264,8 @@ export function MarketplaceWorkspace({
         method: 'POST',
         body: JSON.stringify({ hospitalId }),
       });
-      await load();
+      setNotice('Listing installed');
+      await load(true);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Could not install the listing.');
     } finally {
@@ -204,15 +273,18 @@ export function MarketplaceWorkspace({
     }
   }
 
-  async function upgrade(installId: string) {
+  async function upgrade(entry: InstallDto) {
+    const target = newerPublishedListing(listings, entry);
+    if (!target) return;
     setBusy(true);
     setError(null);
     try {
-      await apiFetch(`/marketplace/installs/${installId}/upgrade`, {
+      await apiFetch(`/marketplace/installs/${entry.id}/upgrade`, {
         method: 'POST',
-        body: JSON.stringify({ hospitalId: hospitalId || undefined }),
+        body: JSON.stringify({ listingId: target.id, ...(hospitalId ? { hospitalId } : {}) }),
       });
-      await load();
+      setNotice(`Upgraded to ${target.version}`);
+      await load(true);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Could not upgrade the install.');
     } finally {
@@ -220,16 +292,132 @@ export function MarketplaceWorkspace({
     }
   }
 
+  function openSubmit() {
+    setForm(emptySubmitForm());
+    setSubmitError(null);
+    setSubmitOpen(true);
+  }
+
+  function openNewVersion(listing: ListingDto) {
+    setForm({
+      code: listing.code,
+      name: listing.name,
+      listingType: listing.listingType,
+      developerId: listing.developerId ?? '',
+      version: nextVersion(listing.version),
+      fee: String(listing.listingFee ?? 0),
+      currency: listing.feeCurrency ?? 'USD',
+      linkedAgentCode: listing.linkedAgentCode ?? '',
+    });
+    setSubmitError(null);
+    setSubmitOpen(true);
+  }
+
   async function submit() {
     setBusy(true);
-    setError(null);
+    setSubmitError(null);
     try {
       await apiFetch('/marketplace/listings', { method: 'POST', body: JSON.stringify(buildListingPayload(form)) });
       setSubmitOpen(false);
-      setForm({ ...form, code: '', name: '', fee: '0' });
-      await load();
+      setForm(emptySubmitForm());
+      setNotice('Listing submitted for review');
+      await load(true);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Could not submit the listing.');
+      setSubmitError(cause instanceof Error ? cause.message : 'Could not submit the listing.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  // --- review / certification / publish ------------------------------------
+  const [gateTarget, setGateTarget] = useState<ListingDto | null>(null);
+  const [gateForm, setGateForm] = useState({ result: 'PASSED', notes: '' });
+  const [gateError, setGateError] = useState<string | null>(null);
+
+  function openGate(listing: ListingDto) {
+    setGateTarget(listing);
+    setGateForm({ result: 'PASSED', notes: '' });
+    setGateError(null);
+  }
+
+  async function submitGate() {
+    if (!gateTarget) return;
+    setBusy(true);
+    setGateError(null);
+    try {
+      await apiFetch(`/marketplace/listings/${gateTarget.id}/security-gate`, {
+        method: 'POST',
+        body: JSON.stringify({
+          passed: gateForm.result === 'PASSED',
+          ...(gateForm.notes.trim() ? { notes: gateForm.notes.trim() } : {}),
+        }),
+      });
+      setGateTarget(null);
+      setNotice('Security gate recorded');
+      await load(true);
+    } catch (cause) {
+      setGateError(cause instanceof Error ? cause.message : 'Could not record the security gate.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const [certifyTarget, setCertifyTarget] = useState<ListingDto | null>(null);
+  const [certifyForm, setCertifyForm] = useState({
+    results: { security_review: true, eval_passed: true, docs_complete: true, support_contact: true } as Record<
+      string,
+      boolean
+    >,
+    notes: '',
+  });
+  const [certifyError, setCertifyError] = useState<string | null>(null);
+
+  function openCertify(listing: ListingDto) {
+    setCertifyTarget(listing);
+    setCertifyForm({
+      results: { security_review: true, eval_passed: true, docs_complete: true, support_contact: true },
+      notes: '',
+    });
+    setCertifyError(null);
+  }
+
+  async function submitCertify() {
+    if (!certifyTarget) return;
+    const allPassed = CERTIFICATION_CRITERIA.every((criterion) => certifyForm.results[criterion.key] === true);
+    setBusy(true);
+    setCertifyError(null);
+    try {
+      await apiFetch(`/marketplace/listings/${certifyTarget.id}/certification`, {
+        method: 'POST',
+        body: JSON.stringify({
+          results: certifyForm.results,
+          ...(certifyForm.notes.trim() ? { notes: certifyForm.notes.trim() } : {}),
+        }),
+      });
+      if (allPassed) {
+        await apiFetch(`/marketplace/listings/${certifyTarget.id}/certify`, { method: 'POST', body: '{}' });
+        setNotice('Listing certified');
+      } else {
+        setNotice('Certification checklist recorded as failed');
+      }
+      setCertifyTarget(null);
+      await load(true);
+    } catch (cause) {
+      setCertifyError(cause instanceof Error ? cause.message : 'Could not certify the listing.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function publishListing(listingId: string) {
+    setBusy(true);
+    setError(null);
+    try {
+      await apiFetch(`/marketplace/listings/${listingId}/publish`, { method: 'POST', body: '{}' });
+      setNotice('Listing published');
+      await load(true);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not publish the listing.');
     } finally {
       setBusy(false);
     }
@@ -248,12 +436,19 @@ export function MarketplaceWorkspace({
   return (
     <Stack gap={24}>
       {error ? <StatusIndicator tone="critical" label={error} /> : null}
+      {notice ? <StatusIndicator tone="success" label={notice} /> : null}
+      {!hospitalId ? (
+        <StatusIndicator
+          tone="warning"
+          label="Select a hospital in the header before installing or managing listings."
+        />
+      ) : null}
 
       <Panel
         title="Listings"
         action={
           <Can anyOf="marketplace:manage:listing">
-            <Button variant="secondary" onClick={() => { setError(null); setSubmitOpen(true); }}>
+            <Button variant="secondary" onClick={() => openSubmit()}>
               Submit listing
             </Button>
           </Can>
@@ -268,17 +463,19 @@ export function MarketplaceWorkspace({
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Name</TableHead>
-                <TableHead>Type</TableHead>
-                <TableHead>Version</TableHead>
-                <TableHead>Status</TableHead>
+                <TableHead>{t('Name')}</TableHead>
+                <TableHead>{t('Type')}</TableHead>
+                <TableHead>{t('Version')}</TableHead>
+                <TableHead>{t('Status')}</TableHead>
                 <TableHead>Fee</TableHead>
-                <TableHead>Install</TableHead>
+                <TableHead>{t('Install')}</TableHead>
+                <TableHead>{t('Actions')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {listings.map((listing) => {
                 const badge = listingBadge(listing.status);
+                const status = listing.status.toUpperCase();
                 const installed = installs.some((entry) => entry.listingId === listing.id && entry.status === 'ACTIVE');
                 return (
                   <TableRow key={listing.id}>
@@ -293,14 +490,45 @@ export function MarketplaceWorkspace({
                     </TableCell>
                     <TableCell>
                       {installed ? (
-                        <Badge variant="success">Installed</Badge>
+                        <Badge variant="success">{t('Installed')}</Badge>
                       ) : (
                         <Can anyOf="marketplace:manage:listing">
-                          <Button onClick={() => void install(listing.id)} disabled={busy || !canInstall(listing)}>
-                            Install
+                          <Button onClick={() => void install(listing.id)} disabled={busy || !canInstall(listing) || !hospitalId}>
+                            {t('Install')}
                           </Button>
                         </Can>
                       )}
+                    </TableCell>
+                    <TableCell>
+                      <Can anyOf="marketplace:manage:listing">
+                        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                          {status === 'IN_REVIEW' ? (
+                            <>
+                              <Button size="sm" variant="outline" onClick={() => openGate(listing)} disabled={busy}>
+                                Security gate
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => openCertify(listing)}
+                                disabled={busy || listing.securityGate.toUpperCase() !== 'PASSED'}
+                              >
+                                {t('Certify')}
+                              </Button>
+                            </>
+                          ) : null}
+                          {status === 'CERTIFIED' ? (
+                            <Button size="sm" onClick={() => void publishListing(listing.id)} disabled={busy}>
+                              Publish
+                            </Button>
+                          ) : null}
+                          {status === 'PUBLISHED' ? (
+                            <Button size="sm" variant="outline" onClick={() => openNewVersion(listing)} disabled={busy}>
+                              New version
+                            </Button>
+                          ) : null}
+                        </div>
+                      </Can>
                     </TableCell>
                   </TableRow>
                 );
@@ -310,7 +538,7 @@ export function MarketplaceWorkspace({
         )}
       </Panel>
 
-      <Panel title="Installed">
+      <Panel title={t('Installed')}>
         {installs.length === 0 ? (
           <EmptyState title="Nothing installed" description="An install is per hospital, and carries the fee it was charged." />
         ) : (
@@ -318,35 +546,40 @@ export function MarketplaceWorkspace({
             <TableHeader>
               <TableRow>
                 <TableHead>Listing</TableHead>
-                <TableHead>Version</TableHead>
-                <TableHead>Status</TableHead>
+                <TableHead>{t('Version')}</TableHead>
+                <TableHead>{t('Status')}</TableHead>
                 <TableHead>Fee charged</TableHead>
-                <TableHead>Actions</TableHead>
+                <TableHead>{t('Actions')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {installs.map((entry) => {
                 const listing = listings.find((item) => item.id === entry.listingId);
+                const newer = entry.status === 'ACTIVE' ? newerPublishedListing(listings, entry) : null;
                 return (
                   <TableRow key={entry.id}>
-                    <TableCell>{listing?.name ?? entry.listingId}</TableCell>
+                    <TableCell>{listing?.name ?? shortId(entry.listingId)}</TableCell>
                     <TableCell>{entry.installedVersion ?? '—'}</TableCell>
                     <TableCell>
-                      <Badge variant={entry.status === 'ACTIVE' ? 'success' : 'critical'}>{entry.status}</Badge>
+                      <Badge variant={entry.status === 'ACTIVE' ? 'success' : 'critical'}>{statusLabel(entry.status)}</Badge>
                     </TableCell>
                     <TableCell>
                       {entry.feeCharged} {entry.feeCurrency}
                     </TableCell>
                     <TableCell>
-                      <Can anyOf="marketplace:manage:listing">
-                        <Button
-                          variant="ghost"
-                          onClick={() => void upgrade(entry.id)}
-                          disabled={busy || entry.status !== 'ACTIVE'}
-                        >
-                          Upgrade
-                        </Button>
-                      </Can>
+                      {newer ? (
+                        <Can anyOf="marketplace:manage:listing">
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            title={`Upgrade to ${newer.version}`}
+                            onClick={() => void upgrade(entry)}
+                            disabled={busy}
+                          >
+                            Upgrade
+                          </Button>
+                        </Can>
+                      ) : null}
                     </TableCell>
                   </TableRow>
                 );
@@ -364,23 +597,23 @@ export function MarketplaceWorkspace({
         footer={
           <>
             <Button variant="ghost" onClick={() => setSubmitOpen(false)}>
-              Cancel
+              {t('Cancel')}
             </Button>
             <Button
               onClick={() => void submit()}
               disabled={busy || !form.code.trim() || !form.name.trim() || !form.developerId}
             >
-              Submit
+              {t('Submit')}
             </Button>
           </>
         }
       >
         <Stack gap={16}>
-          {error ? <StatusIndicator tone="critical" label={error} /> : null}
-          <Input label="Code" required value={form.code} onChange={(event) => setForm({ ...form, code: event.target.value })} />
-          <Input label="Name" required value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} />
+          {submitError ? <StatusIndicator tone="critical" label={submitError} /> : null}
+          <Input label={t('Code')} required value={form.code} onChange={(event) => setForm({ ...form, code: event.target.value })} />
+          <Input label={t('Name')} required value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} />
           <Select
-            label="Type"
+            label={t('Type')}
             required
             value={form.listingType}
             onChange={(event) => setForm({ ...form, listingType: event.target.value })}
@@ -392,7 +625,7 @@ export function MarketplaceWorkspace({
             ))}
           </Select>
           <Select
-            label="Developer"
+            label={t('Developer')}
             required
             value={form.developerId}
             onChange={(event) => setForm({ ...form, developerId: event.target.value })}
@@ -404,7 +637,13 @@ export function MarketplaceWorkspace({
               </option>
             ))}
           </Select>
-          <Input label="Version" value={form.version} onChange={(event) => setForm({ ...form, version: event.target.value })} />
+          <Input label={t('Version')} value={form.version} onChange={(event) => setForm({ ...form, version: event.target.value })} />
+          <Input
+            label="Linked agent code"
+            hint="Required for AI_AGENT listings; certification checks the agent's eval run."
+            value={form.linkedAgentCode ?? ''}
+            onChange={(event) => setForm({ ...form, linkedAgentCode: event.target.value })}
+          />
           <Input
             label="Listing fee"
             type="number"
@@ -413,6 +652,82 @@ export function MarketplaceWorkspace({
             onChange={(event) => setForm({ ...form, fee: event.target.value })}
           />
           <Input label="Fee currency" value={form.currency} onChange={(event) => setForm({ ...form, currency: event.target.value })} />
+        </Stack>
+      </Modal>
+
+      <Modal
+        open={Boolean(gateTarget)}
+        onClose={() => setGateTarget(null)}
+        title="Record security gate"
+        description={gateTarget ? `Security review for ${gateTarget.name} v${gateTarget.version}.` : undefined}
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setGateTarget(null)}>
+              {t('Cancel')}
+            </Button>
+            <Button loading={busy} onClick={() => void submitGate()}>
+              Save gate
+            </Button>
+          </>
+        }
+      >
+        <Stack gap={16}>
+          {gateError ? <StatusIndicator tone="critical" label={gateError} /> : null}
+          <Select
+            label={t('Result')}
+            required
+            value={gateForm.result}
+            onChange={(event) => setGateForm({ ...gateForm, result: event.target.value })}
+          >
+            <option value="PASSED">Passed</option>
+            <option value="FAILED">{t('Failed')}</option>
+          </Select>
+          <Input
+            label={t('Notes')}
+            value={gateForm.notes}
+            onChange={(event) => setGateForm({ ...gateForm, notes: event.target.value })}
+          />
+        </Stack>
+      </Modal>
+
+      <Modal
+        open={Boolean(certifyTarget)}
+        onClose={() => setCertifyTarget(null)}
+        title="Certify listing version"
+        description={certifyTarget ? `Certification checklist for ${certifyTarget.name} v${certifyTarget.version}.` : undefined}
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setCertifyTarget(null)}>
+              {t('Cancel')}
+            </Button>
+            <Button loading={busy} onClick={() => void submitCertify()}>
+              {t('Certify')}
+            </Button>
+          </>
+        }
+      >
+        <Stack gap={12}>
+          {certifyError ? <StatusIndicator tone="critical" label={certifyError} /> : null}
+          {CERTIFICATION_CRITERIA.map((criterion) => (
+            <label key={criterion.key} style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 14 }}>
+              <input
+                type="checkbox"
+                checked={Boolean(certifyForm.results[criterion.key])}
+                onChange={(event) =>
+                  setCertifyForm({
+                    ...certifyForm,
+                    results: { ...certifyForm.results, [criterion.key]: event.target.checked },
+                  })
+                }
+              />
+              {criterion.label}
+            </label>
+          ))}
+          <Input
+            label={t('Notes')}
+            value={certifyForm.notes}
+            onChange={(event) => setCertifyForm({ ...certifyForm, notes: event.target.value })}
+          />
         </Stack>
       </Modal>
     </Stack>

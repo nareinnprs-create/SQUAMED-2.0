@@ -21,13 +21,13 @@ class ShiftCashup(
   @Column(name = "closed_at")
   var closedAt: Instant? = null,
   @Column(name = "opening_float_qar", nullable = false, precision = 12, scale = 2)
-  var openingFloatQar: BigDecimal = BigDecimal.ZERO,
+  var openingFloatInr: BigDecimal = BigDecimal.ZERO,
   @Column(name = "cash_collected_qar", nullable = false, precision = 12, scale = 2)
-  var cashCollectedQar: BigDecimal = BigDecimal.ZERO,
+  var cashCollectedInr: BigDecimal = BigDecimal.ZERO,
   @Column(name = "counted_cash_qar", precision = 12, scale = 2)
-  var countedCashQar: BigDecimal? = null,
+  var countedCashInr: BigDecimal? = null,
   @Column(name = "variance_qar", precision = 12, scale = 2)
-  var varianceQar: BigDecimal? = null,
+  var varianceInr: BigDecimal? = null,
   @Column(name = "status", nullable = false, length = 10)
   var status: String = "OPEN",
   @Column(name = "note", length = 400)
@@ -47,11 +47,11 @@ class ReconStatement(
   @Column(name = "period_end", nullable = false)
   var periodEnd: Instant,
   @Column(name = "statement_total_qar", nullable = false, precision = 12, scale = 2)
-  var statementTotalQar: BigDecimal,
+  var statementTotalInr: BigDecimal,
   @Column(name = "recorded_total_qar", nullable = false, precision = 12, scale = 2)
-  var recordedTotalQar: BigDecimal,
+  var recordedTotalInr: BigDecimal,
   @Column(name = "variance_qar", nullable = false, precision = 12, scale = 2)
-  var varianceQar: BigDecimal,
+  var varianceInr: BigDecimal,
   @Column(name = "status", nullable = false, length = 10)
   var status: String,
 ) : BaseEntity()
@@ -67,7 +67,7 @@ class Refund(
   @Column(name = "invoice_id", nullable = false)
   var invoiceId: UUID,
   @Column(name = "amount_qar", nullable = false, precision = 12, scale = 2)
-  var amountQar: BigDecimal,
+  var amountInr: BigDecimal,
   @Column(name = "reason", nullable = false, length = 400)
   var reason: String,
   @Column(name = "status", nullable = false, length = 10)

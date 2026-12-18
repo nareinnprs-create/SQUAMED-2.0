@@ -3,7 +3,6 @@ package com.squamed.core.abdm.service
 import com.squamed.core.abdm.domain.ConsentPush
 import com.squamed.core.abdm.repository.ConsentArtefactRepository
 import com.squamed.core.abdm.repository.ConsentPushRepository
-import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.net.URI
@@ -39,14 +38,15 @@ data class ConsentPushView(
 /**
  * H3.3 gateway-facing half: the HIP receives the gateway's consent callback and, once granted, pushes
  * the care-context bundle to the HIU that asked for it. Both directions record what happened, so a
- * refused push is visible rather than assumed. The ABDM registration itself is external.
+ * refused push is visible rather than assumed. Without a configured HIU URL a sandbox push is
+ * simulated and recorded; the ABDM registration itself is external.
  */
 @Service
 class AbdmGatewayService(
   private val consentRepository: ConsentArtefactRepository,
   private val pushRepository: ConsentPushRepository,
   private val abdmService: AbdmService,
-  @Value("\${squamed.abdm.default-hiu-url:}") private val defaultHiuUrl: String,
+  private val config: AbdmConfig,
   private val objectMapper: com.fasterxml.jackson.databind.ObjectMapper,
 ) {
   private val http: HttpClient = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build()
@@ -71,12 +71,13 @@ class AbdmGatewayService(
     artefact.decidedAt = Instant.now()
     artefact.expiresAt = dto.expiresAt ?: artefact.expiresAt
     artefact.decisionNote = dto.note ?: artefact.decisionNote
+    artefact.consentArtefactId = dto.consentArtefactId?.trim()?.ifEmpty { null } ?: artefact.consentArtefactId
     artefact.updatedBy = actorId
     consentRepository.save(artefact)
     return mapOf(
       "requestId" to artefact.requestId,
       "status" to artefact.status,
-      "consentArtefactId" to dto.consentArtefactId,
+      "consentArtefactId" to (dto.consentArtefactId ?: artefact.consentArtefactId),
       "applied" to true,
     )
   }
@@ -92,11 +93,22 @@ class AbdmGatewayService(
       consentRepository.findByIdAndHospitalId(consentId, hospitalId)
         ?: throw IllegalArgumentException("ABDM_CONSENT_NOT_FOUND")
     if (artefact.status != "GRANTED") throw IllegalStateException("ABDM_CONSENT_NOT_GRANTED")
-    val target = (artefact.requesterUrl?.takeIf { it.isNotBlank() } ?: defaultHiuUrl).trimEnd('/')
-    if (target.isBlank()) throw IllegalStateException("ABDM_HIU_URL_NOT_CONFIGURED")
+    val target = (artefact.requesterUrl?.takeIf { it.isNotBlank() } ?: config.defaultHiuUrl).trimEnd('/')
     val bundle = abdmService.careContext(hospitalId, consentId)
     val payload = objectMapper.writeValueAsString(bundle)
-    val record = ConsentPush(hospitalId = hospitalId, consentId = consentId, targetUrl = target).also { it.createdBy = actorId }
+    val record =
+      ConsentPush(
+        hospitalId = hospitalId,
+        consentId = consentId,
+        targetUrl = target.ifBlank { "sandbox://hiu" },
+      ).also { it.createdBy = actorId }
+    if (target.isBlank()) {
+      if (config.isLive()) throw IllegalStateException("ABDM_HIU_URL_NOT_CONFIGURED")
+      record.httpStatus = 200
+      record.ok = true
+      record.detail = "SANDBOX: bundle accepted (${payload.length} bytes)"
+      return ConsentPushView.from(pushRepository.save(record))
+    }
     try {
       val request =
         HttpRequest

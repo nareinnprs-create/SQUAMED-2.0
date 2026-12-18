@@ -1,8 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import { Button, Input, Modal, Select, StatusIndicator, Textarea } from '@squamed/ui';
+import { Button, Input, Modal, Select, StatusIndicator, Textarea, useI18n } from '@squamed/ui';
 import { useApi } from '@/lib/use-api';
+import { StaffPicker, type StaffOption } from '@/components/staff-picker';
 
 const CHANNEL_TYPES = ['direct', 'group', 'department', 'hospital'];
 
@@ -13,11 +14,12 @@ interface NewChannelModalProps {
 }
 
 export function NewChannelModal({ open, onClose, onCreated }: NewChannelModalProps) {
+  const { t } = useI18n();
   const { apiFetch, isReady } = useApi();
   const [name, setName] = useState('');
   const [type, setType] = useState('group');
   const [description, setDescription] = useState('');
-  const [memberIds, setMemberIds] = useState('');
+  const [members, setMembers] = useState<StaffOption[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
 
@@ -26,27 +28,23 @@ export function NewChannelModal({ open, onClose, onCreated }: NewChannelModalPro
     setCreating(true);
     setError(null);
     try {
-      const parsedMemberIds = memberIds
-        .split(',')
-        .map((value) => value.trim())
-        .filter(Boolean);
       await apiFetch('/communication/channels', {
         method: 'POST',
         body: JSON.stringify({
           name: name.trim(),
           type,
           description: description.trim() ? description.trim() : null,
-          memberIds: parsedMemberIds,
+          memberIds: members.map((member) => member.id),
         }),
       });
       setName('');
       setType('group');
       setDescription('');
-      setMemberIds('');
+      setMembers([]);
       onCreated();
       onClose();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to create channel');
+      setError(e instanceof Error ? e.message : t('Failed to create channel'));
     } finally {
       setCreating(false);
     }
@@ -56,26 +54,26 @@ export function NewChannelModal({ open, onClose, onCreated }: NewChannelModalPro
     <Modal
       open={open}
       onClose={onClose}
-      title="New channel"
-      description="Create a direct, group or department channel to start messaging."
+      title={t('New channel')}
+      description={t('Create a direct, group or department channel to start messaging.')}
       footer={
         <>
           <Button variant="outline" onClick={onClose}>
-            Cancel
+            {t('Cancel')}
           </Button>
           <Button
             loading={creating}
-            disabled={!name.trim() || (type !== 'hospital' && memberIds.split(',').every((value) => !value.trim()))}
+            disabled={!name.trim() || (type !== 'hospital' && members.length === 0)}
             onClick={() => void handleCreate()}
           >
-            Create channel
+            {t('Create channel')}
           </Button>
         </>
       }
     >
       <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
         {error ? <StatusIndicator tone="critical" label={error} /> : null}
-        <Select label="Type" value={type} onChange={(e) => setType(e.target.value)}>
+        <Select label={t('Type')} value={type} onChange={(e) => setType(e.target.value)}>
           {CHANNEL_TYPES.map((channelType) => (
             <option key={channelType} value={channelType}>
               {channelType}
@@ -83,27 +81,31 @@ export function NewChannelModal({ open, onClose, onCreated }: NewChannelModalPro
           ))}
         </Select>
         <Input
-          label="Name"
+          label={t('Name')}
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="Cardiology Team"
           required
         />
         <Textarea
-          label="Description"
+          label={t('Description')}
           rows={2}
           value={description}
           onChange={(e) => setDescription(e.target.value)}
-          placeholder="What is this channel for?"
+          placeholder={t('What is this channel for?')}
         />
-        <Input
-          label="Member IDs"
-          required={type !== 'hospital'}
-          value={memberIds}
-          onChange={(e) => setMemberIds(e.target.value)}
-          placeholder="Comma-separated user IDs, e.g. 3f2c…,9a1b…"
-          hint="All users you add will receive a channel membership."
+        <StaffPicker
+          apiFetch={apiFetch}
+          endpoint="/communication/members"
+          multiple
+          label={type === 'hospital' ? t('Members (optional)') : t('Members')}
+          placeholder={t('Search staff')}
+          value={members}
+          onChange={setMembers}
         />
+        <span style={{ fontSize: 12, color: 'var(--sq-fg-muted)' }}>
+          {t('All users you add will receive a channel membership.')}
+        </span>
       </div>
     </Modal>
   );

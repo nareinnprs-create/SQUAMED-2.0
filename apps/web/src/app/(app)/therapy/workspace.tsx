@@ -17,6 +17,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  t,
 } from '@squamed/ui';
 import type { BadgeVariant } from '@squamed/ui';
 import { useOptionalAuth } from '@squamed/auth';
@@ -209,15 +210,15 @@ export function TherapyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
   return (
     <div style={{ padding: 24 }}>
       <PageHeader
-        title="Therapy"
-        description="Allied health referrals, sessions and outcome."
+        title={t('Therapy')}
+        description={t('Allied health referrals, sessions and outcome.')}
         actions={
           <div style={{ display: 'flex', gap: 8 }}>
             <Button variant="outline" onClick={() => void load()}>
-              Refresh
+              {t('Refresh')}
             </Button>
             <Can anyOf="allied:write:therapy">
-              <Button onClick={() => setNewOpen(true)}>New referral</Button>
+              <Button onClick={() => setNewOpen(true)}>{t('New referral')}</Button>
             </Can>
           </div>
         }
@@ -228,16 +229,16 @@ export function TherapyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
 
       <ContentPanel>
         <Table>
-          <TableHead>
+          <TableHeader>
             <TableRow>
-              <TableHeader>Patient</TableHeader>
-              <TableHeader>Discipline</TableHeader>
-              <TableHeader>Reason</TableHeader>
-              <TableHeader>Sessions</TableHeader>
-              <TableHeader>Status</TableHeader>
-              <TableHeader />
+              <TableHead>{t('Patient')}</TableHead>
+              <TableHead>{t('Discipline')}</TableHead>
+              <TableHead>{t('Reason')}</TableHead>
+              <TableHead>Sessions</TableHead>
+              <TableHead>{t('Status')}</TableHead>
+              <TableHead />
             </TableRow>
-          </TableHead>
+          </TableHeader>
           <TableBody>
             {referrals.length === 0 ? (
               <TableRow>
@@ -266,7 +267,7 @@ export function TherapyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
                             setScheduleTarget(referral);
                           }}
                         >
-                          Schedule
+                          {t('Schedule')}
                         </Button>
                       ) : null}
                       {referral.status.toLowerCase() === 'scheduled' ? (
@@ -276,7 +277,7 @@ export function TherapyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
                           disabled={Boolean(busy)}
                           onClick={() => void post(`/allied/referrals/${referral.id}/start`, {}, 'Therapy started')}
                         >
-                          Start
+                          {t('Start')}
                         </Button>
                       ) : null}
                       {referral.status.toLowerCase() === 'in_progress' ? (
@@ -299,7 +300,7 @@ export function TherapyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
                             Sign session
                           </Button>
                           <Button size="sm" disabled={Boolean(busy)} onClick={() => setCompleteTarget(referral)}>
-                            Complete
+                            {t('Complete')}
                           </Button>
                         </>
                       ) : null}
@@ -319,10 +320,10 @@ export function TherapyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
         footer={
           <>
             <Button variant="outline" onClick={() => setNewOpen(false)}>
-              Cancel
+              {t('Cancel')}
             </Button>
             <Button loading={busy === 'new'} disabled={!patient || !reason} onClick={() => void refer()}>
-              Refer
+              {t('Refer')}
             </Button>
           </>
         }
@@ -331,10 +332,10 @@ export function TherapyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
           {error ? <StatusIndicator tone="critical" label={error} /> : null}
           <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end' }}>
             <div style={{ flex: 1 }}>
-              <Input label="Patient search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Name, MRN or phone" />
+              <Input label={t('Patient search')} value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('Name, MRN or phone')} />
             </div>
             <Button variant="outline" onClick={() => void searchPatients()}>
-              Search
+              {t('Search')}
             </Button>
           </div>
           {results.length > 0 ? (
@@ -346,13 +347,13 @@ export function TherapyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
               ))}
             </div>
           ) : null}
-          <Select label="Discipline" value={discipline} onChange={(e) => setDiscipline(e.target.value)}>
+          <Select label={t('Discipline')} value={discipline} onChange={(e) => setDiscipline(e.target.value)}>
             <option value="PHYSIO">Physiotherapy</option>
             <option value="OT">Occupational therapy</option>
             <option value="SPEECH">Speech therapy</option>
             <option value="REHAB">Rehabilitation</option>
           </Select>
-          <Input label="Reason" value={reason} onChange={(e) => setReason(e.target.value)} />
+          <Input label={t('Reason')} value={reason} onChange={(e) => setReason(e.target.value)} />
           <Input label="Sessions planned" type="number" value={sessions} onChange={(e) => setSessions(e.target.value)} />
         </Stack>
       </Modal>
@@ -364,17 +365,17 @@ export function TherapyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
         footer={
           <>
             <Button variant="outline" onClick={() => setCompleteTarget(null)}>
-              Cancel
+              {t('Cancel')}
             </Button>
             <Button loading={Boolean(busy)} disabled={!outcome} onClick={() => void complete()}>
-              Complete
+              {t('Complete')}
             </Button>
           </>
         }
       >
         <Stack gap={12}>
           {error ? <StatusIndicator tone="critical" label={error} /> : null}
-          <Input label="Outcome" value={outcome} onChange={(e) => setOutcome(e.target.value)} placeholder="e.g. independent mobility" />
+          <Input label={t('Outcome')} value={outcome} onChange={(e) => setOutcome(e.target.value)} placeholder="e.g. independent mobility" />
         </Stack>
       </Modal>
 
@@ -386,14 +387,14 @@ export function TherapyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
         footer={
           <>
             <Button variant="outline" onClick={() => setScheduleTarget(null)}>
-              Cancel
+              {t('Cancel')}
             </Button>
             <Button
               loading={Boolean(busy)}
               disabled={!scheduleAt || !therapistId}
               onClick={() => void scheduleReferral()}
             >
-              Schedule
+              {t('Schedule')}
             </Button>
           </>
         }

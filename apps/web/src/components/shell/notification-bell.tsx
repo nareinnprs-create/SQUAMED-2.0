@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Badge, Button, Divider, t } from '@squamed/ui';
+import { Badge, Button, Divider, useI18n } from '@squamed/ui';
 import { useApi } from '@/lib/use-api';
 import { useNotificationsRealtime, useRealtime } from '@/providers/RealtimeProvider';
 
@@ -34,6 +34,7 @@ function formatRelativeTime(value: string | null): string {
 }
 
 export function NotificationBell() {
+  const { t } = useI18n();
   const { apiFetch, isReady } = useApi();
   const { connected } = useRealtime();
   const [open, setOpen] = useState(false);

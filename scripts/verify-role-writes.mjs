@@ -109,7 +109,7 @@ async function context() {
     chargeName: 'Consultation',
     category: 'consultation',
     quantity: 1,
-    unitPriceQar: 150,
+    unitPriceInr: 150,
     reason: 'role check',
   });
   const invoice = await call('POST', '/billing/invoices', await login('billing@demo.squamed.local'), {
@@ -122,7 +122,7 @@ async function context() {
   const hospitals = await call('GET', '/hospital-config/hospitals', admin);
   const list = hospitals.body?.data ?? [];
   const mainHospital = list.find((hospital) => hospital.code === 'DEMO');
-  const branchHospital = list.find((hospital) => hospital.code === 'DEMO-WAKRAH');
+  const branchHospital = list.find((hospital) => hospital.code === 'DEMO-KOCHI');
 
   // A theatre case the anaesthetist can attach a record to.
   const surgeon = await login('surgeon@demo.squamed.local');
@@ -284,7 +284,7 @@ const actions = [
         chargeName: 'Consultation',
         category: 'consultation',
         quantity: 1,
-        unitPriceQar: 150,
+        unitPriceInr: 150,
         reason: 'seat check',
       });
       expect([200, 201], response, 'charge');
@@ -297,10 +297,10 @@ const actions = [
       if (!c.invoiceId) throw new Error('no invoice in context');
       const token = await login('cashier@demo.squamed.local');
       const detail = await call('GET', `/billing/invoices/${c.invoiceId}`, token);
-      const due = Number(detail.body?.data?.invoice?.amountDueQar ?? 0);
+      const due = Number(detail.body?.data?.invoice?.amountDueInr ?? 0);
       const response = await call('POST', `/billing/invoices/${c.invoiceId}/payments`, token, {
         method: 'cash',
-        amountQar: due > 0 ? due : 1,
+        amountInr: due > 0 ? due : 1,
       });
       expect([200, 201], response, 'payment');
     },
@@ -457,7 +457,7 @@ const actions = [
       const response = await call('POST', '/ops/procurement/requisitions', token, {
         department: 'Pharmacy',
         notes: 'seat check',
-        lines: [{ itemCode: 'PARA-500', itemName: 'Paracetamol 500 mg', quantity: 10, unitPriceQar: 2 }],
+        lines: [{ itemCode: 'PARA-500', itemName: 'Paracetamol 500 mg', quantity: 10, unitPriceInr: 2 }],
       });
       expect([200, 201], response, 'requisition');
     },
@@ -484,8 +484,8 @@ const actions = [
         entryDate: new Date().toISOString().slice(0, 10),
         description: 'Seat check journal',
         lines: [
-          { accountCode: '1000', debitQar: 100, creditQar: 0, description: 'Cash' },
-          { accountCode: '4000', debitQar: 0, creditQar: 100, description: 'Revenue' },
+          { accountCode: '1000', debitInr: 100, creditInr: 0, description: 'Cash' },
+          { accountCode: '4000', debitInr: 0, creditInr: 100, description: 'Revenue' },
         ],
       });
       expect([200, 201], response, 'journal');
@@ -499,7 +499,7 @@ const actions = [
       const response = await call('POST', '/billing/tariffs', token, {
         code: `TAR-${stamp()}`,
         name: 'Seat check tariff',
-        priceQar: 100,
+        priceInr: 100,
       });
       expect([200, 201], response, 'tariff');
     },

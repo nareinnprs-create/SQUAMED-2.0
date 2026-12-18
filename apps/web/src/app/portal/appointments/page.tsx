@@ -14,6 +14,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  useI18n,
 } from '@squamed/ui';
 import { useApi } from '@/lib/use-api';
 
@@ -35,6 +36,7 @@ interface Slot {
 }
 
 export default function PortalAppointments() {
+  const { t } = useI18n();
   const { apiFetch, isReady } = useApi();
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [doctors, setDoctors] = useState<Doctor[]>([]);
@@ -43,6 +45,7 @@ export default function PortalAppointments() {
   const [appointmentType, setAppointmentType] = useState('consultation');
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
+  const [cancelling, setCancelling] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -56,9 +59,9 @@ export default function PortalAppointments() {
       setDoctors(docs ?? []);
       setError(null);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not load appointments');
+      setError(e instanceof Error ? e.message : t('Could not load appointments'));
     }
-  }, [apiFetch]);
+  }, [apiFetch, t]);
 
   useEffect(() => {
     if (isReady) void load();
@@ -79,6 +82,21 @@ export default function PortalAppointments() {
     })();
   }, [apiFetch, isReady, doctorId]);
 
+  async function cancel(appointment: Appointment) {
+    setCancelling(appointment.id);
+    setMessage(null);
+    setError(null);
+    try {
+      await apiFetch(`/portal/appointments/${appointment.id}/cancel`, { method: 'POST', body: '{}' });
+      setMessage(t('Appointment cancelled.'));
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : t('Cancellation failed'));
+    } finally {
+      setCancelling(null);
+    }
+  }
+
   async function book(slot: Slot) {
     setBusy(true);
     setMessage(null);
@@ -88,12 +106,12 @@ export default function PortalAppointments() {
         method: 'POST',
         body: JSON.stringify({ slotId: slot.id, appointmentType, reason: reason || null }),
       });
-      setMessage(`Booked for ${slot.slotDate} at ${slot.startTime.slice(0, 5)}.`);
+      setMessage(`${t('Booked for')} ${slot.slotDate} ${t('at')} ${slot.startTime.slice(0, 5)}.`);
       setReason('');
       await load();
       setSlots((current) => current.filter((s) => s.id !== slot.id));
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Booking failed');
+      setError(e instanceof Error ? e.message : t('Booking failed'));
     } finally {
       setBusy(false);
     }
@@ -101,30 +119,43 @@ export default function PortalAppointments() {
 
   return (
     <div style={{ display: 'grid', gap: 18 }}>
-      <PageHeader title="Appointments" description="Your bookings, and the slots you can still take." />
+      <PageHeader title={t('Appointments')} description={t('Your bookings, and the slots you can still take.')} />
       {error && <StatusIndicator tone="critical" label={error} />}
       {message && <StatusIndicator tone="success" label={message} />}
 
       <ContentPanel bordered>
         <Table>
-          <TableHead>
+          <TableHeader>
             <TableRow>
-              <TableHeader>When</TableHeader>
-              <TableHeader>Type</TableHeader>
-              <TableHeader>Status</TableHeader>
+              <TableHead>{t('When')}</TableHead>
+              <TableHead>{t('Type')}</TableHead>
+              <TableHead>{t('Status')}</TableHead>
+              <TableHead />
             </TableRow>
-          </TableHead>
+          </TableHeader>
           <TableBody>
             {appointments.length === 0 && (
               <TableRow>
-                <TableCell colSpan={3}>No appointments yet.</TableCell>
+                <TableCell colSpan={4}>{t('No appointments yet.')}</TableCell>
               </TableRow>
             )}
             {appointments.map((a) => (
               <TableRow key={a.id}>
-                <TableCell>{a.scheduledStart ? new Date(a.scheduledStart).toLocaleString() : '—'}</TableCell>
-                <TableCell>{a.appointmentType ?? 'Consultation'}</TableCell>
+                <TableCell>{a.scheduledStart ? new Date(a.scheduledStart).toLocaleString() : '-'}</TableCell>
+                <TableCell>{a.appointmentType ?? t('Consultation')}</TableCell>
                 <TableCell>{a.status}</TableCell>
+                <TableCell>
+                  {!['cancelled', 'completed', 'no-show'].includes(String(a.status).toLowerCase()) && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={cancelling === a.id}
+                      onClick={() => void cancel(a)}
+                    >
+                      {cancelling === a.id ? t('Cancelling.') : t('Cancel')}
+                    </Button>
+                  )}
+                </TableCell>
               </TableRow>
             ))}
           </TableBody>
@@ -132,12 +163,12 @@ export default function PortalAppointments() {
       </ContentPanel>
 
       <ContentPanel bordered>
-        <h2 style={{ margin: '0 0 12px', fontSize: 17 }}>Book an appointment</h2>
+        <h2 style={{ margin: '0 0 12px', fontSize: 17 }}>{t('Book an appointment')}</h2>
         <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'flex-end' }}>
           <label style={{ display: 'grid', gap: 4, fontSize: 13 }}>
-            Doctor
-            <Select aria-label="Doctor" value={doctorId} onChange={(e) => setDoctorId(e.target.value)} style={{ minWidth: 240 }}>
-              <option value="">Choose a doctor</option>
+            {t('Doctor')}
+            <Select aria-label={t('Doctor')} value={doctorId} onChange={(e) => setDoctorId(e.target.value)} style={{ minWidth: 240 }}>
+              <option value="">{t('Choose a doctor')}</option>
               {doctors.map((d) => (
                 <option key={d.id} value={d.id}>
                   {d.name}
@@ -146,21 +177,21 @@ export default function PortalAppointments() {
             </Select>
           </label>
           <label style={{ display: 'grid', gap: 4, fontSize: 13 }}>
-            Type
-            <Select aria-label="Appointment type" value={appointmentType} onChange={(e) => setAppointmentType(e.target.value)}>
-              <option value="consultation">Consultation</option>
-              <option value="follow_up">Follow-up</option>
+            {t('Type')}
+            <Select aria-label={t('Appointment type')} value={appointmentType} onChange={(e) => setAppointmentType(e.target.value)}>
+              <option value="consultation">{t('Consultation')}</option>
+              <option value="follow_up">{t('Follow-up')}</option>
             </Select>
           </label>
           <label style={{ display: 'grid', gap: 4, fontSize: 13, flex: 1, minWidth: 220 }}>
-            Reason (optional)
-            <Input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="What is this visit about?" />
+            {t('Reason (optional)')}
+            <Input value={reason} onChange={(e) => setReason(e.target.value)} placeholder={t('What is this visit about?')} />
           </label>
         </div>
 
         <div style={{ marginTop: 14, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           {doctorId && slots.length === 0 && (
-            <span style={{ fontSize: 13, color: 'var(--sq-fg-muted)' }}>No open slots in the next two weeks.</span>
+            <span style={{ fontSize: 13, color: 'var(--sq-fg-muted)' }}>{t('No open slots in the next two weeks.')}</span>
           )}
           {slots.map((slot) => (
             <Button key={slot.id} disabled={busy} onClick={() => void book(slot)}>

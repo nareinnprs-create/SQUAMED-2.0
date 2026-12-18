@@ -16,7 +16,7 @@ class Payment(
   @Column(name = "patient_id", nullable = false)
   var patientId: UUID,
   @Column(name = "amount_qar", nullable = false, precision = 12, scale = 2)
-  var amountQar: BigDecimal,
+  var amountInr: BigDecimal,
   @Column(name = "method", nullable = false, length = 30)
   var method: String,
   @Column(name = "reference", length = 100)

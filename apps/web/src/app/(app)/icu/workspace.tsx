@@ -16,6 +16,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  t,
 } from '@squamed/ui';
 import type { BadgeVariant } from '@squamed/ui';
 import { Can } from '@/components/can';
@@ -245,11 +246,11 @@ export function IcuWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
   return (
     <div style={{ padding: 24 }}>
       <PageHeader
-        title="ICU"
-        description="Flowsheet, charting and the critical-alert queue."
+        title={t('ICU')}
+        description={t('Flowsheet, charting and the critical-alert queue.')}
         actions={
           <Button variant="outline" onClick={() => void loadAlerts()}>
-            Refresh
+            {t('Refresh')}
           </Button>
         }
       />
@@ -261,15 +262,15 @@ export function IcuWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
         <ContentPanel>
           <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Critical alerts</h2>
           <Table>
-            <TableHead>
+            <TableHeader>
               <TableRow>
-                <TableHeader>Patient</TableHeader>
-                <TableHeader>Kind</TableHeader>
-                <TableHeader>Message</TableHeader>
-                <TableHeader>Status</TableHeader>
-                <TableHeader />
+                <TableHead>{t('Patient')}</TableHead>
+                <TableHead>{t('Kind')}</TableHead>
+                <TableHead>{t('Message')}</TableHead>
+                <TableHead>{t('Status')}</TableHead>
+                <TableHead />
               </TableRow>
-            </TableHead>
+            </TableHeader>
             <TableBody>
               {alerts.length === 0 ? (
                 <TableRow>
@@ -288,7 +289,7 @@ export function IcuWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
                     {alert.status !== 'acknowledged' ? (
                       <Can anyOf="icu:write:icu">
                         <Button size="sm" variant="outline" disabled={busy} onClick={() => void acknowledge(alert)}>
-                          Acknowledge
+                          {t('Acknowledge')}
                         </Button>
                       </Can>
                     ) : null}
@@ -300,13 +301,13 @@ export function IcuWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
         </ContentPanel>
 
         <ContentPanel>
-          <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Patient</h2>
+          <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>{t('Patient')}</h2>
           <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end', flexWrap: 'wrap' }}>
             <div style={{ flex: 1, minWidth: 220 }}>
-              <Input label="Patient search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Name, MRN or phone" />
+              <Input label={t('Patient search')} value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('Name, MRN or phone')} />
             </div>
             <Button variant="outline" onClick={() => void searchPatients()}>
-              Search
+              {t('Search')}
             </Button>
             {patient ? <Badge variant="information">{fullName(patient)}</Badge> : null}
           </div>
@@ -326,17 +327,17 @@ export function IcuWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
             <ContentPanel>
               <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Flowsheet</h2>
               <Table>
-                <TableHead>
+                <TableHeader>
                   <TableRow>
-                    <TableHeader>Hour</TableHeader>
-                    <TableHeader>BP</TableHeader>
-                    <TableHeader>HR</TableHeader>
-                    <TableHeader>SpO2</TableHeader>
-                    <TableHeader>Ventilation</TableHeader>
-                    <TableHeader>Infusions</TableHeader>
-                    <TableHeader>In / Out / Net</TableHeader>
+                    <TableHead>Hour</TableHead>
+                    <TableHead>{t('BP')}</TableHead>
+                    <TableHead>{t('HR')}</TableHead>
+                    <TableHead>{t('SpO2')}</TableHead>
+                    <TableHead>{t('Ventilation')}</TableHead>
+                    <TableHead>Infusions</TableHead>
+                    <TableHead>In / Out / Net</TableHead>
                   </TableRow>
-                </TableHead>
+                </TableHeader>
                 <TableBody>
                   {flowsheet.length === 0 ? (
                     <TableRow>
@@ -361,23 +362,23 @@ export function IcuWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
             </ContentPanel>
 
             <ContentPanel>
-              <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Chart</h2>
+              <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>{t('Chart')}</h2>
               <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end', flexWrap: 'wrap' }}>
                 <div style={{ width: 170 }}>
-                  <Select label="Type" value={kind} onChange={(e) => setKind(e.target.value)}>
-                    <option value="vitals">Vitals</option>
+                  <Select label={t('Type')} value={kind} onChange={(e) => setKind(e.target.value)}>
+                    <option value="vitals">{t('Vitals')}</option>
                     <option value="fluid">Fluid balance</option>
-                    <option value="ventilation">Ventilation</option>
-                    <option value="infusion">Infusion</option>
+                    <option value="ventilation">{t('Ventilation')}</option>
+                    <option value="infusion">{t('Infusion')}</option>
                     <option value="severity">Severity score</option>
                   </Select>
                 </div>
                 {kind === 'vitals' ? (
                   <>
-                    <Input label="Systolic" type="number" value={chart.systolic} onChange={(e) => setChart({ ...chart, systolic: e.target.value })} />
-                    <Input label="Diastolic" type="number" value={chart.diastolic} onChange={(e) => setChart({ ...chart, diastolic: e.target.value })} />
-                    <Input label="Heart rate" type="number" value={chart.heartRate} onChange={(e) => setChart({ ...chart, heartRate: e.target.value })} />
-                    <Input label="SpO2" type="number" value={chart.spo2} onChange={(e) => setChart({ ...chart, spo2: e.target.value })} />
+                    <Input label={t('Systolic')} type="number" value={chart.systolic} onChange={(e) => setChart({ ...chart, systolic: e.target.value })} />
+                    <Input label={t('Diastolic')} type="number" value={chart.diastolic} onChange={(e) => setChart({ ...chart, diastolic: e.target.value })} />
+                    <Input label={t('Heart rate')} type="number" value={chart.heartRate} onChange={(e) => setChart({ ...chart, heartRate: e.target.value })} />
+                    <Input label={t('SpO2')} type="number" value={chart.spo2} onChange={(e) => setChart({ ...chart, spo2: e.target.value })} />
                   </>
                 ) : null}
                 {kind === 'fluid' ? (
@@ -388,14 +389,14 @@ export function IcuWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
                 ) : null}
                 {kind === 'ventilation' ? (
                   <>
-                    <Input label="Mode" value={chart.mode} onChange={(e) => setChart({ ...chart, mode: e.target.value })} />
-                    <Input label="FiO2" type="number" value={chart.fio2} onChange={(e) => setChart({ ...chart, fio2: e.target.value })} />
-                    <Input label="PEEP" type="number" value={chart.peep} onChange={(e) => setChart({ ...chart, peep: e.target.value })} />
+                    <Input label={t('Mode')} value={chart.mode} onChange={(e) => setChart({ ...chart, mode: e.target.value })} />
+                    <Input label={t('FiO2')} type="number" value={chart.fio2} onChange={(e) => setChart({ ...chart, fio2: e.target.value })} />
+                    <Input label={t('PEEP')} type="number" value={chart.peep} onChange={(e) => setChart({ ...chart, peep: e.target.value })} />
                   </>
                 ) : null}
                 {kind === 'infusion' ? (
                   <>
-                    <Input label="Drug" value={chart.drugName} onChange={(e) => setChart({ ...chart, drugName: e.target.value })} />
+                    <Input label={t('Drug')} value={chart.drugName} onChange={(e) => setChart({ ...chart, drugName: e.target.value })} />
                     <Input label="Rate ml/h" type="number" value={chart.rate} onChange={(e) => setChart({ ...chart, rate: e.target.value })} />
                   </>
                 ) : null}
@@ -415,10 +416,10 @@ export function IcuWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
                     <Input label="GCS" type="number" value={chart.gcs} onChange={(e) => setChart({ ...chart, gcs: e.target.value })} />
                     <Input label="Creatinine" type="number" step="0.1" value={chart.creatinine} onChange={(e) => setChart({ ...chart, creatinine: e.target.value })} />
                     <Select label="Vasopressor" value={chart.vasopressor} onChange={(e) => setChart({ ...chart, vasopressor: e.target.value })}>
-                      <option value="">None</option>
-                      <option value="low">Low</option>
-                      <option value="moderate">Moderate</option>
-                      <option value="high">High</option>
+                      <option value="">{t('None')}</option>
+                      <option value="low">{t('Low')}</option>
+                      <option value="moderate">{t('Moderate')}</option>
+                      <option value="high">{t('High')}</option>
                     </Select>
                     <label style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 14 }}>
                       <input
@@ -432,7 +433,7 @@ export function IcuWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
                 ) : null}
                 <Can anyOf="icu:write:icu">
                   <Button loading={busy} onClick={() => void saveChart()}>
-                    Chart
+                    {t('Chart')}
                   </Button>
                 </Can>
               </div>

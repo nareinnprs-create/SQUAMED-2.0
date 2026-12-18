@@ -14,9 +14,11 @@ import {
   StatusIndicator,
 } from '@squamed/ui'
 import type { BadgeVariant } from '@squamed/ui'
+import { t } from '@squamed/ui'
 import { useApi } from '../../../../../lib/use-api'
 import { useShellStore } from '@/lib/shell-store'
 import { Can } from '@/components/can'
+import { formatInr as formatInrValue, formatIndianDate, formatIndianDateTime } from '@/lib/format-inr'
 
 interface Patient360Demographics {
   id: string
@@ -174,8 +176,8 @@ interface Charge360 {
   chargeName?: string | null
   chargeCode?: string | null
   quantity: number
-  unitPriceQar?: number | null
-  totalQar?: number | null
+  unitPriceInr?: number | null
+  totalInr?: number | null
   status: string
   postedAt?: string | null
 }
@@ -183,12 +185,12 @@ interface Charge360 {
 interface Invoice360 {
   id: string
   invoiceNumber: string
-  subtotalQar: number
-  discountQar: number
-  taxQar: number
-  totalQar: number
-  amountPaidQar: number
-  amountDueQar: number
+  subtotalInr: number
+  discountInr: number
+  taxInr: number
+  totalInr: number
+  amountPaidInr: number
+  amountDueInr: number
   status: string
   issuedAt?: string | null
 }
@@ -340,22 +342,12 @@ function formatBytes(bytes: number): string {
 
 function formatDate(value: string | null | undefined): string {
   if (!value) return '—'
-  const d = new Date(value)
-  if (Number.isNaN(d.getTime())) return '—'
-  return d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
+  return formatIndianDate(value)
 }
 
 function formatDateTime(value: string | null | undefined): string {
   if (!value) return '—'
-  const d = new Date(value)
-  if (Number.isNaN(d.getTime())) return '—'
-  return d.toLocaleString(undefined, {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-  })
+  return formatIndianDateTime(value)
 }
 
 function computeAge(dob: string): string {
@@ -370,9 +362,9 @@ function computeAge(dob: string): string {
   return `${years}y`
 }
 
-function formatQar(value: number | null | undefined): string {
+function formatInr(value: number | null | undefined): string {
   if (value == null) return '—'
-  return `₹ ${value.toFixed(2)}`
+  return formatInrValue(value)
 }
 
 function formatVital(
@@ -544,13 +536,13 @@ function renderVitalsGrid(vitals: VitalSign360) {
         padding: '8px 0',
       }}
     >
-      <VitalReading label="BP" value={formatVital(vitals.bloodPressureSystolic, '/')} />
+      <VitalReading label={t('BP')} value={formatVital(vitals.bloodPressureSystolic, '/')} />
       <VitalReading label="Heart Rate" value={formatVital(vitals.heartRate, ' bpm')} />
-      <VitalReading label="Temp" value={formatVital(vitals.temperatureC, '°C')} />
+      <VitalReading label={t('Temp')} value={formatVital(vitals.temperatureC, '°C')} />
       <VitalReading label="SpO₂" value={formatVital(vitals.spo2Percent, '%')} />
       <VitalReading label="RR" value={formatVital(vitals.respiratoryRate, '/min')} />
       <VitalReading label="Pain" value={formatVital(vitals.painScore, '/10')} />
-      <VitalReading label="Weight" value={formatVital(vitals.weightKg, ' kg')} />
+      <VitalReading label={t('Weight')} value={formatVital(vitals.weightKg, ' kg')} />
       <VitalReading label="Height" value={formatVital(vitals.heightCm, ' cm')} />
     </div>
   )
@@ -677,7 +669,7 @@ export default function Patient360OverviewPage() {
   }
 
   const totalBilled =
-    (data.charges ?? []).reduce((sum, c) => sum + (c.totalQar ?? 0), 0)
+    (data.charges ?? []).reduce((sum, c) => sum + (c.totalInr ?? 0), 0)
 
   const age = patient?.dateOfBirth ? computeAge(patient.dateOfBirth) : ''
   const genderDisplay = patient?.gender
@@ -713,7 +705,7 @@ export default function Patient360OverviewPage() {
               variant={data.taskSummary.open > 0 ? 'warning' : undefined}
             />
             <StatCard label="Lab Orders" value={data.totalLabOrders} />
-            <StatCard label="Billed" value={formatQar(totalBilled)} />
+            <StatCard label="Billed" value={formatInr(totalBilled)} />
           </div>
         }
       />
@@ -743,11 +735,11 @@ export default function Patient360OverviewPage() {
             Demographics
           </div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px 24px' }}>
-            <DemographicField label="MRN" value={patient?.mrn} />
-            <DemographicField label="QID" value={patient?.qid} />
-            <DemographicField label="Phone" value={patient?.phone} />
-            <DemographicField label="Email" value={patient?.email} />
-            <DemographicField label="City" value={patient?.city} />
+            <DemographicField label={t('MRN')} value={patient?.mrn} />
+            <DemographicField label={t('QID')} value={patient?.qid} />
+            <DemographicField label={t('Phone')} value={patient?.phone} />
+            <DemographicField label={t('Email')} value={patient?.email} />
+            <DemographicField label={t('City')} value={patient?.city} />
           </div>
         </ContentPanel>
 
@@ -778,12 +770,12 @@ export default function Patient360OverviewPage() {
               <table style={fullWidthTable}>
                 <thead>
                   <tr>
-                    <th style={tableHeaderStyle}>Date</th>
-                    <th style={tableHeaderStyle}>Type</th>
-                    <th style={tableHeaderStyle}>Status</th>
-                    <th style={tableHeaderStyle}>Reason</th>
+                    <th style={tableHeaderStyle}>{t('Date')}</th>
+                    <th style={tableHeaderStyle}>{t('Type')}</th>
+                    <th style={tableHeaderStyle}>{t('Status')}</th>
+                    <th style={tableHeaderStyle}>{t('Reason')}</th>
                     <th style={tableHeaderStyle}>Diagnoses</th>
-                    <th style={tableHeaderStyle}>Notes</th>
+                    <th style={tableHeaderStyle}>{t('Notes')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -905,10 +897,10 @@ export default function Patient360OverviewPage() {
                 <thead>
                   <tr>
                     <th style={tableHeaderStyle}>Order #</th>
-                    <th style={tableHeaderStyle}>Priority</th>
-                    <th style={tableHeaderStyle}>Status</th>
-                    <th style={tableHeaderStyle}>Result</th>
-                    <th style={tableHeaderStyle}>Ordered</th>
+                    <th style={tableHeaderStyle}>{t('Priority')}</th>
+                    <th style={tableHeaderStyle}>{t('Status')}</th>
+                    <th style={tableHeaderStyle}>{t('Result')}</th>
+                    <th style={tableHeaderStyle}>{t('Ordered')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -947,11 +939,11 @@ export default function Patient360OverviewPage() {
                 <table style={fullWidthTable}>
                   <thead>
                     <tr>
-                      <th style={tableHeaderStyle}>Drug</th>
-                      <th style={tableHeaderStyle}>Qty</th>
-                      <th style={tableHeaderStyle}>Status</th>
-                      <th style={tableHeaderStyle}>Total</th>
-                      <th style={tableHeaderStyle}>Date</th>
+                      <th style={tableHeaderStyle}>{t('Drug')}</th>
+                      <th style={tableHeaderStyle}>{t('Qty')}</th>
+                      <th style={tableHeaderStyle}>{t('Status')}</th>
+                      <th style={tableHeaderStyle}>{t('Total')}</th>
+                      <th style={tableHeaderStyle}>{t('Date')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -964,7 +956,7 @@ export default function Patient360OverviewPage() {
                             {m.status}
                           </Badge>
                         </td>
-                        <td style={tableCellStyle}>{formatQar(m.totalPrice)}</td>
+                        <td style={tableCellStyle}>{formatInr(m.totalPrice)}</td>
                         <td style={tableCellStyle}>{formatDate(m.dispensedAt)}</td>
                       </tr>
                     ))}
@@ -991,10 +983,10 @@ export default function Patient360OverviewPage() {
                 <table style={fullWidthTable}>
                   <thead>
                     <tr>
-                      <th style={tableHeaderStyle}>Title</th>
-                      <th style={tableHeaderStyle}>Status</th>
-                      <th style={tableHeaderStyle}>Priority</th>
-                      <th style={tableHeaderStyle}>Due</th>
+                      <th style={tableHeaderStyle}>{t('Title')}</th>
+                      <th style={tableHeaderStyle}>{t('Status')}</th>
+                      <th style={tableHeaderStyle}>{t('Priority')}</th>
+                      <th style={tableHeaderStyle}>{t('Due')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -1037,12 +1029,12 @@ export default function Patient360OverviewPage() {
                 <table style={fullWidthTable}>
                   <thead>
                     <tr>
-                      <th style={tableHeaderStyle}>Name</th>
-                      <th style={tableHeaderStyle}>Qty</th>
+                      <th style={tableHeaderStyle}>{t('Name')}</th>
+                      <th style={tableHeaderStyle}>{t('Qty')}</th>
                       <th style={tableHeaderStyle}>Unit Price</th>
-                      <th style={tableHeaderStyle}>Total</th>
-                      <th style={tableHeaderStyle}>Status</th>
-                      <th style={tableHeaderStyle}>Date</th>
+                      <th style={tableHeaderStyle}>{t('Total')}</th>
+                      <th style={tableHeaderStyle}>{t('Status')}</th>
+                      <th style={tableHeaderStyle}>{t('Date')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -1050,8 +1042,8 @@ export default function Patient360OverviewPage() {
                       <tr key={c.id}>
                         <td style={tableCellStyle}>{c.chargeName ?? '—'}</td>
                         <td style={tableCellStyle}>{c.quantity}</td>
-                        <td style={tableCellStyle}>{formatQar(c.unitPriceQar)}</td>
-                        <td style={tableCellStyle}>{formatQar(c.totalQar)}</td>
+                        <td style={tableCellStyle}>{formatInr(c.unitPriceInr)}</td>
+                        <td style={tableCellStyle}>{formatInr(c.totalInr)}</td>
                         <td style={tableCellStyle}>
                           <Badge variant={chargeStatusVariants[c.status] ?? 'neutral'} size="sm">
                             {c.status}
@@ -1080,21 +1072,21 @@ export default function Patient360OverviewPage() {
                   <thead>
                     <tr>
                       <th style={tableHeaderStyle}>Invoice #</th>
-                      <th style={tableHeaderStyle}>Total</th>
-                      <th style={tableHeaderStyle}>Paid</th>
-                      <th style={tableHeaderStyle}>Due</th>
-                      <th style={tableHeaderStyle}>Status</th>
-                      <th style={tableHeaderStyle}>Issued</th>
+                      <th style={tableHeaderStyle}>{t('Total')}</th>
+                      <th style={tableHeaderStyle}>{t('Paid')}</th>
+                      <th style={tableHeaderStyle}>{t('Due')}</th>
+                      <th style={tableHeaderStyle}>{t('Status')}</th>
+                      <th style={tableHeaderStyle}>{t('Issued')}</th>
                     </tr>
                   </thead>
                   <tbody>
                     {data.invoices.map((inv) => (
                       <tr key={inv.id}>
                         <td style={tableCellStyle}>{inv.invoiceNumber}</td>
-                        <td style={tableCellStyle}>{formatQar(inv.totalQar)}</td>
-                        <td style={tableCellStyle}>{formatQar(inv.amountPaidQar)}</td>
-                        <td style={{ ...tableCellStyle, fontWeight: inv.amountDueQar > 0 ? 600 : 400 }}>
-                          {formatQar(inv.amountDueQar)}
+                        <td style={tableCellStyle}>{formatInr(inv.totalInr)}</td>
+                        <td style={tableCellStyle}>{formatInr(inv.amountPaidInr)}</td>
+                        <td style={{ ...tableCellStyle, fontWeight: inv.amountDueInr > 0 ? 600 : 400 }}>
+                          {formatInr(inv.amountDueInr)}
                         </td>
                         <td style={tableCellStyle}>
                           <Badge variant={invoiceStatusVariants[inv.status] ?? 'neutral'} size="sm">
@@ -1113,7 +1105,7 @@ export default function Patient360OverviewPage() {
 
         <div style={twoColGrid}>
           <ContentPanel>
-            <SectionHeading title="Appointments" count={data.appointments.length} />
+            <SectionHeading title={t('Appointments')} count={data.appointments.length} />
             {data.appointments.length === 0 ? (
               <EmptyState message="No appointments scheduled." />
             ) : (
@@ -1121,10 +1113,10 @@ export default function Patient360OverviewPage() {
                 <table style={fullWidthTable}>
                   <thead>
                     <tr>
-                      <th style={tableHeaderStyle}>Date</th>
-                      <th style={tableHeaderStyle}>Type</th>
-                      <th style={tableHeaderStyle}>Status</th>
-                      <th style={tableHeaderStyle}>Doctor</th>
+                      <th style={tableHeaderStyle}>{t('Date')}</th>
+                      <th style={tableHeaderStyle}>{t('Type')}</th>
+                      <th style={tableHeaderStyle}>{t('Status')}</th>
+                      <th style={tableHeaderStyle}>{t('Doctor')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -1139,7 +1131,7 @@ export default function Patient360OverviewPage() {
                         </td>
                         <td style={tableCellStyle}>
                           {appt.doctorId ? (
-                            <Badge variant="neutral" size="sm">Doctor</Badge>
+                            <Badge variant="neutral" size="sm">{t('Doctor')}</Badge>
                           ) : (
                             <span style={mutedText}>—</span>
                           )}
@@ -1162,10 +1154,10 @@ export default function Patient360OverviewPage() {
                   <thead>
                     <tr>
                       <th style={tableHeaderStyle}>Visit #</th>
-                      <th style={tableHeaderStyle}>Type</th>
-                      <th style={tableHeaderStyle}>Status</th>
-                      <th style={tableHeaderStyle}>Priority</th>
-                      <th style={tableHeaderStyle}>Source</th>
+                      <th style={tableHeaderStyle}>{t('Type')}</th>
+                      <th style={tableHeaderStyle}>{t('Status')}</th>
+                      <th style={tableHeaderStyle}>{t('Priority')}</th>
+                      <th style={tableHeaderStyle}>{t('Source')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -1218,13 +1210,13 @@ export default function Patient360OverviewPage() {
                     onChange={(e) => setDocCategory(e.target.value)}
                     aria-label="Document category"
                   >
-                    <option value="report">Report</option>
+                    <option value="report">{t('Report')}</option>
                     <option value="prescription">Prescription</option>
                     <option value="imaging">Imaging</option>
                     <option value="referral">Referral</option>
-                    <option value="discharge">Discharge</option>
+                    <option value="discharge">{t('Discharge')}</option>
                     <option value="id">ID</option>
-                    <option value="other">Other</option>
+                    <option value="other">{t('Other')}</option>
                   </Select>
                 </div>
                 <Button
@@ -1248,12 +1240,12 @@ export default function Patient360OverviewPage() {
                 <table style={fullWidthTable}>
                   <thead>
                     <tr>
-                      <th style={tableHeaderStyle}>Name</th>
-                      <th style={tableHeaderStyle}>Category</th>
-                      <th style={tableHeaderStyle}>Type</th>
+                      <th style={tableHeaderStyle}>{t('Name')}</th>
+                      <th style={tableHeaderStyle}>{t('Category')}</th>
+                      <th style={tableHeaderStyle}>{t('Type')}</th>
                       <th style={tableHeaderStyle}>Size</th>
                       <th style={tableHeaderStyle}>Uploaded</th>
-                      <th style={tableHeaderStyle}>Actions</th>
+                      <th style={tableHeaderStyle}>{t('Actions')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -1280,7 +1272,7 @@ export default function Patient360OverviewPage() {
           </ContentPanel>
 
           <ContentPanel>
-            <SectionHeading title="Consents" count={data.consents.length} />
+            <SectionHeading title={t('Consents')} count={data.consents.length} />
             {data.consents.length === 0 ? (
               <EmptyState message="No consents recorded." />
             ) : (
@@ -1288,11 +1280,11 @@ export default function Patient360OverviewPage() {
                 <table style={fullWidthTable}>
                   <thead>
                     <tr>
-                      <th style={tableHeaderStyle}>Purpose</th>
+                      <th style={tableHeaderStyle}>{t('Purpose')}</th>
                       <th style={tableHeaderStyle}>Effective status</th>
-                      <th style={tableHeaderStyle}>Scope</th>
-                      <th style={tableHeaderStyle}>Signed by</th>
-                      <th style={tableHeaderStyle}>Expires</th>
+                      <th style={tableHeaderStyle}>{t('Scope')}</th>
+                      <th style={tableHeaderStyle}>{t('Signed by')}</th>
+                      <th style={tableHeaderStyle}>{t('Expires')}</th>
                     </tr>
                   </thead>
                   <tbody>

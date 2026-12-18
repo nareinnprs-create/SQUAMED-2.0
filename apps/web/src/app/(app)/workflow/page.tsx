@@ -1,5 +1,6 @@
-'use client'
+'use client';
 
+import { t } from '@squamed/ui';
 import { useCallback, useEffect, useState } from 'react'
 import {
   Badge,
@@ -23,6 +24,7 @@ import {
 import type { BadgeVariant, TimelineTone } from '@squamed/ui'
 import { useApi } from '@/lib/use-api'
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
+import { StaffPicker, type StaffOption } from '@/components/staff-picker';
 
 interface WorkflowStepConfig {
   stepKey: string
@@ -95,7 +97,80 @@ interface WorkflowPendingApproval {
 interface StepDraft {
   stepKey: string
   stepType: string
-  config?: string
+  approvers: StaffOption[]
+  assignee: StaffOption | null
+  recipient: StaffOption | null
+  title: string
+  body: string
+  description: string
+  priority: string
+  actionType: string
+  expression: string
+  ifFalse: string
+  dueInMinutes: string
+}
+
+function newStepDraft(): StepDraft {
+  return {
+    stepKey: '',
+    stepType: 'TASK',
+    approvers: [],
+    assignee: null,
+    recipient: null,
+    title: '',
+    body: '',
+    description: '',
+    priority: 'normal',
+    actionType: 'manual',
+    expression: '',
+    ifFalse: 'skip',
+    dueInMinutes: '',
+  }
+}
+
+function stepConfig(step: StepDraft): Record<string, unknown> | undefined {
+  switch (step.stepType) {
+    case 'APPROVAL':
+      return { approvers: step.approvers.map((approver) => approver.id) }
+    case 'TASK':
+      return {
+        title: step.title.trim(),
+        ...(step.description.trim() ? { description: step.description.trim() } : {}),
+        ...(step.assignee ? { assigneeId: step.assignee.id } : {}),
+        priority: step.priority,
+      }
+    case 'NOTIFICATION':
+      return {
+        recipientId: step.recipient?.id,
+        type: step.actionType.trim() || 'workflow',
+        title: step.title.trim(),
+        ...(step.body.trim() ? { body: step.body.trim() } : {}),
+      }
+    case 'ESCALATION':
+      return {
+        assigneeId: step.assignee?.id,
+        title: step.title.trim(),
+        ...(step.dueInMinutes.trim() ? { dueInMinutes: Number(step.dueInMinutes) } : {}),
+      }
+    case 'ACTION':
+      return { type: step.actionType.trim() || 'manual' }
+    case 'CONDITION':
+      return { expression: step.expression.trim(), ifFalse: step.ifFalse }
+    default:
+      return undefined
+  }
+}
+
+function stepDraftError(step: StepDraft, index: number): string | null {
+  if (!step.stepKey.trim()) return `Step ${index + 1}: step key is required`
+  if (step.stepType === 'APPROVAL' && step.approvers.length === 0) return `Step ${index + 1}: add at least one approver`
+  if (step.stepType === 'TASK' && !step.title.trim()) return `Step ${index + 1}: task title is required`
+  if (step.stepType === 'NOTIFICATION' && !step.recipient) return `Step ${index + 1}: choose a recipient`
+  if (step.stepType === 'NOTIFICATION' && !step.title.trim()) return `Step ${index + 1}: notification title is required`
+  if (step.stepType === 'ESCALATION' && !step.assignee) return `Step ${index + 1}: choose an assignee`
+  if (step.stepType === 'ESCALATION' && !step.title.trim()) return `Step ${index + 1}: task title is required`
+  if (step.stepType === 'CONDITION' && !step.expression.trim()) return `Step ${index + 1}: condition expression is required`
+  return null
 }
 
 const STEP_TYPES = ['TASK', 'APPROVAL', 'NOTIFICATION', 'ESCALATION', 'ACTION', 'CONDITION', 'WAIT']
@@ -150,7 +225,7 @@ const emptyCreateForm = {
   name: '',
   description: '',
   triggerType: 'MANUAL',
-  steps: [{ stepKey: '', stepType: 'TASK', config: '' }] as StepDraft[],
+  steps: [newStepDraft()] as StepDraft[],
 }
 
 const emptyTriggerForm = { definitionId: '', payload: '' }
@@ -257,10 +332,10 @@ function ApprovalActions({
       />
       <Stack direction="row" gap={8}>
         <Button size="sm" variant="success" loading={busy} onClick={() => onDecide('APPROVED')}>
-          Approve
+          {t('Approve')}
         </Button>
         <Button size="sm" variant="danger" disabled={busy} onClick={() => onDecide('REJECTED')}>
-          Reject
+          {t('Reject')}
         </Button>
       </Stack>
     </Stack>
@@ -399,21 +474,24 @@ export default function WorkflowPage() {
     setCreating(true)
     setCreateError(null)
     setDefinitionsError(null)
-    let steps: Array<{ stepKey: string; stepType: string; sequenceOrder: number; config?: Record<string, unknown> }>
-    try {
-      steps = createForm.steps
-        .filter((step) => step.stepKey.trim())
-        .map((step, index) => ({
+    for (const [index, step] of createForm.steps.entries()) {
+      const problem = stepDraftError(step, index)
+      if (problem) {
+        setCreateError(problem)
+        setCreating(false)
+        return
+      }
+    }
+    const steps: Array<{ stepKey: string; stepType: string; sequenceOrder: number; config?: Record<string, unknown> }> =
+      createForm.steps.map((step, index) => {
+        const config = stepConfig(step)
+        return {
           stepKey: step.stepKey.trim(),
           stepType: step.stepType,
           sequenceOrder: index,
-          ...(step.config?.trim() ? { config: JSON.parse(step.config) as Record<string, unknown> } : {}),
-        }))
-    } catch {
-      setCreateError('Step config must be valid JSON')
-      setCreating(false)
-      return
-    }
+          ...(config && Object.keys(config).length > 0 ? { config } : {}),
+        }
+      })
     try {
       await apiFetch<WorkflowDefinition>('/workflow/definitions', {
         method: 'POST',
@@ -539,7 +617,7 @@ export default function WorkflowPage() {
   return (
     <div style={{ padding: 24 }}>
       <PageHeader
-        title="Workflow"
+        title={t('Workflow')}
         description="Automated clinical and operational workflows."
         actions={
           pending.length > 0 ? (
@@ -553,8 +631,8 @@ export default function WorkflowPage() {
 
       <Tabs value={activeTab} onValueChange={setActiveTab}>
         <TabsList style={{ marginBottom: 16 }}>
-          <TabsTrigger value="definitions">Definitions</TabsTrigger>
-          <TabsTrigger value="instances">Instances</TabsTrigger>
+          <TabsTrigger value="definitions">{t('Definitions')}</TabsTrigger>
+          <TabsTrigger value="instances">{t('Instances')}</TabsTrigger>
           <TabsTrigger value="approvals">
             Approvals{pending.length > 0 ? ` (${pending.length})` : ''}
           </TabsTrigger>
@@ -571,7 +649,7 @@ export default function WorkflowPage() {
                 marginBottom: 12,
               }}
             >
-              <strong style={{ fontSize: 14 }}>Definitions</strong>
+              <strong style={{ fontSize: 14 }}>{t('Definitions')}</strong>
               <Stack direction="row" gap={8} align="center">
                 {pending.length > 0 ? (
                   <Button variant="ghost" size="sm" onClick={() => setActiveTab('approvals')}>
@@ -599,12 +677,12 @@ export default function WorkflowPage() {
                 <table style={fullWidthTable}>
                   <thead>
                     <tr>
-                      <th style={tableHeaderStyle}>Code</th>
-                      <th style={tableHeaderStyle}>Name</th>
-                      <th style={tableHeaderStyle}>Status</th>
-                      <th style={tableHeaderStyle}>Version</th>
-                      <th style={tableHeaderStyle}>Steps</th>
-                      <th style={tableHeaderStyle}>Actions</th>
+                      <th style={tableHeaderStyle}>{t('Code')}</th>
+                      <th style={tableHeaderStyle}>{t('Name')}</th>
+                      <th style={tableHeaderStyle}>{t('Status')}</th>
+                      <th style={tableHeaderStyle}>{t('Version')}</th>
+                      <th style={tableHeaderStyle}>{t('Steps')}</th>
+                      <th style={tableHeaderStyle}>{t('Actions')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -635,7 +713,7 @@ export default function WorkflowPage() {
                               disabled={!def.id}
                               onClick={() => void changeDefinitionStatus(def, 'activate')}
                             >
-                              Activate
+                              {t('Activate')}
                             </Button>
                           ) : (
                             <Button
@@ -669,15 +747,15 @@ export default function WorkflowPage() {
                 marginBottom: 12,
               }}
             >
-              <strong style={{ fontSize: 14 }}>Instances</strong>
+              <strong style={{ fontSize: 14 }}>{t('Instances')}</strong>
               <Stack direction="row" gap={8} align="flex-end">
                 <div style={{ width: 240 }}>
                   <Select
-                    label="Status"
+                    label={t('Status')}
                     value={statusFilter}
                     onChange={(e) => setStatusFilter(e.target.value)}
                   >
-                    <option value="ALL">All</option>
+                    <option value="ALL">{t('All')}</option>
                     {INSTANCE_STATUSES.map((status) => (
                       <option key={status} value={status}>{status}</option>
                     ))}
@@ -705,8 +783,8 @@ export default function WorkflowPage() {
                   <thead>
                     <tr>
                       <th style={tableHeaderStyle}>ID</th>
-                      <th style={tableHeaderStyle}>Definition</th>
-                      <th style={tableHeaderStyle}>Status</th>
+                      <th style={tableHeaderStyle}>{t('Definition')}</th>
+                      <th style={tableHeaderStyle}>{t('Status')}</th>
                       <th style={tableHeaderStyle}>Started</th>
                       <th style={tableHeaderStyle} />
                     </tr>
@@ -745,7 +823,7 @@ export default function WorkflowPage() {
                               if (instance.id) setSelectedInstanceId(instance.id)
                             }}
                           >
-                            Open
+                            {t('Open')}
                           </Button>
                         </td>
                       </tr>
@@ -794,7 +872,7 @@ export default function WorkflowPage() {
               {detail ? (
                 <Stack gap={16}>
                   <div>
-                    <div style={sectionLabelStyle}>Steps</div>
+                    <div style={sectionLabelStyle}>{t('Steps')}</div>
                     {detail.stepInstances.length === 0 ? (
                       <EmptyState message="No steps recorded." />
                     ) : (
@@ -828,7 +906,7 @@ export default function WorkflowPage() {
 
                   {detail.approvals.filter((approval) => approval.status === 'PENDING').length > 0 ? (
                     <div>
-                      <div style={sectionLabelStyle}>Pending approvals</div>
+                      <div style={sectionLabelStyle}>{t('Pending approvals')}</div>
                       <Stack gap={10}>
                         {detail.approvals
                           .filter((approval) => approval.status === 'PENDING')
@@ -897,9 +975,9 @@ export default function WorkflowPage() {
                 marginBottom: 12,
               }}
             >
-              <strong style={{ fontSize: 14 }}>Pending approvals</strong>
+              <strong style={{ fontSize: 14 }}>{t('Pending approvals')}</strong>
               <Button size="sm" variant="outline" onClick={() => void loadPending()}>
-                Refresh
+                {t('Refresh')}
               </Button>
             </div>
 
@@ -917,12 +995,12 @@ export default function WorkflowPage() {
                 <table style={fullWidthTable}>
                   <thead>
                     <tr>
-                      <th style={tableHeaderStyle}>Definition</th>
+                      <th style={tableHeaderStyle}>{t('Definition')}</th>
                       <th style={tableHeaderStyle}>Step</th>
                       <th style={tableHeaderStyle}>Instance</th>
-                      <th style={tableHeaderStyle}>Status</th>
-                      <th style={tableHeaderStyle}>Created</th>
-                      <th style={tableHeaderStyle}>Actions</th>
+                      <th style={tableHeaderStyle}>{t('Status')}</th>
+                      <th style={tableHeaderStyle}>{t('Created')}</th>
+                      <th style={tableHeaderStyle}>{t('Actions')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -977,19 +1055,19 @@ export default function WorkflowPage() {
         open={createOpen}
         onClose={() => setCreateOpen(false)}
         size="lg"
-        title="New workflow definition"
-        description="Define the steps that run when this workflow is triggered."
+        title={t('New workflow definition')}
+        description={t('Define the steps that run when this workflow is triggered.')}
         footer={
           <>
             <Button variant="outline" onClick={() => setCreateOpen(false)}>
-              Cancel
+              {t('Cancel')}
             </Button>
             <Button
               loading={creating}
               disabled={!createForm.code.trim() || !createForm.name.trim()}
               onClick={() => void createDefinition()}
             >
-              Create
+              {t('Create')}
             </Button>
           </>
         }
@@ -997,24 +1075,24 @@ export default function WorkflowPage() {
         <Stack gap={12}>
           {createError ? <StatusIndicator tone="critical" label={createError} /> : null}
           <Input
-            label="Code"
+            label={t('Code')}
             required
             value={createForm.code}
             onChange={(e) => setCreateForm({ ...createForm, code: e.target.value })}
           />
           <Input
-            label="Name"
+            label={t('Name')}
             required
             value={createForm.name}
             onChange={(e) => setCreateForm({ ...createForm, name: e.target.value })}
           />
           <Textarea
-            label="Description"
+            label={t('Description')}
             value={createForm.description}
             onChange={(e) => setCreateForm({ ...createForm, description: e.target.value })}
           />
           <Select
-            label="Trigger type"
+            label={t('Trigger type')}
             value={createForm.triggerType}
             onChange={(e) => setCreateForm({ ...createForm, triggerType: e.target.value })}
           >
@@ -1030,53 +1108,162 @@ export default function WorkflowPage() {
                 marginBottom: 8,
               }}
             >
-              <strong style={{ fontSize: 13 }}>Steps</strong>
+              <strong style={{ fontSize: 13 }}>{t('Steps')}</strong>
               <Button
                 size="sm"
                 variant="outline"
                 onClick={() =>
                   setCreateForm({
                     ...createForm,
-                    steps: [...createForm.steps, { stepKey: '', stepType: 'TASK', config: '' }],
+                    steps: [...createForm.steps, newStepDraft()],
                   })
                 }
               >
-                Add step
+                {t('Add step')}
               </Button>
             </div>
-            <Stack gap={8}>
+            <Stack gap={12}>
               {createForm.steps.map((step, index) => (
-                <Stack key={`${index}-${step.stepKey}`} direction="row" gap={8} align="flex-end">
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <Input
-                      label={`Step ${index + 1} key`}
-                      value={step.stepKey}
-                      onChange={(e) => updateStep(index, { ...step, stepKey: e.target.value })}
+                <div
+                  key={`${index}-${step.stepType}`}
+                  style={{ border: '1px solid var(--sq-border)', borderRadius: 8, padding: 12, display: 'grid', gap: 10 }}
+                >
+                  <Stack direction="row" gap={8} align="flex-end" wrap>
+                    <div style={{ flex: 1, minWidth: 140 }}>
+                      <Input
+                        label={`Step ${index + 1} key`}
+                        value={step.stepKey}
+                        onChange={(e) => updateStep(index, { ...step, stepKey: e.target.value })}
+                      />
+                    </div>
+                    <div style={{ width: 180 }}>
+                      <Select
+                        label={t('Type')}
+                        value={step.stepType}
+                        onChange={(e) => updateStep(index, { ...step, stepType: e.target.value })}
+                      >
+                        {STEP_TYPES.map((type) => (
+                          <option key={type} value={type}>{type}</option>
+                        ))}
+                      </Select>
+                    </div>
+                    <Button size="sm" variant="outline" onClick={() => removeStep(index)}>
+                      {t('Remove')}
+                    </Button>
+                  </Stack>
+
+                  {step.stepType === 'APPROVAL' ? (
+                    <StaffPicker
+                      apiFetch={apiFetch}
+                      multiple
+                      label={t('Approvers')}
+                      value={step.approvers}
+                      onChange={(approvers) => updateStep(index, { ...step, approvers })}
                     />
-                  </div>
-                  <div style={{ width: 180 }}>
-                    <Select
-                      label="Type"
-                      value={step.stepType}
-                      onChange={(e) => updateStep(index, { ...step, stepType: e.target.value })}
-                    >
-                      {STEP_TYPES.map((type) => (
-                        <option key={type} value={type}>{type}</option>
-                      ))}
-                    </Select>
-                  </div>
-                  <div style={{ flex: 1, minWidth: 0 }}>
+                  ) : null}
+
+                  {step.stepType === 'TASK' || step.stepType === 'ESCALATION' ? (
+                    <Stack gap={8}>
+                      <Input
+                        label={t('Task title')}
+                        value={step.title}
+                        onChange={(e) => updateStep(index, { ...step, title: e.target.value })}
+                      />
+                      {step.stepType === 'TASK' ? (
+                        <>
+                          <Input
+                            label={t('Description')}
+                            value={step.description}
+                            onChange={(e) => updateStep(index, { ...step, description: e.target.value })}
+                          />
+                          <Select
+                            label={t('Priority')}
+                            value={step.priority}
+                            onChange={(e) => updateStep(index, { ...step, priority: e.target.value })}
+                          >
+                            <option value="low">{t('Low')}</option>
+                            <option value="normal">Normal</option>
+                            <option value="high">{t('High')}</option>
+                          </Select>
+                        </>
+                      ) : (
+                        <Input
+                          label={t('Due in minutes')}
+                          type="number"
+                          value={step.dueInMinutes}
+                          onChange={(e) => updateStep(index, { ...step, dueInMinutes: e.target.value })}
+                        />
+                      )}
+                      <StaffPicker
+                        apiFetch={apiFetch}
+                        label={t('Assignee')}
+                        value={step.assignee ? [step.assignee] : []}
+                        onChange={(picked) => updateStep(index, { ...step, assignee: picked[0] ?? null })}
+                      />
+                    </Stack>
+                  ) : null}
+
+                  {step.stepType === 'NOTIFICATION' ? (
+                    <Stack gap={8}>
+                      <StaffPicker
+                        apiFetch={apiFetch}
+                        label={t('Recipient')}
+                        value={step.recipient ? [step.recipient] : []}
+                        onChange={(picked) => updateStep(index, { ...step, recipient: picked[0] ?? null })}
+                      />
+                      <Input
+                        label={t('Notification type')}
+                        value={step.actionType}
+                        onChange={(e) => updateStep(index, { ...step, actionType: e.target.value })}
+                        placeholder="workflow"
+                      />
+                      <Input
+                        label={t('Title')}
+                        value={step.title}
+                        onChange={(e) => updateStep(index, { ...step, title: e.target.value })}
+                      />
+                      <Input
+                        label={t('Body')}
+                        value={step.body}
+                        onChange={(e) => updateStep(index, { ...step, body: e.target.value })}
+                      />
+                    </Stack>
+                  ) : null}
+
+                  {step.stepType === 'CONDITION' ? (
+                    <Stack gap={8}>
+                      <Input
+                        label={t('Expression')}
+                        value={step.expression}
+                        onChange={(e) => updateStep(index, { ...step, expression: e.target.value })}
+                        placeholder="amount > 1000"
+                      />
+                      <Select
+                        label={t('If false')}
+                        value={step.ifFalse}
+                        onChange={(e) => updateStep(index, { ...step, ifFalse: e.target.value })}
+                      >
+                        <option value="skip">{t('Skip')}</option>
+                        <option value="fail">{t('Fail')}</option>
+                      </Select>
+                    </Stack>
+                  ) : null}
+
+                  {step.stepType === 'ACTION' ? (
                     <Input
-                      label={`Step ${index + 1} config (JSON)`}
-                      placeholder='{"approvers":["…"]}'
-                      value={step.config ?? ''}
-                      onChange={(e) => updateStep(index, { ...step, config: e.target.value })}
+                      label={t('Action type')}
+                      value={step.actionType}
+                      onChange={(e) => updateStep(index, { ...step, actionType: e.target.value })}
+                      placeholder="manual"
                     />
-                  </div>
-                  <Button size="sm" variant="outline" onClick={() => removeStep(index)}>
-                    Remove
-                  </Button>
-                </Stack>
+                  ) : null}
+
+                  {step.stepType === 'WAIT' ? (
+                    <span style={{ fontSize: 12, color: 'var(--sq-fg-muted)' }}>
+                      {t('The workflow waits here until someone resumes the instance.')}
+                    </span>
+                  ) : null}
+                </div>
               ))}
             </Stack>
           </div>
@@ -1086,12 +1273,12 @@ export default function WorkflowPage() {
       <Modal
         open={triggerOpen}
         onClose={() => setTriggerOpen(false)}
-        title="Trigger workflow"
+        title={t('Trigger workflow')}
         description="Start a new instance of an active workflow definition."
         footer={
           <>
             <Button variant="outline" onClick={() => setTriggerOpen(false)}>
-              Cancel
+              {t('Cancel')}
             </Button>
             <Button loading={triggering} disabled={!triggerForm.definitionId} onClick={() => void triggerInstance()}>
               Run
@@ -1102,7 +1289,7 @@ export default function WorkflowPage() {
         <Stack gap={12}>
           {triggerError ? <StatusIndicator tone="critical" label={triggerError} /> : null}
           <Select
-            label="Definition"
+            label={t('Definition')}
             required
             value={triggerForm.definitionId}
             onChange={(e) => setTriggerForm({ ...triggerForm, definitionId: e.target.value })}

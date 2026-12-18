@@ -1,31 +1,40 @@
 package com.squamed.core.radiology.service
 
 import com.squamed.core.common.tenant.TenantResolver
+import com.squamed.core.common.tenant.requireSameHospital
 import com.squamed.core.events.DomainEvent
 import com.squamed.core.events.DomainEventPublisher
 import com.squamed.core.identity.security.JwtService
 import com.squamed.core.identity.security.SquamedPrincipal
 import com.squamed.core.patient.repository.PatientRecordRepository
 import com.squamed.core.radiology.api.CriticalAckDto
+import com.squamed.core.radiology.api.CriticalFindingAckView
 import com.squamed.core.radiology.api.CriticalFindingRequestDto
 import com.squamed.core.radiology.api.CriticalFindingView
 import com.squamed.core.radiology.api.ImagingSummaryView
 import com.squamed.core.radiology.api.MwlRowView
 import com.squamed.core.radiology.api.RadOrderRequestDto
+import com.squamed.core.radiology.api.RadOrderStatusDto
 import com.squamed.core.radiology.api.RadOrderView
 import com.squamed.core.radiology.api.RadiologyReportDto
 import com.squamed.core.radiology.api.RadiologyReportView
 import com.squamed.core.radiology.api.ReportAmendmentDto
+import com.squamed.core.radiology.api.ReportTemplateDto
+import com.squamed.core.radiology.api.ReportTemplateView
 import com.squamed.core.radiology.api.StudyCompleteDto
 import com.squamed.core.radiology.api.StudyLinkView
 import com.squamed.core.radiology.api.StudyViewerTokenView
 import com.squamed.core.radiology.domain.RadOrder
 import com.squamed.core.radiology.domain.RadiologyCriticalFinding
+import com.squamed.core.radiology.domain.RadiologyCriticalFindingAck
 import com.squamed.core.radiology.domain.RadiologyReport
+import com.squamed.core.radiology.domain.RadiologyReportTemplate
 import com.squamed.core.radiology.domain.RadiologyStudy
 import com.squamed.core.radiology.repository.RadOrderRepository
+import com.squamed.core.radiology.repository.RadiologyCriticalFindingAckRepository
 import com.squamed.core.radiology.repository.RadiologyCriticalFindingRepository
 import com.squamed.core.radiology.repository.RadiologyReportRepository
+import com.squamed.core.radiology.repository.RadiologyReportTemplateRepository
 import com.squamed.core.radiology.repository.RadiologyStudyRepository
 import jakarta.persistence.EntityManager
 import org.springframework.beans.factory.annotation.Value
@@ -44,6 +53,8 @@ class RadiologyService(
   private val studyRepository: RadiologyStudyRepository,
   private val reportRepository: RadiologyReportRepository,
   private val criticalFindingRepository: RadiologyCriticalFindingRepository,
+  private val criticalFindingAckRepository: RadiologyCriticalFindingAckRepository,
+  private val reportTemplateRepository: RadiologyReportTemplateRepository,
   private val patientRecordRepository: PatientRecordRepository,
   private val tenantResolver: TenantResolver,
   private val eventPublisher: DomainEventPublisher,
@@ -103,6 +114,12 @@ class RadiologyService(
           patientId = order.patientId,
           patientName = listOfNotNull(patient?.firstName, patient?.lastName).joinToString(" ").ifBlank { "Unknown" },
           status = order.status,
+          patientMrn = patient?.mrn,
+          patientSex = patient?.gender,
+          patientDob = patient?.dateOfBirth?.toString(),
+          scheduledAt = order.scheduledAt,
+          clinicalNote = order.clinicalNote,
+          orderedAt = order.orderedAt,
         )
       }
 
@@ -148,6 +165,11 @@ class RadiologyService(
     require(studyRepository.findByStudyInstanceUid(uid) == null) { "STUDY_UID_ALREADY_LINKED" }
     require(studyRepository.findByOrderId(order.id!!) == null) { "RAD_ORDER_ALREADY_HAS_STUDY" }
     val now = Instant.now()
+    val pacsUrl =
+      dto.pacsUrl
+        ?.trim()
+        ?.ifEmpty { null }
+        ?.take(500)
     val study =
       studyRepository.save(
         RadiologyStudy(
@@ -158,6 +180,7 @@ class RadiologyService(
           seriesCount = dto.seriesCount,
           completedAt = now,
           completedBy = principal.userId,
+          pacsUrl = pacsUrl,
         ),
       )
     order.status = "completed"
@@ -336,12 +359,35 @@ class RadiologyService(
   }
 
   @Transactional
+  fun updateOrderStatus(
+    orderId: UUID,
+    dto: RadOrderStatusDto,
+    principal: SquamedPrincipal,
+  ): RadOrderView {
+    val order = radOrderRepository.findById(orderId).orElseThrow { IllegalArgumentException("RAD_ORDER_NOT_FOUND") }
+    requireSameHospital(principal.hospitalId, order.hospitalId)
+    val next = dto.status.trim().lowercase()
+    if (next !in setOf("ordered", "scheduled", "in_progress")) throw IllegalArgumentException("RAD_ORDER_STATUS_INVALID")
+    if (order.status in setOf("completed", "reported", "signed")) throw IllegalArgumentException("RAD_ORDER_ALREADY_COMPLETED")
+    order.status = next
+    if (next == "scheduled") order.scheduledAt = dto.scheduledAt ?: Instant.now()
+    order.updatedBy = principal.userId
+    val saved = radOrderRepository.save(order)
+    return RadOrderView.from(
+      saved,
+      studyRepository.findByOrderId(orderId),
+      reportRepository.findByOrderIdOrderByReportVersionDesc(orderId),
+    )
+  }
+
+  @Transactional
   fun raiseCriticalFinding(
     reportId: UUID,
     dto: CriticalFindingRequestDto,
     principal: SquamedPrincipal,
   ): CriticalFindingView {
     val report = reportRepository.findById(reportId).orElseThrow { IllegalArgumentException("RAD_REPORT_NOT_FOUND") }
+    requireSameHospital(principal.hospitalId, report.hospitalId)
     if (report.status != "signed") throw IllegalArgumentException("RAD_REPORT_NOT_SIGNED")
     if (dto.severity !in setOf("critical", "urgent")) throw IllegalArgumentException("CRITICAL_SEVERITY_INVALID")
     if (dto.finding.isBlank()) throw IllegalArgumentException("CRITICAL_FINDING_REQUIRED")
@@ -373,12 +419,103 @@ class RadiologyService(
     principal: SquamedPrincipal,
   ): CriticalFindingView {
     val finding = criticalFindingRepository.findById(id).orElseThrow { IllegalArgumentException("CRITICAL_FINDING_NOT_FOUND") }
+    requireSameHospital(principal.hospitalId, finding.hospitalId)
     if (finding.status != "OPEN") throw IllegalArgumentException("CRITICAL_FINDING_ALREADY_ACKNOWLEDGED")
+    val now = Instant.now()
     finding.status = "ACKNOWLEDGED"
     finding.acknowledgedBy = principal.userId
-    finding.acknowledgedAt = Instant.now()
+    finding.acknowledgedAt = now
     finding.ackNote = dto.note
-    return CriticalFindingView.from(criticalFindingRepository.save(finding))
+    val saved = criticalFindingRepository.save(finding)
+    criticalFindingAckRepository.save(
+      RadiologyCriticalFindingAck(
+        criticalFindingId = saved.id!!,
+        actorId = principal.userId,
+        note = dto.note?.take(400),
+        occurredAt = now,
+      ),
+    )
+    return CriticalFindingView.from(saved)
+  }
+
+  @Transactional(readOnly = true)
+  fun listCriticalFindingAcks(
+    id: UUID,
+    hospitalId: UUID?,
+  ): List<CriticalFindingAckView> {
+    val finding = criticalFindingRepository.findById(id).orElseThrow { IllegalArgumentException("CRITICAL_FINDING_NOT_FOUND") }
+    requireSameHospital(hospitalId, finding.hospitalId)
+    return criticalFindingAckRepository.findByCriticalFindingIdOrderByOccurredAtAsc(id).map { CriticalFindingAckView.from(it) }
+  }
+
+  @Transactional(readOnly = true)
+  fun listReportTemplates(hospitalId: UUID?): List<ReportTemplateView> =
+    reportTemplateRepository.findActiveForHospital(hospitalId).map { ReportTemplateView.from(it) }
+
+  @Transactional
+  fun createReportTemplate(
+    dto: ReportTemplateDto,
+    principal: SquamedPrincipal,
+  ): ReportTemplateView {
+    val code = dto.code.trim().uppercase()
+    if (code.isEmpty() || dto.name.isBlank()) throw IllegalArgumentException("TEMPLATE_CODE_NAME_REQUIRED")
+    val hospitalId = tenantResolver.pinOrDefault(principal, dto.hospitalId)
+    if (reportTemplateRepository.findByHospitalIdAndCode(hospitalId, code) != null) {
+      throw IllegalArgumentException("TEMPLATE_CODE_EXISTS")
+    }
+    val template =
+      reportTemplateRepository.save(
+        RadiologyReportTemplate(
+          hospitalId = hospitalId,
+          code = code,
+          name = dto.name.trim(),
+          modality =
+            dto.modality
+              ?.trim()
+              ?.uppercase()
+              ?.ifEmpty { null },
+          bodyPart = dto.bodyPart?.trim()?.ifEmpty { null },
+          findingsTemplate = dto.findingsTemplate,
+          impressionTemplate = dto.impressionTemplate,
+          defaultIcdCodes = dto.defaultIcdCodes.joinToString(",").ifEmpty { null },
+          defaultSnomedCodes = dto.defaultSnomedCodes.joinToString(",").ifEmpty { null },
+          isActive = dto.isActive,
+        ).also { it.createdBy = principal.userId },
+      )
+    return ReportTemplateView.from(template)
+  }
+
+  @Transactional
+  fun updateReportTemplate(
+    id: UUID,
+    dto: ReportTemplateDto,
+    principal: SquamedPrincipal,
+  ): ReportTemplateView {
+    val template = reportTemplateRepository.findById(id).orElseThrow { IllegalArgumentException("TEMPLATE_NOT_FOUND") }
+    requireSameHospital(principal.hospitalId, template.hospitalId)
+    if (template.hospitalId == null && principal.hospitalId != null) {
+      throw IllegalArgumentException("TEMPLATE_READ_ONLY")
+    }
+    val code = dto.code.trim().uppercase()
+    if (code.isNotEmpty() && code != template.code) {
+      if (template.hospitalId != null && reportTemplateRepository.findByHospitalIdAndCode(template.hospitalId!!, code) != null) {
+        throw IllegalArgumentException("TEMPLATE_CODE_EXISTS")
+      }
+      template.code = code
+    }
+    if (dto.name.isNotBlank()) template.name = dto.name.trim()
+    template.modality = dto.modality
+      ?.trim()
+      ?.uppercase()
+      ?.ifEmpty { null } ?: template.modality
+    template.bodyPart = dto.bodyPart?.trim()?.ifEmpty { null } ?: template.bodyPart
+    template.findingsTemplate = dto.findingsTemplate
+    template.impressionTemplate = dto.impressionTemplate
+    template.defaultIcdCodes = dto.defaultIcdCodes.joinToString(",").ifEmpty { null }
+    template.defaultSnomedCodes = dto.defaultSnomedCodes.joinToString(",").ifEmpty { null }
+    template.isActive = dto.isActive
+    template.updatedBy = principal.userId
+    return ReportTemplateView.from(reportTemplateRepository.save(template))
   }
 
   // OHIF embedding: short-lived token scoped to one study (typ=viewer, rejected by the API guard).
@@ -392,6 +529,7 @@ class RadiologyService(
       token = jwtService.generateStudyViewerToken(study.id!!, study.studyInstanceUid, principal.userId, study.hospitalId),
       expiresInSeconds = 300,
       viewerUrl = ohifUrl.ifBlank { null },
+      pacsUrl = study.pacsUrl,
     )
   }
 

@@ -1,7 +1,9 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { PageHeader } from '@squamed/ui';
+import { PageHeader,
+  t,
+} from '@squamed/ui';
 import { useOptionalAuth } from '@squamed/auth';
 import { useApi } from '@/lib/use-api';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
@@ -126,7 +128,7 @@ export default function WallboardPage() {
   return (
     <div style={{ padding: 24 }}>
       <PageHeader
-        title="Hospital wallboard"
+        title={t('Hospital wallboard')}
         description={`${connected ? 'Live' : 'Reconnecting — polling'} · ${clock.toLocaleTimeString()}`}
       />
 

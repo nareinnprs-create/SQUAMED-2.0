@@ -68,6 +68,11 @@ class GroupController(
     @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ApiResponse<GroupView> = ApiResponse.ok(groupService.attachHospital(id, hospitalId, principal.userId))
 
+  // Attach-hospital picker: group admins manage membership but do not hold the platform hospital directory.
+  @GetMapping("/hospitals")
+  @RequiresPermission("group:manage:group")
+  fun availableHospitals(): ApiResponse<List<GroupHospitalView>> = ApiResponse.ok(groupService.availableHospitals())
+
   @GetMapping("/groups")
   @RequiresPermission("group:read:group")
   fun groups(): ApiResponse<List<GroupView>> = ApiResponse.ok(groupService.groups())
@@ -98,7 +103,20 @@ class GroupController(
     @PathVariable type: String,
     @RequestParam(name = "hospitalId", required = false) hospitalId: UUID?,
     @AuthenticationPrincipal principal: SquamedPrincipal,
-  ): ApiResponse<ConfigResolveView> = ApiResponse.ok(configService.resolve(tenantResolver.pinOrDefault(principal, hospitalId), type))
+  ): ApiResponse<ConfigResolveView> {
+    val own = principal.hospitalId
+    val effective =
+      if (own != null && hospitalId != null && hospitalId != own) {
+        val context = groupService.contextForHospital(own)
+        if (context?.hospitalIds?.contains(hospitalId) != true) {
+          throw AccessDeniedException("GROUP_ACCESS_DENIED: hospital not in group")
+        }
+        hospitalId
+      } else {
+        tenantResolver.pinOrDefault(principal, hospitalId)
+      }
+    return ApiResponse.ok(configService.resolve(effective, type))
+  }
 
   @GetMapping("/patients/{patientId}/share-candidates")
   @RequiresPermission("group:share:record")

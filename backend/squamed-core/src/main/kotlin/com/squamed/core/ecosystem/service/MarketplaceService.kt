@@ -18,6 +18,8 @@ data class ListingView(
   val code: String,
   val name: String,
   val listingType: String,
+  val developerId: UUID,
+  val description: String?,
   val version: String,
   val status: String,
   val securityGate: String,
@@ -26,6 +28,7 @@ data class ListingView(
   val publishedAt: Instant?,
   val revokedReason: String?,
   val linkedAgentCode: String?,
+  val countryCode: String?,
   val listingFee: BigDecimal,
   val feeCurrency: String,
 )
@@ -99,20 +102,23 @@ class MarketplaceService(
   ): ListingView {
     val type = listingType.uppercase()
     require(type in TYPES) { "LISTING_TYPE_INVALID" }
-    require(code.isNotBlank() && name.isNotBlank()) { "LISTING_DETAILS_INVALID" }
+    val cleanCode = code.trim()
+    val cleanName = name.trim()
+    val cleanVersion = version.trim().ifBlank { "1.0.0" }
+    require(cleanCode.isNotBlank() && cleanName.isNotBlank()) { "LISTING_DETAILS_INVALID" }
     require(listingFee.signum() >= 0) { "LISTING_FEE_INVALID" }
     val developer = developerRepository.findById(developerId).orElseThrow { IllegalArgumentException("DEVELOPER_NOT_FOUND") }
     require(developer.status == "ACTIVE") { "DEVELOPER_SUSPENDED" }
-    require(listingRepository.findByCodeAndListingVersion(code, version) == null) { "LISTING_VERSION_EXISTS" }
+    require(listingRepository.findByCodeAndListingVersion(cleanCode, cleanVersion) == null) { "LISTING_VERSION_EXISTS" }
     val listing =
       listingRepository.save(
         MarketplaceListing(
-          code = code,
-          name = name,
+          code = cleanCode,
+          name = cleanName,
           listingType = type,
           developerId = developerId,
           description = description,
-          listingVersion = version,
+          listingVersion = cleanVersion,
           status = "IN_REVIEW",
           linkedAgentCode = linkedAgentCode,
           listingFee = listingFee,
@@ -291,6 +297,8 @@ class MarketplaceService(
       code = listing.code,
       name = listing.name,
       listingType = listing.listingType,
+      developerId = listing.developerId,
+      description = listing.description,
       version = listing.listingVersion,
       status = listing.status,
       securityGate = listing.securityGate,
@@ -299,6 +307,7 @@ class MarketplaceService(
       publishedAt = listing.publishedAt,
       revokedReason = listing.revokedReason,
       linkedAgentCode = listing.linkedAgentCode,
+      countryCode = listing.countryCode,
       listingFee = listing.listingFee,
       feeCurrency = listing.feeCurrency,
     )

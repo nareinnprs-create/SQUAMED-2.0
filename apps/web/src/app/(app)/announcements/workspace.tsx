@@ -1,7 +1,9 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Badge, ContentPanel, PageHeader, Select, Stack, StatusIndicator } from '@squamed/ui';
+import { Badge, ContentPanel, PageHeader, Select, Stack, StatusIndicator,
+  t,
+} from '@squamed/ui';
 import { REALTIME_EVENT, type RealtimeFrame } from '@/providers/RealtimeProvider';
 
 type ZoneDto = {
@@ -149,7 +151,7 @@ export function AnnouncementsWorkspace({ apiFetch, connected = true }: { apiFetc
     <div style={{ padding: 24, minHeight: '100vh', background: 'var(--sq-bg, #0b1220)' }}>
       <PageHeader
         title={heading}
-        description="Voice display for called tokens: TTS runs in this browser per the hospital's announcement rules."
+        description={t('Voice display for called tokens: TTS runs in this browser per the hospital\'s announcement rules.')}
         actions={<StatusIndicator tone={connected ? 'success' : 'critical'} label={connected ? 'Realtime connected' : 'Realtime offline'} />}
       />
       <Stack gap={16}>

@@ -20,7 +20,7 @@ class ImagingProcedure(
   @Column(name = "preparation")
   var preparation: String? = null,
   @Column(name = "price_qar", precision = 12, scale = 2)
-  var priceQar: BigDecimal? = null,
+  var priceInr: BigDecimal? = null,
   @Column(name = "is_active", nullable = false)
   var isActive: Boolean = true,
 ) : BaseEntity()

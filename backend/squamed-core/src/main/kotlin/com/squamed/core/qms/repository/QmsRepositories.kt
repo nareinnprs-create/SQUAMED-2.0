@@ -6,6 +6,9 @@ import com.squamed.core.qms.domain.InfectionCase
 import com.squamed.core.qms.domain.LitigationHold
 import com.squamed.core.qms.domain.Outbreak
 import com.squamed.core.qms.domain.QmsAudit
+import com.squamed.core.qms.domain.QmsAuditChecklistItem
+import com.squamed.core.qms.domain.QmsCommitteeMeeting
+import com.squamed.core.qms.domain.QmsIncident
 import com.squamed.core.qms.domain.QmsIndicator
 import com.squamed.core.qms.domain.QmsRisk
 import org.springframework.data.jpa.repository.JpaRepository
@@ -33,6 +36,11 @@ interface CapaRepository : JpaRepository<Capa, UUID> {
     hospitalId: UUID,
     status: String,
   ): List<Capa>
+
+  fun findByHospitalIdAndCode(
+    hospitalId: UUID,
+    code: String,
+  ): Capa?
 }
 
 interface QmsAuditRepository : JpaRepository<QmsAudit, UUID> {
@@ -96,4 +104,41 @@ interface LitigationHoldRepository : JpaRepository<LitigationHold, UUID> {
   ): LitigationHold?
 
   fun findByHospitalIdOrderByCreatedAtDesc(hospitalId: UUID): List<LitigationHold>
+}
+
+interface QmsIncidentRepository : JpaRepository<QmsIncident, UUID> {
+  fun findByIdAndHospitalId(
+    id: UUID,
+    hospitalId: UUID,
+  ): QmsIncident?
+
+  fun findByHospitalIdOrderByOccurredAtDesc(hospitalId: UUID): List<QmsIncident>
+
+  fun findByHospitalIdAndStatusOrderByOccurredAtDesc(
+    hospitalId: UUID,
+    status: String,
+  ): List<QmsIncident>
+
+  fun findByHospitalIdAndCode(
+    hospitalId: UUID,
+    code: String,
+  ): QmsIncident?
+}
+
+interface QmsAuditChecklistItemRepository : JpaRepository<QmsAuditChecklistItem, UUID> {
+  fun findByAuditIdOrderByCreatedAtAsc(auditId: UUID): List<QmsAuditChecklistItem>
+
+  fun findByIdAndHospitalId(
+    id: UUID,
+    hospitalId: UUID,
+  ): QmsAuditChecklistItem?
+}
+
+interface QmsCommitteeMeetingRepository : JpaRepository<QmsCommitteeMeeting, UUID> {
+  fun findByIdAndHospitalId(
+    id: UUID,
+    hospitalId: UUID,
+  ): QmsCommitteeMeeting?
+
+  fun findByHospitalIdOrderByScheduledOnDesc(hospitalId: UUID): List<QmsCommitteeMeeting>
 }

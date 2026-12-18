@@ -1,6 +1,7 @@
 package com.squamed.core.kitchen.service
 
 import com.squamed.core.ipd.repository.DietOrderRepository
+import com.squamed.core.kitchen.api.KitchenTrayView
 import com.squamed.core.kitchen.domain.KitchenProduction
 import com.squamed.core.kitchen.domain.MenuItem
 import com.squamed.core.kitchen.domain.TrayDelivery
@@ -19,7 +20,29 @@ class KitchenService(
   private val productionRepository: KitchenProductionRepository,
   private val trayRepository: TrayDeliveryRepository,
   private val dietOrderRepository: DietOrderRepository,
+  private val patientRecordRepository: com.squamed.core.patient.repository.PatientRecordRepository,
 ) {
+  private fun trayView(tray: TrayDelivery): KitchenTrayView {
+    val patientName =
+      patientRecordRepository
+        .findById(tray.patientId)
+        .orElse(null)
+        ?.let { listOfNotNull(it.firstName, it.lastName).joinToString(" ").trim().ifBlank { null } }
+    return KitchenTrayView(
+      id = tray.id,
+      hospitalId = tray.hospitalId,
+      dietOrderId = tray.dietOrderId,
+      patientId = tray.patientId,
+      patientName = patientName,
+      productionDate = tray.productionDate,
+      meal = tray.meal,
+      status = tray.status,
+      preparedAt = tray.preparedAt,
+      deliveredAt = tray.deliveredAt,
+      deliveredBy = tray.deliveredBy,
+    )
+  }
+
   private val meals = setOf("BREAKFAST", "LUNCH", "DINNER")
 
   @Transactional
@@ -134,7 +157,7 @@ class KitchenService(
     productionDate: LocalDate,
     meal: String,
     actorId: UUID?,
-  ): TrayDelivery {
+  ): KitchenTrayView {
     val normalizedMeal = meal.trim().uppercase()
     if (normalizedMeal !in meals) throw IllegalArgumentException("MENU_MEAL_INVALID")
     val order = dietOrderRepository.findById(dietOrderId).orElseThrow { IllegalArgumentException("TRAY_DIET_ORDER_NOT_FOUND") }
@@ -142,15 +165,17 @@ class KitchenService(
     if (trayRepository.findByDietOrderIdAndProductionDateAndMeal(dietOrderId, productionDate, normalizedMeal) != null) {
       throw IllegalStateException("TRAY_EXISTS")
     }
-    return trayRepository.save(
-      TrayDelivery(
-        hospitalId = hospitalId,
-        dietOrderId = dietOrderId,
-        patientId = order.patientId,
-        productionDate = productionDate,
-        meal = normalizedMeal,
-      ).also { it.createdBy = actorId },
-    )
+    val saved =
+      trayRepository.save(
+        TrayDelivery(
+          hospitalId = hospitalId,
+          dietOrderId = dietOrderId,
+          patientId = order.patientId,
+          productionDate = productionDate,
+          meal = normalizedMeal,
+        ).also { it.createdBy = actorId },
+      )
+    return trayView(saved)
   }
 
   @Transactional
@@ -158,14 +183,14 @@ class KitchenService(
     id: UUID,
     hospitalId: UUID,
     actorId: UUID?,
-  ): TrayDelivery {
+  ): KitchenTrayView {
     val tray = trayRepository.findByIdAndHospitalId(id, hospitalId) ?: throw IllegalArgumentException("TRAY_NOT_FOUND")
     if (tray.status == "DELIVERED") throw IllegalStateException("TRAY_ALREADY_DELIVERED")
     tray.status = "DELIVERED"
     tray.deliveredAt = Instant.now()
     tray.deliveredBy = actorId
     tray.updatedBy = actorId
-    return trayRepository.save(tray)
+    return trayView(trayRepository.save(tray))
   }
 
   @Transactional(readOnly = true)
@@ -173,7 +198,10 @@ class KitchenService(
     hospitalId: UUID,
     productionDate: LocalDate,
     meal: String,
-  ): List<TrayDelivery> = trayRepository.findByHospitalIdAndProductionDateAndMealOrderByCreatedAtAsc(hospitalId, productionDate, meal.trim().uppercase())
+  ): List<KitchenTrayView> =
+    trayRepository
+      .findByHospitalIdAndProductionDateAndMealOrderByCreatedAtAsc(hospitalId, productionDate, meal.trim().uppercase())
+      .map { trayView(it) }
 
   private fun findProduction(
     id: UUID,

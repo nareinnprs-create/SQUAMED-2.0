@@ -38,6 +38,20 @@ class NotificationRequest(
   var errorMessage: String? = null,
   @Column(name = "requested_by")
   var requestedBy: UUID? = null,
+  @Column(name = "template_code", length = 60)
+  var templateCode: String? = null,
+  @Column(name = "provider", length = 40)
+  var provider: String? = null,
+  @Column(name = "attempt_count", nullable = false)
+  var attemptCount: Int = 0,
+  @Column(name = "max_attempts", nullable = false)
+  var maxAttempts: Int = 8,
+  @Column(name = "last_attempt_at")
+  var lastAttemptAt: java.time.Instant? = null,
+  @Column(name = "next_attempt_at")
+  var nextAttemptAt: java.time.Instant? = null,
+  @Column(name = "payload", columnDefinition = "text")
+  var payload: String? = null,
 ) : BaseEntity() {
   companion object {
     val OUTBOUND_CHANNELS: Set<String> = setOf("sms", "whatsapp", "email", "push", "in_app")

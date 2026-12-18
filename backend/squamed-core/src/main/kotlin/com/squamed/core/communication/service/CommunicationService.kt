@@ -102,8 +102,8 @@ class CommunicationService(
   ): ChannelMemberView {
     findChannel(channelId)
     requireMember(channelId, userId)
-    return channelMemberRepository.findByChannelIdAndUserId(channelId, newUserId)?.let { ChannelMemberView.from(it) }
-      ?: ChannelMemberView.from(
+    return channelMemberRepository.findByChannelIdAndUserId(channelId, newUserId)?.let { memberView(it) }
+      ?: memberView(
         channelMemberRepository.save(
           ChannelMember(
             channelId = channelId,
@@ -234,7 +234,7 @@ class CommunicationService(
   ): ChannelDetailView {
     val channel = findChannel(channelId)
     requireMember(channelId, userId)
-    val members = channelMemberRepository.findByChannelId(channelId).map { ChannelMemberView.from(it) }
+    val members = channelMemberRepository.findByChannelId(channelId).map { memberView(it) }
     val member = channelMemberRepository.findByChannelIdAndUserId(channelId, userId)
     val unreadCount =
       messageRepository.countByChannelIdAndCreatedAtAfterAndSenderIdNot(
@@ -276,8 +276,10 @@ class CommunicationService(
     channelId: UUID,
   ): List<ChannelMemberView> {
     requireMember(channelId, userId)
-    return channelMemberRepository.findByChannelId(channelId).map { ChannelMemberView.from(it) }
+    return channelMemberRepository.findByChannelId(channelId).map { memberView(it) }
   }
+
+  private fun memberView(member: ChannelMember): ChannelMemberView = ChannelMemberView.from(member, senderName(member.userId))
 
   @Transactional(readOnly = true)
   fun unreadCountAggregate(userId: UUID): Long {

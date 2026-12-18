@@ -53,7 +53,7 @@ async function main() {
   check(
     'PM-JAY and CGHS packages are listed',
     (pmjay ?? []).length >= 3 && (cghs ?? []).length >= 3 && pmjay.every((p) => p.scheme === 'PMJAY'),
-    `PMJAY=${pmjay?.length} CGHS=${cghs?.length} e.g. ${pmjay?.[0]?.code} ${pmjay?.[0]?.versions?.[0]?.priceQar}`,
+    `PMJAY=${pmjay?.length} CGHS=${cghs?.length} e.g. ${pmjay?.[0]?.code} ${pmjay?.[0]?.versions?.[0]?.priceInr}`,
   );
 
   // --- H3.4 NHCX bundle -------------------------------------------------------
@@ -74,7 +74,7 @@ async function main() {
     chargeCode: `PKG-${stamp}`,
     category: 'procedure',
     quantity: 1,
-    unitPriceQar: 4500,
+    unitPriceInr: 4500,
     reason: 'H3.4 verification',
   });
   const invoice = await call(billing, 'POST', '/billing/invoices', { patientId: patient.id, invoiceType: 'OP' });

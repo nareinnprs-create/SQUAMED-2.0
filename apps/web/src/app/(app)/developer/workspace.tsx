@@ -21,9 +21,12 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  t,
 } from '@squamed/ui';
 import type { BadgeVariant } from '@squamed/ui';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
+import { Can } from '@/components/can';
+import { statusLabel } from '@/lib/labels';
 
 export interface DeveloperDto {
   id: string;
@@ -87,6 +90,21 @@ export interface AgentDto {
   suspendedReason: string | null;
 }
 
+export const SUGGESTED_SCOPES = [
+  'patient:read:patient',
+  'patient:write:patient',
+  'encounter:read:encounter',
+  'orders:read:order',
+  'orders:write:order',
+  'laboratory:read:lab',
+  'radiology:read:worklist',
+  'pharmacy:read:stock',
+  'billing:read:invoice',
+  'communication:read:message',
+  'scheduling:read:appointment',
+  'task:manage:task',
+];
+
 type ApiFetch = <T>(path: string, options?: RequestInit) => Promise<T>;
 
 /** Scopes and event types are both typed as one line; commas, semicolons and whitespace separate them. */
@@ -104,14 +122,28 @@ export function parseList(input: string): string[] {
 
 export interface AppForm {
   developerId: string;
+  hospitalId: string;
   name: string;
   description: string;
   scopes: string;
 }
 
-export function buildAppPayload(form: AppForm): { developerId: string; name: string; description?: string; scopes: string[] } {
+export interface HospitalDto {
+  id: string;
+  name: string;
+  code?: string | null;
+}
+
+export function buildAppPayload(form: AppForm): {
+  developerId: string;
+  hospitalId: string;
+  name: string;
+  description?: string;
+  scopes: string[];
+} {
   return {
     developerId: form.developerId,
+    hospitalId: form.hospitalId,
     name: form.name.trim(),
     ...(form.description.trim() ? { description: form.description.trim() } : {}),
     scopes: parseList(form.scopes),
@@ -127,7 +159,7 @@ export function credentialBadge(status: string): { tone: BadgeVariant; label: st
     case 'EXPIRED':
       return { tone: 'warning', label: 'Expired' };
     default:
-      return { tone: 'neutral', label: status };
+      return { tone: 'neutral', label: statusLabel(status) };
   }
 }
 
@@ -137,18 +169,33 @@ function formatMoment(value: string | null): string {
   return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
 }
 
+function shortId(value: string | null | undefined): string {
+  if (!value) return '—';
+  return value.length > 8 ? value.slice(0, 8) : value;
+}
+
 export function DeveloperWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
   const [developers, setDevelopers] = useState<DeveloperDto[]>([]);
   const [apps, setApps] = useState<AppDto[]>([]);
+  const [hospitals, setHospitals] = useState<HospitalDto[]>([]);
   const [credentials, setCredentials] = useState<CredentialDto[]>([]);
   const [selectedAppId, setSelectedAppId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   const [accountOpen, setAccountOpen] = useState(false);
   const [appOpen, setAppOpen] = useState(false);
   const [accountForm, setAccountForm] = useState({ name: '', email: '', organization: '' });
-  const [appForm, setAppForm] = useState<AppForm>({ developerId: '', name: '', description: '', scopes: '' });
+  const [appForm, setAppForm] = useState<AppForm>({
+    developerId: '',
+    hospitalId: '',
+    name: '',
+    description: '',
+    scopes: '',
+  });
+  const [accountError, setAccountError] = useState<string | null>(null);
+  const [appError, setAppError] = useState<string | null>(null);
   const [issued, setIssued] = useState<IssuedCredentialDto | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -159,6 +206,19 @@ export function DeveloperWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
   const [agentOpen, setAgentOpen] = useState(false);
   const [webhookForm, setWebhookForm] = useState({ url: '', eventTypes: '' });
   const [agentForm, setAgentForm] = useState({ code: '', name: '', tools: '', events: '', cap: '1' });
+  const [webhookError, setWebhookError] = useState<string | null>(null);
+  const [agentError, setAgentError] = useState<string | null>(null);
+  const [suspendTarget, setSuspendTarget] = useState<AgentDto | null>(null);
+  const [suspendReason, setSuspendReason] = useState('');
+  const [suspendError, setSuspendError] = useState<string | null>(null);
+  const [evalTarget, setEvalTarget] = useState<AgentDto | null>(null);
+  const [evalForm, setEvalForm] = useState({
+    suiteName: 'third_party_agent',
+    casesPassed: '10',
+    casesTotal: '10',
+    notes: '',
+  });
+  const [evalError, setEvalError] = useState<string | null>(null);
 
   const selectedApp = apps.find((app) => app.id === selectedAppId) ?? null;
 
@@ -166,12 +226,14 @@ export function DeveloperWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
     setLoading(true);
     setError(null);
     try {
-      const [accounts, registered] = await Promise.all([
+      const [accounts, registered, hospitalList] = await Promise.all([
         apiFetch<DeveloperDto[]>('/developer/accounts'),
         apiFetch<AppDto[]>('/developer/apps'),
+        apiFetch<HospitalDto[]>('/hospital-config/hospitals').catch(() => [] as HospitalDto[]),
       ]);
-      setDevelopers(accounts);
-      setApps(registered);
+      setDevelopers(Array.isArray(accounts) ? accounts : []);
+      setApps(Array.isArray(registered) ? registered : []);
+      setHospitals(Array.isArray(hospitalList) ? hospitalList : []);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Could not load the developer platform.');
     } finally {
@@ -220,7 +282,7 @@ export function DeveloperWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
   async function submitWebhook() {
     if (!selectedApp) return;
     setBusy(true);
-    setError(null);
+    setWebhookError(null);
     try {
       await apiFetch(`/developer/apps/${selectedApp.id}/webhooks`, {
         method: 'POST',
@@ -228,9 +290,10 @@ export function DeveloperWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
       });
       setWebhookOpen(false);
       setWebhookForm({ url: '', eventTypes: '' });
+      setNotice('Webhook endpoint registered');
       await loadCredentials(selectedApp.id);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Could not register the endpoint.');
+      setWebhookError(cause instanceof Error ? cause.message : 'Could not register the endpoint.');
     } finally {
       setBusy(false);
     }
@@ -239,7 +302,7 @@ export function DeveloperWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
   async function submitAgent() {
     if (!selectedApp) return;
     setBusy(true);
-    setError(null);
+    setAgentError(null);
     try {
       await apiFetch('/agent-sdk/agents', {
         method: 'POST',
@@ -254,29 +317,97 @@ export function DeveloperWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
       });
       setAgentOpen(false);
       setAgentForm({ code: '', name: '', tools: '', events: '', cap: '1' });
+      setNotice('Agent registered');
       await loadCredentials(selectedApp.id);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Could not register the agent.');
+      setAgentError(cause instanceof Error ? cause.message : 'Could not register the agent.');
     } finally {
       setBusy(false);
     }
   }
 
-  async function changeAgent(
-    agentId: string,
-    action: 'activate' | 'suspend',
-  ) {
+  async function activateAgent(agentId: string) {
     if (!selectedApp) return;
     setBusy(true);
     setError(null);
     try {
-      await apiFetch(`/agent-sdk/agents/${agentId}/${action}`, {
-        method: 'POST',
-        body: JSON.stringify(action === 'suspend' ? { reason: 'Suspended from developer console' } : {}),
-      });
+      await apiFetch(`/agent-sdk/agents/${agentId}/activate`, { method: 'POST', body: '{}' });
+      setNotice('Agent activated');
       await loadCredentials(selectedApp.id);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : `Could not ${action} the agent.`);
+      setError(cause instanceof Error ? cause.message : 'Could not activate the agent.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function openSuspend(agent: AgentDto) {
+    setSuspendTarget(agent);
+    setSuspendReason('');
+    setSuspendError(null);
+  }
+
+  async function confirmSuspend() {
+    if (!selectedApp || !suspendTarget) return;
+    if (!suspendReason.trim()) {
+      setSuspendError('Enter a reason for suspending this agent.');
+      return;
+    }
+    setBusy(true);
+    setSuspendError(null);
+    try {
+      await apiFetch(`/agent-sdk/agents/${suspendTarget.id}/suspend`, {
+        method: 'POST',
+        body: JSON.stringify({ reason: suspendReason.trim() }),
+      });
+      setSuspendTarget(null);
+      setSuspendReason('');
+      setNotice('Agent suspended');
+      await loadCredentials(selectedApp.id);
+    } catch (cause) {
+      setSuspendError(cause instanceof Error ? cause.message : 'Could not suspend the agent.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function openEval(agent: AgentDto) {
+    setEvalTarget(agent);
+    setEvalForm({ suiteName: 'third_party_agent', casesPassed: '10', casesTotal: '10', notes: '' });
+    setEvalError(null);
+  }
+
+  async function submitEval() {
+    if (!selectedApp || !evalTarget) return;
+    const casesPassed = Number(evalForm.casesPassed);
+    const casesTotal = Number(evalForm.casesTotal);
+    if (
+      !Number.isInteger(casesPassed) ||
+      !Number.isInteger(casesTotal) ||
+      casesTotal <= 0 ||
+      casesPassed < 0 ||
+      casesPassed > casesTotal
+    ) {
+      setEvalError('Enter whole numbers with 0 ≤ passed ≤ total.');
+      return;
+    }
+    setBusy(true);
+    setEvalError(null);
+    try {
+      const result = await apiFetch<{ verdict?: string }>(`/agent-sdk/agents/${evalTarget.id}/evals`, {
+        method: 'POST',
+        body: JSON.stringify({
+          suiteName: evalForm.suiteName.trim() || 'third_party_agent',
+          casesPassed,
+          casesTotal,
+          ...(evalForm.notes.trim() ? { notes: evalForm.notes.trim() } : {}),
+        }),
+      });
+      setEvalTarget(null);
+      setNotice(`Eval recorded${result?.verdict ? `: ${result.verdict}` : ''}`);
+      await loadCredentials(selectedApp.id);
+    } catch (cause) {
+      setEvalError(cause instanceof Error ? cause.message : 'Could not record the eval run.');
     } finally {
       setBusy(false);
     }
@@ -284,7 +415,7 @@ export function DeveloperWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
 
   async function submitAccount() {
     setBusy(true);
-    setError(null);
+    setAccountError(null);
     try {
       await apiFetch('/developer/accounts', {
         method: 'POST',
@@ -296,9 +427,10 @@ export function DeveloperWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
       });
       setAccountOpen(false);
       setAccountForm({ name: '', email: '', organization: '' });
+      setNotice('Developer account registered');
       await load();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Could not register the developer.');
+      setAccountError(cause instanceof Error ? cause.message : 'Could not register the developer.');
     } finally {
       setBusy(false);
     }
@@ -306,14 +438,15 @@ export function DeveloperWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
 
   async function submitApp() {
     setBusy(true);
-    setError(null);
+    setAppError(null);
     try {
       await apiFetch('/developer/apps', { method: 'POST', body: JSON.stringify(buildAppPayload(appForm)) });
       setAppOpen(false);
-      setAppForm({ developerId: '', name: '', description: '', scopes: '' });
+      setAppForm({ developerId: '', hospitalId: '', name: '', description: '', scopes: '' });
+      setNotice('App registered');
       await load();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Could not register the app.');
+      setAppError(cause instanceof Error ? cause.message : 'Could not register the app.');
     } finally {
       setBusy(false);
     }
@@ -358,29 +491,36 @@ export function DeveloperWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
   return (
     <Stack gap={24}>
       {error ? <StatusIndicator tone="critical" label={error} /> : null}
+      {notice ? <StatusIndicator tone="success" label={notice} /> : null}
 
       <Panel
         title="Developer accounts"
         action={
-          <Button variant="secondary" onClick={() => { setError(null); setAccountOpen(true); }}>
-            Register account
-          </Button>
+          <Can anyOf="developer:manage:app">
+            <Button variant="secondary" onClick={() => { setAccountError(null); setAccountOpen(true); }}>
+              {t('Register account')}
+            </Button>
+          </Can>
         }
       >
         {developers.length === 0 ? (
           <EmptyState
             title="No developer accounts yet"
             description="An app belongs to a developer account. Register the account first."
-            action={<Button onClick={() => { setError(null); setAccountOpen(true); }}>Register account</Button>}
+            action={
+              <Can anyOf="developer:manage:app">
+                <Button onClick={() => { setAccountError(null); setAccountOpen(true); }}>{t('Register account')}</Button>
+              </Can>
+            }
           />
         ) : (
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Name</TableHead>
-                <TableHead>Email</TableHead>
-                <TableHead>Organization</TableHead>
-                <TableHead>Status</TableHead>
+                <TableHead>{t('Name')}</TableHead>
+                <TableHead>{t('Email')}</TableHead>
+                <TableHead>{t('Organization')}</TableHead>
+                <TableHead>{t('Status')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -390,7 +530,7 @@ export function DeveloperWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
                   <TableCell>{developer.email}</TableCell>
                   <TableCell>{developer.organization ?? '—'}</TableCell>
                   <TableCell>
-                    <Badge variant={developer.status === 'ACTIVE' ? 'success' : 'neutral'}>{developer.status}</Badge>
+                    <Badge variant={developer.status === 'ACTIVE' ? 'success' : 'neutral'}>{statusLabel(developer.status)}</Badge>
                   </TableCell>
                 </TableRow>
               ))}
@@ -402,29 +542,34 @@ export function DeveloperWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
       <Panel
         title="Apps"
         action={
-          <Button onClick={() => { setError(null); setAppOpen(true); }} disabled={developers.length === 0}>
-            New app
-          </Button>
+          <Can anyOf="developer:manage:app">
+            <Button onClick={() => { setAppError(null); setAppOpen(true); }} disabled={developers.length === 0}>
+              {t('New app')}
+            </Button>
+          </Can>
         }
       >
         {apps.length === 0 ? (
           <EmptyState
             title="No apps yet"
-            description="An app holds the scopes, the keys and the webhooks a third party integrates with."
+            description={t('An app holds the scopes, the keys and the webhooks a third party integrates with.')}
             action={
-              <Button onClick={() => { setError(null); setAppOpen(true); }} disabled={developers.length === 0}>
-                New app
-              </Button>
+              <Can anyOf="developer:manage:app">
+                <Button onClick={() => { setAppError(null); setAppOpen(true); }} disabled={developers.length === 0}>
+                  {t('New app')}
+                </Button>
+              </Can>
             }
           />
         ) : (
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Name</TableHead>
-                <TableHead>Developer</TableHead>
-                <TableHead>Scopes</TableHead>
-                <TableHead>Status</TableHead>
+                <TableHead>{t('Name')}</TableHead>
+                <TableHead>{t('Developer')}</TableHead>
+                <TableHead>{t('Hospital')}</TableHead>
+                <TableHead>{t('Scopes')}</TableHead>
+                <TableHead>{t('Status')}</TableHead>
                 <TableHead>Keys</TableHead>
               </TableRow>
             </TableHeader>
@@ -433,9 +578,13 @@ export function DeveloperWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
                 <TableRow key={app.id}>
                   <TableCell>{app.name}</TableCell>
                   <TableCell>{developers.find((developer) => developer.id === app.developerId)?.name ?? app.developerId}</TableCell>
+                  <TableCell>
+                    {hospitals.find((hospital) => hospital.id === app.hospitalId)?.name ??
+                      (app.hospitalId ? shortId(app.hospitalId) : '—')}
+                  </TableCell>
                   <TableCell>{app.scopes.join(', ')}</TableCell>
                   <TableCell>
-                    <Badge variant={app.status === 'ACTIVE' ? 'success' : 'neutral'}>{app.status}</Badge>
+                    <Badge variant={app.status === 'ACTIVE' ? 'success' : 'neutral'}>{statusLabel(app.status)}</Badge>
                   </TableCell>
                   <TableCell>
                     <Button variant="ghost" onClick={() => void loadCredentials(app.id)}>
@@ -453,9 +602,11 @@ export function DeveloperWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
         <Panel
           title={`Keys for ${selectedApp.name}`}
           action={
-            <Button onClick={() => void issueKey(selectedApp.id)} disabled={busy}>
-              Issue key
-            </Button>
+            <Can anyOf="developer:manage:app">
+              <Button onClick={() => void issueKey(selectedApp.id)} disabled={busy}>
+                Issue key
+              </Button>
+            </Can>
           }
         >
           {credentials.length === 0 ? (
@@ -465,10 +616,10 @@ export function DeveloperWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
               <TableHeader>
                 <TableRow>
                   <TableHead>Prefix</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Expires</TableHead>
+                  <TableHead>{t('Status')}</TableHead>
+                  <TableHead>{t('Expires')}</TableHead>
                   <TableHead>Last used</TableHead>
-                  <TableHead>Actions</TableHead>
+                  <TableHead>{t('Actions')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -483,13 +634,15 @@ export function DeveloperWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
                       <TableCell>{formatMoment(credential.expiresAt)}</TableCell>
                       <TableCell>{formatMoment(credential.lastUsedAt)}</TableCell>
                       <TableCell>
-                        <Button
-                          variant="danger"
-                          onClick={() => void revokeKey(credential.id)}
-                          disabled={busy || credential.status !== 'ACTIVE'}
-                        >
-                          Revoke
-                        </Button>
+                        <Can anyOf="developer:manage:app">
+                          <Button
+                            variant="danger"
+                            onClick={() => void revokeKey(credential.id)}
+                            disabled={busy || credential.status !== 'ACTIVE'}
+                          >
+                            Revoke
+                          </Button>
+                        </Can>
                       </TableCell>
                     </TableRow>
                   );
@@ -504,9 +657,11 @@ export function DeveloperWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
         <Panel
           title="Webhook endpoints"
           action={
-            <Button onClick={() => { setError(null); setWebhookOpen(true); }} disabled={busy}>
-              Add endpoint
-            </Button>
+            <Can anyOf="developer:manage:app">
+              <Button onClick={() => { setWebhookError(null); setWebhookOpen(true); }} disabled={busy}>
+                Add endpoint
+              </Button>
+            </Can>
           }
         >
           {webhooks.length === 0 ? (
@@ -519,9 +674,9 @@ export function DeveloperWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
               <TableHeader>
                 <TableRow>
                   <TableHead>URL</TableHead>
-                  <TableHead>Events</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Deliveries</TableHead>
+                  <TableHead>{t('Events')}</TableHead>
+                  <TableHead>{t('Status')}</TableHead>
+                  <TableHead>{t('Deliveries')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -530,7 +685,7 @@ export function DeveloperWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
                     <TableCell>{hook.url}</TableCell>
                     <TableCell>{hook.eventTypes.join(', ')}</TableCell>
                     <TableCell>
-                      <Badge variant={hook.status === 'ACTIVE' ? 'success' : 'neutral'}>{hook.status}</Badge>
+                      <Badge variant={hook.status === 'ACTIVE' ? 'success' : 'neutral'}>{statusLabel(hook.status)}</Badge>
                     </TableCell>
                     <TableCell>
                       <Button variant="ghost" onClick={() => void loadDeliveries(hook.id)}>
@@ -546,15 +701,15 @@ export function DeveloperWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
       ) : null}
 
       {deliveries ? (
-        <Panel title="Deliveries">
+        <Panel title={t('Deliveries')}>
           {deliveries.length === 0 ? (
             <EmptyState title="No deliveries yet" description="A delivery appears the first time a subscribed event fires." />
           ) : (
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Event</TableHead>
-                  <TableHead>Status</TableHead>
+                  <TableHead>{t('Event')}</TableHead>
+                  <TableHead>{t('Status')}</TableHead>
                   <TableHead>Attempts</TableHead>
                   <TableHead>Last error</TableHead>
                 </TableRow>
@@ -564,7 +719,7 @@ export function DeveloperWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
                   <TableRow key={delivery.id}>
                     <TableCell>{delivery.eventType}</TableCell>
                     <TableCell>
-                      <Badge variant={delivery.status === 'DELIVERED' ? 'success' : 'warning'}>{delivery.status}</Badge>
+                      <Badge variant={delivery.status === 'DELIVERED' ? 'success' : 'warning'}>{statusLabel(delivery.status)}</Badge>
                     </TableCell>
                     <TableCell>{delivery.attempts}</TableCell>
                     <TableCell>{delivery.lastError ?? '—'}</TableCell>
@@ -580,26 +735,28 @@ export function DeveloperWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
         <Panel
           title="Agents"
           action={
-            <Button onClick={() => { setError(null); setAgentOpen(true); }} disabled={busy}>
-              New agent
-            </Button>
+            <Can anyOf="agent-sdk:manage:agent">
+              <Button onClick={() => { setAgentError(null); setAgentOpen(true); }} disabled={busy}>
+                New agent
+              </Button>
+            </Can>
           }
         >
           {agents.length === 0 ? (
             <EmptyState
               title="No agents"
-              description="An agent runs against the tools you allow and is gated on an eval run before it can act."
+              description="An agent runs against the tools you allow and is gated on a passing eval run before it can be activated."
             />
           ) : (
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Code</TableHead>
-                  <TableHead>Name</TableHead>
+                  <TableHead>{t('Code')}</TableHead>
+                  <TableHead>{t('Name')}</TableHead>
                   <TableHead>Tools</TableHead>
                   <TableHead>Daily cap</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Actions</TableHead>
+                  <TableHead>{t('Status')}</TableHead>
+                  <TableHead>{t('Actions')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -610,18 +767,28 @@ export function DeveloperWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
                     <TableCell>{agent.tools.join(', ')}</TableCell>
                     <TableCell>${agent.dailyCostCapUsd}</TableCell>
                     <TableCell>
-                      <Badge variant={agent.status === 'ACTIVE' ? 'success' : 'neutral'}>{agent.status}</Badge>
+                      <Badge variant={agent.status === 'ACTIVE' ? 'success' : 'neutral'}>{statusLabel(agent.status)}</Badge>
+                      {agent.suspendedReason ? (
+                        <div style={{ marginTop: 4, fontSize: 12, color: 'var(--sq-fg-muted)' }}>{agent.suspendedReason}</div>
+                      ) : null}
                     </TableCell>
                     <TableCell>
-                      {agent.status === 'ACTIVE' ? (
-                        <Button variant="danger" onClick={() => void changeAgent(agent.id, 'suspend')} disabled={busy}>
-                          Suspend
-                        </Button>
-                      ) : (
-                        <Button onClick={() => void changeAgent(agent.id, 'activate')} disabled={busy}>
-                          Activate
-                        </Button>
-                      )}
+                      <Can anyOf="agent-sdk:manage:agent">
+                        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                          <Button size="sm" variant="outline" onClick={() => openEval(agent)} disabled={busy}>
+                            {t('Record eval')}
+                          </Button>
+                          {agent.status === 'ACTIVE' ? (
+                            <Button size="sm" variant="danger" onClick={() => openSuspend(agent)} disabled={busy}>
+                              {t('Suspend')}
+                            </Button>
+                          ) : (
+                            <Button size="sm" onClick={() => void activateAgent(agent.id)} disabled={busy}>
+                              {t('Activate')}
+                            </Button>
+                          )}
+                        </div>
+                      </Can>
                     </TableCell>
                   </TableRow>
                 ))}
@@ -638,31 +805,31 @@ export function DeveloperWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
         footer={
           <>
             <Button variant="ghost" onClick={() => setAccountOpen(false)}>
-              Cancel
+              {t('Cancel')}
             </Button>
             <Button onClick={() => void submitAccount()} disabled={busy || !accountForm.name.trim() || !accountForm.email.trim()}>
-              Register
+              {t('Register')}
             </Button>
           </>
         }
       >
         <Stack gap={16}>
-          {error ? <StatusIndicator tone="critical" label={error} /> : null}
+          {accountError ? <StatusIndicator tone="critical" label={accountError} /> : null}
           <Input
-            label="Name"
+            label={t('Name')}
             required
             value={accountForm.name}
             onChange={(event) => setAccountForm({ ...accountForm, name: event.target.value })}
           />
           <Input
-            label="Email"
+            label={t('Email')}
             type="email"
             required
             value={accountForm.email}
             onChange={(event) => setAccountForm({ ...accountForm, email: event.target.value })}
           />
           <Input
-            label="Organization"
+            label={t('Organization')}
             value={accountForm.organization}
             onChange={(event) => setAccountForm({ ...accountForm, organization: event.target.value })}
           />
@@ -676,21 +843,27 @@ export function DeveloperWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
         footer={
           <>
             <Button variant="ghost" onClick={() => setAppOpen(false)}>
-              Cancel
+              {t('Cancel')}
             </Button>
             <Button
               onClick={() => void submitApp()}
-              disabled={busy || !appForm.developerId || !appForm.name.trim() || parseList(appForm.scopes).length === 0}
+              disabled={
+                busy ||
+                !appForm.developerId ||
+                !appForm.hospitalId ||
+                !appForm.name.trim() ||
+                parseList(appForm.scopes).length === 0
+              }
             >
-              Register
+              {t('Register')}
             </Button>
           </>
         }
       >
         <Stack gap={16}>
-          {error ? <StatusIndicator tone="critical" label={error} /> : null}
+          {appError ? <StatusIndicator tone="critical" label={appError} /> : null}
           <Select
-            label="Developer"
+            label={t('Developer')}
             required
             value={appForm.developerId}
             onChange={(event) => setAppForm({ ...appForm, developerId: event.target.value })}
@@ -702,19 +875,67 @@ export function DeveloperWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
               </option>
             ))}
           </Select>
-          <Input label="Name" required value={appForm.name} onChange={(event) => setAppForm({ ...appForm, name: event.target.value })} />
+          <Select
+            label={t('Hospital')}
+            required
+            hint="The app and its API keys are scoped to this hospital; agents inherit it for the eval gate."
+            value={appForm.hospitalId}
+            onChange={(event) => setAppForm({ ...appForm, hospitalId: event.target.value })}
+          >
+            <option value="">Select a hospital</option>
+            {hospitals.map((hospital) => (
+              <option key={hospital.id} value={hospital.id}>
+                {hospital.name}
+              </option>
+            ))}
+          </Select>
+          <Input label={t('Name')} required value={appForm.name} onChange={(event) => setAppForm({ ...appForm, name: event.target.value })} />
           <Input
-            label="Description"
+            label={t('Description')}
             value={appForm.description}
             onChange={(event) => setAppForm({ ...appForm, description: event.target.value })}
           />
           <Input
-            label="Scopes"
+            label={t('Scopes')}
             required
-            hint="Separate with commas. Each scope is checked per request."
+            hint="Each scope has three parts: domain:action:resource — e.g. patient:read:patient, laboratory:read:lab. Separate with commas."
             value={appForm.scopes}
             onChange={(event) => setAppForm({ ...appForm, scopes: event.target.value })}
           />
+          <div>
+            <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--sq-fg-muted)', marginBottom: 6 }}>
+              {t('Suggested scopes (click to toggle)')}
+            </div>
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+              {SUGGESTED_SCOPES.map((scope) => {
+                const active = parseList(appForm.scopes).includes(scope);
+                return (
+                  <button
+                    key={scope}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => {
+                      const current = parseList(appForm.scopes);
+                      const next = active ? current.filter((item) => item !== scope) : [...current, scope];
+                      setAppForm({ ...appForm, scopes: next.join(', ') });
+                    }}
+                    style={{
+                      padding: '4px 10px',
+                      borderRadius: 999,
+                      border: '1px solid var(--sq-border)',
+                      background: active ? 'var(--sq-primary)' : 'transparent',
+                      color: active ? 'var(--sq-primary-contrast, #fff)' : 'var(--sq-fg)',
+                      fontSize: 12,
+                      cursor: 'pointer',
+                      fontFamily: 'inherit',
+                    }}
+                  >
+                    {scope}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         </Stack>
       </Modal>
 
@@ -740,19 +961,19 @@ export function DeveloperWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
         footer={
           <>
             <Button variant="ghost" onClick={() => setWebhookOpen(false)}>
-              Cancel
+              {t('Cancel')}
             </Button>
             <Button
               onClick={() => void submitWebhook()}
               disabled={busy || !webhookForm.url.trim() || parseList(webhookForm.eventTypes).length === 0}
             >
-              Add
+              {t('Add')}
             </Button>
           </>
         }
       >
         <Stack gap={16}>
-          {error ? <StatusIndicator tone="critical" label={error} /> : null}
+          {webhookError ? <StatusIndicator tone="critical" label={webhookError} /> : null}
           <Input
             label="URL"
             type="url"
@@ -778,7 +999,7 @@ export function DeveloperWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
         footer={
           <>
             <Button variant="ghost" onClick={() => setAgentOpen(false)}>
-              Cancel
+              {t('Cancel')}
             </Button>
             <Button
               onClick={() => void submitAgent()}
@@ -790,21 +1011,21 @@ export function DeveloperWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
                 !(Number(agentForm.cap) > 0)
               }
             >
-              Register
+              {t('Register')}
             </Button>
           </>
         }
       >
         <Stack gap={16}>
-          {error ? <StatusIndicator tone="critical" label={error} /> : null}
+          {agentError ? <StatusIndicator tone="critical" label={agentError} /> : null}
           <Input
-            label="Code"
+            label={t('Code')}
             required
             value={agentForm.code}
             onChange={(event) => setAgentForm({ ...agentForm, code: event.target.value })}
           />
           <Input
-            label="Name"
+            label={t('Name')}
             required
             value={agentForm.name}
             onChange={(event) => setAgentForm({ ...agentForm, name: event.target.value })}
@@ -817,7 +1038,7 @@ export function DeveloperWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
             onChange={(event) => setAgentForm({ ...agentForm, tools: event.target.value })}
           />
           <Input
-            label="Events"
+            label={t('Events')}
             hint="Optional. The agent is offered these events as they fire."
             value={agentForm.events}
             onChange={(event) => setAgentForm({ ...agentForm, events: event.target.value })}
@@ -828,6 +1049,85 @@ export function DeveloperWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
             required
             value={agentForm.cap}
             onChange={(event) => setAgentForm({ ...agentForm, cap: event.target.value })}
+          />
+        </Stack>
+      </Modal>
+
+      <Modal
+        open={Boolean(suspendTarget)}
+        onClose={() => setSuspendTarget(null)}
+        title="Suspend agent"
+        description={suspendTarget ? `Suspend ${suspendTarget.code} (${suspendTarget.name}). The kill switch takes effect on the next call.` : undefined}
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setSuspendTarget(null)}>
+              {t('Cancel')}
+            </Button>
+            <Button
+              variant="danger"
+              loading={busy}
+              disabled={!suspendReason.trim()}
+              onClick={() => void confirmSuspend()}
+            >
+              {t('Suspend')}
+            </Button>
+          </>
+        }
+      >
+        <Stack gap={16}>
+          {suspendError ? <StatusIndicator tone="critical" label={suspendError} /> : null}
+          <Input
+            label={t('Reason')}
+            required
+            hint="Recorded on the agent and shown in the portal."
+            value={suspendReason}
+            onChange={(event) => setSuspendReason(event.target.value)}
+          />
+        </Stack>
+      </Modal>
+
+      <Modal
+        open={Boolean(evalTarget)}
+        onClose={() => setEvalTarget(null)}
+        title="Record eval run"
+        description={evalTarget ? `Evaluate ${evalTarget.code} (${evalTarget.name}). Activation requires a PASS verdict.` : undefined}
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setEvalTarget(null)}>
+              {t('Cancel')}
+            </Button>
+            <Button loading={busy} onClick={() => void submitEval()}>
+              {t('Record eval')}
+            </Button>
+          </>
+        }
+      >
+        <Stack gap={16}>
+          {evalError ? <StatusIndicator tone="critical" label={evalError} /> : null}
+          <Input
+            label="Suite name"
+            required
+            value={evalForm.suiteName}
+            onChange={(event) => setEvalForm({ ...evalForm, suiteName: event.target.value })}
+          />
+          <Input
+            label="Cases passed"
+            type="number"
+            required
+            value={evalForm.casesPassed}
+            onChange={(event) => setEvalForm({ ...evalForm, casesPassed: event.target.value })}
+          />
+          <Input
+            label="Cases total"
+            type="number"
+            required
+            value={evalForm.casesTotal}
+            onChange={(event) => setEvalForm({ ...evalForm, casesTotal: event.target.value })}
+          />
+          <Input
+            label={t('Notes')}
+            value={evalForm.notes}
+            onChange={(event) => setEvalForm({ ...evalForm, notes: event.target.value })}
           />
         </Stack>
       </Modal>

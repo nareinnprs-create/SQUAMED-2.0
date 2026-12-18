@@ -17,10 +17,12 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  t,
 } from '@squamed/ui';
 import type { BadgeVariant } from '@squamed/ui';
 import { useOptionalAuth } from '@squamed/auth';
 import { Can } from '@/components/can';
+import { humanizeLabel } from '@/lib/labels';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 
 interface OtRoom {
@@ -33,6 +35,7 @@ interface OtRoom {
 interface Schedule {
   id: string;
   patientId: string;
+  patientName?: string | null;
   procedureName: string;
   procedureCode: string | null;
   specialty: string | null;
@@ -61,6 +64,37 @@ interface Consumable {
   quantity: number;
 }
 
+interface TeamMember {
+  id: string;
+  staffName: string;
+  role: string;
+}
+
+interface Instrument {
+  id: string;
+  instrumentName: string;
+  setName: string | null;
+  status: string;
+}
+
+interface Implant {
+  id: string;
+  implantName: string;
+  catalogNumber: string | null;
+  lotNumber: string | null;
+  expiryDate: string | null;
+  quantity: number;
+  notes: string | null;
+}
+
+interface Allocation {
+  id: string;
+  otRoomId: string;
+  startTime: string;
+  endTime: string | null;
+  status: string;
+}
+
 interface PatientSummary {
   id: string;
   firstName: string | null;
@@ -70,15 +104,52 @@ interface PatientSummary {
 
 type ApiFetch = <T>(path: string, options?: RequestInit) => Promise<T>;
 
+type DetailTab = 'team' | 'instruments' | 'implants' | 'ot' | 'ssi';
+
 const fullName = (p: PatientSummary | null | undefined) =>
   p ? [p.firstName, p.lastName].filter(Boolean).join(' ') || p.mrn || p.id : '';
 
+function hasPermission(permissions: string[], required: string): boolean {
+  if (permissions.length === 0) return true;
+  const requiredParts = required.split(':');
+  return permissions.some((granted) => {
+    if (granted === required) return true;
+    const grantedParts = granted.split(':');
+    if (grantedParts.length < 2 || requiredParts.length < 2) return false;
+    if (grantedParts[0] !== '*' && grantedParts[0] !== requiredParts[0]) return false;
+    if (grantedParts[1] !== '*' && grantedParts[1] !== requiredParts[1]) return false;
+    if (
+      grantedParts.length > 2 &&
+      requiredParts.length > 2 &&
+      grantedParts[2] !== '*' &&
+      grantedParts[2] !== requiredParts[2]
+    ) {
+      return false;
+    }
+    return true;
+  });
+}
+
 function statusTone(status: string): BadgeVariant {
-  if (status === 'completed') return 'success';
-  if (status === 'started') return 'warning';
-  if (status === 'cancelled') return 'critical';
-  if (status === 'checklist_done') return 'information';
+  const s = status.toLowerCase();
+  if (s === 'completed') return 'success';
+  if (s === 'started') return 'warning';
+  if (s === 'cancelled') return 'critical';
+  if (s === 'checklist_done') return 'information';
   return 'neutral';
+}
+
+function roomTone(status: string): BadgeVariant {
+  const s = status.toLowerCase();
+  return s === 'available' || s === 'operational' ? 'success' : 'warning';
+}
+
+function toLocalInput(iso: string | null | undefined): string {
+  if (!iso) return '';
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
 const CHECKLIST_STAGES = [
@@ -87,6 +158,16 @@ const CHECKLIST_STAGES = [
   { key: 'sign_out', label: 'Sign out (before leaving theatre)' },
 ] as const;
 
+const TEAM_ROLES = ['surgeon', 'assistant', 'anaesthetist', 'nurse', 'scout', 'technician', 'perfusionist'];
+const INSTRUMENT_STATUSES = ['booked', 'checked_in', 'sterilized', 'in_use', 'returned', 'decontaminated'];
+const DETAIL_TABS: { key: DetailTab; label: string }[] = [
+  { key: 'team', label: 'Team' },
+  { key: 'instruments', label: 'Instruments' },
+  { key: 'implants', label: 'Implants' },
+  { key: 'ot', label: 'OT allocation' },
+  { key: 'ssi', label: 'SSI flag' },
+];
+
 /**
  * OT / Surgery: the theatre list, the WHO surgical safety checklist, consumables, intra-op and
  * post-op notes, and the anaesthesia record with monitoring.
@@ -94,8 +175,8 @@ const CHECKLIST_STAGES = [
 export function SurgeryWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
   const auth = useOptionalAuth();
   const permissions = auth?.user?.permissions ?? [];
-  const canReadPatients = permissions.length === 0 || permissions.includes('patient:read:patient');
-  const canWriteSurgery = permissions.length === 0 || permissions.includes('surgery:write:surgery');
+  const canReadPatients = hasPermission(permissions, 'patient:read:patient');
+  const canWriteSurgery = hasPermission(permissions, 'surgery:write:surgery');
   const [rooms, setRooms] = useState<OtRoom[]>([]);
   const [schedules, setSchedules] = useState<Schedule[]>([]);
   const [names, setNames] = useState<Record<string, string>>({});
@@ -126,15 +207,20 @@ export function SurgeryWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
   // Realtime: another seat's write repaints this board without waiting for the poll.
   useRealtimeRefresh(['anaesthesia', 'encounter'], load);
 
+  const patientLabel = (patientId: string | null | undefined, patientName?: string | null) =>
+    patientName || (patientId ? names[patientId] ?? patientId.slice(0, 8) : '-');
+
   useEffect(() => {
     if (!canReadPatients) return;
-    const ids = [...new Set(schedules.map((s) => s.patientId))].filter((id) => id && !names[id]);
+    const ids = [...new Set(schedules.filter((s) => !s.patientName).map((s) => s.patientId))].filter(
+      (id) => id && names[id] === undefined,
+    );
     if (ids.length === 0) return;
     let cancelled = false;
     void Promise.all(
       ids.slice(0, 25).map((id) =>
         apiFetch<PatientSummary>(`/patients/${id}`)
-          .then((p) => [id, fullName(p)] as const)
+          .then((p) => [id, fullName(p) || id.slice(0, 8)] as const)
           .catch(() => [id, id.slice(0, 8)] as const),
       ),
     ).then((pairs) => {
@@ -185,10 +271,10 @@ export function SurgeryWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
         method: 'PATCH',
         body: JSON.stringify({ status }),
       });
-      setNotice(`${schedule.procedureName}: ${status.replace('_', ' ')}`);
+      setNotice(`${schedule.procedureName}: ${humanizeLabel(status)}`);
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : `Failed to set ${status}`);
+      setError(e instanceof Error ? e.message : `Failed to set ${humanizeLabel(status)}`);
     } finally {
       setBusy(false);
     }
@@ -245,6 +331,193 @@ export function SurgeryWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
     }
   }
 
+  // --- case details: team, instruments, implants, OT allocation, SSI ---------
+  const [detailTarget, setDetailTarget] = useState<Schedule | null>(null);
+  const [detailTab, setDetailTab] = useState<DetailTab>('team');
+  const [team, setTeam] = useState<TeamMember[]>([]);
+  const [instruments, setInstruments] = useState<Instrument[]>([]);
+  const [implants, setImplants] = useState<Implant[]>([]);
+  const [allocation, setAllocation] = useState<Allocation | null>(null);
+  const [teamForm, setTeamForm] = useState({ staffName: '', role: 'surgeon' });
+  const [instrumentForm, setInstrumentForm] = useState({ instrumentName: '', setName: '' });
+  const [implantForm, setImplantForm] = useState({
+    implantName: '',
+    catalogNumber: '',
+    lotNumber: '',
+    expiryDate: '',
+    quantity: '1',
+    notes: '',
+  });
+  const [allocForm, setAllocForm] = useState({ otRoomId: '', startTime: '', endTime: '' });
+  const [ssiNote, setSsiNote] = useState('');
+  const [ssiResult, setSsiResult] = useState<string | null>(null);
+
+  async function openDetails(schedule: Schedule) {
+    setError(null);
+    setDetailTarget(schedule);
+    setDetailTab('team');
+    setTeam([]);
+    setInstruments([]);
+    setImplants([]);
+    setAllocation(null);
+    setTeamForm({ staffName: '', role: 'surgeon' });
+    setInstrumentForm({ instrumentName: '', setName: '' });
+    setImplantForm({ implantName: '', catalogNumber: '', lotNumber: '', expiryDate: '', quantity: '1', notes: '' });
+    setSsiNote('');
+    setSsiResult(null);
+    const base = `/surgery/schedules/${schedule.id}`;
+    try {
+      const [teamList, instrumentList, implantList, allocationView] = await Promise.all([
+        apiFetch<TeamMember[]>(`${base}/team`).catch(() => [] as TeamMember[]),
+        apiFetch<Instrument[]>(`${base}/instruments`).catch(() => [] as Instrument[]),
+        apiFetch<Implant[]>(`${base}/implants`).catch(() => [] as Implant[]),
+        apiFetch<Allocation | null>(`${base}/ot-allocation`).catch(() => null),
+      ]);
+      const alloc = allocationView && allocationView.otRoomId ? allocationView : null;
+      setTeam(teamList ?? []);
+      setInstruments(instrumentList ?? []);
+      setImplants(implantList ?? []);
+      setAllocation(alloc);
+      setAllocForm(
+        alloc
+          ? { otRoomId: alloc.otRoomId, startTime: toLocalInput(alloc.startTime), endTime: toLocalInput(alloc.endTime) }
+          : { otRoomId: '', startTime: toLocalInput(schedule.scheduledStartAt), endTime: toLocalInput(schedule.scheduledEndAt) },
+      );
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to load the case details');
+    }
+  }
+
+  async function addTeamMember() {
+    if (!detailTarget || !teamForm.staffName.trim()) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await apiFetch(`/surgery/schedules/${detailTarget.id}/team`, {
+        method: 'POST',
+        body: JSON.stringify({ staffName: teamForm.staffName.trim(), role: teamForm.role }),
+      });
+      setTeam((await apiFetch<TeamMember[]>(`/surgery/schedules/${detailTarget.id}/team`).catch(() => team)) ?? team);
+      setTeamForm((current) => ({ ...current, staffName: '' }));
+      setNotice('Team member added');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to add the team member');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function addInstrument() {
+    if (!detailTarget || !instrumentForm.instrumentName.trim()) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await apiFetch(`/surgery/schedules/${detailTarget.id}/instruments`, {
+        method: 'POST',
+        body: JSON.stringify({
+          instrumentName: instrumentForm.instrumentName.trim(),
+          setName: instrumentForm.setName || undefined,
+        }),
+      });
+      setInstruments(
+        (await apiFetch<Instrument[]>(`/surgery/schedules/${detailTarget.id}/instruments`).catch(() => instruments)) ?? instruments,
+      );
+      setInstrumentForm((current) => ({ ...current, instrumentName: '', setName: '' }));
+      setNotice('Instrument recorded');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to add the instrument');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function updateInstrumentStatus(instrument: Instrument, status: string) {
+    if (!detailTarget) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await apiFetch(`/surgery/schedules/${detailTarget.id}/instruments/${instrument.id}/status`, {
+        method: 'PATCH',
+        body: JSON.stringify({ status }),
+      });
+      setInstruments(
+        (await apiFetch<Instrument[]>(`/surgery/schedules/${detailTarget.id}/instruments`).catch(() => instruments)) ?? instruments,
+      );
+      setNotice(`Instrument ${humanizeLabel(status).toLowerCase()}`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to update the instrument');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function addImplant() {
+    if (!detailTarget || !implantForm.implantName.trim()) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await apiFetch(`/surgery/schedules/${detailTarget.id}/implants`, {
+        method: 'POST',
+        body: JSON.stringify({
+          implantName: implantForm.implantName.trim(),
+          catalogNumber: implantForm.catalogNumber || undefined,
+          lotNumber: implantForm.lotNumber || undefined,
+          expiryDate: implantForm.expiryDate || undefined,
+          quantity: Number(implantForm.quantity) || 1,
+          notes: implantForm.notes || undefined,
+        }),
+      });
+      setImplants((await apiFetch<Implant[]>(`/surgery/schedules/${detailTarget.id}/implants`).catch(() => implants)) ?? implants);
+      setImplantForm({ implantName: '', catalogNumber: '', lotNumber: '', expiryDate: '', quantity: '1', notes: '' });
+      setNotice('Implant recorded');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to record the implant');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function saveAllocation() {
+    if (!detailTarget || !allocForm.otRoomId || !allocForm.startTime) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const saved = await apiFetch<Allocation>(`/surgery/schedules/${detailTarget.id}/ot-allocation`, {
+        method: 'POST',
+        body: JSON.stringify({
+          otRoomId: allocForm.otRoomId,
+          startTime: new Date(allocForm.startTime).toISOString(),
+          endTime: allocForm.endTime ? new Date(allocForm.endTime).toISOString() : undefined,
+        }),
+      });
+      setAllocation(saved);
+      setNotice('OT allocation saved');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to allocate the OT');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function flagSsi() {
+    if (!detailTarget || !ssiNote.trim()) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const result = await apiFetch<{ taskId?: string; status?: string }>(`/surgery/schedules/${detailTarget.id}/ssi-flag`, {
+        method: 'POST',
+        body: JSON.stringify({ note: ssiNote.trim() }),
+      });
+      setSsiNote('');
+      setSsiResult(result?.taskId ? String(result.taskId).slice(0, 8) : 'opened');
+      setNotice('SSI flagged for IPC follow-up');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to flag the SSI');
+    } finally {
+      setBusy(false);
+    }
+  }
+
   // --- WHO checklist --------------------------------------------------------
   const [checklistTarget, setChecklistTarget] = useState<Schedule | null>(null);
   const [checklist, setChecklist] = useState<WhoChecklist | null>(null);
@@ -252,6 +525,7 @@ export function SurgeryWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
   const [newStage, setNewStage] = useState('sign_in');
 
   async function openChecklist(schedule: Schedule) {
+    setError(null);
     setChecklistTarget(schedule);
     setChecklist(null);
     const path = `/surgery/schedules/${schedule.id}/checklist/who`;
@@ -266,6 +540,7 @@ export function SurgeryWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
   async function addChecklistItem() {
     if (!checklistTarget || !newItem) return;
     setBusy(true);
+    setError(null);
     try {
       await apiFetch(`/surgery/schedules/${checklistTarget.id}/checklist`, {
         method: 'POST',
@@ -283,6 +558,7 @@ export function SurgeryWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
   async function checkItem(item: ChecklistItem) {
     if (!checklistTarget || item.checked) return;
     setBusy(true);
+    setError(null);
     try {
       await apiFetch(`/surgery/schedules/${checklistTarget.id}/checklist/${item.id}/check`, { method: 'PATCH', body: '{}' });
       setChecklist(await apiFetch<WhoChecklist>(`/surgery/schedules/${checklistTarget.id}/checklist/who`));
@@ -300,6 +576,7 @@ export function SurgeryWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
   const [consumableQty, setConsumableQty] = useState('1');
 
   async function openConsumables(schedule: Schedule) {
+    setError(null);
     setConsumableTarget(schedule);
     setConsumables([]);
     try {
@@ -312,6 +589,7 @@ export function SurgeryWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
   async function addConsumable() {
     if (!consumableTarget || !consumableName) return;
     setBusy(true);
+    setError(null);
     try {
       await apiFetch(`/surgery/schedules/${consumableTarget.id}/consumables`, {
         method: 'POST',
@@ -337,6 +615,7 @@ export function SurgeryWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
   const [painScore, setPainScore] = useState('3');
 
   function openNote(schedule: Schedule, mode: 'intra' | 'post') {
+    setError(null);
     setNoteTarget(schedule);
     setNoteMode(mode);
     setEventName('');
@@ -346,6 +625,7 @@ export function SurgeryWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
   async function saveNote() {
     if (!noteTarget) return;
     setBusy(true);
+    setError(null);
     try {
       if (noteMode === 'intra') {
         await apiFetch(`/surgery/schedules/${noteTarget.id}/intra-op`, {
@@ -380,6 +660,7 @@ export function SurgeryWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
   async function startAnaesthesia() {
     if (!anaesthesiaTarget) return;
     setBusy(true);
+    setError(null);
     try {
       const record = await apiFetch<{ id: string }>('/anaesthesia/records', {
         method: 'POST',
@@ -401,6 +682,7 @@ export function SurgeryWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
   async function addMonitoring() {
     if (!anaesthesiaRecordId) return;
     setBusy(true);
+    setError(null);
     try {
       await apiFetch(`/anaesthesia/records/${anaesthesiaRecordId}/monitoring`, {
         method: 'POST',
@@ -431,15 +713,22 @@ export function SurgeryWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
   return (
     <div style={{ padding: 24 }}>
       <PageHeader
-        title="Theatre"
-        description="Theatre list, WHO checklist, consumables, intra-op, post-op and anaesthesia."
+        title={t('Theatre')}
+        description={t('Theatre list, WHO checklist, consumables, intra-op, post-op and anaesthesia.')}
         actions={
           <div style={{ display: 'flex', gap: 8 }}>
             <Button variant="outline" onClick={() => void load()}>
-              Refresh
+              {t('Refresh')}
             </Button>
             <Can anyOf="surgery:write:surgery">
-              <Button onClick={() => setNewOpen(true)}>Book a case</Button>
+              <Button
+                onClick={() => {
+                  setError(null);
+                  setNewOpen(true);
+                }}
+              >
+                {t('Book a case')}
+              </Button>
             </Can>
           </div>
         }
@@ -450,71 +739,83 @@ export function SurgeryWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
 
       <Stack gap={16}>
         <ContentPanel>
-          <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Theatres</h2>
+          <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>{t('Theatres')}</h2>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            {rooms.length === 0 ? <span style={{ fontSize: 13, color: 'var(--sq-fg-muted)' }}>No theatres configured.</span> : null}
+            {rooms.length === 0 ? <span style={{ fontSize: 13, color: 'var(--sq-fg-muted)' }}>{t('No theatres configured.')}</span> : null}
             {rooms.map((room) => (
-              <Badge key={room.id} variant={room.status === 'available' ? 'success' : 'warning'}>
-                {room.name} · {room.status}
+              <Badge key={room.id} variant={roomTone(room.status)}>
+                {room.name} · {humanizeLabel(room.status)}
               </Badge>
             ))}
           </div>
         </ContentPanel>
 
         <ContentPanel>
-          <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Theatre list</h2>
+          <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>{t('Theatre list')}</h2>
           <Table>
-            <TableHead>
+            <TableHeader>
               <TableRow>
-                <TableHeader>Patient</TableHeader>
-                <TableHeader>Procedure</TableHeader>
-                <TableHeader>Start</TableHeader>
-                <TableHeader>Status</TableHeader>
-                <TableHeader />
+                <TableHead>{t('Patient')}</TableHead>
+                <TableHead>{t('Procedure')}</TableHead>
+                <TableHead>{t('Start')}</TableHead>
+                <TableHead>{t('Status')}</TableHead>
+                <TableHead />
               </TableRow>
-            </TableHead>
+            </TableHeader>
             <TableBody>
               {schedules.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={5}>No cases booked.</TableCell>
+                  <TableCell colSpan={5}>{t('No cases booked.')}</TableCell>
                 </TableRow>
               ) : null}
               {schedules.map((schedule) => (
                 <TableRow key={schedule.id}>
-                  <TableCell>{names[schedule.patientId] ?? schedule.patientId.slice(0, 8)}</TableCell>
+                  <TableCell>{patientLabel(schedule.patientId, schedule.patientName)}</TableCell>
                   <TableCell>
                     {schedule.procedureName} {schedule.specialty ? <span style={{ color: 'var(--sq-fg-muted)' }}>· {schedule.specialty}</span> : null}
                   </TableCell>
                   <TableCell>{schedule.scheduledStartAt ? new Date(schedule.scheduledStartAt).toLocaleString() : '—'}</TableCell>
                   <TableCell>
-                    <Badge variant={statusTone(schedule.status)}>{schedule.status.replace('_', ' ')}</Badge>
+                    <Badge variant={statusTone(schedule.status)}>{humanizeLabel(schedule.status)}</Badge>
                   </TableCell>
                   <TableCell>
                     <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                       {schedule.status === 'scheduled' ? (
                         <Can anyOf="surgery:write:surgery">
                           <Button size="sm" variant="outline" disabled={busy} onClick={() => void setStatus(schedule, 'confirmed')}>
-                            Confirm
+                            {t('Confirm')}
                           </Button>
                         </Can>
                       ) : null}
                       {!schedule.consentId && schedule.status !== 'completed' && schedule.status !== 'cancelled' ? (
                         <Can anyOf="surgery:write:surgery">
-                          <Button size="sm" variant="outline" disabled={busy} onClick={() => { setConsentSignedBy(''); setConsentTarget(schedule); }}>
-                            Consent
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            disabled={busy}
+                            onClick={() => {
+                              setError(null);
+                              setConsentSignedBy('');
+                              setConsentTarget(schedule);
+                            }}
+                          >
+                            {t('Consent')}
                           </Button>
                         </Can>
                       ) : null}
                       <Button size="sm" variant="outline" disabled={busy} onClick={() => void openChecklist(schedule)}>
-                        Checklist
+                        {t('Checklist')}
                       </Button>
                       <Button size="sm" variant="outline" disabled={busy} onClick={() => void openConsumables(schedule)}>
-                        Consumables
+                        {t('Consumables')}
+                      </Button>
+                      <Button size="sm" variant="outline" disabled={busy} onClick={() => void openDetails(schedule)}>
+                        {t('Details')}
                       </Button>
                       {schedule.status === 'confirmed' || schedule.status === 'checklist_done' ? (
                         <Can anyOf="surgery:write:surgery">
                           <Button size="sm" disabled={busy} onClick={() => void setStatus(schedule, 'started')}>
-                            Start
+                            {t('Start')}
                           </Button>
                         </Can>
                       ) : null}
@@ -525,7 +826,7 @@ export function SurgeryWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
                               Intra-op
                             </Button>
                             <Button size="sm" disabled={busy} onClick={() => void setStatus(schedule, 'completed')}>
-                              Complete
+                              {t('Complete')}
                             </Button>
                           </>
                         </Can>
@@ -538,8 +839,16 @@ export function SurgeryWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
                         </Can>
                       ) : null}
                       <Can anyOf="anaesthesia:write:anaesthesia">
-                        <Button size="sm" variant="outline" disabled={busy} onClick={() => setAnaesthesiaTarget(schedule)}>
-                          Anaesthesia
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          disabled={busy}
+                          onClick={() => {
+                            setError(null);
+                            setAnaesthesiaTarget(schedule);
+                          }}
+                        >
+                          {t('Anaesthesia')}
                         </Button>
                       </Can>
                     </div>
@@ -552,16 +861,229 @@ export function SurgeryWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
       </Stack>
 
       <Modal
+        open={Boolean(detailTarget)}
+        onClose={() => setDetailTarget(null)}
+        title="Case details"
+        description={detailTarget?.procedureName}
+        footer={
+          <Button variant="outline" onClick={() => setDetailTarget(null)}>
+            {t('Close')}
+          </Button>
+        }
+      >
+        <Stack gap={14}>
+          {error ? <StatusIndicator tone="critical" label={error} /> : null}
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+            {DETAIL_TABS.map((tab) => (
+              <Button
+                key={tab.key}
+                size="sm"
+                variant={detailTab === tab.key ? 'primary' : 'outline'}
+                onClick={() => setDetailTab(tab.key)}
+              >
+                {tab.label}
+              </Button>
+            ))}
+          </div>
+
+          {detailTab === 'team' ? (
+            <Stack gap={10}>
+              {team.length === 0 ? <span style={{ fontSize: 13, color: 'var(--sq-fg-muted)' }}>No team members recorded.</span> : null}
+              {team.map((member) => (
+                <div key={member.id} style={{ fontSize: 14 }}>
+                  {member.staffName} · {humanizeLabel(member.role)}
+                </div>
+              ))}
+              {canWriteSurgery ? (
+                <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end', flexWrap: 'wrap' }}>
+                  <div style={{ flex: 1, minWidth: 160 }}>
+                    <Input label="Staff name" value={teamForm.staffName} onChange={(e) => setTeamForm({ ...teamForm, staffName: e.target.value })} />
+                  </div>
+                  <div style={{ width: 160 }}>
+                    <Select label={t('Role')} value={teamForm.role} onChange={(e) => setTeamForm({ ...teamForm, role: e.target.value })}>
+                      {TEAM_ROLES.map((role) => (
+                        <option key={role} value={role}>
+                          {humanizeLabel(role)}
+                        </option>
+                      ))}
+                    </Select>
+                  </div>
+                  <Button variant="outline" disabled={!teamForm.staffName.trim() || busy} onClick={() => void addTeamMember()}>
+                    Add member
+                  </Button>
+                </div>
+              ) : null}
+            </Stack>
+          ) : null}
+
+          {detailTab === 'instruments' ? (
+            <Stack gap={10}>
+              {instruments.length === 0 ? <span style={{ fontSize: 13, color: 'var(--sq-fg-muted)' }}>No instruments recorded.</span> : null}
+              {instruments.map((instrument) => (
+                <div key={instrument.id} style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', fontSize: 14 }}>
+                  <span>
+                    {instrument.instrumentName}
+                    {instrument.setName ? ` · ${instrument.setName}` : ''}
+                  </span>
+                  <Badge variant={instrument.status === 'returned' ? 'success' : instrument.status === 'in_use' ? 'warning' : 'neutral'}>
+                    {humanizeLabel(instrument.status)}
+                  </Badge>
+                  {canWriteSurgery ? (
+                    <select
+                      aria-label={`Status for ${instrument.instrumentName}`}
+                      value={instrument.status}
+                      disabled={busy}
+                      onChange={(e) => void updateInstrumentStatus(instrument, e.target.value)}
+                    >
+                      {INSTRUMENT_STATUSES.map((status) => (
+                        <option key={status} value={status}>
+                          {humanizeLabel(status)}
+                        </option>
+                      ))}
+                    </select>
+                  ) : null}
+                </div>
+              ))}
+              {canWriteSurgery ? (
+                <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end', flexWrap: 'wrap' }}>
+                  <div style={{ flex: 1, minWidth: 160 }}>
+                    <Input
+                      label="Instrument name"
+                      value={instrumentForm.instrumentName}
+                      onChange={(e) => setInstrumentForm({ ...instrumentForm, instrumentName: e.target.value })}
+                    />
+                  </div>
+                  <div style={{ flex: 1, minWidth: 140 }}>
+                    <Input
+                      label="Set name"
+                      value={instrumentForm.setName}
+                      onChange={(e) => setInstrumentForm({ ...instrumentForm, setName: e.target.value })}
+                    />
+                  </div>
+                  <Button variant="outline" disabled={!instrumentForm.instrumentName.trim() || busy} onClick={() => void addInstrument()}>
+                    Add instrument
+                  </Button>
+                </div>
+              ) : null}
+            </Stack>
+          ) : null}
+
+          {detailTab === 'implants' ? (
+            <Stack gap={10}>
+              {implants.length === 0 ? <span style={{ fontSize: 13, color: 'var(--sq-fg-muted)' }}>No implants recorded.</span> : null}
+              {implants.map((implant) => (
+                <div key={implant.id} style={{ fontSize: 14 }}>
+                  {implant.implantName} × {implant.quantity}
+                  {implant.catalogNumber ? ` · catalog ${implant.catalogNumber}` : ''}
+                  {implant.lotNumber ? ` · lot ${implant.lotNumber}` : ''}
+                  {implant.expiryDate ? ` · exp ${implant.expiryDate}` : ''}
+                </div>
+              ))}
+              {canWriteSurgery ? (
+                <Stack gap={8}>
+                  <Input label="Implant name" value={implantForm.implantName} onChange={(e) => setImplantForm({ ...implantForm, implantName: e.target.value })} />
+                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                    <Input
+                      label="Catalog number"
+                      value={implantForm.catalogNumber}
+                      onChange={(e) => setImplantForm({ ...implantForm, catalogNumber: e.target.value })}
+                    />
+                    <Input label="Lot number" value={implantForm.lotNumber} onChange={(e) => setImplantForm({ ...implantForm, lotNumber: e.target.value })} />
+                  </div>
+                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                    <Input
+                      label="Implant expiry"
+                      type="date"
+                      value={implantForm.expiryDate}
+                      onChange={(e) => setImplantForm({ ...implantForm, expiryDate: e.target.value })}
+                    />
+                    <Input
+                      label={t('Quantity')}
+                      type="number"
+                      value={implantForm.quantity}
+                      onChange={(e) => setImplantForm({ ...implantForm, quantity: e.target.value })}
+                    />
+                  </div>
+                  <Input label="Implant notes" value={implantForm.notes} onChange={(e) => setImplantForm({ ...implantForm, notes: e.target.value })} />
+                  <Button variant="outline" disabled={!implantForm.implantName.trim() || busy} onClick={() => void addImplant()}>
+                    Add implant
+                  </Button>
+                </Stack>
+              ) : null}
+            </Stack>
+          ) : null}
+
+          {detailTab === 'ot' ? (
+            <Stack gap={10}>
+              {allocation ? (
+                <span style={{ fontSize: 14 }}>
+                  {rooms.find((room) => room.id === allocation.otRoomId)?.name ?? allocation.otRoomId.slice(0, 8)} ·{' '}
+                  {new Date(allocation.startTime).toLocaleString()} →{' '}
+                  {allocation.endTime ? new Date(allocation.endTime).toLocaleString() : 'open'} · {humanizeLabel(allocation.status)}
+                </span>
+              ) : (
+                <span style={{ fontSize: 13, color: 'var(--sq-fg-muted)' }}>No OT allocation yet.</span>
+              )}
+              {canWriteSurgery ? (
+                <>
+                  <Select label="OT room" value={allocForm.otRoomId} onChange={(e) => setAllocForm({ ...allocForm, otRoomId: e.target.value })}>
+                    <option value="">Choose a theatre</option>
+                    {rooms.map((room) => (
+                      <option key={room.id} value={room.id}>
+                        {room.name} · {room.code}
+                      </option>
+                    ))}
+                  </Select>
+                  <Input
+                    label="Allocation start"
+                    type="datetime-local"
+                    value={allocForm.startTime}
+                    onChange={(e) => setAllocForm({ ...allocForm, startTime: e.target.value })}
+                  />
+                  <Input
+                    label="Allocation end"
+                    type="datetime-local"
+                    value={allocForm.endTime}
+                    onChange={(e) => setAllocForm({ ...allocForm, endTime: e.target.value })}
+                  />
+                  <Button variant="outline" disabled={!allocForm.otRoomId || !allocForm.startTime || busy} onClick={() => void saveAllocation()}>
+                    Save allocation
+                  </Button>
+                </>
+              ) : null}
+            </Stack>
+          ) : null}
+
+          {detailTab === 'ssi' ? (
+            <Stack gap={10}>
+              <span style={{ fontSize: 13, color: 'var(--sq-fg-muted)' }}>
+                Flags a suspected surgical site infection and opens a high-priority IPC follow-up task.
+              </span>
+              {ssiResult ? <StatusIndicator tone="success" label={`SSI flagged — task ${ssiResult}`} /> : null}
+              {canWriteSurgery ? (
+                <>
+                  <Input label="SSI note" value={ssiNote} onChange={(e) => setSsiNote(e.target.value)} />
+                  <Button variant="outline" disabled={!ssiNote.trim() || busy} onClick={() => void flagSsi()}>
+                    Flag SSI
+                  </Button>
+                </>
+              ) : null}
+            </Stack>
+          ) : null}
+        </Stack>
+      </Modal>
+
+      <Modal
         open={newOpen}
         onClose={() => setNewOpen(false)}
         title="Book a theatre case"
         footer={
           <>
             <Button variant="outline" onClick={() => setNewOpen(false)}>
-              Cancel
+              {t('Cancel')}
             </Button>
             <Button loading={busy} disabled={!patient || !procedure || !startAt} onClick={() => void createSchedule()}>
-              Book
+              {t('Book')}
             </Button>
           </>
         }
@@ -570,10 +1092,10 @@ export function SurgeryWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
           {error ? <StatusIndicator tone="critical" label={error} /> : null}
           <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end' }}>
             <div style={{ flex: 1 }}>
-              <Input label="Patient search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Name, MRN or phone" />
+              <Input label={t('Patient search')} value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('Name, MRN or phone')} />
             </div>
             <Button variant="outline" onClick={() => void searchPatients()}>
-              Search
+              {t('Search')}
             </Button>
           </div>
           {results.length > 0 ? (
@@ -585,8 +1107,8 @@ export function SurgeryWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
               ))}
             </div>
           ) : null}
-          <Input label="Procedure" value={procedure} onChange={(e) => setProcedure(e.target.value)} placeholder="e.g. Laparoscopic cholecystectomy" />
-          <Input label="Start" type="datetime-local" value={startAt} onChange={(e) => setStartAt(e.target.value)} />
+          <Input label={t('Procedure')} value={procedure} onChange={(e) => setProcedure(e.target.value)} placeholder="e.g. Laparoscopic cholecystectomy" />
+          <Input label={t('Start')} type="datetime-local" value={startAt} onChange={(e) => setStartAt(e.target.value)} />
           <Input label="End" type="datetime-local" value={endAt} onChange={(e) => setEndAt(e.target.value)} />
           <span style={{ fontSize: 12, color: 'var(--sq-fg-muted)' }}>
             Patient, procedure and start time are required. A signed consent is required before the case can be started.
@@ -607,7 +1129,7 @@ export function SurgeryWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
         description={checklistTarget?.procedureName}
         footer={
           <Button variant="outline" onClick={() => setChecklistTarget(null)}>
-            Close
+            {t('Close')}
           </Button>
         }
       >
@@ -644,10 +1166,10 @@ export function SurgeryWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
                 </Select>
               </div>
               <div style={{ flex: 1 }}>
-                <Input label="Item" value={newItem} onChange={(e) => setNewItem(e.target.value)} placeholder="e.g. Antibiotic prophylaxis given" />
+                <Input label={t('Item')} value={newItem} onChange={(e) => setNewItem(e.target.value)} placeholder="e.g. Antibiotic prophylaxis given" />
               </div>
               <Button variant="outline" disabled={!newItem || busy} onClick={() => void addChecklistItem()}>
-                Add
+                {t('Add')}
               </Button>
             </div>
           </Can>
@@ -657,11 +1179,11 @@ export function SurgeryWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
       <Modal
         open={Boolean(consumableTarget)}
         onClose={() => setConsumableTarget(null)}
-        title="Consumables"
+        title={t('Consumables')}
         description={consumableTarget?.procedureName}
         footer={
           <Button variant="outline" onClick={() => setConsumableTarget(null)}>
-            Close
+            {t('Close')}
           </Button>
         }
       >
@@ -676,13 +1198,13 @@ export function SurgeryWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
           <Can anyOf="surgery:write:surgery">
             <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end' }}>
               <div style={{ flex: 1 }}>
-                <Input label="Item" value={consumableName} onChange={(e) => setConsumableName(e.target.value)} />
+                <Input label={t('Item')} value={consumableName} onChange={(e) => setConsumableName(e.target.value)} />
               </div>
               <div style={{ width: 100 }}>
-                <Input label="Qty" type="number" value={consumableQty} onChange={(e) => setConsumableQty(e.target.value)} />
+                <Input label={t('Qty')} type="number" value={consumableQty} onChange={(e) => setConsumableQty(e.target.value)} />
               </div>
               <Button variant="outline" disabled={!consumableName || busy} onClick={() => void addConsumable()}>
-                Add
+                {t('Add')}
               </Button>
             </div>
           </Can>
@@ -697,10 +1219,10 @@ export function SurgeryWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
         footer={
           <>
             <Button variant="outline" onClick={() => setNoteTarget(null)}>
-              Cancel
+              {t('Cancel')}
             </Button>
             <Button loading={busy} onClick={() => void saveNote()}>
-              Save
+              {t('Save')}
             </Button>
           </>
         }
@@ -708,23 +1230,23 @@ export function SurgeryWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
         {error ? <StatusIndicator tone="critical" label={error} /> : null}
         {noteMode === 'intra' ? (
           <Stack gap={12}>
-            <Input label="Event" value={eventName} onChange={(e) => setEventName(e.target.value)} placeholder="e.g. Incision, specimen sent" />
-            <Input label="Notes" value={eventNotes} onChange={(e) => setEventNotes(e.target.value)} />
+            <Input label={t('Event')} value={eventName} onChange={(e) => setEventName(e.target.value)} placeholder="e.g. Incision, specimen sent" />
+            <Input label={t('Notes')} value={eventNotes} onChange={(e) => setEventNotes(e.target.value)} />
           </Stack>
         ) : (
           <Stack gap={12}>
             <Select label="Condition" value={condition} onChange={(e) => setCondition(e.target.value)}>
               <option value="stable">Stable</option>
               <option value="guarded">Guarded</option>
-              <option value="critical">Critical</option>
+              <option value="critical">{t('Critical')}</option>
             </Select>
             <Select label="Destination" value={destination} onChange={(e) => setDestination(e.target.value)}>
-              <option value="ward">Ward</option>
-              <option value="icu">ICU</option>
+              <option value="ward">{t('Ward')}</option>
+              <option value="icu">{t('ICU')}</option>
               <option value="recovery">Recovery</option>
               <option value="stepdown">Step-down</option>
             </Select>
-            <Input label="Pain score" type="number" value={painScore} onChange={(e) => setPainScore(e.target.value)} />
+            <Input label={t('Pain score')} type="number" value={painScore} onChange={(e) => setPainScore(e.target.value)} />
           </Stack>
         )}
       </Modal>
@@ -735,7 +1257,7 @@ export function SurgeryWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
           setAnaesthesiaTarget(null);
           setAnaesthesiaRecordId(null);
         }}
-        title="Anaesthesia"
+        title={t('Anaesthesia')}
         description={anaesthesiaTarget?.procedureName}
         footer={
           <Button
@@ -745,7 +1267,7 @@ export function SurgeryWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
               setAnaesthesiaRecordId(null);
             }}
           >
-            Close
+            {t('Close')}
           </Button>
         }
       >
@@ -767,12 +1289,12 @@ export function SurgeryWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
             <>
               <div style={{ fontSize: 13, color: 'var(--sq-fg-muted)' }}>Record started. Enter a monitoring set.</div>
               <div style={{ display: 'flex', gap: 12 }}>
-                <Input label="Systolic" type="number" value={monitoring.systolic} onChange={(e) => setMonitoring({ ...monitoring, systolic: e.target.value })} />
-                <Input label="Diastolic" type="number" value={monitoring.diastolic} onChange={(e) => setMonitoring({ ...monitoring, diastolic: e.target.value })} />
+                <Input label={t('Systolic')} type="number" value={monitoring.systolic} onChange={(e) => setMonitoring({ ...monitoring, systolic: e.target.value })} />
+                <Input label={t('Diastolic')} type="number" value={monitoring.diastolic} onChange={(e) => setMonitoring({ ...monitoring, diastolic: e.target.value })} />
               </div>
               <div style={{ display: 'flex', gap: 12 }}>
-                <Input label="Heart rate" type="number" value={monitoring.heartRate} onChange={(e) => setMonitoring({ ...monitoring, heartRate: e.target.value })} />
-                <Input label="SpO2" type="number" value={monitoring.spo2} onChange={(e) => setMonitoring({ ...monitoring, spo2: e.target.value })} />
+                <Input label={t('Heart rate')} type="number" value={monitoring.heartRate} onChange={(e) => setMonitoring({ ...monitoring, heartRate: e.target.value })} />
+                <Input label={t('SpO2')} type="number" value={monitoring.spo2} onChange={(e) => setMonitoring({ ...monitoring, spo2: e.target.value })} />
               </div>
               <Button loading={busy} onClick={() => void addMonitoring()}>
                 Record monitoring
@@ -790,7 +1312,7 @@ export function SurgeryWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
         footer={
           <>
             <Button variant="outline" onClick={() => setConsentTarget(null)}>
-              Cancel
+              {t('Cancel')}
             </Button>
             <Button loading={busy} disabled={!consentSignedBy.trim()} onClick={() => void recordConsent()}>
               Attach consent

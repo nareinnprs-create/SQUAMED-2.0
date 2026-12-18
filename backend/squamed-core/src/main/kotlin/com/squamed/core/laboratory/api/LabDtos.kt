@@ -10,6 +10,7 @@ import com.squamed.core.laboratory.domain.LabResultAmendment
 import com.squamed.core.laboratory.domain.LabTestRequest
 import com.squamed.core.laboratory.domain.QcRun
 import com.squamed.core.laboratory.domain.SpecimenCustody
+import java.math.BigDecimal
 import java.time.Instant
 import java.util.UUID
 
@@ -66,6 +67,8 @@ data class CreateReferenceRangeDto(
   val ageMaxYears: Int = 200,
   val rangeText: String,
   val hospitalId: UUID? = null,
+  val lowValue: BigDecimal? = null,
+  val highValue: BigDecimal? = null,
 )
 
 data class ReferenceRangeView(
@@ -77,6 +80,8 @@ data class ReferenceRangeView(
   val ageMaxYears: Int,
   val rangeText: String,
   val isActive: Boolean,
+  val lowValue: BigDecimal? = null,
+  val highValue: BigDecimal? = null,
 ) {
   companion object {
     fun from(entity: LabReferenceRange) =
@@ -89,6 +94,8 @@ data class ReferenceRangeView(
         ageMaxYears = entity.ageMaxYears,
         rangeText = entity.rangeText,
         isActive = entity.isActive,
+        lowValue = entity.lowValue,
+        highValue = entity.highValue,
       )
   }
 }
@@ -261,10 +268,40 @@ data class LabTestRequestView(
   val deltaPercent: Double?,
   val isDeltaBlocked: Boolean,
   val enteredVia: String,
+  val abnormalFlag: String? = null,
 ) {
   companion object {
-    fun from(entity: LabTestRequest) =
-      LabTestRequestView(
+    fun from(entity: LabTestRequest): LabTestRequestView {
+      val value = entity.resultValue?.trim()?.toDoubleOrNull()
+      val range = entity.referenceRange?.trim()
+      val bounds = range?.split("-")?.takeIf { it.size == 2 }
+      val low = bounds?.get(0)?.trim()?.toDoubleOrNull()
+      val high = bounds?.get(1)?.trim()?.toDoubleOrNull()
+      val flag =
+        when {
+          value == null -> {
+            if (entity.isAbnormal) "A" else "N"
+          }
+
+          low != null && high != null -> {
+            if (value < low) {
+              "L"
+            } else if (value > high) {
+              "H"
+            } else {
+              "N"
+            }
+          }
+
+          entity.isAbnormal -> {
+            "A"
+          }
+
+          else -> {
+            "N"
+          }
+        }
+      return LabTestRequestView(
         id = entity.id,
         labOrderId = entity.labOrderId,
         testCode = entity.testCode,
@@ -281,7 +318,9 @@ data class LabTestRequestView(
         deltaPercent = entity.deltaPercent,
         isDeltaBlocked = entity.isDeltaBlocked,
         enteredVia = entity.enteredVia,
+        abnormalFlag = flag,
       )
+    }
   }
 }
 

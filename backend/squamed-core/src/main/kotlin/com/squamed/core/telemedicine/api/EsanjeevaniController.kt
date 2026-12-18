@@ -20,7 +20,7 @@ import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 import java.util.UUID
 
-/** H3.5: eSanjeevani referrals, tracked from creation to completion. */
+/** H3.5: eSanjeevani referrals, tracked from creation to completion (sandbox or live endpoint). */
 @RestController
 @RequestMapping("/api/v1/telemedicine/esanjeevani")
 class EsanjeevaniController(
@@ -30,23 +30,27 @@ class EsanjeevaniController(
   private fun hospitalId(principal: SquamedPrincipal): UUID =
     tenantResolver.pinOrDefault(principal, null) ?: throw IllegalArgumentException("HOSPITAL_REQUIRED")
 
+  @GetMapping("/status")
+  @RequiresPermission("esanjeevani:read:referral")
+  fun status(): ApiResponse<Map<String, Any?>> = ApiResponse.ok(service.status())
+
   @PostMapping
   @ResponseStatus(HttpStatus.CREATED)
-  @RequiresPermission("scheduling:write:appointment")
+  @RequiresPermission("esanjeevani:write:referral")
   fun create(
     @RequestBody dto: EsanjeevaniCreateDto,
     @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ApiResponse<EsanjeevaniReferralView> = ApiResponse.ok(service.create(hospitalId(principal), dto, principal.userId))
 
   @GetMapping
-  @RequiresPermission("scheduling:read:appointment")
+  @RequiresPermission("esanjeevani:read:referral")
   fun list(
     @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ApiResponse<List<EsanjeevaniReferralView>> = ApiResponse.ok(service.list(tenantResolver.pinOrDefault(principal, null)))
 
-  // H3.5: post the referral to the configured eSanjeevani endpoint and record the answer.
+  // H3.5: post the referral to the configured eSanjeevani endpoint (or simulate in sandbox).
   @PostMapping("/{id}/send")
-  @RequiresPermission("scheduling:write:appointment")
+  @RequiresPermission("esanjeevani:write:referral")
   fun send(
     @PathVariable id: UUID,
     @RequestBody(required = false) dto: EsanjeevaniSendDto?,
@@ -54,7 +58,7 @@ class EsanjeevaniController(
   ): ApiResponse<EsanjeevaniReferralView> = ApiResponse.ok(service.send(hospitalId(principal), id, dto?.endpointUrl, principal.userId))
 
   @PostMapping("/{id}/status")
-  @RequiresPermission("scheduling:write:appointment")
+  @RequiresPermission("esanjeevani:write:referral")
   fun updateStatus(
     @PathVariable id: UUID,
     @RequestBody dto: EsanjeevaniStatusDto,

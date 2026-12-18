@@ -1,6 +1,6 @@
 'use client';
 
-import { Button, PatientBanner, t } from '@squamed/ui';
+import { Button, PatientBanner, useI18n } from '@squamed/ui';
 import { useShellStore } from '@/lib/shell-store';
 
 /**
@@ -10,6 +10,7 @@ import { useShellStore } from '@/lib/shell-store';
  * banner's close button — no route-based auto-clear.
  */
 export function PatientContextBar() {
+  const { t } = useI18n();
   const patient = useShellStore((state) => state.activePatient);
   const visit = useShellStore((state) => state.activeVisit);
   const setPatient = useShellStore((state) => state.setPatient);

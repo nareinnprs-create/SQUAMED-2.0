@@ -15,9 +15,11 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  t,
 } from '@squamed/ui';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 import { Can } from '@/components/can';
+import { formatIndianDateTime } from '@/lib/format-inr';
 import { useApi } from '../../../lib/use-api';
 
 interface AuditLogView {
@@ -119,8 +121,8 @@ export default function AuditPage() {
   return (
     <div style={{ padding: 24 }}>
       <PageHeader
-        title="Audit Viewer"
-        description="Append-only audit trail, hash-chained per tenant (ADR-9). Verify integrity and review who did what, from which device."
+        title={t('Audit Viewer')}
+        description={t('Append-only audit trail, hash-chained per tenant (ADR-9). Verify integrity and review who did what, from which device.')}
         actions={
           <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
             <div style={{ width: 140 }}>
@@ -144,7 +146,7 @@ export default function AuditPage() {
               </Button>
             </Can>
             <Button variant="outline" size="sm" onClick={() => void load()}>
-              Refresh
+              {t('Refresh')}
             </Button>
           </div>
         }
@@ -158,14 +160,14 @@ export default function AuditPage() {
           <ContentPanel>
             <Stack gap={8}>
               <span style={{ fontSize: 13 }}>
-                {String(evidence.satisfied ?? 0)} satisfied � {String(evidence.partial ?? 0)} partial � {String(evidence.missing ?? 0)} missing
+                {String(evidence.satisfied ?? 0)} satisfied · {String(evidence.partial ?? 0)} partial · {String(evidence.missing ?? 0)} missing
               </span>
               <Table>
                 <TableHeader>
                   <TableRow>
                     <TableHead>Control</TableHead>
                     <TableHead>Standard</TableHead>
-                    <TableHead>Status</TableHead>
+                    <TableHead>{t('Status')}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -201,7 +203,7 @@ export default function AuditPage() {
                     <TableRow>
                       <TableHead>Tenant</TableHead>
                       <TableHead>Seq</TableHead>
-                      <TableHead>Reason</TableHead>
+                      <TableHead>{t('Reason')}</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -223,12 +225,12 @@ export default function AuditPage() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>When</TableHead>
-                <TableHead>Actor</TableHead>
-                <TableHead>Action</TableHead>
+                <TableHead>{t('When')}</TableHead>
+                <TableHead>{t('Actor')}</TableHead>
+                <TableHead>{t('Action')}</TableHead>
                 <TableHead>Entity</TableHead>
-                <TableHead>Request</TableHead>
-                <TableHead>Status</TableHead>
+                <TableHead>{t('Request')}</TableHead>
+                <TableHead>{t('Status')}</TableHead>
                 <TableHead>Chain</TableHead>
                 <TableHead>Device</TableHead>
               </TableRow>
@@ -241,7 +243,7 @@ export default function AuditPage() {
               ) : (
                 logs.map((log) => (
                   <TableRow key={log.id}>
-                    <TableCell style={{ fontSize: 12 }}>{log.occurredAt ? new Date(log.occurredAt).toLocaleString() : '-'}</TableCell>
+                    <TableCell style={{ fontSize: 12 }}>{log.occurredAt ? formatIndianDateTime(log.occurredAt) : '-'}</TableCell>
                     <TableCell style={{ fontSize: 12 }}>{log.actorEmail ?? log.actorUserId?.slice(0, 8) ?? 'system'}</TableCell>
                     <TableCell>
                       <Badge variant={log.responseStatus && log.responseStatus >= 400 ? 'critical' : 'information'}>{log.action}</Badge>

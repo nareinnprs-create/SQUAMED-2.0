@@ -1,5 +1,6 @@
-'use client'
+'use client';
 
+import { t } from '@squamed/ui';
 import { useCallback, useEffect, useState } from 'react'
 import {
   Badge,
@@ -21,6 +22,7 @@ import {
 import type { BadgeVariant } from '@squamed/ui'
 import { useApi } from '@/lib/use-api'
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
+import { statusLabel } from '@/lib/labels';
 
 interface FhirBundle {
   resourceType: string
@@ -470,7 +472,7 @@ export default function IntegrationsPage() {
   return (
     <div style={{ padding: 24 }}>
       <PageHeader
-        title="Integrations"
+        title={t('Integrations')}
         description="FHIR, HL7 and connection management."
         actions={
           hl7Health ? (
@@ -487,8 +489,8 @@ export default function IntegrationsPage() {
 
       <Tabs value={activeTab} onValueChange={setActiveTab}>
         <TabsList style={{ marginBottom: 16 }}>
-          <TabsTrigger value="fhir">FHIR Resources</TabsTrigger>
-          <TabsTrigger value="hl7">HL7 Sandbox</TabsTrigger>
+          <TabsTrigger value="fhir">{t('FHIR Resources')}</TabsTrigger>
+          <TabsTrigger value="hl7">{t('HL7 Sandbox')}</TabsTrigger>
           <TabsTrigger value="connections">Connections</TabsTrigger>
         </TabsList>
 
@@ -504,7 +506,7 @@ export default function IntegrationsPage() {
               }}
             >
               <Stack gap={6}>
-                <strong style={{ fontSize: 14 }}>FHIR Resources</strong>
+                <strong style={{ fontSize: 14 }}>{t('FHIR Resources')}</strong>
                 <code
                   style={{
                     fontSize: 11,
@@ -519,7 +521,7 @@ export default function IntegrationsPage() {
                 </code>
               </Stack>
               <Button size="sm" variant="outline" loading={fhirLoading} onClick={() => void loadFhir()}>
-                Refresh
+                {t('Refresh')}
               </Button>
             </div>
 
@@ -631,7 +633,7 @@ export default function IntegrationsPage() {
                 marginBottom: 12,
               }}
             >
-              <strong style={{ fontSize: 14 }}>HL7 Sandbox</strong>
+              <strong style={{ fontSize: 14 }}>{t('HL7 Sandbox')}</strong>
               <Button size="sm" variant="outline" onClick={() => setRaw(SAMPLE_ADT_A04)}>
                 Load sample ADT
               </Button>
@@ -684,7 +686,7 @@ export default function IntegrationsPage() {
                     <table style={fullWidthTable}>
                       <thead>
                         <tr>
-                          <th style={tableHeaderStyle}>Type</th>
+                          <th style={tableHeaderStyle}>{t('Type')}</th>
                           <th style={tableHeaderStyle}>Fields</th>
                         </tr>
                       </thead>
@@ -740,7 +742,7 @@ export default function IntegrationsPage() {
             {sendResult ? (
               <Stack gap={12} style={{ marginTop: 16 }}>
                 <div>
-                  <div style={mutedText}>Result</div>
+                  <div style={mutedText}>{t('Result')}</div>
                   <Stack direction="row" gap={8} align="center" wrap style={{ marginTop: 4 }}>
                     <Badge variant={sendResult.ackCode === 'AA' ? 'success' : 'critical'} size="sm">
                       {sendResult.ackCode}
@@ -790,7 +792,7 @@ export default function IntegrationsPage() {
             >
               <strong style={{ fontSize: 14 }}>Recent messages</strong>
               <Button size="sm" variant="outline" onClick={() => void loadMessages()}>
-                Refresh
+                {t('Refresh')}
               </Button>
             </div>
 
@@ -809,11 +811,11 @@ export default function IntegrationsPage() {
                   <thead>
                     <tr>
                       <th style={tableHeaderStyle}>Control ID</th>
-                      <th style={tableHeaderStyle}>Type</th>
+                      <th style={tableHeaderStyle}>{t('Type')}</th>
                       <th style={tableHeaderStyle}>Direction</th>
-                      <th style={tableHeaderStyle}>Source</th>
+                      <th style={tableHeaderStyle}>{t('Source')}</th>
                       <th style={tableHeaderStyle}>ACK</th>
-                      <th style={tableHeaderStyle}>Created</th>
+                      <th style={tableHeaderStyle}>{t('Created')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -867,7 +869,7 @@ export default function IntegrationsPage() {
                   Run health check
                 </Button>
                 <Button size="sm" onClick={() => { setAddError(null); setAddOpen(true) }}>
-                  Add connection
+                  {t('Add connection')}
                 </Button>
               </Stack>
             </div>
@@ -887,11 +889,11 @@ export default function IntegrationsPage() {
                 <table style={fullWidthTable}>
                   <thead>
                     <tr>
-                      <th style={tableHeaderStyle}>Name</th>
-                      <th style={tableHeaderStyle}>Type</th>
-                      <th style={tableHeaderStyle}>Endpoint</th>
+                      <th style={tableHeaderStyle}>{t('Name')}</th>
+                      <th style={tableHeaderStyle}>{t('Type')}</th>
+                      <th style={tableHeaderStyle}>{t('Endpoint')}</th>
                       <th style={tableHeaderStyle}>Enabled</th>
-                      <th style={tableHeaderStyle}>Status</th>
+                      <th style={tableHeaderStyle}>{t('Status')}</th>
                       <th style={tableHeaderStyle} />
                     </tr>
                   </thead>
@@ -930,7 +932,7 @@ export default function IntegrationsPage() {
                             title={conn.lastError ?? undefined}
                           >
                             <Badge variant={connectionStatusVariants[status] ?? 'neutral'} size="sm">
-                              {status}
+                              {statusLabel(status)}
                             </Badge>
                           </td>
                           <td style={{ ...tableCellStyle, textAlign: 'right' }}>
@@ -940,7 +942,7 @@ export default function IntegrationsPage() {
                               loading={busyConnection === `delete:${conn.id}`}
                               onClick={() => void deleteConnection(conn.id)}
                             >
-                              Delete
+                              {t('Delete')}
                             </Button>
                           </td>
                         </tr>
@@ -957,19 +959,19 @@ export default function IntegrationsPage() {
       <Modal
         open={addOpen}
         onClose={() => setAddOpen(false)}
-        title="Add connection"
+        title={t('Add connection')}
         description="Create a new integration connection endpoint."
         footer={
           <>
             <Button variant="outline" onClick={() => setAddOpen(false)}>
-              Cancel
+              {t('Cancel')}
             </Button>
             <Button
               loading={adding}
               disabled={!connectionForm.name.trim()}
               onClick={() => void addConnection()}
             >
-              Add
+              {t('Add')}
             </Button>
           </>
         }
@@ -977,7 +979,7 @@ export default function IntegrationsPage() {
         <Stack gap={12}>
           {addError ? <StatusIndicator tone="critical" label={addError} /> : null}
           <Input
-            label="Name"
+            label={t('Name')}
             required
             value={connectionForm.name}
             onChange={(e) => setConnectionForm({ ...connectionForm, name: e.target.value })}
@@ -992,7 +994,7 @@ export default function IntegrationsPage() {
             ))}
           </Select>
           <Input
-            label="Endpoint"
+            label={t('Endpoint')}
             value={connectionForm.endpoint}
             placeholder="127.0.0.1:2575"
             onChange={(e) => setConnectionForm({ ...connectionForm, endpoint: e.target.value })}
@@ -1003,7 +1005,7 @@ export default function IntegrationsPage() {
             onChange={(e) => setConnectionForm({ ...connectionForm, username: e.target.value })}
           />
           <Input
-            label="Password"
+            label={t('Password')}
             type="password"
             value={connectionForm.password}
             onChange={(e) => setConnectionForm({ ...connectionForm, password: e.target.value })}

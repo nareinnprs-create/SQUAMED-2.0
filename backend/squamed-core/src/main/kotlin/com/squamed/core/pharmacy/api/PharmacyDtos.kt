@@ -10,6 +10,7 @@ import com.squamed.core.pharmacy.domain.StockLedger
 import java.math.BigDecimal
 import java.time.Instant
 import java.time.LocalDate
+import java.time.temporal.ChronoUnit
 import java.util.UUID
 
 data class StockRequestDto(
@@ -73,10 +74,28 @@ data class IndentRequestDto(
   val drugName: String? = null,
   val quantityRequested: Int,
   val note: String? = null,
+  val ward: String? = null,
 )
 
 data class IndentReceiveRequestDto(
   val quantityReceived: Int,
+)
+
+data class IndentIssueRequestDto(
+  val quantity: Int? = null,
+  val stockId: UUID? = null,
+  val note: String? = null,
+)
+
+data class IndentReturnRequestDto(
+  val quantity: Int,
+  val stockId: UUID? = null,
+  val reason: String? = null,
+)
+
+data class StockAdjustRequestDto(
+  val quantityDelta: Int,
+  val reason: String,
 )
 
 data class WastageRequestDto(
@@ -86,6 +105,36 @@ data class WastageRequestDto(
 
 data class ReturnDispensationRequest(
   val reason: String? = null,
+  val quantity: Int? = null,
+)
+
+data class ExpiryAlertsView(
+  val windowDays: Long,
+  val expired: List<PharmacyStockView>,
+  val nearExpiry: List<PharmacyStockView>,
+)
+
+data class AuthorizerView(
+  val id: UUID,
+  val displayName: String,
+  val email: String,
+)
+
+data class DispensingRegisterRow(
+  val dispensationId: UUID?,
+  val prescriptionId: UUID?,
+  val patientId: UUID,
+  val drugId: UUID?,
+  val drugName: String,
+  val schedule: String,
+  val batchNumber: String?,
+  val quantity: Int,
+  val returnedQuantity: Int,
+  val status: String,
+  val dispensedAt: Instant?,
+  val dispensedBy: UUID?,
+  val verifiedAt: Instant?,
+  val notes: String?,
 )
 
 data class PharmacyStockView(
@@ -104,10 +153,20 @@ data class PharmacyStockView(
   val isActive: Boolean,
   val createdAt: Instant?,
   val updatedAt: Instant?,
+  val daysToExpiry: Long? = null,
+  val expiryStatus: String? = null,
 ) {
   companion object {
-    fun from(entity: PharmacyStock) =
-      PharmacyStockView(
+    fun from(entity: PharmacyStock): PharmacyStockView {
+      val days = entity.expiryDate?.let { ChronoUnit.DAYS.between(LocalDate.now(), it) }
+      val expiryStatus =
+        when {
+          days == null -> null
+          days < 0 -> "EXPIRED"
+          days <= 30 -> "NEAR_EXPIRY"
+          else -> "OK"
+        }
+      return PharmacyStockView(
         id = entity.id,
         hospitalId = entity.hospitalId,
         drugId = entity.drugId,
@@ -123,7 +182,10 @@ data class PharmacyStockView(
         isActive = entity.isActive,
         createdAt = entity.createdAt,
         updatedAt = entity.updatedAt,
+        daysToExpiry = days,
+        expiryStatus = expiryStatus,
       )
+    }
   }
 }
 
@@ -153,6 +215,8 @@ data class DispensationView(
   val substitutionReason: String?,
   val createdAt: Instant?,
   val updatedAt: Instant?,
+  val returnedQuantity: Int = 0,
+  val schedule: String? = null,
 ) {
   companion object {
     fun from(entity: Dispensation) =
@@ -181,6 +245,8 @@ data class DispensationView(
         substitutionReason = entity.substitutionReason,
         createdAt = entity.createdAt,
         updatedAt = entity.updatedAt,
+        returnedQuantity = entity.returnedQuantity,
+        schedule = entity.schedule,
       )
   }
 }
@@ -225,6 +291,12 @@ data class IndentView(
   val receivedAt: Instant?,
   val createdAt: Instant?,
   val updatedAt: Instant?,
+  val ward: String? = null,
+  val quantityIssued: Int = 0,
+  val quantityReturned: Int = 0,
+  val issuedBy: UUID? = null,
+  val issuedAt: Instant? = null,
+  val returnedAt: Instant? = null,
 ) {
   companion object {
     fun from(entity: Indent) =
@@ -241,6 +313,12 @@ data class IndentView(
         receivedAt = entity.receivedAt,
         createdAt = entity.createdAt,
         updatedAt = entity.updatedAt,
+        ward = entity.ward,
+        quantityIssued = entity.quantityIssued,
+        quantityReturned = entity.quantityReturned,
+        issuedBy = entity.issuedBy,
+        issuedAt = entity.issuedAt,
+        returnedAt = entity.returnedAt,
       )
   }
 }
@@ -290,6 +368,8 @@ data class ControlledRegisterView(
   val secondAuthorizerId: UUID,
   val occurredAt: Instant?,
   val createdAt: Instant?,
+  val schedule: String? = null,
+  val patientId: UUID? = null,
 ) {
   companion object {
     fun from(entity: ControlledRegisterEntry) =
@@ -305,6 +385,8 @@ data class ControlledRegisterView(
         secondAuthorizerId = entity.secondAuthorizerId,
         occurredAt = entity.occurredAt,
         createdAt = entity.createdAt,
+        schedule = entity.schedule,
+        patientId = entity.patientId,
       )
   }
 }

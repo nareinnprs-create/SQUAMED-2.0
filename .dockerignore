@@ -18,3 +18,11 @@ scripts/demo-*.ps1
 # The API image needs the bootable jar; the rest of build/ stays out of the context.
 !backend/squamed-core/build/libs/
 !backend/squamed-core/build/libs/squamed-core-1.0.0.jar
+# Never bake runtime secrets into the image (tokens arrive via container.start env).
+docker/ai.env
+docker/internal.env
+docker/*.env
+.env
+.env.*
+**/.env
+**/.env.*

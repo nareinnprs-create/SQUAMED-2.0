@@ -1,8 +1,11 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { Button, ContentPanel, Input, Select, Stack, StatusIndicator, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@squamed/ui';
+import { Button, ContentPanel, Input, Select, Stack, StatusIndicator, Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+  t,
+} from '@squamed/ui';
 import { Can } from '@/components/can';
+import { PatientPicker, type PatientOption } from '@/components/patient-picker';
 
 type Row = Record<string, unknown>;
 
@@ -20,6 +23,8 @@ export function DpdpPanel({ apiFetch }: { apiFetch: <T>(p: string, o?: RequestIn
   const [busy, setBusy] = useState(false);
   const [request, setRequest] = useState({ patientId: '', requestType: 'ACCESS', note: '' });
   const [transition, setTransition] = useState({ patientId: '', fromFlow: 'OPD', toFlow: 'HOMECARE', reason: '' });
+  const [requestPatient, setRequestPatient] = useState<PatientOption | null>(null);
+  const [transitionPatient, setTransitionPatient] = useState<PatientOption | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -45,6 +50,7 @@ export function DpdpPanel({ apiFetch }: { apiFetch: <T>(p: string, o?: RequestIn
       await apiFetch('/dpdp/requests', { method: 'POST', body: JSON.stringify(request) });
       setNotice(`${request.requestType} request recorded`);
       setRequest({ patientId: '', requestType: 'ACCESS', note: '' });
+      setRequestPatient(null);
       await load();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to record the request');
@@ -79,6 +85,7 @@ export function DpdpPanel({ apiFetch }: { apiFetch: <T>(p: string, o?: RequestIn
       await apiFetch('/dpdp/transitions', { method: 'POST', body: JSON.stringify(transition) });
       setNotice(`${transition.fromFlow} -> ${transition.toFlow} recorded`);
       setTransition({ patientId: '', fromFlow: 'OPD', toFlow: 'HOMECARE', reason: '' });
+      setTransitionPatient(null);
       await load();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to record the transition');
@@ -96,16 +103,28 @@ export function DpdpPanel({ apiFetch }: { apiFetch: <T>(p: string, o?: RequestIn
         <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>DPDP requests</h2>
         <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end', flexWrap: 'wrap', marginBottom: 12 }}>
           <div style={{ width: 300 }}>
-            <Input label="Patient id" value={request.patientId} onChange={(e) => setRequest({ ...request, patientId: e.target.value })} />
+            <PatientPicker
+              apiFetch={apiFetch}
+              label={t('Patient')}
+              value={requestPatient}
+              onSelect={(patient) => {
+                setRequestPatient(patient);
+                setRequest({ ...request, patientId: patient.id });
+              }}
+              onClear={() => {
+                setRequestPatient(null);
+                setRequest({ ...request, patientId: '' });
+              }}
+            />
           </div>
           <div style={{ width: 160 }}>
-            <Select label="Type" value={request.requestType} onChange={(e) => setRequest({ ...request, requestType: e.target.value })}>
+            <Select label={t('Type')} value={request.requestType} onChange={(e) => setRequest({ ...request, requestType: e.target.value })}>
               <option value="ACCESS">ACCESS</option>
               <option value="ERASURE">ERASURE</option>
             </Select>
           </div>
           <div style={{ flex: 1, minWidth: 220 }}>
-            <Input label="Note" value={request.note} onChange={(e) => setRequest({ ...request, note: e.target.value })} />
+            <Input label={t('Note')} value={request.note} onChange={(e) => setRequest({ ...request, note: e.target.value })} />
           </div>
           <Can anyOf="qms:write:qms">
             <Button loading={busy} disabled={!request.patientId} onClick={() => void raise()}>
@@ -116,9 +135,9 @@ export function DpdpPanel({ apiFetch }: { apiFetch: <T>(p: string, o?: RequestIn
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Patient</TableHead>
-              <TableHead>Type</TableHead>
-              <TableHead>Status</TableHead>
+              <TableHead>{t('Patient')}</TableHead>
+              <TableHead>{t('Type')}</TableHead>
+              <TableHead>{t('Status')}</TableHead>
               <TableHead>Fulfilled</TableHead>
               <TableHead />
             </TableRow>
@@ -155,10 +174,22 @@ export function DpdpPanel({ apiFetch }: { apiFetch: <T>(p: string, o?: RequestIn
         <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Care transitions</h2>
         <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end', flexWrap: 'wrap', marginBottom: 12 }}>
           <div style={{ width: 300 }}>
-            <Input label="Patient id" value={transition.patientId} onChange={(e) => setTransition({ ...transition, patientId: e.target.value })} />
+            <PatientPicker
+              apiFetch={apiFetch}
+              label={t('Patient')}
+              value={transitionPatient}
+              onSelect={(patient) => {
+                setTransitionPatient(patient);
+                setTransition({ ...transition, patientId: patient.id });
+              }}
+              onClear={() => {
+                setTransitionPatient(null);
+                setTransition({ ...transition, patientId: '' });
+              }}
+            />
           </div>
           <div style={{ width: 140 }}>
-            <Select label="From" value={transition.fromFlow} onChange={(e) => setTransition({ ...transition, fromFlow: e.target.value })}>
+            <Select label={t('From')} value={transition.fromFlow} onChange={(e) => setTransition({ ...transition, fromFlow: e.target.value })}>
               {FLOWS.map((flow) => (
                 <option key={flow} value={flow}>
                   {flow}
@@ -167,7 +198,7 @@ export function DpdpPanel({ apiFetch }: { apiFetch: <T>(p: string, o?: RequestIn
             </Select>
           </div>
           <div style={{ width: 140 }}>
-            <Select label="To" value={transition.toFlow} onChange={(e) => setTransition({ ...transition, toFlow: e.target.value })}>
+            <Select label={t('To')} value={transition.toFlow} onChange={(e) => setTransition({ ...transition, toFlow: e.target.value })}>
               {FLOWS.map((flow) => (
                 <option key={flow} value={flow}>
                   {flow}
@@ -176,7 +207,7 @@ export function DpdpPanel({ apiFetch }: { apiFetch: <T>(p: string, o?: RequestIn
             </Select>
           </div>
           <div style={{ flex: 1, minWidth: 200 }}>
-            <Input label="Reason" value={transition.reason} onChange={(e) => setTransition({ ...transition, reason: e.target.value })} />
+            <Input label={t('Reason')} value={transition.reason} onChange={(e) => setTransition({ ...transition, reason: e.target.value })} />
           </div>
           <Can anyOf="qms:write:qms">
             <Button loading={busy} disabled={!transition.patientId || transition.fromFlow === transition.toFlow} onClick={() => void recordTransition()}>
@@ -187,10 +218,10 @@ export function DpdpPanel({ apiFetch }: { apiFetch: <T>(p: string, o?: RequestIn
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Patient</TableHead>
-              <TableHead>From</TableHead>
-              <TableHead>To</TableHead>
-              <TableHead>Reason</TableHead>
+              <TableHead>{t('Patient')}</TableHead>
+              <TableHead>{t('From')}</TableHead>
+              <TableHead>{t('To')}</TableHead>
+              <TableHead>{t('Reason')}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>

@@ -93,9 +93,19 @@ class BillingService(
   private val refundRepository: RefundRepository,
   private val taskService: TaskService,
   private val permissionEvaluator: SquamedPermissionEvaluator,
+  private val notificationEventService: com.squamed.core.notification.service.NotificationEventService,
 ) {
   private val payerClasses = setOf("general", "cghs", "esic", "tpa", "corporate", "pmjay")
   private val discountApprovalThresholdPct = BigDecimal("10")
+
+  // India payment rails: UPI/wallet/cheque/DD/credit sit alongside the existing cash/card/transfer.
+  private val paymentMethods = setOf("cash", "card", "upi", "wallet", "cheque", "dd", "credit", "insurance", "transfer")
+
+  private fun normalizeMethod(raw: String?): String {
+    val method = raw?.trim()?.lowercase() ?: throw IllegalArgumentException("PAYMENT_METHOD_REQUIRED")
+    if (method !in paymentMethods) throw IllegalArgumentException("PAYMENT_METHOD_INVALID")
+    return method
+  }
 
   // 03.03: healthcare services are exempt; pharmacy goods 5%, devices 12%.
   private fun defaultTaxCategory(category: String?): String =
@@ -128,9 +138,10 @@ class BillingService(
           code = dto.code ?: throw IllegalArgumentException("TARIFF_CODE_REQUIRED"),
           name = dto.name ?: throw IllegalArgumentException("TARIFF_NAME_REQUIRED"),
           category = dto.category,
-          priceQar = dto.priceQar ?: BigDecimal.ZERO,
+          priceInr = dto.priceInr ?: BigDecimal.ZERO,
           insuranceApplicable = dto.insuranceApplicable ?: true,
           isActive = dto.isActive ?: true,
+          hsnCode = dto.hsnCode?.trim()?.ifBlank { null },
         ),
       )
     return TariffDto.from(tariffItem)
@@ -167,9 +178,10 @@ class BillingService(
     tariffItem.code = dto.code ?: tariffItem.code
     tariffItem.name = dto.name ?: tariffItem.name
     tariffItem.category = dto.category ?: tariffItem.category
-    tariffItem.priceQar = dto.priceQar ?: tariffItem.priceQar
+    tariffItem.priceInr = dto.priceInr ?: tariffItem.priceInr
     tariffItem.insuranceApplicable = dto.insuranceApplicable ?: tariffItem.insuranceApplicable
     tariffItem.isActive = dto.isActive ?: tariffItem.isActive
+    tariffItem.hsnCode = dto.hsnCode?.trim()?.ifBlank { null } ?: tariffItem.hsnCode
     tariffItemRepository.save(tariffItem)
     return TariffDto.from(tariffItem)
   }
@@ -185,7 +197,7 @@ class BillingService(
     val reason = dto.reason?.trim()
     if (reason.isNullOrEmpty()) throw IllegalArgumentException("CHARGE_REASON_REQUIRED")
     // 03.02: a package code pins the active version at capture time.
-    var unitPrice = dto.unitPriceQar ?: BigDecimal.ZERO
+    var unitPrice = dto.unitPriceInr ?: BigDecimal.ZERO
     var packageVersionId: UUID? = null
     if (dto.packageCode != null) {
       val pkg = billingPackageRepository.findByCode(dto.packageCode) ?: throw IllegalArgumentException("PACKAGE_NOT_FOUND")
@@ -194,7 +206,7 @@ class BillingService(
           .findByPackageIdOrderByPackageVersionDesc(pkg.id!!)
           .firstOrNull { it.isActive }
           ?: throw IllegalArgumentException("PACKAGE_VERSION_NOT_FOUND")
-      unitPrice = version.priceQar
+      unitPrice = version.priceInr
       packageVersionId = version.id
     }
     val quantity = dto.quantity ?: 1
@@ -204,6 +216,9 @@ class BillingService(
     if (taxCategory !in setOf("EXEMPT_SERVICE", "GOODS_GST_5", "GOODS_GST_12")) {
       throw IllegalArgumentException("TAX_CATEGORY_INVALID")
     }
+    val tariffHsn =
+      dto.chargeCode
+        ?.let { code -> tariffItemRepository.findByCode(hospitalId, code).firstOrNull()?.hsnCode }
     val charge =
       chargeRepository.save(
         Charge(
@@ -215,8 +230,8 @@ class BillingService(
           chargeName = dto.chargeName ?: throw IllegalArgumentException("CHARGE_NAME_REQUIRED"),
           category = dto.category,
           quantity = quantity,
-          unitPriceQar = unitPrice,
-          totalQar = unitPrice.multiply(BigDecimal.valueOf(quantity.toLong())),
+          unitPriceInr = unitPrice,
+          totalInr = unitPrice.multiply(BigDecimal.valueOf(quantity.toLong())),
           status = "posted",
           sourceEventId = dto.sourceEventId,
           insuranceClaimable = dto.insuranceClaimable ?: true,
@@ -226,7 +241,7 @@ class BillingService(
           entryReason = reason,
           packageVersionId = packageVersionId,
           taxCategory = taxCategory,
-          hsnCode = dto.hsnCode?.trim() ?: defaultHsn(taxCategory),
+          hsnCode = dto.hsnCode?.trim()?.ifBlank { null } ?: tariffHsn ?: defaultHsn(taxCategory),
         ),
       )
     return ChargeView.from(charge)
@@ -252,7 +267,7 @@ class BillingService(
     patientId: UUID,
     visitId: UUID?,
     invoiceType: String? = null,
-    discountQar: BigDecimal?,
+    discountInr: BigDecimal?,
     payerClass: String?,
     discountReason: String?,
     principal: SquamedPrincipal,
@@ -279,11 +294,11 @@ class BillingService(
         val card =
           charge.chargeCode
             ?.let { code -> hid?.let { h -> rateCardRepository.findActive(h, payer, code).firstOrNull() } }
-        Triple(charge, card?.priceQar ?: charge.unitPriceQar, card)
+        Triple(charge, card?.priceInr ?: charge.unitPriceInr, card)
       }
     val now = Instant.now()
     val subtotal = priced.fold(BigDecimal.ZERO) { acc, (charge, unit, _) -> acc.add(unit.multiply(BigDecimal.valueOf(charge.quantity.toLong()))) }
-    val discount = discountQar ?: BigDecimal.ZERO
+    val discount = discountInr ?: BigDecimal.ZERO
     if (discount.compareTo(BigDecimal.ZERO) < 0) throw IllegalArgumentException("DISCOUNT_INVALID")
     val reason = discountReason?.trim()
     if (discount.compareTo(BigDecimal.ZERO) > 0) {
@@ -312,16 +327,16 @@ class BillingService(
           invoiceId = UUID.randomUUID(),
           hsnCode = key.first,
           taxCategory = key.second,
-          taxableQar = taxable,
+          taxableInr = taxable,
           ratePct = rate,
-          taxQar = taxable.multiply(rate).divide(BigDecimal("100"), 2, RoundingMode.HALF_UP),
+          taxInr = taxable.multiply(rate).divide(BigDecimal("100"), 2, RoundingMode.HALF_UP),
           isExempt = rate.compareTo(BigDecimal.ZERO) == 0,
         )
       }
-    val tax = taxLines.fold(BigDecimal.ZERO) { acc, line -> acc.add(line.taxQar) }
+    val tax = taxLines.fold(BigDecimal.ZERO) { acc, line -> acc.add(line.taxInr) }
     val profile = hid?.let { hospitalTaxProfileRepository.findByHospitalId(it) }
     val eInvoice =
-      profile?.eInvoiceThresholdQar?.let { subtotal.subtract(discount).add(tax).compareTo(it) >= 0 } ?: false
+      profile?.eInvoiceThresholdInr?.let { subtotal.subtract(discount).add(tax).compareTo(it) >= 0 } ?: false
     val total = subtotal.subtract(discount).add(tax).coerceAtLeast(BigDecimal.ZERO)
     val invoice =
       invoiceRepository.save(
@@ -331,14 +346,14 @@ class BillingService(
           invoiceType = (invoiceType ?: "OP").uppercase(),
           patientId = patientId,
           invoiceNumber = nextInvoiceNumber(),
-          subtotalQar = subtotal,
-          discountQar = discount,
-          taxQar = tax,
-          totalQar = total,
-          amountPaidQar = BigDecimal.ZERO,
-          amountDueQar = total,
+          subtotalInr = subtotal,
+          discountInr = discount,
+          taxInr = tax,
+          totalInr = total,
+          amountPaidInr = BigDecimal.ZERO,
+          amountDueInr = total,
           status = "unpaid",
-          currency = hid?.let { hospitalRepository.findById(it).map { h -> h.currency }.orElse("QAR") } ?: "QAR",
+          currency = hid?.let { hospitalRepository.findById(it).map { h -> h.currency }.orElse("INR") } ?: "INR",
           payerClass = payer,
           discountReason = reason,
           eInvoiceRequired = eInvoice,
@@ -357,10 +372,11 @@ class BillingService(
           chargeId = charge.id,
           description = charge.chargeName,
           quantity = charge.quantity,
-          unitPriceQar = unit,
-          totalQar = unit.multiply(BigDecimal.valueOf(charge.quantity.toLong())),
-          basePriceQar = charge.unitPriceQar,
+          unitPriceInr = unit,
+          totalInr = unit.multiply(BigDecimal.valueOf(charge.quantity.toLong())),
+          basePriceInr = charge.unitPriceInr,
           rateCardId = card?.id,
+          hsnCode = charge.hsnCode ?: defaultHsn(charge.taxCategory),
         ),
       )
       charge.status = "invoiced"
@@ -410,18 +426,18 @@ class BillingService(
   ): PaymentView {
     val invoice = findInvoice(invoiceId, hospitalId)
     if (invoice.status == "cancelled") throw IllegalArgumentException("INVOICE_CANCELLED")
-    val method = dto.method ?: throw IllegalArgumentException("PAYMENT_METHOD_REQUIRED")
-    val amount = dto.amountQar ?: throw IllegalArgumentException("PAYMENT_AMOUNT_REQUIRED")
+    val method = normalizeMethod(dto.method)
+    val amount = dto.amountInr ?: throw IllegalArgumentException("PAYMENT_AMOUNT_REQUIRED")
     if (amount.compareTo(BigDecimal.ZERO) <= 0) {
       throw IllegalArgumentException("INVALID_PAYMENT_AMOUNT")
     }
-    if (amount.compareTo(invoice.amountDueQar) > 0) throw IllegalArgumentException("PAYMENT_EXCEEDS_DUE")
+    if (amount.compareTo(invoice.amountDueInr) > 0) throw IllegalArgumentException("PAYMENT_EXCEEDS_DUE")
     val payment =
       paymentRepository.save(
         Payment(
           invoiceId = invoiceId,
           patientId = invoice.patientId,
-          amountQar = amount,
+          amountInr = amount,
           method = method,
           reference = dto.reference,
           status = "completed",
@@ -429,10 +445,10 @@ class BillingService(
           receivedAt = Instant.now(),
         ),
       )
-    val amountPaid = invoice.amountPaidQar.add(amount)
-    val amountDue = invoice.totalQar.subtract(amountPaid).coerceAtLeast(BigDecimal.ZERO)
-    invoice.amountPaidQar = amountPaid
-    invoice.amountDueQar = amountDue
+    val amountPaid = invoice.amountPaidInr.add(amount)
+    val amountDue = invoice.totalInr.subtract(amountPaid).coerceAtLeast(BigDecimal.ZERO)
+    invoice.amountPaidInr = amountPaid
+    invoice.amountDueInr = amountDue
     invoice.status =
       when {
         amountDue.compareTo(BigDecimal.ZERO) <= 0 -> "paid"
@@ -440,6 +456,21 @@ class BillingService(
         else -> invoice.status
       }
     invoiceRepository.save(invoice)
+    if (invoice.status == "paid") {
+      notificationEventService.notifyPatient(
+        patientId = invoice.patientId,
+        hospitalId = invoice.hospitalId,
+        templateCode = "payment_receipt",
+        variables =
+          mapOf(
+            "invoiceNumber" to invoice.invoiceNumber,
+            "amountPaid" to invoice.amountPaidInr.toPlainString(),
+            "amountDue" to invoice.amountDueInr.toPlainString(),
+            "total" to invoice.totalInr.toPlainString(),
+          ),
+        actorId = receivedBy,
+      )
+    }
     return PaymentView.from(payment)
   }
 
@@ -450,7 +481,7 @@ class BillingService(
     hospitalId: UUID?,
   ): InvoiceDetailView {
     val invoice = findInvoice(invoiceId, hospitalId)
-    if (invoice.amountPaidQar.compareTo(BigDecimal.ZERO) != 0) {
+    if (invoice.amountPaidInr.compareTo(BigDecimal.ZERO) != 0) {
       throw IllegalArgumentException("INVOICE_HAS_PAYMENTS")
     }
     invoice.status = "cancelled"
@@ -488,11 +519,11 @@ class BillingService(
     val payer = dto.payerClass.lowercase()
     if (payer !in payerClasses) throw IllegalArgumentException("PAYER_CLASS_INVALID")
     if (dto.code.isBlank()) throw IllegalArgumentException("RATE_CARD_CODE_REQUIRED")
-    if (dto.priceQar.compareTo(BigDecimal.ZERO) < 0) throw IllegalArgumentException("RATE_CARD_PRICE_INVALID")
+    if (dto.priceInr.compareTo(BigDecimal.ZERO) < 0) throw IllegalArgumentException("RATE_CARD_PRICE_INVALID")
     val existing = rateCardRepository.findActive(hospitalId, payer, dto.code.trim()).firstOrNull()
     val card =
       existing ?: RateCard(hospitalId = hospitalId, payerClass = payer, code = dto.code.trim())
-    card.priceQar = dto.priceQar
+    card.priceInr = dto.priceInr
     card.isActive = dto.isActive
     return RateCardDto.from(rateCardRepository.save(card))
   }
@@ -519,7 +550,7 @@ class BillingService(
     dto: PackageVersionRequestDto,
   ): PackageVersionDto {
     val pkg = billingPackageRepository.findById(packageId).orElseThrow { IllegalArgumentException("PACKAGE_NOT_FOUND") }
-    val price = dto.priceQar ?: throw IllegalArgumentException("PACKAGE_PRICE_REQUIRED")
+    val price = dto.priceInr ?: throw IllegalArgumentException("PACKAGE_PRICE_REQUIRED")
     if (price.compareTo(BigDecimal.ZERO) < 0) throw IllegalArgumentException("PACKAGE_PRICE_INVALID")
     val versions = packageVersionRepository.findByPackageIdOrderByPackageVersionDesc(pkg.id!!)
     val nextVersion = dto.packageVersion ?: ((versions.firstOrNull()?.packageVersion ?: 0) + 1)
@@ -529,7 +560,7 @@ class BillingService(
         PackageVersion(
           packageId = pkg.id!!,
           packageVersion = nextVersion,
-          priceQar = price,
+          priceInr = price,
           effectiveFrom = dto.effectiveFrom,
         ),
       )
@@ -557,7 +588,7 @@ class BillingService(
     val total =
       dto.items.fold(BigDecimal.ZERO) { acc, item ->
         if (item.quantity <= 0) throw IllegalArgumentException("ESTIMATE_QUANTITY_INVALID")
-        acc.add(item.unitPriceQar.multiply(BigDecimal.valueOf(item.quantity.toLong())))
+        acc.add(item.unitPriceInr.multiply(BigDecimal.valueOf(item.quantity.toLong())))
       }
     val saved =
       estimateRepository.save(
@@ -570,7 +601,7 @@ class BillingService(
             com.fasterxml.jackson.databind
               .ObjectMapper()
               .writeValueAsString(dto.items),
-          totalQar = total,
+          totalInr = total,
           expiresAt = dto.expiresInDays?.let { Instant.now().plusSeconds(it.toLong() * 86_400) },
         ),
       )
@@ -595,15 +626,16 @@ class BillingService(
     principal: SquamedPrincipal,
     hospitalId: UUID,
   ): DepositView {
-    if (dto.amountQar.compareTo(BigDecimal.ZERO) <= 0) throw IllegalArgumentException("DEPOSIT_AMOUNT_INVALID")
+    if (dto.amountInr.compareTo(BigDecimal.ZERO) <= 0) throw IllegalArgumentException("DEPOSIT_AMOUNT_INVALID")
     if (dto.method.isBlank()) throw IllegalArgumentException("DEPOSIT_METHOD_REQUIRED")
+    val method = normalizeMethod(dto.method)
     val saved =
       depositRepository.save(
         Deposit(
           hospitalId = hospitalId,
           patientId = dto.patientId,
-          amountQar = dto.amountQar,
-          method = dto.method,
+          amountInr = dto.amountInr,
+          method = method,
           reference = dto.reference,
           receivedBy = principal.userId,
           receivedAt = Instant.now(),
@@ -634,11 +666,11 @@ class BillingService(
     val invoice = findInvoice(invoiceId, hospitalId)
     if (invoice.patientId != deposit.patientId) throw IllegalArgumentException("DEPOSIT_PATIENT_MISMATCH")
     if (invoice.status == "cancelled") throw IllegalArgumentException("INVOICE_CANCELLED")
-    val applied = deposit.amountQar.min(invoice.amountDueQar)
-    val amountPaid = invoice.amountPaidQar.add(applied)
-    val amountDue = invoice.totalQar.subtract(amountPaid).coerceAtLeast(BigDecimal.ZERO)
-    invoice.amountPaidQar = amountPaid
-    invoice.amountDueQar = amountDue
+    val applied = deposit.amountInr.min(invoice.amountDueInr)
+    val amountPaid = invoice.amountPaidInr.add(applied)
+    val amountDue = invoice.totalInr.subtract(amountPaid).coerceAtLeast(BigDecimal.ZERO)
+    invoice.amountPaidInr = amountPaid
+    invoice.amountDueInr = amountDue
     invoice.status =
       when {
         amountDue.compareTo(BigDecimal.ZERO) <= 0 -> "paid"
@@ -669,7 +701,7 @@ class BillingService(
     profile.gstin = dto.gstin
     profile.stateCode = dto.stateCode
     profile.isGstRegistered = dto.isGstRegistered
-    profile.eInvoiceThresholdQar = dto.eInvoiceThresholdQar
+    profile.eInvoiceThresholdInr = dto.eInvoiceThresholdInr
     return TaxProfileDto.from(hospitalTaxProfileRepository.save(profile))
   }
 
@@ -685,8 +717,8 @@ class BillingService(
   ): CreditNoteView {
     val invoice = findInvoice(invoiceId, hospitalId)
     if (invoice.status == "cancelled") throw IllegalArgumentException("INVOICE_CANCELLED")
-    if (dto.amountQar.compareTo(BigDecimal.ZERO) <= 0) throw IllegalArgumentException("CREDIT_NOTE_AMOUNT_INVALID")
-    if (dto.amountQar.compareTo(invoice.totalQar) > 0) throw IllegalArgumentException("CREDIT_NOTE_EXCEEDS_INVOICE")
+    if (dto.amountInr.compareTo(BigDecimal.ZERO) <= 0) throw IllegalArgumentException("CREDIT_NOTE_AMOUNT_INVALID")
+    if (dto.amountInr.compareTo(invoice.totalInr) > 0) throw IllegalArgumentException("CREDIT_NOTE_EXCEEDS_INVOICE")
     val reason = dto.reason.trim()
     if (reason.isEmpty()) throw IllegalArgumentException("CREDIT_NOTE_REASON_REQUIRED")
     val note =
@@ -695,19 +727,19 @@ class BillingService(
           hospitalId = invoice.hospitalId ?: hospitalId ?: throw IllegalArgumentException("HOSPITAL_REQUIRED"),
           invoiceId = invoiceId,
           noteNumber = nextCreditNoteNumber(),
-          amountQar = dto.amountQar,
+          amountInr = dto.amountInr,
           reason = reason,
           issuedBy = principal.userId,
           issuedAt = Instant.now(),
         ),
       )
     // A credit note reduces the billable total; corrections never edit finalized lines.
-    invoice.totalQar = invoice.totalQar.subtract(dto.amountQar).coerceAtLeast(BigDecimal.ZERO)
-    invoice.amountDueQar = invoice.totalQar.subtract(invoice.amountPaidQar).coerceAtLeast(BigDecimal.ZERO)
+    invoice.totalInr = invoice.totalInr.subtract(dto.amountInr).coerceAtLeast(BigDecimal.ZERO)
+    invoice.amountDueInr = invoice.totalInr.subtract(invoice.amountPaidInr).coerceAtLeast(BigDecimal.ZERO)
     invoice.status =
       when {
-        invoice.amountDueQar.compareTo(BigDecimal.ZERO) <= 0 && invoice.amountPaidQar.compareTo(BigDecimal.ZERO) > 0 -> "paid"
-        invoice.amountPaidQar.compareTo(BigDecimal.ZERO) > 0 -> "partial"
+        invoice.amountDueInr.compareTo(BigDecimal.ZERO) <= 0 && invoice.amountPaidInr.compareTo(BigDecimal.ZERO) > 0 -> "paid"
+        invoice.amountPaidInr.compareTo(BigDecimal.ZERO) > 0 -> "partial"
         else -> invoice.status
       }
     invoiceRepository.save(invoice)
@@ -728,7 +760,7 @@ class BillingService(
     principal: SquamedPrincipal,
     hospitalId: UUID,
   ): CashupView {
-    if (dto.openingFloatQar.compareTo(BigDecimal.ZERO) < 0) throw IllegalArgumentException("CASHUP_FLOAT_INVALID")
+    if (dto.openingFloatInr.compareTo(BigDecimal.ZERO) < 0) throw IllegalArgumentException("CASHUP_FLOAT_INVALID")
     if (shiftCashupRepository.findOpenForCashier(hospitalId, principal.userId).isNotEmpty()) {
       throw IllegalArgumentException("CASHUP_ALREADY_OPEN")
     }
@@ -738,7 +770,7 @@ class BillingService(
           hospitalId = hospitalId,
           cashierId = principal.userId,
           openedAt = Instant.now(),
-          openingFloatQar = dto.openingFloatQar,
+          openingFloatInr = dto.openingFloatInr,
         ),
       )
     return CashupView.from(saved)
@@ -754,17 +786,17 @@ class BillingService(
     val cashup = shiftCashupRepository.findById(id).orElseThrow { IllegalArgumentException("CASHUP_NOT_FOUND") }
     requireSameHospital(hospitalId, cashup.hospitalId)
     if (cashup.status != "OPEN") throw IllegalArgumentException("CASHUP_NOT_OPEN")
-    if (dto.countedCashQar.compareTo(BigDecimal.ZERO) < 0) throw IllegalArgumentException("CASHUP_COUNT_INVALID")
+    if (dto.countedCashInr.compareTo(BigDecimal.ZERO) < 0) throw IllegalArgumentException("CASHUP_COUNT_INVALID")
     val now = Instant.now()
     val collected =
       paymentRepository
         .cashForCashier(cashup.cashierId, cashup.openedAt, now)
-        .fold(BigDecimal.ZERO) { acc, payment -> acc.add(payment.amountQar) }
-    val expected = cashup.openingFloatQar.add(collected)
-    val variance = dto.countedCashQar.subtract(expected)
-    cashup.cashCollectedQar = collected
-    cashup.countedCashQar = dto.countedCashQar
-    cashup.varianceQar = variance
+        .fold(BigDecimal.ZERO) { acc, payment -> acc.add(payment.amountInr) }
+    val expected = cashup.openingFloatInr.add(collected)
+    val variance = dto.countedCashInr.subtract(expected)
+    cashup.cashCollectedInr = collected
+    cashup.countedCashInr = dto.countedCashInr
+    cashup.varianceInr = variance
     cashup.status = "CLOSED"
     cashup.closedAt = now
     cashup.note = dto.note
@@ -775,7 +807,7 @@ class BillingService(
         TaskCreateDto(
           hospitalId = cashup.hospitalId,
           title = "Cash drawer variance $variance",
-          description = "Cash-up ${cashup.id} closed with variance $variance (expected $expected, counted ${dto.countedCashQar})",
+          description = "Cash-up ${cashup.id} closed with variance $variance (expected $expected, counted ${dto.countedCashInr})",
           priority = "high",
           relatedType = "CASHUP",
           relatedId = cashup.id,
@@ -795,22 +827,23 @@ class BillingService(
     hospitalId: UUID,
   ): ReconView {
     if (dto.method.isBlank()) throw IllegalArgumentException("RECON_METHOD_REQUIRED")
+    val method = normalizeMethod(dto.method)
     if (!dto.periodEnd.isAfter(dto.periodStart)) throw IllegalArgumentException("RECON_PERIOD_INVALID")
     val recorded =
       paymentRepository
-        .findForPeriod(hospitalId, dto.method, dto.periodStart, dto.periodEnd)
-        .fold(BigDecimal.ZERO) { acc, payment -> acc.add(payment.amountQar) }
-    val variance = dto.statementTotalQar.subtract(recorded)
+        .findForPeriod(hospitalId, method, dto.periodStart, dto.periodEnd)
+        .fold(BigDecimal.ZERO) { acc, payment -> acc.add(payment.amountInr) }
+    val variance = dto.statementTotalInr.subtract(recorded)
     val saved =
       reconStatementRepository.save(
         ReconStatement(
           hospitalId = hospitalId,
-          method = dto.method,
+          method = method,
           periodStart = dto.periodStart,
           periodEnd = dto.periodEnd,
-          statementTotalQar = dto.statementTotalQar,
-          recordedTotalQar = recorded,
-          varianceQar = variance,
+          statementTotalInr = dto.statementTotalInr,
+          recordedTotalInr = recorded,
+          varianceInr = variance,
           status = if (variance.compareTo(BigDecimal.ZERO) == 0) "MATCHED" else "VARIANCE",
         ),
       )
@@ -828,9 +861,16 @@ class BillingService(
     hospitalId: UUID?,
   ): RefundView {
     val payment = paymentRepository.findById(paymentId).orElseThrow { IllegalArgumentException("PAYMENT_NOT_FOUND") }
-    if (payment.status != "completed") throw IllegalArgumentException("PAYMENT_NOT_REFUNDABLE")
-    if (dto.amountQar.compareTo(BigDecimal.ZERO) <= 0) throw IllegalArgumentException("REFUND_AMOUNT_INVALID")
-    if (dto.amountQar.compareTo(payment.amountQar) > 0) throw IllegalArgumentException("REFUND_EXCEEDS_PAYMENT")
+    if (payment.status != "completed" && payment.status != "partially_refunded") {
+      throw IllegalArgumentException("PAYMENT_NOT_REFUNDABLE")
+    }
+    if (dto.amountInr.compareTo(BigDecimal.ZERO) <= 0) throw IllegalArgumentException("REFUND_AMOUNT_INVALID")
+    val alreadyRefunded =
+      refundRepository
+        .findByPaymentIdOrderByIssuedAtDesc(payment.id!!)
+        .fold(BigDecimal.ZERO) { acc, refund -> acc.add(refund.amountInr) }
+    val remaining = payment.amountInr.subtract(alreadyRefunded)
+    if (dto.amountInr.compareTo(remaining) > 0) throw IllegalArgumentException("REFUND_EXCEEDS_PAYMENT")
     val reason = dto.reason.trim()
     if (reason.isEmpty()) throw IllegalArgumentException("REFUND_REASON_REQUIRED")
     val invoice = findInvoice(payment.invoiceId, hospitalId)
@@ -840,20 +880,20 @@ class BillingService(
           hospitalId = invoice.hospitalId ?: hospitalId ?: throw IllegalArgumentException("HOSPITAL_REQUIRED"),
           paymentId = payment.id!!,
           invoiceId = payment.invoiceId,
-          amountQar = dto.amountQar,
+          amountInr = dto.amountInr,
           reason = reason,
           issuedBy = principal.userId,
           issuedAt = Instant.now(),
         ),
       )
-    payment.status = "refunded"
+    payment.status = if (alreadyRefunded.add(dto.amountInr).compareTo(payment.amountInr) >= 0) "refunded" else "partially_refunded"
     paymentRepository.save(payment)
-    invoice.amountPaidQar = invoice.amountPaidQar.subtract(dto.amountQar).coerceAtLeast(BigDecimal.ZERO)
-    invoice.amountDueQar = invoice.totalQar.subtract(invoice.amountPaidQar).coerceAtLeast(BigDecimal.ZERO)
+    invoice.amountPaidInr = invoice.amountPaidInr.subtract(dto.amountInr).coerceAtLeast(BigDecimal.ZERO)
+    invoice.amountDueInr = invoice.totalInr.subtract(invoice.amountPaidInr).coerceAtLeast(BigDecimal.ZERO)
     invoice.status =
       when {
-        invoice.amountDueQar.compareTo(BigDecimal.ZERO) <= 0 && invoice.amountPaidQar.compareTo(BigDecimal.ZERO) > 0 -> "paid"
-        invoice.amountPaidQar.compareTo(BigDecimal.ZERO) > 0 -> "partial"
+        invoice.amountDueInr.compareTo(BigDecimal.ZERO) <= 0 && invoice.amountPaidInr.compareTo(BigDecimal.ZERO) > 0 -> "paid"
+        invoice.amountPaidInr.compareTo(BigDecimal.ZERO) > 0 -> "partial"
         invoice.status == "paid" -> "unpaid"
         else -> invoice.status
       }
@@ -884,12 +924,11 @@ class BillingService(
       lines += JournalLineView(at.toString().take(10), account, debit, credit)
     }
 
-    val methods = listOf("cash", "upi", "card", "insurance", "transfer")
-    methods.forEach { method ->
+    paymentMethods.forEach { method ->
       val account = "CASH_" + method.uppercase() + "_IN"
       paymentRepository.findForPeriod(hospitalId, method, from, to).forEach { payment ->
-        add(payment.receivedAt, account, payment.amountQar, BigDecimal.ZERO)
-        add(payment.receivedAt, "RECEIVABLE", BigDecimal.ZERO, payment.amountQar)
+        add(payment.receivedAt, account, payment.amountInr, BigDecimal.ZERO)
+        add(payment.receivedAt, "RECEIVABLE", BigDecimal.ZERO, payment.amountInr)
       }
     }
 
@@ -897,9 +936,9 @@ class BillingService(
       .findAllForHospital(hospitalId)
       .filter { !it.issuedAt.isBefore(from) && it.issuedAt.isBefore(to) && it.status != "cancelled" }
       .forEach { invoice ->
-        add(invoice.issuedAt, "RECEIVABLE", invoice.totalQar, BigDecimal.ZERO)
-        add(invoice.issuedAt, "REVENUE", BigDecimal.ZERO, invoice.totalQar.subtract(invoice.taxQar))
-        add(invoice.issuedAt, "TAX_PAYABLE", BigDecimal.ZERO, invoice.taxQar)
+        add(invoice.issuedAt, "RECEIVABLE", invoice.totalInr, BigDecimal.ZERO)
+        add(invoice.issuedAt, "REVENUE", BigDecimal.ZERO, invoice.totalInr.subtract(invoice.taxInr))
+        add(invoice.issuedAt, "TAX_PAYABLE", BigDecimal.ZERO, invoice.taxInr)
       }
 
     refundRepository.findAllForHospital(hospitalId).filter { !it.issuedAt.isBefore(from) && it.issuedAt.isBefore(to) }.forEach { refund ->
@@ -909,16 +948,16 @@ class BillingService(
           .orElse(null)
           ?.method
           ?.uppercase() ?: "CASH"
-      add(refund.issuedAt, "REVENUE_REFUND", refund.amountQar, BigDecimal.ZERO)
-      add(refund.issuedAt, "CASH_${method}_IN", BigDecimal.ZERO, refund.amountQar)
+      add(refund.issuedAt, "REVENUE_REFUND", refund.amountInr, BigDecimal.ZERO)
+      add(refund.issuedAt, "CASH_${method}_IN", BigDecimal.ZERO, refund.amountInr)
     }
 
     return JournalExportView(
       from = from,
       to = to,
       lines = lines,
-      totalDebitQar = lines.fold(BigDecimal.ZERO) { acc, line -> acc.add(line.debitQar) },
-      totalCreditQar = lines.fold(BigDecimal.ZERO) { acc, line -> acc.add(line.creditQar) },
+      totalDebitInr = lines.fold(BigDecimal.ZERO) { acc, line -> acc.add(line.debitInr) },
+      totalCreditInr = lines.fold(BigDecimal.ZERO) { acc, line -> acc.add(line.creditInr) },
     )
   }
 

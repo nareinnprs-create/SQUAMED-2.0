@@ -42,6 +42,7 @@ class SchedulingService(
   private val configDocumentService: ConfigDocumentService,
   private val permissionEvaluator: SquamedPermissionEvaluator,
   private val eventPublisher: DomainEventPublisher,
+  private val notificationEventService: com.squamed.core.notification.service.NotificationEventService,
 ) {
   companion object {
     const val OVERRIDE_PERMISSION = "scheduling:override:booking"
@@ -284,6 +285,19 @@ class SchedulingService(
         "slotId" to slot.id,
         "sessionType" to slot.sessionType,
       ),
+    )
+    notificationEventService.notifyPatient(
+      patientId = saved.patientId,
+      hospitalId = hid,
+      templateCode = "appointment_confirmation",
+      variables =
+        mapOf(
+          "appointmentTime" to saved.scheduledStart.toString(),
+          "appointmentId" to saved.id.toString(),
+          "appointmentType" to saved.appointmentType,
+          "doctorId" to saved.doctorId.toString(),
+        ),
+      actorId = principal.userId,
     )
     return saved
   }

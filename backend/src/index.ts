@@ -16,9 +16,55 @@ interface Env {
   AUDIT_WORM: R2Bucket;
   // Shared secret between the container and this Worker; the container sends it on every internal call.
   INTERNAL_TOKEN: string;
+  // Optional runtime secrets passed into the container at start; never baked into the image.
+  CLOUDFLARE_AI_TOKEN?: string;
+  CLOUDFLARE_ACCOUNT_ID?: string;
+  SQUAMED_INTERNAL_URL?: string;
+  // Optional webhook for cron health alerts (Slack/Teams/generic JSON POST).
+  ALERT_WEBHOOK_URL?: string;
 }
 
 const SNAPSHOT_KEY = 'db/latest.dump';
+const PREVIOUS_SNAPSHOT_KEY = 'db/previous.dump';
+const AUDIT_PREFIX = 'audit/';
+const SNAPSHOT_STALE_MINUTES = 30;
+
+interface SnapshotInfo {
+  key: string;
+  bytes: number;
+  uploaded: string;
+  sha256: string | null;
+}
+
+async function snapshotInfo(bucket: R2Bucket, key: string): Promise<SnapshotInfo | null> {
+  const head = await bucket.head(key);
+  if (!head) return null;
+  return {
+    key,
+    bytes: head.size,
+    uploaded: head.uploaded.toISOString(),
+    sha256: head.customMetadata?.sha256 ?? null,
+  };
+}
+
+async function deleteAllObjects(bucket: R2Bucket): Promise<string[]> {
+  const deleted: string[] = [];
+  let cursor: string | undefined;
+  do {
+    const listing = await bucket.list({ cursor, limit: 1000 });
+    const keys = listing.objects.map((object) => object.key);
+    if (keys.length > 0) await bucket.delete(keys);
+    deleted.push(...keys);
+    cursor = listing.truncated ? listing.cursor : undefined;
+  } while (cursor);
+  return deleted;
+}
+
+// Actuator stays private behind the Worker: only health probes are public. Metrics, loggers and
+// env endpoints expose internals and must never be reachable on the public API hostname.
+function isPublicActuatorPath(pathname: string): boolean {
+  return pathname === '/actuator/health' || pathname.startsWith('/actuator/health/');
+}
 
 // Preflight must not wait for a cold container: a browser gives up long before the API is up, and
 // its error ("no Access-Control-Allow-Origin") hides the real cause.
@@ -55,14 +101,57 @@ async function internal(
     return new Response('Not found', { status: 404 });
   }
 
+  if (url.pathname === '/internal/db/reset' && request.method === 'POST') {
+    const deleted = await deleteAllObjects(env.DB_SNAPSHOTS);
+    const at = new Date().toISOString();
+    console.log(JSON.stringify({ event: 'internal.db.reset', deleted: deleted.length, at }));
+    return Response.json({ ok: true, deleted, count: deleted.length, at });
+  }
+
+  if (url.pathname === '/internal/health' && request.method === 'GET') {
+    const [latest, previous] = await Promise.all([
+      snapshotInfo(env.DB_SNAPSHOTS, SNAPSHOT_KEY),
+      snapshotInfo(env.DB_SNAPSHOTS, PREVIOUS_SNAPSHOT_KEY),
+    ]);
+    const auditList = await env.AUDIT_WORM.list({ prefix: AUDIT_PREFIX, limit: 1000 });
+    let auditBytes = 0;
+    let latestAudit: { key: string; uploaded: string; bytes: number } | null = null;
+    for (const object of auditList.objects) {
+      auditBytes += object.size;
+      const uploaded = object.uploaded.toISOString();
+      if (!latestAudit || object.uploaded.getTime() > Date.parse(latestAudit.uploaded)) {
+        latestAudit = { key: object.key, uploaded, bytes: object.size };
+      }
+    }
+    return Response.json({
+      ok: true,
+      timestamp: new Date().toISOString(),
+      snapshot: {
+        present: Boolean(latest),
+        bytes: latest?.bytes ?? 0,
+        uploaded: latest?.uploaded ?? null,
+        sha256: latest?.sha256 ?? null,
+        previous,
+      },
+      audit: {
+        objects: auditList.objects.length,
+        bytes: auditBytes,
+        latest: latestAudit,
+        truncated: auditList.truncated,
+      },
+    });
+  }
+
   if (url.pathname === '/internal/db/snapshot' && request.method === 'GET') {
-    const object = await env.DB_SNAPSHOTS.get(SNAPSHOT_KEY);
+    const key = url.searchParams.get('which') === 'previous' ? PREVIOUS_SNAPSHOT_KEY : SNAPSHOT_KEY;
+    const object = await env.DB_SNAPSHOTS.get(key);
     if (!object) return new Response('no snapshot', { status: 404 });
     return new Response(object.body, {
       status: 200,
       headers: {
         'Content-Type': 'application/octet-stream',
         'x-squamed-snapshot-uploaded': object.uploaded.toISOString(),
+        'x-squamed-snapshot-key': key,
       },
     });
   }
@@ -71,21 +160,42 @@ async function internal(
     const bytes = await request.arrayBuffer();
     if (bytes.byteLength < 1024) return new Response('snapshot too small', { status: 400 });
     const sha = await sha256Hex(bytes);
+    // Keep current + previous: the old latest is copied aside before the overwrite, so a bad
+    // snapshot never leaves the bucket without a known-good restore point.
+    const existing = await env.DB_SNAPSHOTS.get(SNAPSHOT_KEY);
+    if (existing) {
+      await env.DB_SNAPSHOTS.put(PREVIOUS_SNAPSHOT_KEY, existing.body, {
+        httpMetadata: existing.httpMetadata,
+        customMetadata: existing.customMetadata,
+      });
+    }
+    const uploadedAt = new Date().toISOString();
     await env.DB_SNAPSHOTS.put(SNAPSHOT_KEY, bytes, {
       httpMetadata: { contentType: 'application/octet-stream' },
-      customMetadata: { sha256: sha, uploadedAt: new Date().toISOString() },
+      customMetadata: { sha256: sha, uploadedAt },
     });
-    return Response.json({ stored: true, bytes: bytes.byteLength, sha256: sha });
+    console.log(JSON.stringify({
+      event: 'internal.db.snapshot',
+      bytes: bytes.byteLength,
+      sha256: sha,
+      retainedPrevious: Boolean(existing),
+      at: uploadedAt,
+    }));
+    return Response.json({
+      stored: true,
+      bytes: bytes.byteLength,
+      sha256: sha,
+      retainedPrevious: Boolean(existing),
+    });
   }
 
   if (url.pathname === '/internal/db/snapshot/meta' && request.method === 'GET') {
-    const head = await env.DB_SNAPSHOTS.head(SNAPSHOT_KEY);
-    if (!head) return new Response('no snapshot', { status: 404 });
-    return Response.json({
-      bytes: head.size,
-      uploaded: head.uploaded.toISOString(),
-      sha256: head.customMetadata?.sha256 ?? null,
-    });
+    const [latest, previous] = await Promise.all([
+      snapshotInfo(env.DB_SNAPSHOTS, SNAPSHOT_KEY),
+      snapshotInfo(env.DB_SNAPSHOTS, PREVIOUS_SNAPSHOT_KEY),
+    ]);
+    if (!latest) return new Response('no snapshot', { status: 404 });
+    return Response.json({ ...latest, previous });
   }
 
   if (url.pathname === '/internal/audit/archive' && request.method === 'PUT') {
@@ -148,8 +258,22 @@ export class SquamedApi extends DurableObject<Env> {
 
     if (!container.running) {
       // Outbound internet is off by default; the AI provider lives at api.cloudflare.com and the
-      // container calls this Worker back for its snapshots.
-      container.start({ enableInternet: true });
+      // container calls this Worker back for its snapshots. Secrets come from Worker bindings at
+      // start time and never live in the image.
+      container.start({
+        enableInternet: true,
+        env: {
+          SQUAMED_INTERNAL_TOKEN: this.env.INTERNAL_TOKEN ?? '',
+          SQUAMED_INTERNAL_URL:
+            this.env.SQUAMED_INTERNAL_URL ?? 'https://api.squamed-2.opraiz.com',
+          ...(this.env.CLOUDFLARE_AI_TOKEN
+            ? { CLOUDFLARE_AI_TOKEN: this.env.CLOUDFLARE_AI_TOKEN }
+            : {}),
+          ...(this.env.CLOUDFLARE_ACCOUNT_ID
+            ? { CLOUDFLARE_ACCOUNT_ID: this.env.CLOUDFLARE_ACCOUNT_ID }
+            : {}),
+        },
+      });
       await container.setInactivityTimeout(IDLE_KEEPALIVE_MS);
     }
 
@@ -185,15 +309,59 @@ export class SquamedApi extends DurableObject<Env> {
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
-    const handled = await internal(request, env, new URL(request.url));
+    const url = new URL(request.url);
+    const handled = await internal(request, env, url);
     if (handled) return handled;
+    if (url.pathname.startsWith('/actuator') && !isPublicActuatorPath(url.pathname)) {
+      return new Response('Not found', { status: 404 });
+    }
     return env.SQUAMED_API.get(env.SQUAMED_API.idFromName('api')).fetch(request);
   },
 
   // A cold container takes about two minutes (PostgreSQL init + Flyway + seeds). A ten-minute
-  // heartbeat keeps the demo warm so a click never lands on that window.
+  // heartbeat keeps the demo warm so a click never lands on that window. The same beat checks
+  // snapshot freshness and optionally posts a JSON alert to ALERT_WEBHOOK_URL.
   async scheduled(_event: ScheduledController, env: Env): Promise<void> {
     const instance = env.SQUAMED_API.get(env.SQUAMED_API.idFromName('api'));
-    await instance.fetch('https://warm.internal/api-docs').catch(() => undefined);
+    let warmOk = false;
+    try {
+      const response = await instance.fetch('https://warm.internal/api-docs');
+      warmOk = response.ok;
+      await response.body?.cancel().catch(() => undefined);
+    } catch (error) {
+      console.log(JSON.stringify({ event: 'cron.warm_failed', error: String(error) }));
+    }
+    let snapshotPresent = false;
+    let snapshotAgeMinutes: number | null = null;
+    try {
+      const head = await env.DB_SNAPSHOTS.head(SNAPSHOT_KEY);
+      if (head) {
+        snapshotPresent = true;
+        snapshotAgeMinutes = Math.round((Date.now() - head.uploaded.getTime()) / 60000);
+      }
+    } catch (error) {
+      console.log(JSON.stringify({ event: 'cron.snapshot_check_failed', error: String(error) }));
+    }
+    const report = {
+      event: 'cron.health',
+      at: new Date().toISOString(),
+      warmOk,
+      snapshotPresent,
+      snapshotAgeMinutes,
+    };
+    console.log(JSON.stringify(report));
+    const stale =
+      !snapshotPresent || snapshotAgeMinutes === null || snapshotAgeMinutes > SNAPSHOT_STALE_MINUTES;
+    if (env.ALERT_WEBHOOK_URL && (!warmOk || stale)) {
+      try {
+        await fetch(env.ALERT_WEBHOOK_URL, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ ...report, alert: 'squamed-api-health' }),
+        });
+      } catch (error) {
+        console.log(JSON.stringify({ event: 'cron.alert_failed', error: String(error) }));
+      }
+    }
   },
 };

@@ -2,6 +2,9 @@ package com.squamed.core.communication.api
 
 import com.squamed.core.common.api.ApiResponse
 import com.squamed.core.communication.service.CommunicationService
+import com.squamed.core.identity.domain.UserStatus
+import com.squamed.core.identity.repository.UserAccountRepository
+import com.squamed.core.identity.repository.UserProfileRepository
 import com.squamed.core.identity.security.RequiresPermission
 import com.squamed.core.identity.security.SquamedPrincipal
 import org.springframework.http.HttpStatus
@@ -22,7 +25,33 @@ import java.util.UUID
 @RequestMapping("/api/v1/communication")
 class CommunicationController(
   private val communicationService: CommunicationService,
+  private val userAccountRepository: UserAccountRepository,
+  private val userProfileRepository: UserProfileRepository,
 ) {
+  /** Searchable staff picker for channel membership (never exposes raw IDs as the only choice). */
+  @GetMapping("/members")
+  @RequiresPermission("communication:read:message")
+  @Transactional(readOnly = true)
+  fun directoryMembers(
+    @RequestParam(name = "query", required = false) query: String?,
+  ): ApiResponse<List<DirectoryMemberView>> {
+    val needle = query?.trim()?.takeIf { it.isNotEmpty() }
+    val rows =
+      userAccountRepository
+        .findByStatus(UserStatus.ACTIVE)
+        .mapNotNull { user ->
+          val id = user.id ?: return@mapNotNull null
+          val profile = userProfileRepository.findByUserId(id).orElse(null)
+          val name = profile?.effectiveDisplayName ?: user.email
+          if (needle != null && !name.contains(needle, ignoreCase = true) && !user.email.contains(needle, ignoreCase = true)) {
+            return@mapNotNull null
+          }
+          val roles = userAccountRepository.findActiveRolesForUser(id).map { it.role.name }.distinct()
+          DirectoryMemberView(userId = id, displayName = name, email = user.email, roles = roles)
+        }.sortedBy { it.displayName.lowercase() }
+    return ApiResponse.ok(rows)
+  }
+
   @GetMapping("/channels")
   @RequiresPermission("communication:read:message")
   @Transactional(readOnly = true)

@@ -19,6 +19,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  t,
 } from '@squamed/ui';
 import { useApi } from '../../../lib/use-api';
 import { buildRegistrationPayload, registrationRequired, type RegistrationForm } from './register-payload';
@@ -146,7 +147,7 @@ export default function PatientsPage() {
   return (
     <div style={{ padding: 24 }}>
       <PageHeader
-        title="Patients"
+        title={t('Patients')}
         description="Search the patient registry and register new patients."
         actions={
         <Can anyOf="patient:write:patient">
@@ -157,7 +158,7 @@ export default function PatientsPage() {
               setRegisterOpen(true);
             }}
           >
-            Register patient
+            {t('Register patient')}
           </Button>
         </Can>
       }
@@ -175,26 +176,26 @@ export default function PatientsPage() {
               onChange={(e) => setQuery(e.target.value)}
             />
           </div>
-          <Button onClick={() => void loadPatients(query)}>Search</Button>
+          <Button onClick={() => void loadPatients(query)}>{t('Search')}</Button>
         </Stack>
 
         <ContentPanel>
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>MRN</TableHead>
-                <TableHead>Name</TableHead>
+                <TableHead>{t('MRN')}</TableHead>
+                <TableHead>{t('Name')}</TableHead>
                 <TableHead>Date of Birth</TableHead>
-                <TableHead>Gender</TableHead>
-                <TableHead>Phone</TableHead>
-                <TableHead>QID</TableHead>
-                <TableHead>Actions</TableHead>
+                <TableHead>{t('Gender')}</TableHead>
+                <TableHead>{t('Phone')}</TableHead>
+                <TableHead>{t('QID')}</TableHead>
+                <TableHead>{t('Actions')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {patients.length === 0 ? (
                 <TableRow>
-                  <TableCell>No patients found.</TableCell>
+                  <TableCell>{t('No patients found.')}</TableCell>
                 </TableRow>
               ) : (
                 patients.map((patient) => (
@@ -205,7 +206,7 @@ export default function PatientsPage() {
                         <span>
                           {patient.firstName} {patient.lastName}
                         </span>
-                        {patient.isUnknown ? <Badge variant="warning">Unknown</Badge> : null}
+                        {patient.isUnknown ? <Badge variant="warning">{t('Unknown')}</Badge> : null}
                       </Stack>
                     </TableCell>
                     <TableCell>{patient.dateOfBirth}</TableCell>
@@ -214,7 +215,7 @@ export default function PatientsPage() {
                     <TableCell>{patient.qid ?? '-'}</TableCell>
                     <TableCell>
                       <Button variant="outline" size="sm" onClick={() => router.push(`/patients/${patient.id}`)}>
-                        Open
+                        {t('Open')}
                       </Button>
                     </TableCell>
                   </TableRow>
@@ -230,7 +231,7 @@ export default function PatientsPage() {
               disabled={page === 0}
               onClick={() => void loadPatients(query, Math.max(0, page - 1))}
             >
-              Previous
+              {t('Previous')}
             </Button>
             <span style={{ fontSize: 13, color: 'var(--sq-fg-muted)' }}>Page {page + 1}</span>
             <Button
@@ -239,7 +240,7 @@ export default function PatientsPage() {
               disabled={patients.length < 20}
               onClick={() => void loadPatients(query, page + 1)}
             >
-              Next
+              {t('Next')}
             </Button>
           </Stack>
         </ContentPanel>
@@ -248,15 +249,15 @@ export default function PatientsPage() {
       <Modal
         open={registerOpen}
         onClose={() => setRegisterOpen(false)}
-        title="Register patient"
+        title={t('Register patient')}
         description="Create a new patient record. Required fields are marked."
         footer={
           <>
             <Button variant="outline" onClick={() => setRegisterOpen(false)}>
-              Cancel
+              {t('Cancel')}
             </Button>
             <Button onClick={() => void registerPatient()} loading={submitting} disabled={!requiredPresent}>
-              Register
+              {t('Register')}
             </Button>
           </>
         }
@@ -300,7 +301,7 @@ export default function PatientsPage() {
                   hint="Used when the date of birth is unknown"
                 />
                 <Select
-                  label="Gender"
+                  label={t('Gender')}
                   required
                   value={form.gender}
                   onChange={(e) => updateForm('gender', e.target.value)}
@@ -328,8 +329,8 @@ export default function PatientsPage() {
             </>
           ) : null}
           <Stack direction="row" gap={12}>
-            <Input label="Phone" value={form.phone} onChange={(e) => updateForm('phone', e.target.value)} />
-            <Input label="QID" value={form.qid} onChange={(e) => updateForm('qid', e.target.value)} />
+            <Input label={t('Phone')} value={form.phone} onChange={(e) => updateForm('phone', e.target.value)} />
+            <Input label={t('QID')} value={form.qid} onChange={(e) => updateForm('qid', e.target.value)} />
           </Stack>
           <Stack direction="row" gap={12}>
             <Select
@@ -341,7 +342,7 @@ export default function PatientsPage() {
               }}
             >
               <option value="ABHA">ABHA number (14 digits)</option>
-              <option value="ABHA_ADDRESS">ABHA address</option>
+              <option value="ABHA_ADDRESS">{t('ABHA address')}</option>
             </Select>
             <Input
               label={idType === 'ABHA' ? 'ABHA number' : 'ABHA address'}
@@ -350,14 +351,14 @@ export default function PatientsPage() {
             />
           </Stack>
           <Stack direction="row" gap={12}>
-            <Input label="Email" value={form.email} onChange={(e) => updateForm('email', e.target.value)} />
+            <Input label={t('Email')} value={form.email} onChange={(e) => updateForm('email', e.target.value)} />
             <Input
               label="Nationality"
               value={form.nationality}
               onChange={(e) => updateForm('nationality', e.target.value)}
             />
           </Stack>
-          <Input label="City" value={form.city} onChange={(e) => updateForm('city', e.target.value)} />
+          <Input label={t('City')} value={form.city} onChange={(e) => updateForm('city', e.target.value)} />
           {matches.length > 0 ? (
             <Stack gap={8}>
               <StatusIndicator

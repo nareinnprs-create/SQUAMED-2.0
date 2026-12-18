@@ -26,7 +26,7 @@ data class KioskPayRequest(
   val identifierType: String,
   val identifier: String,
   val invoiceId: UUID,
-  val amountQar: BigDecimal,
+  val amountInr: BigDecimal,
   val method: String,
   val locale: String = "en",
 )
@@ -95,7 +95,7 @@ class KioskFullController(
         dto.identifierType,
         dto.identifier,
         dto.invoiceId,
-        dto.amountQar,
+        dto.amountInr,
         dto.method,
         dto.locale,
         principal.userId,

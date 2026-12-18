@@ -1,8 +1,13 @@
+'use client';
+
 /**
  * A hosted demo must say what it is. Shown only when the build sets NEXT_PUBLIC_DEMO_BANNER=1, so a
  * real deployment never carries the notice.
  */
+import { useI18n } from '@squamed/ui';
+
 export function DemoBanner() {
+  const { t } = useI18n();
   if (process.env.NEXT_PUBLIC_DEMO_BANNER !== '1') return null;
   return (
     <div
@@ -16,7 +21,7 @@ export function DemoBanner() {
         textAlign: 'center',
       }}
     >
-      <strong>Demo environment.</strong> Synthetic data only — do not enter real patient information.
+      <strong>{t('Demo environment.')}</strong> {t('Synthetic data only — do not enter real patient information.')}
     </div>
   );
 }

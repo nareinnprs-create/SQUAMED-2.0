@@ -11,6 +11,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  useI18n,
 } from '@squamed/ui';
 import { useApi } from '@/lib/use-api';
 
@@ -25,6 +26,7 @@ interface Prescription {
 }
 
 export default function PortalPrescriptions() {
+  const { t } = useI18n();
   const { apiFetch, isReady } = useApi();
   const [rows, setRows] = useState<Prescription[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -36,30 +38,30 @@ export default function PortalPrescriptions() {
         setRows((await apiFetch<Prescription[]>('/portal/prescriptions')) ?? []);
         setError(null);
       } catch (e) {
-        setError(e instanceof Error ? e.message : 'Could not load prescriptions');
+        setError(e instanceof Error ? e.message : t('Could not load prescriptions'));
       }
     })();
-  }, [apiFetch, isReady]);
+  }, [apiFetch, isReady, t]);
 
   return (
     <div style={{ display: 'grid', gap: 18 }}>
-      <PageHeader title="Prescriptions" description="What has been prescribed for you, and its state." />
+      <PageHeader title={t('Prescriptions')} description={t('What has been prescribed for you, and its state.')} />
       {error && <StatusIndicator tone="critical" label={error} />}
       <ContentPanel bordered>
         <Table>
-          <TableHead>
+          <TableHeader>
             <TableRow>
-              <TableHeader>Medicine</TableHeader>
-              <TableHeader>Dose</TableHeader>
-              <TableHeader>Frequency</TableHeader>
-              <TableHeader>Route</TableHeader>
-              <TableHeader>Status</TableHeader>
+              <TableHead>{t('Medicine')}</TableHead>
+              <TableHead>{t('Dose')}</TableHead>
+              <TableHead>{t('Frequency')}</TableHead>
+              <TableHead>{t('Route')}</TableHead>
+              <TableHead>{t('Status')}</TableHead>
             </TableRow>
-          </TableHead>
+          </TableHeader>
           <TableBody>
             {rows.length === 0 && (
               <TableRow>
-                <TableCell colSpan={5}>No prescriptions on record.</TableCell>
+                <TableCell colSpan={5}>{t('No prescriptions on record.')}</TableCell>
               </TableRow>
             )}
             {rows.map((p) => (

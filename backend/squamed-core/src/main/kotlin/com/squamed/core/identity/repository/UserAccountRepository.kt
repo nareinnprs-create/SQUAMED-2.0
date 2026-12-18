@@ -15,6 +15,8 @@ import java.util.UUID
 interface UserAccountRepository : JpaRepository<UserAccount, UUID> {
   fun findByEmailIgnoreCase(email: String): Optional<UserAccount>
 
+  fun findByStatus(status: UserStatus): List<UserAccount>
+
   fun findByPhone(phone: String): Optional<UserAccount>
 
   // Bulk update instead of a managed-entity save: login bookkeeping is

@@ -13,6 +13,7 @@ import com.squamed.core.bloodbank.api.IssueCreateDto
 import com.squamed.core.bloodbank.api.IssueView
 import com.squamed.core.bloodbank.api.NatScreeningDto
 import com.squamed.core.bloodbank.api.ReactionCreateDto
+import com.squamed.core.bloodbank.api.ReactionResolveDto
 import com.squamed.core.bloodbank.api.ReactionView
 import com.squamed.core.bloodbank.api.ReservationCreateDto
 import com.squamed.core.bloodbank.api.ReservationView
@@ -267,7 +268,8 @@ class BloodBankService(
     val hospitalId = dto.hospitalId ?: throw IllegalArgumentException("BLOODBANK_HOSPITAL_REQUIRED")
     val patientId = dto.patientId ?: throw IllegalArgumentException("BLOODBANK_PATIENT_REQUIRED")
     val unitId = dto.unitId ?: throw IllegalArgumentException("BLOODBANK_UNIT_REQUIRED")
-    findUnit(unitId, hospitalId)
+    val unit = findUnit(unitId, hospitalId)
+    if (unit.status !in setOf("available", "reserved")) throw IllegalArgumentException("BLOODBANK_UNIT_NOT_AVAILABLE")
     val technique = dto.technique ?: throw IllegalArgumentException("BLOODBANK_TECHNIQUE_REQUIRED")
     if (technique !in TECHNIQUES) throw IllegalArgumentException("BLOODBANK_INVALID_TECHNIQUE")
     val crossmatch =
@@ -418,6 +420,7 @@ class BloodBankService(
     hospitalId: UUID?,
   ): UnitView {
     val unit = findUnit(id, hospitalId)
+    if (unit.status == "issued") throw IllegalStateException("BLOODBANK_UNIT_ISSUED_LOCKED")
     val tti = dto.ttiResult.trim().uppercase()
     if (tti !in setOf("CLEARED", "REACTIVE")) throw IllegalArgumentException("BLOODBANK_SCREENING_RESULT_INVALID")
     val nat = dto.natResult?.trim()?.uppercase()
@@ -539,6 +542,7 @@ class BloodBankService(
     val unitId = dto.unitId ?: throw IllegalArgumentException("BLOODBANK_UNIT_REQUIRED")
     val unit = findUnit(unitId, hospitalId)
     if (unit.status !in setOf("available", "reserved")) throw IllegalArgumentException("BLOODBANK_UNIT_NOT_ISSUABLE")
+    if (unit.expiryDate.isBefore(LocalDate.now())) throw IllegalArgumentException("BLOODBANK_UNIT_EXPIRED")
     // 04.07: screening + compatible crossmatch + bedside two-identifier check.
     if (unit.screeningStatus != "CLEARED") throw IllegalArgumentException("BLOOD_UNIT_NOT_SCREENED")
     val compatible =
@@ -723,6 +727,31 @@ class BloodBankService(
   ): List<ReactionView> {
     findTransfusion(transfusionId, hospitalId)
     return reactionRepository.findByTransfusionRecordId(transfusionId).map { ReactionView.from(it) }
+  }
+
+  @Transactional
+  fun resolveReaction(
+    transfusionId: UUID,
+    reactionId: UUID,
+    dto: ReactionResolveDto,
+    actorId: UUID,
+    hospitalId: UUID?,
+  ): ReactionView {
+    val transfusion = findTransfusion(transfusionId, hospitalId)
+    val reaction =
+      reactionRepository
+        .findById(reactionId)
+        .orElseThrow { IllegalArgumentException("BLOODBANK_REACTION_NOT_FOUND") }
+    requireSameHospital(hospitalId, reaction.hospitalId)
+    if (reaction.transfusionRecordId != transfusion.id) throw IllegalArgumentException("BLOODBANK_REACTION_NOT_FOUND")
+    if (reaction.resolvedAt != null) throw IllegalStateException("BLOODBANK_REACTION_ALREADY_RESOLVED")
+    val resolution = dto.resolution?.trim()
+    if (resolution.isNullOrEmpty()) throw IllegalArgumentException("BLOODBANK_REACTION_RESOLUTION_REQUIRED")
+    reaction.resolution = resolution
+    reaction.resolvedBy = actorId
+    reaction.resolvedAt = Instant.now()
+    reaction.updatedBy = actorId
+    return ReactionView.from(reactionRepository.save(reaction))
   }
 
   private fun findDonor(

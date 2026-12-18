@@ -18,6 +18,8 @@ interface VendorRepository : JpaRepository<Vendor, UUID> {
     pageable: Pageable,
   ): Page<Vendor>
 
+  fun findByHospitalIdOrderByNameAsc(hospitalId: UUID): List<Vendor>
+
   fun findByHospitalIdAndIsActive(
     hospitalId: UUID,
     isActive: Boolean,

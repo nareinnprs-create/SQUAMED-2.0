@@ -20,4 +20,14 @@ interface NotificationRequestRepository : JpaRepository<NotificationRequest, UUI
     @Param("patientId") patientId: UUID?,
     @Param("hospitalId") hospitalId: UUID?,
   ): List<NotificationRequest>
+
+  fun findByIdAndHospitalId(
+    id: UUID,
+    hospitalId: UUID,
+  ): NotificationRequest?
+
+  fun findByStatusAndNextAttemptAtLessThanEqualOrderByNextAttemptAtAsc(
+    status: String,
+    cutoff: java.time.Instant,
+  ): List<NotificationRequest>
 }

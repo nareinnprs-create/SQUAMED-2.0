@@ -38,6 +38,8 @@ data class ConsentArtefactView(
   val expiresAt: Instant?,
   val decisionNote: String?,
   val createdAt: Instant?,
+  val requesterUrl: String? = null,
+  val consentArtefactId: String? = null,
 ) {
   companion object {
     fun from(e: ConsentArtefact) =
@@ -60,6 +62,44 @@ data class ConsentArtefactView(
         expiresAt = e.expiresAt,
         decisionNote = e.decisionNote,
         createdAt = e.createdAt,
+        requesterUrl = e.requesterUrl,
+        consentArtefactId = e.consentArtefactId,
       )
   }
 }
+
+data class AbhaVerifyDto(
+  val abhaNumber: String? = null,
+  val abhaAddress: String? = null,
+  val patientId: UUID? = null,
+)
+
+data class AbhaVerifyView(
+  val verified: Boolean,
+  val mode: String,
+  val abhaNumber: String?,
+  val abhaAddress: String?,
+  val displayName: String?,
+  val message: String,
+)
+
+data class AbhaLinkDto(
+  val patientId: UUID? = null,
+  val abhaNumber: String? = null,
+  val abhaAddress: String? = null,
+  /** Sandbox accepts any 6-digit OTP (or none); live forwards to the gateway. */
+  val otp: String? = null,
+)
+
+data class AbhaLinkView(
+  val id: UUID?,
+  val hospitalId: UUID,
+  val patientId: UUID,
+  val abhaNumber: String?,
+  val abhaAddress: String?,
+  val displayName: String?,
+  val status: String,
+  val mode: String,
+  val verifiedAt: Instant?,
+  val createdAt: Instant?,
+)

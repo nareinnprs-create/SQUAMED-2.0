@@ -9,7 +9,8 @@ data class RequisitionLineDto(
   val itemCode: String,
   val itemName: String,
   val quantity: Int,
-  val unitPriceQar: BigDecimal = BigDecimal.ZERO,
+  val unitPriceInr: BigDecimal = BigDecimal.ZERO,
+  val drugId: UUID? = null,
 )
 
 data class RequisitionCreateDto(
@@ -25,7 +26,7 @@ data class RequisitionView(
   val status: String,
   val notes: String?,
   val lines: List<RequisitionLineDto>,
-  val totalQar: BigDecimal,
+  val totalInr: BigDecimal,
 )
 
 data class OrderCreateDto(
@@ -38,13 +39,21 @@ data class OrderView(
   val requisitionId: UUID,
   val vendorId: UUID?,
   val status: String,
-  val totalQar: BigDecimal,
+  val totalInr: BigDecimal,
   val issuedAt: Instant?,
+  val vendorName: String? = null,
+  val lines: List<RequisitionLineDto> = emptyList(),
 )
 
 data class ReceiptLineDto(
   val itemCode: String,
   val quantity: Int,
+  val itemName: String? = null,
+  val drugId: UUID? = null,
+  val batchNumber: String? = null,
+  val expiryDate: LocalDate? = null,
+  val unitPrice: BigDecimal? = null,
+  val schedule: String? = null,
 )
 
 data class ReceiptCreateDto(
@@ -57,6 +66,57 @@ data class ReceiptView(
   val number: String,
   val poId: UUID,
   val lines: List<ReceiptLineDto>,
+  val poNumber: String? = null,
+  val receivedBy: UUID? = null,
+  val notes: String? = null,
+  val receivedAt: Instant? = null,
+)
+
+data class ProcurementVendorDto(
+  val id: UUID?,
+  val hospitalId: UUID?,
+  val code: String,
+  val name: String,
+  val contactPerson: String? = null,
+  val phone: String? = null,
+  val email: String? = null,
+  val address: String? = null,
+  val taxId: String? = null,
+  val isActive: Boolean = true,
+)
+
+data class ProcurementVendorCreateDto(
+  val code: String,
+  val name: String,
+  val contactPerson: String? = null,
+  val phone: String? = null,
+  val email: String? = null,
+  val address: String? = null,
+  val taxId: String? = null,
+  val isActive: Boolean? = null,
+)
+
+data class VendorPaymentCreateDto(
+  val vendorId: UUID,
+  val poId: UUID? = null,
+  val amountInr: BigDecimal,
+  val method: String? = null,
+  val reference: String? = null,
+  val paidAt: Instant? = null,
+  val notes: String? = null,
+)
+
+data class VendorPaymentView(
+  val id: UUID?,
+  val hospitalId: UUID,
+  val vendorId: UUID,
+  val vendorName: String? = null,
+  val poId: UUID?,
+  val amountInr: BigDecimal,
+  val method: String,
+  val reference: String?,
+  val paidAt: Instant?,
+  val notes: String?,
 )
 
 data class StockView(
@@ -70,7 +130,7 @@ data class VendorPerformanceView(
   val vendorId: UUID?,
   val orders: Int,
   val received: Int,
-  val totalQar: BigDecimal,
+  val totalInr: BigDecimal,
   val avgLeadDays: Double?,
 )
 

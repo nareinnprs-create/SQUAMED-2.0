@@ -16,7 +16,7 @@ class ChargeItem(
   @Column(name = "category", length = 100)
   var category: String? = null,
   @Column(name = "price_qar", nullable = false, precision = 12, scale = 2)
-  var priceQar: BigDecimal = BigDecimal.ZERO,
+  var priceInr: BigDecimal = BigDecimal.ZERO,
   @Column(name = "tax_rate", nullable = false, precision = 5, scale = 2)
   var taxRate: BigDecimal = BigDecimal.ZERO,
   @Column(name = "is_active", nullable = false)

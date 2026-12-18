@@ -1,5 +1,6 @@
-'use client'
+'use client';
 
+import { t } from '@squamed/ui';
 import { useCallback, useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import {
@@ -14,6 +15,7 @@ import {
   StatusIndicator,
 } from '@squamed/ui'
 import { useApi } from '../../../lib/use-api'
+import { formatInr } from '../../../lib/format-inr'
 
 interface NameCount {
   name: string
@@ -38,8 +40,8 @@ interface OverviewStats {
   labOrdersToday: number
   labPending: number
   invoicesToday: number
-  revenueTodayQar: number
-  amountDueQar: number
+  revenueTodayInr: number
+  amountDueInr: number
   dispensationsToday: number
 }
 
@@ -85,10 +87,10 @@ interface LabStats {
 }
 
 interface BillingStats {
-  revenueTodayQar: number
-  revenueThisWeekQar: number
-  revenueThisMonthQar: number
-  outstandingQar: number
+  revenueTodayInr: number
+  revenueThisWeekInr: number
+  revenueThisMonthInr: number
+  outstandingInr: number
   byStatus: NameCount[]
   chargesPostedToday: number
   chargesByCategory: NameCount[]
@@ -129,10 +131,6 @@ const statusColors: Record<string, string> = {
   resulted: 'var(--sq-information)',
   pending: 'var(--sq-warning)',
   ordered: 'var(--sq-fg-muted)',
-}
-
-function formatQar(value: number): string {
-  return `${value.toLocaleString(undefined, { maximumFractionDigits: 0 })} ₹`
 }
 
 function StatCard({ label, value }: { label: string; value: string | number }) {
@@ -343,11 +341,11 @@ export default function DashboardPage() {
   return (
     <div style={{ padding: 24 }}>
       <PageHeader
-        title="Operations Dashboard"
-        description="Live hospital analytics."
+        title={t('Operations Dashboard')}
+        description={t('Live hospital analytics.')}
         actions={
           <Button size="sm" variant="outline" onClick={() => void load()} loading={loading}>
-            Refresh
+            {t('Refresh')}
           </Button>
         }
       />
@@ -355,16 +353,16 @@ export default function DashboardPage() {
       <Stack gap={16}>
         <Grid cols={4} gap={16}>
           <GridItem span={1}>
-            <StatCard label="Revenue today" value={formatQar(data.billing.revenueTodayQar)} />
+            <StatCard label="Revenue today" value={formatInr(data.billing.revenueTodayInr)} />
           </GridItem>
           <GridItem span={1}>
-            <StatCard label="Revenue this week" value={formatQar(data.billing.revenueThisWeekQar)} />
+            <StatCard label="Revenue this week" value={formatInr(data.billing.revenueThisWeekInr)} />
           </GridItem>
           <GridItem span={1}>
-            <StatCard label="Revenue this month" value={formatQar(data.billing.revenueThisMonthQar)} />
+            <StatCard label="Revenue this month" value={formatInr(data.billing.revenueThisMonthInr)} />
           </GridItem>
           <GridItem span={1}>
-            <StatCard label="Outstanding" value={formatQar(data.billing.outstandingQar)} />
+            <StatCard label="Outstanding" value={formatInr(data.billing.outstandingInr)} />
           </GridItem>
         </Grid>
 
@@ -412,14 +410,14 @@ export default function DashboardPage() {
                 {data.encounters.avgDurationMinutes != null ? `${data.encounters.avgDurationMinutes} min` : '—'}
               </span>
             </div>
-            <PanelLabel>By status</PanelLabel>
+            <PanelLabel>{t('By status')}</PanelLabel>
             <DistributionBar items={data.encounters.byStatus} colors={statusColors} />
-            <PanelLabel>By type</PanelLabel>
+            <PanelLabel>{t('By type')}</PanelLabel>
             <DistributionBar items={data.encounters.byType} />
           </ContentPanel>
 
           <ContentPanel>
-            <PanelHeading>Appointments</PanelHeading>
+            <PanelHeading>{t('Appointments')}</PanelHeading>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginTop: 10 }}>
               <Badge variant="information">{data.appointments.today} today</Badge>
               <Badge variant="neutral">{data.appointments.total} total</Badge>
@@ -427,14 +425,14 @@ export default function DashboardPage() {
                 no-show {data.appointments.noShowRate != null ? `${data.appointments.noShowRate}%` : '—'}
               </Badge>
             </div>
-            <PanelLabel>By status</PanelLabel>
+            <PanelLabel>{t('By status')}</PanelLabel>
             <DistributionBar items={data.appointments.byStatus} colors={statusColors} />
-            <PanelLabel>By type</PanelLabel>
+            <PanelLabel>{t('By type')}</PanelLabel>
             <DistributionBar items={data.appointments.byType} />
           </ContentPanel>
 
           <ContentPanel>
-            <PanelHeading>Queue</PanelHeading>
+            <PanelHeading>{t('Queue')}</PanelHeading>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 10 }}>
               <Badge variant="warning">{data.queue.waiting} waiting</Badge>
               <Badge variant="information">{data.queue.calledToday} called today</Badge>
@@ -447,18 +445,18 @@ export default function DashboardPage() {
           </ContentPanel>
 
           <ContentPanel>
-            <PanelHeading>Laboratory</PanelHeading>
+            <PanelHeading>{t('Laboratory')}</PanelHeading>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 10 }}>
               <Badge variant="success">{data.lab.releasedToday} released today</Badge>
             </div>
-            <PanelLabel>By status</PanelLabel>
+            <PanelLabel>{t('By status')}</PanelLabel>
             <DistributionBar items={data.lab.byStatus} colors={statusColors} />
             <PanelLabel>By result status</PanelLabel>
             <DistributionBar items={data.lab.byResultStatus} colors={statusColors} />
           </ContentPanel>
 
           <ContentPanel>
-            <PanelHeading>Patients</PanelHeading>
+            <PanelHeading>{t('Patients')}</PanelHeading>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 10 }}>
               <Badge variant="neutral">{data.patients.total} total</Badge>
             </div>
@@ -471,11 +469,11 @@ export default function DashboardPage() {
           </ContentPanel>
 
           <ContentPanel>
-            <PanelHeading>Billing</PanelHeading>
+            <PanelHeading>{t('Billing')}</PanelHeading>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 10 }}>
               <Badge variant="neutral">{data.billing.chargesPostedToday} charges posted today</Badge>
             </div>
-            <PanelLabel>By status</PanelLabel>
+            <PanelLabel>{t('By status')}</PanelLabel>
             <DistributionBar items={data.billing.byStatus} colors={statusColors} />
             <PanelLabel>By category</PanelLabel>
             <DistributionBar items={data.billing.chargesByCategory} />

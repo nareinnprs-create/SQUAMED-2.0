@@ -14,18 +14,20 @@ const developer: DeveloperDto = {
 const app: AppDto = {
   id: 'app-1',
   developerId: 'dev-1',
-  hospitalId: null,
+  hospitalId: 'h-1',
   name: 'Ward board',
   description: 'Reads bed status',
-  scopes: ['patient:read', 'bed:read'],
+  scopes: ['patient:read:patient', 'bed:read:bed'],
   status: 'ACTIVE',
 };
+
+const hospitals = [{ id: 'h-1', name: 'Main Hospital' }];
 
 const credential: CredentialDto = {
   id: 'cred-1',
   appId: 'app-1',
   keyPrefix: 'sqk_live_ab',
-  scopes: ['patient:read'],
+  scopes: ['patient:read:patient'],
   status: 'ACTIVE',
   expiresAt: null,
   lastUsedAt: null,
@@ -33,15 +35,18 @@ const credential: CredentialDto = {
 
 describe('parseList', () => {
   it('splits on commas, semicolons and whitespace', () => {
-    expect(parseList('patient:read, bed:read;order:write')).toEqual([
-      'patient:read',
-      'bed:read',
-      'order:write',
+    expect(parseList('patient:read:patient, bed:read:bed;order:write:order')).toEqual([
+      'patient:read:patient',
+      'bed:read:bed',
+      'order:write:order',
     ]);
   });
 
   it('drops blanks and duplicates while keeping the first spelling', () => {
-    expect(parseList(' patient:read ,, patient:read  bed:read ')).toEqual(['patient:read', 'bed:read']);
+    expect(parseList(' patient:read:patient ,, patient:read:patient  bed:read:bed ')).toEqual([
+      'patient:read:patient',
+      'bed:read:bed',
+    ]);
   });
 
   it('returns nothing for an empty line', () => {
@@ -52,14 +57,37 @@ describe('parseList', () => {
 describe('buildAppPayload', () => {
   it('trims and omits an empty description', () => {
     expect(
-      buildAppPayload({ developerId: 'dev-1', name: ' Ward board ', description: '  ', scopes: 'patient:read' }),
-    ).toEqual({ developerId: 'dev-1', name: 'Ward board', scopes: ['patient:read'] });
+      buildAppPayload({
+        developerId: 'dev-1',
+        hospitalId: 'h-1',
+        name: ' Ward board ',
+        description: '  ',
+        scopes: 'patient:read:patient',
+      }),
+    ).toEqual({
+      developerId: 'dev-1',
+      hospitalId: 'h-1',
+      name: 'Ward board',
+      scopes: ['patient:read:patient'],
+    });
   });
 
   it('keeps a description that has content', () => {
     expect(
-      buildAppPayload({ developerId: 'dev-1', name: 'Ward board', description: ' Reads beds ', scopes: 'bed:read' }),
-    ).toEqual({ developerId: 'dev-1', name: 'Ward board', description: 'Reads beds', scopes: ['bed:read'] });
+      buildAppPayload({
+        developerId: 'dev-1',
+        hospitalId: 'h-1',
+        name: 'Ward board',
+        description: ' Reads beds ',
+        scopes: 'bed:read:bed',
+      }),
+    ).toEqual({
+      developerId: 'dev-1',
+      hospitalId: 'h-1',
+      name: 'Ward board',
+      description: 'Reads beds',
+      scopes: ['bed:read:bed'],
+    });
   });
 });
 
@@ -70,8 +98,8 @@ describe('credentialBadge', () => {
     expect(credentialBadge('EXPIRED')).toEqual({ tone: 'warning', label: 'Expired' });
   });
 
-  it('passes an unknown state through instead of inventing a label', () => {
-    expect(credentialBadge('PENDING')).toEqual({ tone: 'neutral', label: 'PENDING' });
+  it('passes an unknown state through as a readable label', () => {
+    expect(credentialBadge('PENDING')).toEqual({ tone: 'neutral', label: 'Pending' });
   });
 });
 
@@ -80,6 +108,7 @@ describe('DeveloperWorkspace', () => {
     const { apiFetch, calls } = fixtureApi((path) => {
       if (path === '/developer/accounts') return [developer];
       if (path === '/developer/apps') return [app];
+      if (path === '/hospital-config/hospitals') return hospitals;
       if (path === '/developer/apps/app-1/credentials') return [credential];
       if (path === '/developer/apps/app-1/webhooks') return [];
       if (path.startsWith('/agent-sdk/agents')) return [];
@@ -90,7 +119,8 @@ describe('DeveloperWorkspace', () => {
 
     expect(textIncludes(view.container, 'Northwind Labs')).toBe(true);
     expect(textIncludes(view.container, 'Ward board')).toBe(true);
-    expect(textIncludes(view.container, 'patient:read, bed:read')).toBe(true);
+    expect(textIncludes(view.container, 'Main Hospital')).toBe(true);
+    expect(textIncludes(view.container, 'patient:read:patient, bed:read:bed')).toBe(true);
 
     await clickButton(view.container, 'Manage keys');
     await flush();
@@ -99,10 +129,11 @@ describe('DeveloperWorkspace', () => {
     view.unmount();
   });
 
-  it('registers an app with parsed scopes', async () => {
+  it('registers a tenant-bound app with parsed three-part scopes', async () => {
     const { apiFetch, calls } = fixtureApi((path) => {
       if (path === '/developer/accounts') return [developer];
       if (path === '/developer/apps') return [];
+      if (path === '/hospital-config/hospitals') return hospitals;
       return null;
     });
     const view = mount(<DeveloperWorkspace apiFetch={apiFetch} />);
@@ -113,9 +144,11 @@ describe('DeveloperWorkspace', () => {
     // Modals render through a portal into document.body and stay mounted when closed, so scope every
     // query to the dialog by its title.
     const appDialog = dialog('Register app');
+    expect(textIncludes(appDialog, 'domain:action:resource')).toBe(true);
     await chooseOption(appDialog, 'Developer', 'dev-1');
+    await chooseOption(appDialog, 'Hospital', 'h-1');
     await typeInto(appDialog, 'Name', 'Ward board');
-    await typeInto(appDialog, 'Scopes', 'patient:read, bed:read');
+    await typeInto(appDialog, 'Scopes', 'patient:read:patient, bed:read:bed');
     await clickButton(appDialog, 'Register');
     await flush();
 
@@ -123,8 +156,9 @@ describe('DeveloperWorkspace', () => {
     expect(post).toBeDefined();
     expect(JSON.parse(String(post?.options?.body))).toEqual({
       developerId: 'dev-1',
+      hospitalId: 'h-1',
       name: 'Ward board',
-      scopes: ['patient:read', 'bed:read'],
+      scopes: ['patient:read:patient', 'bed:read:bed'],
     });
     view.unmount();
   });
@@ -133,6 +167,7 @@ describe('DeveloperWorkspace', () => {
     const { apiFetch, calls } = fixtureApi((path, options) => {
       if (path === '/developer/accounts') return [developer];
       if (path === '/developer/apps') return [app];
+      if (path === '/hospital-config/hospitals') return hospitals;
       if (path === '/developer/apps/app-1/credentials' && options?.method === 'POST') {
         return { credential, secret: 'sqk_live_abcdef' };
       }
@@ -175,6 +210,7 @@ describe('DeveloperWorkspace webhooks and agents', () => {
     const { apiFetch, calls } = fixtureApi((path) => {
       if (path === '/developer/accounts') return [developer];
       if (path === '/developer/apps') return [app];
+      if (path === '/hospital-config/hospitals') return hospitals;
       if (path === '/developer/apps/app-1/credentials') return [credential];
       if (path === '/developer/apps/app-1/webhooks') {
         return [{ id: 'hook-1', appId: 'app-1', url: 'https://partner.test/hook', eventTypes: ['patient.created'], status: 'ACTIVE' }];
@@ -195,7 +231,7 @@ describe('DeveloperWorkspace webhooks and agents', () => {
     await clickButton(view.container, 'Show');
     await flush();
     expect(calls.some((call) => call.path === '/developer/webhooks/hook-1/deliveries')).toBe(true);
-    expect(textIncludes(view.container, 'FAILED')).toBe(true);
+    expect(textIncludes(view.container, 'Failed')).toBe(true);
     expect(textIncludes(view.container, 'timeout')).toBe(true);
     view.unmount();
   });
@@ -204,6 +240,7 @@ describe('DeveloperWorkspace webhooks and agents', () => {
     const { apiFetch, calls } = fixtureApi((path) => {
       if (path === '/developer/accounts') return [developer];
       if (path === '/developer/apps') return [app];
+      if (path === '/hospital-config/hospitals') return hospitals;
       if (path === '/developer/apps/app-1/credentials') return [];
       if (path === '/developer/apps/app-1/webhooks') return [];
       if (path.startsWith('/agent-sdk/agents')) return [];
@@ -234,6 +271,7 @@ describe('DeveloperWorkspace webhooks and agents', () => {
     const { apiFetch, calls } = fixtureApi((path) => {
       if (path === '/developer/accounts') return [developer];
       if (path === '/developer/apps') return [app];
+      if (path === '/hospital-config/hospitals') return hospitals;
       if (path === '/developer/apps/app-1/credentials') return [];
       if (path === '/developer/apps/app-1/webhooks') return [];
       if (path.startsWith('/agent-sdk/agents')) return [];
@@ -267,7 +305,7 @@ describe('DeveloperWorkspace webhooks and agents', () => {
     view.unmount();
   });
 
-  it('suspends an active agent and activates a suspended one', async () => {
+  it('suspends an active agent with a required reason and activates a suspended one', async () => {
     const agents = [
       { id: 'a-1', appId: 'app-1', code: 'live', name: 'Live', status: 'ACTIVE', tools: ['ping'], events: [], dailyCostCapUsd: 1, suspendedReason: null },
       { id: 'a-2', appId: 'app-1', code: 'paused', name: 'Paused', status: 'SUSPENDED', tools: ['ping'], events: [], dailyCostCapUsd: 1, suspendedReason: 'manual' },
@@ -275,6 +313,7 @@ describe('DeveloperWorkspace webhooks and agents', () => {
     const { apiFetch, calls } = fixtureApi((path) => {
       if (path === '/developer/accounts') return [developer];
       if (path === '/developer/apps') return [app];
+      if (path === '/hospital-config/hospitals') return hospitals;
       if (path === '/developer/apps/app-1/credentials') return [];
       if (path === '/developer/apps/app-1/webhooks') return [];
       if (path.startsWith('/agent-sdk/agents')) return agents;
@@ -287,10 +326,65 @@ describe('DeveloperWorkspace webhooks and agents', () => {
 
     await clickButton(view.container, 'Suspend');
     await flush();
+    const suspendDialog = dialog('Suspend agent');
+    await typeInto(suspendDialog, 'Reason', 'security review');
+    await clickButton(suspendDialog, 'Suspend');
+    await flush();
+    await flush();
+    const suspendCall = calls.find((call) => call.path === '/agent-sdk/agents/a-1/suspend');
+    expect(suspendCall?.options?.method).toBe('POST');
+    expect(JSON.parse(String(suspendCall?.options?.body))).toEqual({ reason: 'security review' });
+
     await clickButton(view.container, 'Activate');
     await flush();
-    expect(calls.some((call) => call.path === '/agent-sdk/agents/a-1/suspend')).toBe(true);
     expect(calls.some((call) => call.path === '/agent-sdk/agents/a-2/activate')).toBe(true);
+    view.unmount();
+  });
+
+  it('records an eval run for a draft agent before activating it', async () => {
+    const agents = [
+      { id: 'a-1', appId: 'app-1', code: 'draft-agent', name: 'Draft', status: 'DRAFT', tools: ['ping'], events: [], dailyCostCapUsd: 1, suspendedReason: null },
+    ];
+    const { apiFetch, calls } = fixtureApi((path, options) => {
+      if (path === '/developer/accounts') return [developer];
+      if (path === '/developer/apps') return [app];
+      if (path === '/hospital-config/hospitals') return hospitals;
+      if (path === '/developer/apps/app-1/credentials') return [];
+      if (path === '/developer/apps/app-1/webhooks') return [];
+      if (path === '/agent-sdk/agents/a-1/evals' && options?.method === 'POST') {
+        return { id: 'eval-1', verdict: 'PASS' };
+      }
+      if (path === '/agent-sdk/agents/a-1/activate' && options?.method === 'POST') {
+        return { ...agents[0], status: 'ACTIVE' };
+      }
+      if (path.startsWith('/agent-sdk/agents')) return agents;
+      return null;
+    });
+    const view = mount(<DeveloperWorkspace apiFetch={apiFetch} />);
+    await flush();
+    await clickButton(view.container, 'Manage keys');
+    await flush();
+
+    await clickButton(view.container, 'Record eval');
+    await flush();
+    const evalDialog = dialog('Record eval run');
+    await typeInto(evalDialog, 'Notes', 'smoke suite');
+    await clickButton(evalDialog, 'Record eval');
+    await flush();
+    await flush();
+    const evalCall = calls.find((call) => call.path === '/agent-sdk/agents/a-1/evals');
+    expect(evalCall?.options?.method).toBe('POST');
+    expect(JSON.parse(String(evalCall?.options?.body))).toEqual({
+      suiteName: 'third_party_agent',
+      casesPassed: 10,
+      casesTotal: 10,
+      notes: 'smoke suite',
+    });
+    expect(textIncludes(view.container, 'Eval recorded: PASS')).toBe(true);
+
+    await clickButton(view.container, 'Activate');
+    await flush();
+    expect(calls.some((call) => call.path === '/agent-sdk/agents/a-1/activate')).toBe(true);
     view.unmount();
   });
 });

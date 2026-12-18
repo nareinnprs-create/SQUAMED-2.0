@@ -12,6 +12,18 @@ data class EmergencyRegisterDto(
   val arrivalMode: String? = null,
   val arrivalAt: Instant? = null,
   val presentingComplaint: String? = null,
+  val emsAgency: String? = null,
+  val emsUnit: String? = null,
+  val emsContact: String? = null,
+  val mlcFlag: Boolean? = null,
+  val mlcNotes: String? = null,
+  val policeIntimated: Boolean? = null,
+)
+
+data class EmergencyMlcDto(
+  val mlcFlag: Boolean? = null,
+  val mlcNotes: String? = null,
+  val policeIntimated: Boolean? = null,
 )
 
 data class TriageCreateDto(
@@ -54,6 +66,12 @@ data class EmergencyRegistrationView(
   val dischargedAt: Instant?,
   val createdAt: Instant?,
   val updatedAt: Instant?,
+  val emsAgency: String?,
+  val emsUnit: String?,
+  val emsContact: String?,
+  val mlcFlag: Boolean,
+  val mlcNotes: String?,
+  val policeIntimatedAt: Instant?,
 ) {
   companion object {
     fun from(entity: EmergencyRegistration) =
@@ -72,6 +90,12 @@ data class EmergencyRegistrationView(
         dischargedAt = entity.dischargedAt,
         createdAt = entity.createdAt,
         updatedAt = entity.updatedAt,
+        emsAgency = entity.emsAgency,
+        emsUnit = entity.emsUnit,
+        emsContact = entity.emsContact,
+        mlcFlag = entity.mlcFlag,
+        mlcNotes = entity.mlcNotes,
+        policeIntimatedAt = entity.policeIntimatedAt,
       )
   }
 }

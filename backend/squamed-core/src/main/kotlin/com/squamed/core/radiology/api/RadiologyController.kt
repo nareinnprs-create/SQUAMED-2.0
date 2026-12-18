@@ -61,6 +61,15 @@ class RadiologyController(
     @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ApiResponse<RadOrderView> = ApiResponse.ok(radiologyService.completeStudy(id, dto, principal))
 
+  @PostMapping("/orders/{id}/status")
+  @RequiresPermission("radiology:order:study")
+  @Transactional
+  fun updateOrderStatus(
+    @PathVariable id: UUID,
+    @RequestBody dto: RadOrderStatusDto,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<RadOrderView> = ApiResponse.ok(radiologyService.updateOrderStatus(id, dto, principal))
+
   // 08.07: the other direction of the match - a connector that holds only the StudyInstanceUID.
   @GetMapping("/studies")
   @RequiresPermission("radiology:order:study")
@@ -131,6 +140,39 @@ class RadiologyController(
     @RequestBody dto: CriticalAckDto,
     @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ApiResponse<CriticalFindingView> = ApiResponse.ok(radiologyService.acknowledgeCriticalFinding(id, dto, principal))
+
+  @GetMapping("/critical-findings/{id}/acks")
+  @RequiresPermission("radiology:read:worklist")
+  @Transactional(readOnly = true)
+  fun listCriticalFindingAcks(
+    @PathVariable id: UUID,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<List<CriticalFindingAckView>> = ApiResponse.ok(radiologyService.listCriticalFindingAcks(id, principal.hospitalId))
+
+  @GetMapping("/report-templates")
+  @RequiresPermission("radiology:read:worklist")
+  @Transactional(readOnly = true)
+  fun listReportTemplates(
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<List<ReportTemplateView>> = ApiResponse.ok(radiologyService.listReportTemplates(principal.hospitalId))
+
+  @PostMapping("/report-templates")
+  @ResponseStatus(HttpStatus.CREATED)
+  @RequiresPermission("radiology:sign:report")
+  @Transactional
+  fun createReportTemplate(
+    @RequestBody dto: ReportTemplateDto,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<ReportTemplateView> = ApiResponse.ok(radiologyService.createReportTemplate(dto, principal))
+
+  @PutMapping("/report-templates/{id}")
+  @RequiresPermission("radiology:sign:report")
+  @Transactional
+  fun updateReportTemplate(
+    @PathVariable id: UUID,
+    @RequestBody dto: ReportTemplateDto,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<ReportTemplateView> = ApiResponse.ok(radiologyService.updateReportTemplate(id, dto, principal))
 
   @PostMapping("/studies/{id}/viewer-token")
   @RequiresPermission("radiology:read:worklist")

@@ -33,4 +33,6 @@ class RadOrder(
   var orderedBy: UUID? = null,
   @Column(name = "ordered_at", nullable = false)
   var orderedAt: Instant = Instant.now(),
+  @Column(name = "scheduled_at")
+  var scheduledAt: Instant? = null,
 ) : BaseEntity()

@@ -66,6 +66,7 @@ class HimService(
     principal: SquamedPrincipal,
   ): CodingAssignmentView {
     val encounter = encounterRepository.findById(encounterId).orElseThrow { IllegalArgumentException("ENCOUNTER_NOT_FOUND") }
+    if (principal.hospitalId != null && encounter.hospitalId != principal.hospitalId) throw IllegalArgumentException("ENCOUNTER_NOT_FOUND")
     if (encounter.status != "completed") throw IllegalArgumentException("ENCOUNTER_NOT_COMPLETED")
     if (dto.icdCodes.isEmpty() || dto.icdCodes.any { it.isBlank() }) throw IllegalArgumentException("CODING_ICD_REQUIRED")
     if (codingAssignmentRepository.findByEncounterId(encounterId) != null) throw IllegalArgumentException("CODING_ALREADY_ASSIGNED")
@@ -107,6 +108,7 @@ class HimService(
   ): CoderQueryView {
     if (dto.question.isBlank()) throw IllegalArgumentException("CODER_QUERY_REQUIRED")
     val encounter = encounterRepository.findById(dto.encounterId).orElseThrow { IllegalArgumentException("ENCOUNTER_NOT_FOUND") }
+    if (encounter.hospitalId != hospitalId) throw IllegalArgumentException("ENCOUNTER_NOT_FOUND")
     val task =
       taskService.createTask(
         TaskCreateDto(
@@ -140,6 +142,7 @@ class HimService(
     principal: SquamedPrincipal,
   ): CoderQueryView {
     val query = coderQueryRepository.findById(id).orElseThrow { IllegalArgumentException("CODER_QUERY_NOT_FOUND") }
+    if (principal.hospitalId != null && query.hospitalId != principal.hospitalId) throw IllegalArgumentException("CODER_QUERY_NOT_FOUND")
     if (query.status != "OPEN") throw IllegalArgumentException("CODER_QUERY_ALREADY_ANSWERED")
     if (dto.answer.isBlank()) throw IllegalArgumentException("CODER_ANSWER_REQUIRED")
     query.status = "ANSWERED"
@@ -153,7 +156,10 @@ class HimService(
   fun listQueries(
     hospitalId: UUID?,
     status: String?,
-  ): List<CoderQueryView> = coderQueryRepository.findAllForHospital(hospitalId, status).map { CoderQueryView.from(it) }
+  ): List<CoderQueryView> =
+    coderQueryRepository
+      .findAllForHospital(hospitalId, status?.trim()?.uppercase()?.takeIf { it.isNotEmpty() })
+      .map { CoderQueryView.from(it) }
 
   // -- revenue integrity engine --
 
@@ -223,7 +229,7 @@ class HimService(
     // Rule 2: identical posted charges for one patient on one day.
     posted
       .filter { it.chargeCode != null }
-      .groupBy { listOf(it.patientId, it.chargeCode, it.quantity, it.unitPriceQar).joinToString("|") }
+      .groupBy { listOf(it.patientId, it.chargeCode, it.quantity, it.unitPriceInr).joinToString("|") }
       .filterValues { it.size > 1 }
       .forEach { (key, rows) ->
         val first = rows.minBy { it.postedAt }
@@ -265,7 +271,10 @@ class HimService(
   fun listFindings(
     hospitalId: UUID?,
     status: String?,
-  ): List<IntegrityFindingView> = integrityFindingRepository.findAllForHospital(hospitalId, status).map { IntegrityFindingView.from(it) }
+  ): List<IntegrityFindingView> =
+    integrityFindingRepository
+      .findAllForHospital(hospitalId, status?.trim()?.uppercase()?.takeIf { it.isNotEmpty() })
+      .map { IntegrityFindingView.from(it) }
 
   @Transactional
   fun triageFinding(

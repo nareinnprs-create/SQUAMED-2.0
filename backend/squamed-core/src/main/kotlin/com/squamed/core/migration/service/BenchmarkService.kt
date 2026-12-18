@@ -23,7 +23,7 @@ class BenchmarkService(
   private val invoiceRepository: InvoiceRepository,
 ) {
   companion object {
-    private val METRICS = setOf("ADMISSIONS", "REVENUE_QAR")
+    private val METRICS = setOf("ADMISSIONS", "REVENUE_INR")
     private val PERIOD = Regex("^\\d{4}-(0[1-9]|1[0-2])$")
   }
 
@@ -102,7 +102,7 @@ class BenchmarkService(
         invoiceRepository
           .findAllForHospital(hospitalId)
           .filter { it.status != "cancelled" && !it.issuedAt.isBefore(from) && it.issuedAt.isBefore(to) }
-          .fold(BigDecimal.ZERO) { acc, invoice -> acc + invoice.totalQar }
+          .fold(BigDecimal.ZERO) { acc, invoice -> acc + invoice.totalInr }
           .setScale(2, RoundingMode.HALF_UP)
       }
     }

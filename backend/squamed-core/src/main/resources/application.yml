@@ -128,6 +128,9 @@ squamed:
     enabled: true
     opensearch-uris: ${OPENSEARCH_URIS:http://localhost:9200}
     reindex-on-startup: ${SEARCH_REINDEX_ON_STARTUP:true}
+  lab:
+    hl7-inbound:
+      enabled: ${LAB_HL7_INBOUND_ENABLED:true}
   photos:
     # S3 API object storage for patient photos — MinIO (pgsty/silo) in dev, S3 in prod.
     enabled: ${PHOTOS_ENABLED:true}
@@ -138,7 +141,7 @@ squamed:
     bucket: ${PHOTOS_BUCKET:squamed-patient-photos}
     path-style: ${PHOTOS_PATH_STYLE:true}
   documents:
-    # S3 API object storage for patient documents (01.05) — MinIO in dev, S3 in prod.
+    # S3 API object storage for patient documents (01.05) - MinIO in dev, S3 in prod.
     enabled: ${DOCUMENTS_ENABLED:true}
     endpoint: ${DOCUMENTS_ENDPOINT:http://localhost:9000}
     region: ${DOCUMENTS_REGION:us-east-1}
@@ -146,6 +149,44 @@ squamed:
     secret-key: ${DOCUMENTS_SECRET_KEY:squamed_dev_password}
     bucket: ${DOCUMENTS_BUCKET:squamed-patient-documents}
     path-style: ${DOCUMENTS_PATH_STYLE:true}
+  notifications:
+    retry-ms: ${NOTIFICATIONS_RETRY_MS:60000}
+  # Outbound notification providers (Twilio SMS, WhatsApp Cloud API, SMTP email, generic HTTP).
+  # Blank credentials keep the provider in sandbox mode; DB provider_config overrides these.
+  channels:
+    sms:
+      provider: ${SMS_PROVIDER:}
+      url: ${SMS_URL:}
+      api-key: ${SMS_API_KEY:}
+      twilio:
+        account-sid: ${TWILIO_ACCOUNT_SID:}
+        auth-token: ${TWILIO_AUTH_TOKEN:}
+        from-number: ${TWILIO_FROM_NUMBER:}
+    whatsapp:
+      provider: ${WHATSAPP_PROVIDER:}
+      url: ${WHATSAPP_URL:}
+      token: ${WHATSAPP_TOKEN:}
+      cloud:
+        access-token: ${WHATSAPP_CLOUD_ACCESS_TOKEN:}
+        phone-number-id: ${WHATSAPP_CLOUD_PHONE_NUMBER_ID:}
+        api-version: ${WHATSAPP_CLOUD_API_VERSION:v19.0}
+    email:
+      provider: ${EMAIL_PROVIDER:}
+    push:
+      url: ${PUSH_URL:}
+  # ABDM/eSanjeevani default to sandbox simulation; live requires credentials + base URL.
+  abdm:
+    mode: ${ABDM_MODE:sandbox}
+    base-url: ${ABDM_BASE_URL:}
+    client-id: ${ABDM_CLIENT_ID:}
+    client-secret: ${ABDM_CLIENT_SECRET:}
+    hip-id: ${ABDM_HIP_ID:}
+    default-hiu-url: ${ABDM_DEFAULT_HIU_URL:}
+  esanjeevani:
+    mode: ${ESANJEEVANI_MODE:sandbox}
+    url: ${ESANJEEVANI_URL:}
+    client-id: ${ESANJEEVANI_CLIENT_ID:}
+    client-secret: ${ESANJEEVANI_CLIENT_SECRET:}
 
 logging:
   level:

@@ -40,7 +40,7 @@ class JournalEntry(
   @Column(name = "status", nullable = false, length = 20) var status: String = "POSTED",
   @Column(name = "posted_at", nullable = false) var postedAt: Instant = Instant.now(),
   // 08.05: the unit the debit/credit columns are in (legacy *_qar names, see V131).
-  @Column(name = "currency", nullable = false, length = 10) var currency: String = "QAR",
+  @Column(name = "currency", nullable = false, length = 10) var currency: String = "INR",
   @Column(name = "posted_by") var postedBy: UUID? = null,
 ) : BaseEntity()
 
@@ -50,8 +50,8 @@ class JournalLine(
   @Column(name = "hospital_id", nullable = false) var hospitalId: UUID,
   @Column(name = "entry_id", nullable = false) var entryId: UUID,
   @Column(name = "account_code", nullable = false, length = 20) var accountCode: String,
-  @Column(name = "debit_qar", nullable = false) var debitQar: BigDecimal = BigDecimal.ZERO,
-  @Column(name = "credit_qar", nullable = false) var creditQar: BigDecimal = BigDecimal.ZERO,
+  @Column(name = "debit_qar", nullable = false) var debitInr: BigDecimal = BigDecimal.ZERO,
+  @Column(name = "credit_qar", nullable = false) var creditInr: BigDecimal = BigDecimal.ZERO,
   @Column(name = "cost_centre", length = 40) var costCentre: String? = null,
   @Column(name = "description", length = 300) var description: String? = null,
 ) : BaseEntity()
@@ -64,10 +64,13 @@ class ApInvoice(
   @Column(name = "number", nullable = false, length = 60) var number: String,
   @Column(name = "invoice_date", nullable = false) var invoiceDate: LocalDate,
   @Column(name = "due_date") var dueDate: LocalDate? = null,
-  @Column(name = "amount_qar", nullable = false) var amountQar: BigDecimal,
-  @Column(name = "paid_qar", nullable = false) var paidQar: BigDecimal = BigDecimal.ZERO,
+  @Column(name = "amount_qar", nullable = false) var amountInr: BigDecimal,
+  @Column(name = "paid_qar", nullable = false) var paidInr: BigDecimal = BigDecimal.ZERO,
   @Column(name = "status", nullable = false, length = 20) var status: String = "OPEN",
   @Column(name = "cost_centre", length = 40) var costCentre: String? = null,
+  @Column(name = "vendor_gstin", length = 20) var vendorGstin: String? = null,
+  @Column(name = "taxable_value_qar", nullable = false) var taxableValueInr: BigDecimal = BigDecimal.ZERO,
+  @Column(name = "tax_qar", nullable = false) var taxInr: BigDecimal = BigDecimal.ZERO,
 ) : BaseEntity()
 
 @Entity
@@ -75,7 +78,7 @@ class ApInvoice(
 class ApPayment(
   @Column(name = "hospital_id", nullable = false) var hospitalId: UUID,
   @Column(name = "ap_invoice_id", nullable = false) var apInvoiceId: UUID,
-  @Column(name = "amount_qar", nullable = false) var amountQar: BigDecimal,
+  @Column(name = "amount_qar", nullable = false) var amountInr: BigDecimal,
   @Column(name = "paid_on", nullable = false) var paidOn: LocalDate,
   @Column(name = "method", nullable = false, length = 30) var method: String,
 ) : BaseEntity()
@@ -95,7 +98,7 @@ class BankStatementLine(
   @Column(name = "hospital_id", nullable = false) var hospitalId: UUID,
   @Column(name = "bank_account_id", nullable = false) var bankAccountId: UUID,
   @Column(name = "statement_date", nullable = false) var statementDate: LocalDate,
-  @Column(name = "amount_qar", nullable = false) var amountQar: BigDecimal,
+  @Column(name = "amount_qar", nullable = false) var amountInr: BigDecimal,
   @Column(name = "reference", length = 120) var reference: String? = null,
   @Column(name = "matched_entry_id") var matchedEntryId: UUID? = null,
   @Column(name = "status", nullable = false, length = 20) var status: String = "UNMATCHED",
@@ -108,7 +111,7 @@ class FixedAsset(
   @Column(name = "code", nullable = false, length = 40) var code: String,
   @Column(name = "name", nullable = false, length = 160) var name: String,
   @Column(name = "category", nullable = false, length = 60) var category: String = "equipment",
-  @Column(name = "cost_qar", nullable = false) var costQar: BigDecimal,
+  @Column(name = "cost_qar", nullable = false) var costInr: BigDecimal,
   @Column(name = "useful_life_months", nullable = false) var usefulLifeMonths: Int,
   @Column(name = "acquired_on", nullable = false) var acquiredOn: LocalDate,
   @Column(name = "accumulated_depreciation", nullable = false) var accumulatedDepreciation: BigDecimal = BigDecimal.ZERO,
@@ -120,7 +123,7 @@ class FixedAsset(
 class DepreciationRun(
   @Column(name = "hospital_id", nullable = false) var hospitalId: UUID,
   @Column(name = "period", nullable = false, length = 7) var period: String,
-  @Column(name = "total_qar", nullable = false) var totalQar: BigDecimal,
+  @Column(name = "total_qar", nullable = false) var totalInr: BigDecimal,
   @Column(name = "posted_at", nullable = false) var postedAt: Instant = Instant.now(),
   @Column(name = "posted_by") var postedBy: UUID? = null,
 ) : BaseEntity()
@@ -131,7 +134,7 @@ class Budget(
   @Column(name = "hospital_id", nullable = false) var hospitalId: UUID,
   @Column(name = "account_code", nullable = false, length = 20) var accountCode: String,
   @Column(name = "period", nullable = false, length = 7) var period: String,
-  @Column(name = "amount_qar", nullable = false) var amountQar: BigDecimal,
+  @Column(name = "amount_qar", nullable = false) var amountInr: BigDecimal,
   @Column(name = "cost_centre", nullable = false, length = 40) var costCentre: String = "",
 ) : BaseEntity()
 
@@ -143,7 +146,7 @@ class PeriodClose(
   @Column(name = "status", nullable = false, length = 20) var status: String = "CLOSED",
   @Column(name = "operational_total", nullable = false) var operationalTotal: BigDecimal,
   @Column(name = "gl_total", nullable = false) var glTotal: BigDecimal,
-  @Column(name = "variance_qar", nullable = false) var varianceQar: BigDecimal,
+  @Column(name = "variance_qar", nullable = false) var varianceInr: BigDecimal,
   @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.JSON)
   @Column(name = "trial_balance", columnDefinition = "jsonb")
   var trialBalance: com.fasterxml.jackson.databind.JsonNode? = null,
@@ -158,10 +161,10 @@ class GstReturn(
   @Column(name = "period", nullable = false, length = 7) var period: String,
   @Column(name = "status", nullable = false, length = 20) var status: String = "DRAFT",
   @Column(name = "taxable_value", nullable = false) var taxableValue: BigDecimal = BigDecimal.ZERO,
-  @Column(name = "cgst_qar", nullable = false) var cgstQar: BigDecimal = BigDecimal.ZERO,
-  @Column(name = "sgst_qar", nullable = false) var sgstQar: BigDecimal = BigDecimal.ZERO,
-  @Column(name = "igst_qar", nullable = false) var igstQar: BigDecimal = BigDecimal.ZERO,
-  @Column(name = "total_tax_qar", nullable = false) var totalTaxQar: BigDecimal = BigDecimal.ZERO,
+  @Column(name = "cgst_qar", nullable = false) var cgstInr: BigDecimal = BigDecimal.ZERO,
+  @Column(name = "sgst_qar", nullable = false) var sgstInr: BigDecimal = BigDecimal.ZERO,
+  @Column(name = "igst_qar", nullable = false) var igstInr: BigDecimal = BigDecimal.ZERO,
+  @Column(name = "total_tax_qar", nullable = false) var totalTaxInr: BigDecimal = BigDecimal.ZERO,
   @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.JSON)
   @Column(name = "payload", columnDefinition = "jsonb")
   var payload: com.fasterxml.jackson.databind.JsonNode? = null,

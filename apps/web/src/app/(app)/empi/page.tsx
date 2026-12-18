@@ -15,6 +15,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  t,
 } from '@squamed/ui';
 import { useOptionalAuth } from '@squamed/auth';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
@@ -106,11 +107,11 @@ export default function EmpiPage() {
   return (
     <div style={{ padding: 24 }}>
       <PageHeader
-        title="EMPI Review"
-        description="Approve or reject duplicate-patient match candidates. Approval requires a second person holding the merge-cosign permission."
+        title={t('EMPI Review')}
+        description={t('Approve or reject duplicate-patient match candidates. Approval requires a second person holding the merge-cosign permission.')}
         actions={
           <div style={{ width: 200 }}>
-            <Select aria-label="Status filter" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+            <Select aria-label={t('Status filter')} value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
               <option value="">All statuses</option>
               {statusOptions.map((s) => (
                 <option key={s} value={s}>
@@ -129,12 +130,12 @@ export default function EmpiPage() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Target</TableHead>
-                <TableHead>Duplicate</TableHead>
+                <TableHead>{t('Target')}</TableHead>
+                <TableHead>{t('Duplicate')}</TableHead>
                 <TableHead>Score</TableHead>
                 <TableHead>Matched on</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Actions</TableHead>
+                <TableHead>{t('Status')}</TableHead>
+                <TableHead>{t('Actions')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -162,13 +163,13 @@ export default function EmpiPage() {
                           <Can anyOf="patient:merge:cosign">
                             {!currentUserId || review.submittedBy !== currentUserId ? (
                               <Button size="sm" onClick={() => void decide(review.id, 'approve')} loading={busyId === review.id}>
-                                Approve
+                                {t('Approve')}
                               </Button>
                             ) : null}
                           </Can>
                           <Can anyOf="patient:merge:patient">
                             <Button variant="outline" size="sm" onClick={() => void decide(review.id, 'reject')} loading={busyId === review.id}>
-                              Reject
+                              {t('Reject')}
                             </Button>
                           </Can>
                         </Stack>
@@ -190,12 +191,12 @@ export default function EmpiPage() {
             <TableHeader>
               <TableRow>
                 <TableHead>Merge</TableHead>
-                <TableHead>Target</TableHead>
-                <TableHead>Duplicate</TableHead>
-                <TableHead>Version</TableHead>
-                <TableHead>Status</TableHead>
+                <TableHead>{t('Target')}</TableHead>
+                <TableHead>{t('Duplicate')}</TableHead>
+                <TableHead>{t('Version')}</TableHead>
+                <TableHead>{t('Status')}</TableHead>
                 <TableHead>Moved</TableHead>
-                <TableHead>Actions</TableHead>
+                <TableHead>{t('Actions')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>

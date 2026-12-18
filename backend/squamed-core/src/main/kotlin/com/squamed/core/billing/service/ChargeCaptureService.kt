@@ -49,8 +49,8 @@ class ChargeCaptureService(
           chargeName = name,
           category = category,
           quantity = quantity,
-          unitPriceQar = price,
-          totalQar = price.multiply(BigDecimal.valueOf(quantity.toLong())),
+          unitPriceInr = price,
+          totalInr = price.multiply(BigDecimal.valueOf(quantity.toLong())),
           status = "posted",
           insuranceClaimable = true,
           postedAt = Instant.now(),
@@ -73,6 +73,6 @@ class ChargeCaptureService(
     tariffItemRepository
       .findByCode(hospitalId, code)
       .firstOrNull { it.isActive }
-      ?.priceQar
+      ?.priceInr
       ?: BigDecimal.ZERO
 }

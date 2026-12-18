@@ -28,9 +28,9 @@ class Charge(
   @Column(name = "quantity", nullable = false)
   var quantity: Int = 1,
   @Column(name = "unit_price_qar", nullable = false, precision = 12, scale = 2)
-  var unitPriceQar: BigDecimal = BigDecimal.ZERO,
+  var unitPriceInr: BigDecimal = BigDecimal.ZERO,
   @Column(name = "total_qar", nullable = false, precision = 12, scale = 2)
-  var totalQar: BigDecimal = BigDecimal.ZERO,
+  var totalInr: BigDecimal = BigDecimal.ZERO,
   @Column(name = "status", nullable = false, length = 20)
   var status: String = "posted",
   @Column(name = "insurance_claimable", nullable = false)

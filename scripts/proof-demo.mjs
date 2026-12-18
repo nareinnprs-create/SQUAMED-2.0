@@ -191,7 +191,7 @@ async function main() {
     const roomLine = bill.lines.find((line) => line.description.startsWith('Room rent'));
     if (!roomLine) throw new Error('no room rent line on the interim bill');
     return {
-      detail: `${bill.invoice.invoiceNumber} ${bill.invoice.currency} ${bill.invoice.totalQar} (${roomLine.description})`,
+      detail: `${bill.invoice.invoiceNumber} ${bill.invoice.currency} ${bill.invoice.totalInr} (${roomLine.description})`,
       value: bill.invoice,
     };
   });
@@ -213,7 +213,7 @@ async function main() {
     if (interimBill) {
       await call(cashier, 'POST', `/billing/invoices/${interimBill.id}/payments`, {
         method: 'upi',
-        amountQar: interimBill.amountDueQar ?? interimBill.totalQar,
+        amountInr: interimBill.amountDueInr ?? interimBill.totalInr,
         reference: `PROOF-${stamp}`,
       });
     }

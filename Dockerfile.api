@@ -1,6 +1,7 @@
 # The demo appliance: PostgreSQL and the Spring Boot API in one image, so the whole demo lives on
 # Cloudflare Containers. A container's disk is ephemeral, so the entrypoint initialises the database
-# and re-seeds the demo hospital on every start.
+# and re-seeds the demo hospital on every start. Secrets (AI token, internal token) are injected at
+# runtime by the Worker via container.start({ env }) and must never be copied into the image.
 #
 # Build the bootable jar first (the Docker build does not run Gradle: no dependency downloads here):
 #   backend/squamed-core/gradlew.bat bootJar -x test
@@ -30,7 +31,6 @@ RUN curl -sSL https://downloads.rclone.org/rclone-current-linux-amd64.zip -o /tm
 WORKDIR /app
 COPY backend/squamed-core/build/libs/squamed-core-1.0.0.jar app.jar
 COPY scripts ./scripts
-COPY docker ./docker
 COPY docker/api-entrypoint.sh ./entrypoint.sh
 # The users seeder writes its roster here; a missing directory would fail it at the last step.
 RUN mkdir -p /app/docs \

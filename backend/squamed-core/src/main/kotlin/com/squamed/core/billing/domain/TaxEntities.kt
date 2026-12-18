@@ -21,7 +21,7 @@ class HospitalTaxProfile(
   @Column(name = "is_gst_registered", nullable = false)
   var isGstRegistered: Boolean = true,
   @Column(name = "e_invoice_threshold_qar", precision = 12, scale = 2)
-  var eInvoiceThresholdQar: BigDecimal? = null,
+  var eInvoiceThresholdInr: BigDecimal? = null,
 ) : BaseEntity()
 
 // 03.03 per-invoice tax line (grouped by HSN + category).
@@ -35,11 +35,11 @@ class TaxLine(
   @Column(name = "tax_category", nullable = false, length = 20)
   var taxCategory: String,
   @Column(name = "taxable_qar", nullable = false, precision = 12, scale = 2)
-  var taxableQar: BigDecimal,
+  var taxableInr: BigDecimal,
   @Column(name = "rate_pct", nullable = false, precision = 5, scale = 2)
   var ratePct: BigDecimal,
   @Column(name = "tax_qar", nullable = false, precision = 12, scale = 2)
-  var taxQar: BigDecimal,
+  var taxInr: BigDecimal,
   @Column(name = "is_exempt", nullable = false)
   var isExempt: Boolean = false,
 ) : BaseEntity()
@@ -55,7 +55,7 @@ class CreditNote(
   @Column(name = "note_number", nullable = false, length = 50)
   var noteNumber: String,
   @Column(name = "amount_qar", nullable = false, precision = 12, scale = 2)
-  var amountQar: BigDecimal,
+  var amountInr: BigDecimal,
   @Column(name = "reason", nullable = false, length = 400)
   var reason: String,
   @Column(name = "status", nullable = false, length = 10)

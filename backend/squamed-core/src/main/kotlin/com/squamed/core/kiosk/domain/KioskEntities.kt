@@ -15,7 +15,7 @@ class KioskPaymentReceipt(
   @Column(name = "patient_id", nullable = false) var patientId: UUID,
   @Column(name = "invoice_id", nullable = false) var invoiceId: UUID,
   @Column(name = "payment_id", nullable = false) var paymentId: UUID,
-  @Column(name = "amount_qar", nullable = false) var amountQar: BigDecimal,
+  @Column(name = "amount_qar", nullable = false) var amountInr: BigDecimal,
   @Column(name = "method", nullable = false, length = 30) var method: String,
   @Column(name = "receipt_number", nullable = false, length = 40) var receiptNumber: String,
 ) : BaseEntity()

@@ -5,6 +5,7 @@ import com.squamed.core.identity.repository.UserProfileRepository
 import com.squamed.core.identity.security.SquamedPrincipal
 import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.transaction.annotation.Transactional
+import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PatchMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
@@ -14,6 +15,7 @@ data class ProfileCredentialsDto(
   // India: the council registration number and qualification print on every prescription.
   val registrationNumber: String? = null,
   val qualification: String? = null,
+  val languagePreference: String? = null,
 )
 
 /**
@@ -25,6 +27,21 @@ data class ProfileCredentialsDto(
 class ProfileController(
   private val profileRepository: UserProfileRepository,
 ) {
+  @GetMapping("/me")
+  @Transactional(readOnly = true)
+  fun mine(
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<ProfileCredentialsDto> {
+    val profile = profileRepository.findByUserId(principal.userId).orElse(null)
+    return ApiResponse.ok(
+      ProfileCredentialsDto(
+        registrationNumber = profile?.registrationNumber,
+        qualification = profile?.qualification,
+        languagePreference = profile?.languagePreference ?: "en",
+      ),
+    )
+  }
+
   @PatchMapping("/me")
   @Transactional
   fun updateMine(
@@ -37,7 +54,11 @@ class ProfileController(
       }
     dto.registrationNumber?.let { profile.registrationNumber = it.trim().ifEmpty { null } }
     dto.qualification?.let { profile.qualification = it.trim().ifEmpty { null } }
+    dto.languagePreference?.let { value ->
+      val normalized = value.trim().lowercase()
+      if (normalized in setOf("en", "hi", "ta")) profile.languagePreference = normalized
+    }
     profileRepository.save(profile)
-    return ApiResponse.ok(ProfileCredentialsDto(profile.registrationNumber, profile.qualification))
+    return ApiResponse.ok(ProfileCredentialsDto(profile.registrationNumber, profile.qualification, profile.languagePreference))
   }
 }

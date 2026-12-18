@@ -1,7 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { ContentPanel, Stack, PageHeader, Badge, StatusIndicator, Table, TableHeader, TableBody, TableRow, TableHead, TableCell, Button, Input, Modal, } from '@squamed/ui';
+import { ContentPanel, Stack, PageHeader, Badge, StatusIndicator, Table, TableHeader, TableBody, TableRow, TableHead, TableCell, Button, Input, Modal,
+  t,
+} from '@squamed/ui';
 import { useAuth } from '@squamed/auth';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://localhost:8080/api/v1';
@@ -45,7 +47,7 @@ export default function HospitalConfigPage() {
   const [selectedHospital, setSelectedHospital] = useState<Hospital | null>(null);
   const [hospitalModal, setHospitalModal] = useState(false);
   const [deptModal, setDeptModal] = useState(false);
-  const [newHospital, setNewHospital] = useState({ name: '', code: '', country: '', city: '', timezone: 'UTC', currency: 'USD' });
+  const [newHospital, setNewHospital] = useState({ name: '', code: '', country: 'India', city: '', timezone: 'Asia/Kolkata', currency: 'INR' });
   const [newDept, setNewDept] = useState({ name: '', code: '', type: 'outpatient' });
   const [error, setError] = useState<string | null>(null);
 
@@ -137,7 +139,7 @@ export default function HospitalConfigPage() {
         body: JSON.stringify(newHospital),
       });
       setHospitalModal(false);
-      setNewHospital({ name: '', code: '', country: '', city: '', timezone: 'UTC', currency: 'USD' });
+      setNewHospital({ name: '', code: '', country: 'India', city: '', timezone: 'Asia/Kolkata', currency: 'INR' });
       await loadHospitals();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to create hospital');
@@ -167,9 +169,9 @@ export default function HospitalConfigPage() {
   return (
     <div style={{ padding: 24 }}>
       <PageHeader
-        title="Hospital Configuration"
-        description="Build and maintain hospital, campus, department and service hierarchies."
-        actions={<Button size="sm" onClick={() => { setError(null); setHospitalModal(true); }}>Add hospital</Button>}
+        title={t('Hospital Configuration')}
+        description={t('Build and maintain hospital, campus, department and service hierarchies.')}
+        actions={<Button size="sm" onClick={() => { setError(null); setHospitalModal(true); }}>{t('Add hospital')}</Button>}
       />
 
       {error ? <StatusIndicator tone="critical" label={error} /> : null}
@@ -179,13 +181,13 @@ export default function HospitalConfigPage() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Code</TableHead>
-                <TableHead>Name</TableHead>
-                <TableHead>Country</TableHead>
-                <TableHead>City</TableHead>
+                <TableHead>{t('Code')}</TableHead>
+                <TableHead>{t('Name')}</TableHead>
+                <TableHead>{t('Country')}</TableHead>
+                <TableHead>{t('City')}</TableHead>
                 <TableHead>Timezone</TableHead>
-                <TableHead>Currency</TableHead>
-                <TableHead>Status</TableHead>
+                <TableHead>{t('Currency')}</TableHead>
+                <TableHead>{t('Status')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -220,15 +222,15 @@ export default function HospitalConfigPage() {
           <ContentPanel>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
               <strong>Rooms &amp; tariffs — {selectedHospital.name}</strong>
-              <Button size="sm" onClick={() => { setError(null); setRoomModal(true); }}>Add room</Button>
+              <Button size="sm" onClick={() => { setError(null); setRoomModal(true); }}>{t('Add room')}</Button>
             </div>
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Code</TableHead>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Class</TableHead>
-                  <TableHead>Beds</TableHead>
+                  <TableHead>{t('Code')}</TableHead>
+                  <TableHead>{t('Name')}</TableHead>
+                  <TableHead>{t('Class')}</TableHead>
+                  <TableHead>{t('Beds')}</TableHead>
                   <TableHead>Tariff / day</TableHead>
                 </TableRow>
               </TableHeader>
@@ -252,7 +254,7 @@ export default function HospitalConfigPage() {
                             onChange={(e) => setTariffs({ ...tariffs, [room.id]: e.target.value })}
                           />
                           <Button size="sm" variant="outline" onClick={() => void saveTariff(room, tariffs[room.id] ?? '0')}>
-                            Save
+                            {t('Save')}
                           </Button>
                         </div>
                       </TableCell>
@@ -268,15 +270,15 @@ export default function HospitalConfigPage() {
           <ContentPanel>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
               <strong>Departments — {selectedHospital.name}</strong>
-              <Button size="sm" onClick={() => { setError(null); setDeptModal(true); }}>Add department</Button>
+              <Button size="sm" onClick={() => { setError(null); setDeptModal(true); }}>{t('Add department')}</Button>
             </div>
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Code</TableHead>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Type</TableHead>
-                  <TableHead>Status</TableHead>
+                  <TableHead>{t('Code')}</TableHead>
+                  <TableHead>{t('Name')}</TableHead>
+                  <TableHead>{t('Type')}</TableHead>
+                  <TableHead>{t('Status')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -305,44 +307,44 @@ export default function HospitalConfigPage() {
       <Modal
         open={hospitalModal}
         onClose={() => setHospitalModal(false)}
-        title="Add hospital"
+        title={t('Add hospital')}
         description="Register a hospital in the hierarchy."
         footer={
           <>
-            <Button variant="outline" onClick={() => setHospitalModal(false)}>Cancel</Button>
-            <Button onClick={() => void createHospital()}>Create</Button>
+            <Button variant="outline" onClick={() => setHospitalModal(false)}>{t('Cancel')}</Button>
+            <Button onClick={() => void createHospital()}>{t('Create')}</Button>
           </>
         }
       >
         <Stack gap={12}>
           {error ? <StatusIndicator tone="critical" label={error} /> : null}
-          <Input label="Name" value={newHospital.name} onChange={(e) => setNewHospital({ ...newHospital, name: e.target.value })} />
-          <Input label="Code" value={newHospital.code} onChange={(e) => setNewHospital({ ...newHospital, code: e.target.value })} />
-          <Input label="Country" value={newHospital.country} onChange={(e) => setNewHospital({ ...newHospital, country: e.target.value })} />
-          <Input label="City" value={newHospital.city} onChange={(e) => setNewHospital({ ...newHospital, city: e.target.value })} />
+          <Input label={t('Name')} value={newHospital.name} onChange={(e) => setNewHospital({ ...newHospital, name: e.target.value })} />
+          <Input label={t('Code')} value={newHospital.code} onChange={(e) => setNewHospital({ ...newHospital, code: e.target.value })} />
+          <Input label={t('Country')} value={newHospital.country} onChange={(e) => setNewHospital({ ...newHospital, country: e.target.value })} />
+          <Input label={t('City')} value={newHospital.city} onChange={(e) => setNewHospital({ ...newHospital, city: e.target.value })} />
           <Input label="Timezone" value={newHospital.timezone} onChange={(e) => setNewHospital({ ...newHospital, timezone: e.target.value })} />
-          <Input label="Currency" value={newHospital.currency} onChange={(e) => setNewHospital({ ...newHospital, currency: e.target.value })} />
+          <Input label={t('Currency')} value={newHospital.currency} onChange={(e) => setNewHospital({ ...newHospital, currency: e.target.value })} />
         </Stack>
       </Modal>
 
       <Modal
         open={roomModal}
         onClose={() => setRoomModal(false)}
-        title="Add room"
+        title={t('Add room')}
         description="A room class with its per-day tariff."
         footer={
           <>
-            <Button variant="outline" onClick={() => setRoomModal(false)}>Cancel</Button>
-            <Button onClick={() => void createRoom()}>Create</Button>
+            <Button variant="outline" onClick={() => setRoomModal(false)}>{t('Cancel')}</Button>
+            <Button onClick={() => void createRoom()}>{t('Create')}</Button>
           </>
         }
       >
         <Stack gap={12}>
           {error ? <StatusIndicator tone="critical" label={error} /> : null}
-          <Input label="Name" value={newRoom.name} onChange={(e) => setNewRoom({ ...newRoom, name: e.target.value })} />
-          <Input label="Code" value={newRoom.code} onChange={(e) => setNewRoom({ ...newRoom, code: e.target.value })} />
-          <Input label="Class" value={newRoom.type} onChange={(e) => setNewRoom({ ...newRoom, type: e.target.value })} />
-          <Input label="Beds" value={newRoom.maxBeds} onChange={(e) => setNewRoom({ ...newRoom, maxBeds: e.target.value })} />
+          <Input label={t('Name')} value={newRoom.name} onChange={(e) => setNewRoom({ ...newRoom, name: e.target.value })} />
+          <Input label={t('Code')} value={newRoom.code} onChange={(e) => setNewRoom({ ...newRoom, code: e.target.value })} />
+          <Input label={t('Class')} value={newRoom.type} onChange={(e) => setNewRoom({ ...newRoom, type: e.target.value })} />
+          <Input label={t('Beds')} value={newRoom.maxBeds} onChange={(e) => setNewRoom({ ...newRoom, maxBeds: e.target.value })} />
           <Input
             label="Tariff per day (INR)"
             value={newRoom.tariffPerDay}
@@ -354,20 +356,20 @@ export default function HospitalConfigPage() {
       <Modal
         open={deptModal}
         onClose={() => setDeptModal(false)}
-        title="Add department"
+        title={t('Add department')}
         description={`Department under ${selectedHospital?.name ?? ''}.`}
         footer={
           <>
-            <Button variant="outline" onClick={() => setDeptModal(false)}>Cancel</Button>
-            <Button onClick={() => void createDepartment()}>Create</Button>
+            <Button variant="outline" onClick={() => setDeptModal(false)}>{t('Cancel')}</Button>
+            <Button onClick={() => void createDepartment()}>{t('Create')}</Button>
           </>
         }
       >
         <Stack gap={12}>
           {error ? <StatusIndicator tone="critical" label={error} /> : null}
-          <Input label="Name" value={newDept.name} onChange={(e) => setNewDept({ ...newDept, name: e.target.value })} />
-          <Input label="Code" value={newDept.code} onChange={(e) => setNewDept({ ...newDept, code: e.target.value })} />
-          <Input label="Type" value={newDept.type} onChange={(e) => setNewDept({ ...newDept, type: e.target.value })} />
+          <Input label={t('Name')} value={newDept.name} onChange={(e) => setNewDept({ ...newDept, name: e.target.value })} />
+          <Input label={t('Code')} value={newDept.code} onChange={(e) => setNewDept({ ...newDept, code: e.target.value })} />
+          <Input label={t('Type')} value={newDept.type} onChange={(e) => setNewDept({ ...newDept, type: e.target.value })} />
         </Stack>
       </Modal>
     </div>

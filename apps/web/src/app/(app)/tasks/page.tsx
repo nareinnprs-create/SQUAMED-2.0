@@ -15,6 +15,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  t,
 } from '@squamed/ui';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 import { useApi } from '../../../lib/use-api';
@@ -115,12 +116,12 @@ export default function TasksPage() {
   return (
     <div style={{ padding: 24 }}>
       <PageHeader
-        title="Task Inbox"
+        title={t('Task Inbox')}
         description="Create, assign, execute, monitor, escalate, complete - tasks with SLA rules from hospital config (chunk-00 item 9)."
         actions={
           <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
             <div style={{ width: 150 }}>
-              <Select aria-label="Status filter" value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setOverdueOnly(false); }}>
+              <Select aria-label={t('Status filter')} value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setOverdueOnly(false); }}>
                 {statusOptions.map((s) => (
                   <option key={s} value={s}>
                     {s === 'all' ? 'All statuses' : s}
@@ -132,7 +133,7 @@ export default function TasksPage() {
               Overdue only
             </Button>
             <Button variant="outline" size="sm" onClick={() => void load()}>
-              Refresh
+              {t('Refresh')}
             </Button>
           </div>
         }
@@ -146,12 +147,12 @@ export default function TasksPage() {
             <TableHeader>
               <TableRow>
                 <TableHead>Task</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Priority</TableHead>
-                <TableHead>Due</TableHead>
+                <TableHead>{t('Status')}</TableHead>
+                <TableHead>{t('Priority')}</TableHead>
+                <TableHead>{t('Due')}</TableHead>
                 <TableHead>Escalations</TableHead>
                 <TableHead>Subjects</TableHead>
-                <TableHead>Actions</TableHead>
+                <TableHead>{t('Actions')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -188,7 +189,7 @@ export default function TasksPage() {
                         {task.status !== 'completed' && task.status !== 'cancelled' ? (
                           <>
                             <Button size="sm" disabled={busyId === task.id} onClick={() => void complete(task.id)}>
-                              Complete
+                              {t('Complete')}
                             </Button>
                             {task.status !== 'escalated' ? (
                               <Button variant="outline" size="sm" disabled={busyId === task.id} onClick={() => void escalate(task.id)}>

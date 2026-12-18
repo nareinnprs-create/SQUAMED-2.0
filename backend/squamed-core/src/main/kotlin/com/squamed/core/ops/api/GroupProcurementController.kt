@@ -29,7 +29,7 @@ class GroupProcurementController(
     @PathVariable groupId: UUID,
     @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) from: LocalDate,
     @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) to: LocalDate,
-    @RequestParam(defaultValue = "QAR") currency: String,
+    @RequestParam(defaultValue = "INR") currency: String,
   ): ApiResponse<GroupSpendView> = ApiResponse.ok(groupProcurementService.spend(groupId, from, to, currency))
 
   @GetMapping("/consolidation")

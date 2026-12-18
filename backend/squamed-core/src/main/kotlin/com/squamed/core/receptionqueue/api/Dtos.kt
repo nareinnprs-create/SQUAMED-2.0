@@ -317,7 +317,7 @@ data class VisitPassDto(
 
 /** 01.03 consult-fee receipt issue request. */
 data class ConsultReceiptIssueDto(
-  val amountQar: BigDecimal? = null,
+  val amountInr: BigDecimal? = null,
   val mode: String? = null,
 )
 
@@ -327,7 +327,7 @@ data class ConsultReceiptDto(
   val visitId: UUID,
   val patientId: UUID,
   val receiptNumber: String,
-  val amountQar: BigDecimal,
+  val amountInr: BigDecimal,
   val mode: String,
   val status: String,
   val issuedAt: Instant,
@@ -341,7 +341,7 @@ data class ConsultReceiptDto(
         visitId = entity.visitId,
         patientId = entity.patientId,
         receiptNumber = entity.receiptNumber,
-        amountQar = entity.amountQar,
+        amountInr = entity.amountInr,
         mode = entity.mode,
         status = entity.status,
         issuedAt = entity.issuedAt,

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { ContentPanel, PageHeader, StatusIndicator } from '@squamed/ui';
+import { ContentPanel, PageHeader, StatusIndicator, useI18n } from '@squamed/ui';
 import { useApi } from '@/lib/use-api';
 
 interface Discharge {
@@ -23,6 +23,7 @@ interface CarePlan {
 }
 
 export default function PortalRecords() {
+  const { t } = useI18n();
   const { apiFetch, isReady } = useApi();
   const [discharges, setDischarges] = useState<Discharge[]>([]);
   const [carePlans, setCarePlans] = useState<CarePlan[]>([]);
@@ -40,40 +41,40 @@ export default function PortalRecords() {
         setCarePlans(c ?? []);
         setError(null);
       } catch (e) {
-        setError(e instanceof Error ? e.message : 'Could not load records');
+        setError(e instanceof Error ? e.message : t('Could not load records'));
       }
     })();
-  }, [apiFetch, isReady]);
+  }, [apiFetch, isReady, t]);
 
   return (
     <div style={{ display: 'grid', gap: 18 }}>
-      <PageHeader title="Records" description="Discharge summaries and care plans." />
+      <PageHeader title={t('Records')} description={t('Discharge summaries and care plans.')} />
       {error && <StatusIndicator tone="critical" label={error} />}
 
       <ContentPanel bordered>
-        <h2 style={{ margin: '0 0 12px', fontSize: 17 }}>Discharge summaries</h2>
-        {discharges.length === 0 && <p style={{ margin: 0, color: 'var(--sq-fg-muted)' }}>No discharges on record.</p>}
+        <h2 style={{ margin: '0 0 12px', fontSize: 17 }}>{t('Discharge summaries')}</h2>
+        {discharges.length === 0 && <p style={{ margin: 0, color: 'var(--sq-fg-muted)' }}>{t('No discharges on record.')}</p>}
         <div style={{ display: 'grid', gap: 14 }}>
           {discharges.map((d) => (
             <div key={d.admissionId} style={{ borderTop: '1px solid var(--sq-border)', paddingTop: 12 }}>
               <div style={{ fontSize: 13, color: 'var(--sq-fg-muted)' }}>
                 {d.status}
-                {d.signedAt ? ` · signed ${new Date(d.signedAt).toLocaleDateString()}` : ''}
+                {d.signedAt ? ` · ${t('Signed')} ${new Date(d.signedAt).toLocaleDateString()}` : ''}
               </div>
               {d.summaryText && <p style={{ margin: '8px 0 0' }}>{d.summaryText}</p>}
               {d.medicationsAtDischarge && (
                 <p style={{ margin: '6px 0 0' }}>
-                  <strong>Medicines:</strong> {d.medicationsAtDischarge}
+                  <strong>{t('Medicines:')}</strong> {d.medicationsAtDischarge}
                 </p>
               )}
               {d.followUpPlan && (
                 <p style={{ margin: '6px 0 0' }}>
-                  <strong>Follow-up:</strong> {d.followUpPlan}
+                  <strong>{t('Follow-up:')}</strong> {d.followUpPlan}
                 </p>
               )}
               {d.instructions && (
                 <p style={{ margin: '6px 0 0' }}>
-                  <strong>Instructions:</strong> {d.instructions}
+                  <strong>{t('Instructions:')}</strong> {d.instructions}
                 </p>
               )}
             </div>
@@ -82,17 +83,17 @@ export default function PortalRecords() {
       </ContentPanel>
 
       <ContentPanel bordered>
-        <h2 style={{ margin: '0 0 12px', fontSize: 17 }}>Care plans</h2>
-        {carePlans.length === 0 && <p style={{ margin: 0, color: 'var(--sq-fg-muted)' }}>No care plans.</p>}
+        <h2 style={{ margin: '0 0 12px', fontSize: 17 }}>{t('Care plans')}</h2>
+        {carePlans.length === 0 && <p style={{ margin: 0, color: 'var(--sq-fg-muted)' }}>{t('No care plans.')}</p>}
         <div style={{ display: 'grid', gap: 14 }}>
           {carePlans.map((c) => (
             <div key={c.id ?? c.title} style={{ borderTop: '1px solid var(--sq-border)', paddingTop: 12 }}>
               <div style={{ fontWeight: 600 }}>
                 {c.title} <span style={{ fontWeight: 400, color: 'var(--sq-fg-muted)' }}>({c.status})</span>
               </div>
-              {c.problem && <p style={{ margin: '6px 0 0' }}>Problem: {c.problem}</p>}
-              {c.goal && <p style={{ margin: '4px 0 0' }}>Goal: {c.goal}</p>}
-              {c.interventions && <p style={{ margin: '4px 0 0' }}>Plan: {c.interventions}</p>}
+              {c.problem && <p style={{ margin: '6px 0 0' }}>{t('Problem')}: {c.problem}</p>}
+              {c.goal && <p style={{ margin: '4px 0 0' }}>{t('Goal')}: {c.goal}</p>}
+              {c.interventions && <p style={{ margin: '4px 0 0' }}>{t('Plan')}: {c.interventions}</p>}
             </div>
           ))}
         </div>

@@ -42,4 +42,7 @@ class ConsentArtefact(
   // H3.3: the HIU that asked - the bundle is pushed there, not to a global endpoint.
   @Column(name = "requester_url", length = 400)
   var requesterUrl: String? = null,
+  // V226: external consent artefact id returned by the gateway callback.
+  @Column(name = "consent_artefact_id", length = 120)
+  var consentArtefactId: String? = null,
 ) : BaseEntity()

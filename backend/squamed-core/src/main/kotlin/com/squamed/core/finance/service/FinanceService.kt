@@ -175,7 +175,7 @@ class FinanceService(
           sourceId = sourceId,
           description = description,
           postedBy = actorId,
-          currency = hospitalRepository.findById(hospitalId).map { it.currency }.orElse("QAR"),
+          currency = hospitalRepository.findById(hospitalId).map { it.currency }.orElse("INR"),
         ).also { it.createdBy = actorId },
       )
     val entryId = entry.id ?: throw IllegalStateException("JOURNAL_ENTRY_ID_MISSING")
@@ -185,8 +185,8 @@ class FinanceService(
           hospitalId = hospitalId,
           entryId = entryId,
           accountCode = line.accountCode,
-          debitQar = line.debit.setScale(2, RoundingMode.HALF_UP),
-          creditQar = line.credit.setScale(2, RoundingMode.HALF_UP),
+          debitInr = line.debit.setScale(2, RoundingMode.HALF_UP),
+          creditInr = line.credit.setScale(2, RoundingMode.HALF_UP),
           costCentre = line.costCentre,
           description = line.description,
         ).also { it.createdBy = actorId },
@@ -211,13 +211,13 @@ class FinanceService(
       .findAllForHospital(hospitalId)
       .filter { it.status != "cancelled" && !it.issuedAt.isBefore(fromInstant) && it.issuedAt.isBefore(toInstant) }
       .forEach { invoice ->
-        val revenue = invoice.totalQar - invoice.taxQar
+        val revenue = invoice.totalInr - invoice.taxInr
         val lines =
           buildList {
-            add(JournalLineInput(AR, invoice.totalQar, BigDecimal.ZERO, description = "Invoice ${invoice.invoiceNumber}"))
+            add(JournalLineInput(AR, invoice.totalInr, BigDecimal.ZERO, description = "Invoice ${invoice.invoiceNumber}"))
             add(JournalLineInput(REVENUE, BigDecimal.ZERO, revenue, description = "Invoice ${invoice.invoiceNumber}"))
-            if (invoice.taxQar.signum() > 0) {
-              add(JournalLineInput(GST, BigDecimal.ZERO, invoice.taxQar, description = "GST ${invoice.invoiceNumber}"))
+            if (invoice.taxInr.signum() > 0) {
+              add(JournalLineInput(GST, BigDecimal.ZERO, invoice.taxInr, description = "GST ${invoice.invoiceNumber}"))
             }
           }
         if (postJournal(
@@ -238,8 +238,8 @@ class FinanceService(
     paymentRepository.findAllForPeriod(hospitalId, fromInstant, toInstant).forEach { payment ->
       val lines =
         listOf(
-          JournalLineInput(CASH, payment.amountQar, BigDecimal.ZERO, description = "Payment ${payment.reference ?: ""}".trim()),
-          JournalLineInput(AR, BigDecimal.ZERO, payment.amountQar, description = "Payment ${payment.reference ?: ""}".trim()),
+          JournalLineInput(CASH, payment.amountInr, BigDecimal.ZERO, description = "Payment ${payment.reference ?: ""}".trim()),
+          JournalLineInput(AR, BigDecimal.ZERO, payment.amountInr, description = "Payment ${payment.reference ?: ""}".trim()),
         )
       if (postJournal(
           hospitalId,
@@ -262,8 +262,8 @@ class FinanceService(
       .forEach { refund ->
         val lines =
           listOf(
-            JournalLineInput(AR, refund.amountQar, BigDecimal.ZERO, description = "Refund ${refund.id}"),
-            JournalLineInput(CASH, BigDecimal.ZERO, refund.amountQar, description = "Refund ${refund.id}"),
+            JournalLineInput(AR, refund.amountInr, BigDecimal.ZERO, description = "Refund ${refund.id}"),
+            JournalLineInput(CASH, BigDecimal.ZERO, refund.amountInr, description = "Refund ${refund.id}"),
           )
         if (postJournal(
             hospitalId,
@@ -286,8 +286,8 @@ class FinanceService(
       .forEach { invoice ->
         val lines =
           listOf(
-            JournalLineInput(SUPPLIES, invoice.amountQar, BigDecimal.ZERO, invoice.costCentre, "AP ${invoice.number}"),
-            JournalLineInput(AP, BigDecimal.ZERO, invoice.amountQar, invoice.costCentre, "AP ${invoice.number}"),
+            JournalLineInput(SUPPLIES, invoice.amountInr, BigDecimal.ZERO, invoice.costCentre, "AP ${invoice.number}"),
+            JournalLineInput(AP, BigDecimal.ZERO, invoice.amountInr, invoice.costCentre, "AP ${invoice.number}"),
           )
         if (postJournal(hospitalId, invoice.invoiceDate, "AP_INVOICE", checkNotNull(invoice.id), "AP invoice ${invoice.number}", lines, actorId) !=
           null
@@ -299,8 +299,8 @@ class FinanceService(
     apPaymentRepository.findByHospitalIdAndPaidOnBetween(hospitalId, start, end).forEach { payment ->
       val lines =
         listOf(
-          JournalLineInput(AP, payment.amountQar, BigDecimal.ZERO, description = "AP payment ${payment.apInvoiceId}"),
-          JournalLineInput(CASH, BigDecimal.ZERO, payment.amountQar, description = "AP payment ${payment.apInvoiceId}"),
+          JournalLineInput(AP, payment.amountInr, BigDecimal.ZERO, description = "AP payment ${payment.apInvoiceId}"),
+          JournalLineInput(CASH, BigDecimal.ZERO, payment.amountInr, description = "AP payment ${payment.apInvoiceId}"),
         )
       if (postJournal(hospitalId, payment.paidOn, "AP_PAYMENT", checkNotNull(payment.id), "AP payment", lines, actorId) != null) posted++
     }
@@ -320,10 +320,16 @@ class FinanceService(
     amount: BigDecimal,
     costCentre: String?,
     actorId: UUID?,
+    vendorGstin: String? = null,
+    taxableValueInr: BigDecimal = BigDecimal.ZERO,
+    taxInr: BigDecimal = BigDecimal.ZERO,
   ): ApInvoice {
     if (vendorName.isBlank() || number.isBlank()) throw IllegalArgumentException("AP_FIELDS_REQUIRED")
     if (amount.signum() <= 0) throw IllegalArgumentException("AP_AMOUNT_INVALID")
+    if (taxableValueInr.signum() < 0 || taxInr.signum() < 0) throw IllegalArgumentException("AP_GST_INVALID")
     if (apInvoiceRepository.findByHospitalIdAndNumber(hospitalId, number.trim()) != null) throw IllegalArgumentException("AP_INVOICE_EXISTS")
+    val tax = taxInr.setScale(2, RoundingMode.HALF_UP)
+    val taxable = if (taxableValueInr.signum() > 0) taxableValueInr.setScale(2, RoundingMode.HALF_UP) else amount.subtract(tax).coerceAtLeast(BigDecimal.ZERO)
     return apInvoiceRepository.save(
       ApInvoice(
         hospitalId = hospitalId,
@@ -331,8 +337,11 @@ class FinanceService(
         number = number.trim(),
         invoiceDate = invoiceDate,
         dueDate = dueDate,
-        amountQar = amount,
+        amountInr = amount,
         costCentre = costCentre,
+        vendorGstin = vendorGstin?.trim()?.ifBlank { null },
+        taxableValueInr = taxable,
+        taxInr = tax,
       ).also { it.createdBy = actorId },
     )
   }
@@ -350,18 +359,18 @@ class FinanceService(
     if (method.isBlank()) throw IllegalArgumentException("AP_METHOD_REQUIRED")
     val invoice = apInvoiceRepository.findByIdAndHospitalId(id, hospitalId) ?: throw IllegalArgumentException("AP_INVOICE_NOT_FOUND")
     if (invoice.status == "PAID") throw IllegalStateException("AP_ALREADY_PAID")
-    if (invoice.paidQar + amount > invoice.amountQar) throw IllegalArgumentException("AP_OVERPAY")
+    if (invoice.paidInr + amount > invoice.amountInr) throw IllegalArgumentException("AP_OVERPAY")
     apPaymentRepository.save(
       ApPayment(
         hospitalId = hospitalId,
         apInvoiceId = id,
-        amountQar = amount,
+        amountInr = amount,
         paidOn = paidOn,
         method = method.trim(),
       ).also { it.createdBy = actorId },
     )
-    invoice.paidQar = invoice.paidQar + amount
-    invoice.status = if (invoice.paidQar.compareTo(invoice.amountQar) == 0) "PAID" else "PARTIAL"
+    invoice.paidInr = invoice.paidInr + amount
+    invoice.status = if (invoice.paidInr.compareTo(invoice.amountInr) == 0) "PAID" else "PARTIAL"
     invoice.updatedBy = actorId
     return apInvoiceRepository.save(invoice)
   }
@@ -409,7 +418,7 @@ class FinanceService(
         hospitalId = hospitalId,
         bankAccountId = checkNotNull(account.id),
         statementDate = statementDate,
-        amountQar = amount,
+        amountInr = amount,
         reference = reference?.trim(),
       ).also { it.createdBy = actorId },
     )
@@ -432,9 +441,9 @@ class FinanceService(
       val hit =
         cashLines.firstOrNull { cash ->
           val entry = entryDate[cash.entryId] ?: return@firstOrNull false
-          val net = cash.debitQar - cash.creditQar
+          val net = cash.debitInr - cash.creditInr
           cash.entryId !in used &&
-            net.abs().compareTo(line.amountQar.abs()) == 0 &&
+            net.abs().compareTo(line.amountInr.abs()) == 0 &&
             !entry.entryDate.isBefore(line.statementDate.minusDays(3)) &&
             !entry.entryDate.isAfter(line.statementDate.plusDays(3))
         }
@@ -477,9 +486,9 @@ class FinanceService(
     accountRepository.findByHospitalIdAndCode(hospitalId, accountCode) ?: throw IllegalArgumentException("GL_ACCOUNT_NOT_FOUND")
     val row =
       budgetRepository.findByHospitalIdAndAccountCodeAndPeriodAndCostCentre(hospitalId, accountCode, period, costCentre)
-        ?: Budget(hospitalId = hospitalId, accountCode = accountCode, period = period, amountQar = amount, costCentre = costCentre)
+        ?: Budget(hospitalId = hospitalId, accountCode = accountCode, period = period, amountInr = amount, costCentre = costCentre)
           .also { it.createdBy = actorId }
-    row.amountQar = amount
+    row.amountInr = amount
     row.updatedBy = actorId
     return budgetRepository.save(row)
   }
@@ -499,16 +508,16 @@ class FinanceService(
         val actual =
           lines.filter { it.accountCode == budget.accountCode }.fold(BigDecimal.ZERO) { acc, line ->
             val net =
-              if (account?.type == "REVENUE") line.creditQar - line.debitQar else line.debitQar - line.creditQar
+              if (account?.type == "REVENUE") line.creditInr - line.debitInr else line.debitInr - line.creditInr
             acc + net
           }
         mapOf(
           "accountCode" to budget.accountCode,
           "accountName" to (account?.name ?: budget.accountCode),
           "type" to (account?.type ?: "UNKNOWN"),
-          "budget" to budget.amountQar.setScale(2, RoundingMode.HALF_UP),
+          "budget" to budget.amountInr.setScale(2, RoundingMode.HALF_UP),
           "actual" to actual.setScale(2, RoundingMode.HALF_UP),
-          "variance" to (budget.amountQar - actual).setScale(2, RoundingMode.HALF_UP),
+          "variance" to (budget.amountInr - actual).setScale(2, RoundingMode.HALF_UP),
         )
       }
     return mapOf("period" to period, "rows" to rows)
@@ -538,7 +547,7 @@ class FinanceService(
           code = code.trim().uppercase(),
           name = name.trim(),
           category = category.trim().ifBlank { "equipment" },
-          costQar = cost,
+          costInr = cost,
           usefulLifeMonths = usefulLifeMonths,
           acquiredOn = acquiredOn,
         ).also { it.createdBy = actorId },
@@ -573,8 +582,8 @@ class FinanceService(
     val assets = assetRepository.findByHospitalIdOrderByCodeAsc(hospitalId).filter { it.status == "ACTIVE" && !it.acquiredOn.isAfter(end) }
     val charges =
       assets.mapNotNull { asset ->
-        val monthly = asset.costQar.divide(BigDecimal.valueOf(asset.usefulLifeMonths.toLong()), 2, RoundingMode.HALF_UP)
-        val remaining = asset.costQar - asset.accumulatedDepreciation
+        val monthly = asset.costInr.divide(BigDecimal.valueOf(asset.usefulLifeMonths.toLong()), 2, RoundingMode.HALF_UP)
+        val remaining = asset.costInr - asset.accumulatedDepreciation
         val charge = monthly.min(remaining)
         if (charge.signum() <= 0) null else asset to charge
       }
@@ -584,7 +593,7 @@ class FinanceService(
         DepreciationRun(
           hospitalId = hospitalId,
           period = period,
-          totalQar = total.setScale(2, RoundingMode.HALF_UP),
+          totalInr = total.setScale(2, RoundingMode.HALF_UP),
           postedBy = actorId,
         ).also { it.createdBy = actorId },
       )
@@ -621,7 +630,7 @@ class FinanceService(
     val open =
       invoiceRepository
         .findAllForHospital(hospitalId)
-        .filter { it.status != "cancelled" && it.amountDueQar.signum() > 0 }
+        .filter { it.status != "cancelled" && it.amountDueInr.signum() > 0 }
     val buckets = mapOf("current" to 0, "days30" to 0, "days60" to 0, "days90" to 0).toMutableMap()
     var total = BigDecimal.ZERO
     open.forEach { invoice ->
@@ -636,7 +645,7 @@ class FinanceService(
           else -> "days90"
         }
       buckets[key] = buckets.getValue(key) + 1
-      total += invoice.amountDueQar
+      total += invoice.amountDueInr
     }
     return mapOf(
       "totalDue" to total.setScale(2, RoundingMode.HALF_UP),
@@ -688,8 +697,8 @@ class FinanceService(
         .groupBy { it.accountCode }
         .toSortedMap()
         .map { (code, accountLines) ->
-          val debit = accountLines.fold(BigDecimal.ZERO) { acc, line -> acc + line.debitQar }
-          val credit = accountLines.fold(BigDecimal.ZERO) { acc, line -> acc + line.creditQar }
+          val debit = accountLines.fold(BigDecimal.ZERO) { acc, line -> acc + line.debitInr }
+          val credit = accountLines.fold(BigDecimal.ZERO) { acc, line -> acc + line.creditInr }
           mapOf(
             "accountCode" to code,
             "accountName" to (accounts[code]?.name ?: code),
@@ -721,11 +730,11 @@ class FinanceService(
     val revenue =
       lines
         .filter { accounts[it.accountCode]?.type == "REVENUE" }
-        .fold(BigDecimal.ZERO) { acc, line -> acc + line.creditQar - line.debitQar }
+        .fold(BigDecimal.ZERO) { acc, line -> acc + line.creditInr - line.debitInr }
     val expense =
       lines
         .filter { accounts[it.accountCode]?.type == "EXPENSE" }
-        .fold(BigDecimal.ZERO) { acc, line -> acc + line.debitQar - line.creditQar }
+        .fold(BigDecimal.ZERO) { acc, line -> acc + line.debitInr - line.creditInr }
     return mapOf(
       "period" to period,
       "revenue" to revenue.setScale(2, RoundingMode.HALF_UP),
@@ -747,7 +756,7 @@ class FinanceService(
       lines
         .filter { accounts[it.accountCode]?.type == type }
         .fold(BigDecimal.ZERO) { acc, line ->
-          val net = if (type == "ASSET") line.debitQar - line.creditQar else line.creditQar - line.debitQar
+          val net = if (type == "ASSET") line.debitInr - line.creditInr else line.creditInr - line.debitInr
           acc + net
         }
     val assets = total("ASSET")
@@ -756,11 +765,11 @@ class FinanceService(
     val revenue =
       lines
         .filter { accounts[it.accountCode]?.type == "REVENUE" }
-        .fold(BigDecimal.ZERO) { acc, line -> acc + line.creditQar - line.debitQar }
+        .fold(BigDecimal.ZERO) { acc, line -> acc + line.creditInr - line.debitInr }
     val expense =
       lines
         .filter { accounts[it.accountCode]?.type == "EXPENSE" }
-        .fold(BigDecimal.ZERO) { acc, line -> acc + line.debitQar - line.creditQar }
+        .fold(BigDecimal.ZERO) { acc, line -> acc + line.debitInr - line.creditInr }
     val earnings = revenue - expense
     val funding = liabilities + equity + earnings
     return mapOf(
@@ -776,21 +785,17 @@ class FinanceService(
 
   // -- GST pack -------------------------------------------------------------
 
-  @Transactional
-  fun generateGstReturn(
+  @Transactional(readOnly = true)
+  fun gstSummary(
     hospitalId: UUID,
     period: String,
-    actorId: UUID?,
-  ): GstReturn {
+  ): Map<String, Any?> {
     val (start, end) = periodRange(period)
-    val existing = gstRepository.findByHospitalIdAndPeriod(hospitalId, period)
-    if (existing?.status == "FILED") throw IllegalStateException("GST_RETURN_FILED")
     val (fromInstant, toInstant) = Periods.dayWindow(start, end, Periods.zoneOf(zoneOf(hospitalId)))
     val taxLines = taxLineRepository.findForInvoicePeriod(hospitalId, fromInstant, toInstant)
-    val taxable = taxLines.fold(BigDecimal.ZERO) { acc, line -> acc + line.taxableQar }
-    val tax = taxLines.fold(BigDecimal.ZERO) { acc, line -> acc + line.taxQar }
-    val half = tax.divide(BigDecimal.valueOf(2), 2, RoundingMode.HALF_UP)
-    val rows =
+    val taxable = taxLines.fold(BigDecimal.ZERO) { acc, line -> acc + line.taxableInr }
+    val tax = taxLines.fold(BigDecimal.ZERO) { acc, line -> acc + line.taxInr }
+    val outwardRows =
       taxLines
         .groupBy { Triple(it.hsnCode, it.taxCategory, it.ratePct) }
         .map { (key, group) ->
@@ -798,28 +803,115 @@ class FinanceService(
             "hsnCode" to key.first,
             "taxCategory" to key.second,
             "ratePct" to key.third,
-            "taxableValue" to group.fold(BigDecimal.ZERO) { acc, line -> acc + line.taxableQar }.setScale(2, RoundingMode.HALF_UP),
-            "tax" to group.fold(BigDecimal.ZERO) { acc, line -> acc + line.taxQar }.setScale(2, RoundingMode.HALF_UP),
+            "taxableValue" to group.fold(BigDecimal.ZERO) { acc, line -> acc + line.taxableInr }.setScale(2, RoundingMode.HALF_UP),
+            "tax" to group.fold(BigDecimal.ZERO) { acc, line -> acc + line.taxInr }.setScale(2, RoundingMode.HALF_UP),
           )
         }
+    val inwardInvoices =
+      apInvoiceRepository
+        .findByHospitalIdOrderByInvoiceDateDesc(hospitalId)
+        .filter { !it.invoiceDate.isBefore(start) && !it.invoiceDate.isAfter(end) && (it.taxInr.signum() > 0 || it.taxableValueInr.signum() > 0) }
+    val inwardRows =
+      inwardInvoices.map {
+        mapOf(
+          "invoiceNumber" to it.number,
+          "vendorName" to it.vendorName,
+          "vendorGstin" to it.vendorGstin,
+          "taxableValue" to it.taxableValueInr.setScale(2, RoundingMode.HALF_UP),
+          "tax" to it.taxInr.setScale(2, RoundingMode.HALF_UP),
+        )
+      }
+    val inwardTaxable = inwardInvoices.fold(BigDecimal.ZERO) { acc, row -> acc + row.taxableValueInr }
+    val inwardTax = inwardInvoices.fold(BigDecimal.ZERO) { acc, row -> acc + row.taxInr }
+    return mapOf(
+      "period" to period,
+      "gstin" to taxProfileRepository.findByHospitalId(hospitalId)?.gstin,
+      "outward" to outwardRows,
+      "inward" to inwardRows,
+      "totals" to
+        mapOf(
+          "outwardTaxable" to taxable.setScale(2, RoundingMode.HALF_UP),
+          "outwardTax" to tax.setScale(2, RoundingMode.HALF_UP),
+          "inwardTaxable" to inwardTaxable.setScale(2, RoundingMode.HALF_UP),
+          "inwardTax" to inwardTax.setScale(2, RoundingMode.HALF_UP),
+          "netTax" to tax.subtract(inwardTax).setScale(2, RoundingMode.HALF_UP),
+        ),
+    )
+  }
+
+  @Transactional
+  fun generateGstReturn(
+    hospitalId: UUID,
+    period: String,
+    actorId: UUID?,
+  ): GstReturn {
+    val existing = gstRepository.findByHospitalIdAndPeriod(hospitalId, period)
+    if (existing?.status == "FILED") throw IllegalStateException("GST_RETURN_FILED")
+    val summary = gstSummary(hospitalId, period)
+    val totals = summary["totals"] as Map<*, *>
+    val taxable = totals["outwardTaxable"] as BigDecimal
+    val tax = totals["outwardTax"] as BigDecimal
+    val half = tax.divide(BigDecimal.valueOf(2), 2, RoundingMode.HALF_UP)
     val payload =
       objectMapper.valueToTree<com.fasterxml.jackson.databind.JsonNode>(
         mapOf(
           "period" to period,
-          "gstin" to taxProfileRepository.findByHospitalId(hospitalId)?.gstin,
-          "rows" to rows,
+          "gstin" to summary["gstin"],
+          "rows" to summary["outward"],
+          "outward" to summary["outward"],
+          "inward" to summary["inward"],
+          "totals" to summary["totals"],
         ),
       )
     val row = existing ?: GstReturn(hospitalId = hospitalId, period = period).also { it.createdBy = actorId }
     row.taxableValue = taxable.setScale(2, RoundingMode.HALF_UP)
-    row.cgstQar = half
-    row.sgstQar = half
-    row.igstQar = BigDecimal.ZERO
-    row.totalTaxQar = tax.setScale(2, RoundingMode.HALF_UP)
+    row.cgstInr = half
+    row.sgstInr = half
+    row.igstInr = BigDecimal.ZERO
+    row.totalTaxInr = tax.setScale(2, RoundingMode.HALF_UP)
     row.payload = payload
     row.generatedAt = Instant.now()
     row.updatedBy = actorId
     return gstRepository.save(row)
+  }
+
+  @Transactional(readOnly = true)
+  fun journalEntries(
+    hospitalId: UUID,
+    period: String?,
+  ): List<Map<String, Any?>> {
+    val entries =
+      if (period.isNullOrBlank()) {
+        val today = LocalDate.now()
+        entryRepository.findByHospitalIdAndEntryDateBetween(hospitalId, today.withDayOfYear(1), today)
+      } else {
+        val (start, end) = periodRange(period)
+        entryRepository.findByHospitalIdAndEntryDateBetween(hospitalId, start, end)
+      }
+    return entries
+      .sortedByDescending { it.entryDate }
+      .map { entry ->
+        mapOf(
+          "id" to entry.id,
+          "entryNo" to entry.entryNo,
+          "entryDate" to entry.entryDate,
+          "sourceType" to entry.sourceType,
+          "description" to entry.description,
+          "status" to entry.status,
+          "currency" to entry.currency,
+          "postedAt" to entry.postedAt,
+          "lines" to
+            lineRepository.findByEntryIdOrderByIdAsc(entry.id!!).map { line ->
+              mapOf(
+                "accountCode" to line.accountCode,
+                "debitInr" to line.debitInr,
+                "creditInr" to line.creditInr,
+                "costCentre" to line.costCentre,
+                "description" to line.description,
+              )
+            },
+        )
+      }
   }
 
   @Transactional
@@ -859,14 +951,14 @@ class FinanceService(
       invoiceRepository
         .findAllForHospital(hospitalId)
         .filter { it.status != "cancelled" && !it.issuedAt.isBefore(fromInstant) && it.issuedAt.isBefore(toInstant) }
-    val operationalRevenue = invoices.fold(BigDecimal.ZERO) { acc, invoice -> acc + invoice.totalQar - invoice.taxQar }
-    val operationalTax = invoices.fold(BigDecimal.ZERO) { acc, invoice -> acc + invoice.taxQar }
+    val operationalRevenue = invoices.fold(BigDecimal.ZERO) { acc, invoice -> acc + invoice.totalInr - invoice.taxInr }
+    val operationalTax = invoices.fold(BigDecimal.ZERO) { acc, invoice -> acc + invoice.taxInr }
 
     val lines = lineRepository.findForPeriod(hospitalId, start, end)
     val glRevenue =
-      lines.filter { it.accountCode == REVENUE }.fold(BigDecimal.ZERO) { acc, line -> acc + line.creditQar - line.debitQar }
+      lines.filter { it.accountCode == REVENUE }.fold(BigDecimal.ZERO) { acc, line -> acc + line.creditInr - line.debitInr }
     val glTax =
-      lines.filter { it.accountCode == GST }.fold(BigDecimal.ZERO) { acc, line -> acc + line.creditQar - line.debitQar }
+      lines.filter { it.accountCode == GST }.fold(BigDecimal.ZERO) { acc, line -> acc + line.creditInr - line.debitInr }
     val variance =
       (operationalRevenue - glRevenue).abs().max((operationalTax - glTax).abs()).setScale(2, RoundingMode.HALF_UP)
     if (variance.compareTo(MONEY) > 0) throw IllegalStateException("FINANCE_CLOSE_VARIANCE")
@@ -877,7 +969,7 @@ class FinanceService(
         period = period,
         operationalTotal = (operationalRevenue + operationalTax).setScale(2, RoundingMode.HALF_UP),
         glTotal = (glRevenue + glTax).setScale(2, RoundingMode.HALF_UP),
-        varianceQar = variance,
+        varianceInr = variance,
         trialBalance = objectMapper.valueToTree(trial),
         closedBy = actorId,
       ).also { it.createdBy = actorId }

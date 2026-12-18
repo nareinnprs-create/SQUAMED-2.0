@@ -81,6 +81,7 @@ class AuthService(
     val roles: List<String>,
     val permissions: List<String>,
     val themePreference: String,
+    val languagePreference: String = "en",
   )
 
   @Transactional
@@ -329,6 +330,7 @@ class AuthService(
       roles = roleNames,
       permissions = permissions,
       themePreference = profile?.themePreference ?: "clinical",
+      languagePreference = profile?.languagePreference ?: "en",
     )
   }
 

@@ -88,7 +88,7 @@ data class ImagingProcedureDto(
   val modality: String?,
   val bodyPart: String?,
   val preparation: String?,
-  val priceQar: BigDecimal?,
+  val priceInr: BigDecimal?,
   val isActive: Boolean?,
 ) {
   companion object {
@@ -100,7 +100,7 @@ data class ImagingProcedureDto(
         modality = entity.modality,
         bodyPart = entity.bodyPart,
         preparation = entity.preparation,
-        priceQar = entity.priceQar,
+        priceInr = entity.priceInr,
         isActive = entity.isActive,
       )
   }
@@ -153,7 +153,7 @@ data class ChargeItemDto(
   val code: String?,
   val name: String?,
   val category: String?,
-  val priceQar: BigDecimal?,
+  val priceInr: BigDecimal?,
   val taxRate: BigDecimal?,
   val isActive: Boolean?,
 ) {
@@ -164,7 +164,7 @@ data class ChargeItemDto(
         code = entity.code,
         name = entity.name,
         category = entity.category,
-        priceQar = entity.priceQar,
+        priceInr = entity.priceInr,
         taxRate = entity.taxRate,
         isActive = entity.isActive,
       )

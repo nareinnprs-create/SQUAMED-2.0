@@ -17,7 +17,7 @@ class PriceList(
   @Column(name = "name", nullable = false, length = 255)
   var name: String,
   @Column(name = "currency", nullable = false, length = 3)
-  var currency: String = "QAR",
+  var currency: String = "INR",
   @Column(name = "valid_from")
   var validFrom: LocalDate? = null,
   @Column(name = "valid_to")

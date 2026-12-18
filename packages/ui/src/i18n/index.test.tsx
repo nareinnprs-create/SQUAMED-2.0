@@ -8,10 +8,12 @@ afterEach(() => {
 });
 
 describe('i18n catalogs', () => {
-  it('translates in en and hi with parameter substitution', () => {
+  it('translates in en, hi and ta with parameter substitution', () => {
     expect(t('datagrid.empty')).toBe('No data');
     setLocale('hi');
     expect(t('datagrid.empty')).toBe('कोई डेटा नहीं');
+    setLocale('ta');
+    expect(t('datagrid.empty')).toBe('தரவு இல்லை');
     setLocale('en');
     expect(t('datagrid.pageOf', { page: 2, pages: 5 })).toBe('Page 2 of 5');
     setLocale('hi');
@@ -22,6 +24,14 @@ describe('i18n catalogs', () => {
     setLocale('hi');
     expect(t('taskcard.open')).toBe('कार्य खोलें');
     expect(t('never.added.anywhere')).toBe('never.added.anywhere');
+  });
+
+  it('translates English source phrases and falls back to English for untranslated ones', () => {
+    setLocale('hi');
+    expect(t('Dashboard')).toBe('डैशबोर्ड');
+    expect(t('An untranslated phrase')).toBe('An untranslated phrase');
+    setLocale('ta');
+    expect(t('Dashboard')).toBe('டாஷ்போர்டு');
   });
 
   it('keeps module-level locale in sync with the provider', () => {
@@ -38,7 +48,7 @@ describe('i18n catalogs', () => {
 });
 
 describe('dirOf', () => {
-  it('maps the RTL set to rtl and en/hi to ltr', () => {
+  it('maps the RTL set to rtl and en/hi/ta to ltr', () => {
     expect(dirOf('ar')).toBe('rtl');
     expect(dirOf('he')).toBe('rtl');
     expect(dirOf('fa')).toBe('rtl');
@@ -47,6 +57,7 @@ describe('dirOf', () => {
     expect(dirOf('en')).toBe('ltr');
     expect(dirOf('en-US')).toBe('ltr');
     expect(dirOf('hi')).toBe('ltr');
+    expect(dirOf('ta')).toBe('ltr');
   });
 });
 

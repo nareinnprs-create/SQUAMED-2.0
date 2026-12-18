@@ -1,7 +1,10 @@
 package com.squamed.core.statutory.service
 
+import com.squamed.core.hospitalconfig.repository.HospitalRepository
 import com.squamed.core.insurance.repository.ClaimRepository
 import com.squamed.core.laboratory.repository.CriticalResultRepository
+import com.squamed.core.patient.domain.PatientRecord
+import com.squamed.core.patient.repository.PatientRecordRepository
 import com.squamed.core.pharmacy.repository.DispensationRepository
 import com.squamed.core.pharmacy.repository.PharmacyStockRepository
 import com.squamed.core.statutory.api.BirthCreateDto
@@ -31,6 +34,8 @@ import org.springframework.transaction.annotation.Transactional
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import java.util.UUID
 
 /**
@@ -49,6 +54,8 @@ class StatutoryService(
   private val stockRepository: PharmacyStockRepository,
   private val criticalResultRepository: CriticalResultRepository,
   private val claimRepository: ClaimRepository,
+  private val patientRecordRepository: PatientRecordRepository,
+  private val hospitalRepository: HospitalRepository,
 ) {
   // --- MLC -------------------------------------------------------------------
   @Transactional
@@ -289,6 +296,260 @@ class StatutoryService(
         basis = "$denied denied of ${decided.size} decided claims",
       ),
     )
+  }
+
+  // --- Printable outputs + exports --------------------------------------------
+
+  @Transactional(readOnly = true)
+  fun mlcIntimationHtml(
+    id: UUID,
+    hospitalId: UUID,
+  ): String {
+    val mlc = mlcRepository.findByIdAndHospitalId(id, hospitalId) ?: throw IllegalArgumentException("MLC_NOT_FOUND")
+    val patient = patientRecordRepository.findById(mlc.patientId).orElse(null)
+    return htmlDocument(
+      title = "MLC Intimation to Police",
+      body =
+        """
+        <h1>Medico-Legal Case Intimation to Police</h1>
+        <p class="muted">${escape(hospitalName(hospitalId))}</p>
+        <table>
+          <tr><th>MLC case number</th><td>${escape(mlc.caseNumber)}</td></tr>
+          <tr><th>Patient</th><td>${escape(patientName(patient))}</td></tr>
+          <tr><th>MRN</th><td>${escape(patient?.mrn ?: mlc.patientId.toString())}</td></tr>
+          <tr><th>Police station</th><td>${escape(mlc.policeStation ?: "")}</td></tr>
+          <tr><th>FIR number</th><td>${escape(mlc.firNumber ?: "")}</td></tr>
+          <tr><th>Brought by</th><td>${escape(mlc.broughtBy ?: "")}</td></tr>
+          <tr><th>Injury type</th><td>${escape(mlc.injuryType ?: "")}</td></tr>
+          <tr><th>Police informed at</th><td>${formatInstant(mlc.informedPoliceAt)}</td></tr>
+          <tr><th>Status</th><td>${escape(mlc.status.uppercase())}</td></tr>
+          <tr><th>Notes</th><td>${escape(mlc.notes ?: "")}</td></tr>
+        </table>
+        <p>This is to intimate that the above medico-legal case has been registered at ${escape(
+          hospitalName(hospitalId),
+        )} and is being treated/observed as per hospital protocol.</p>
+        <div class="sign">
+          <div>Date: ${formatInstant(Instant.now())}</div>
+          <div>Medical Officer / Authorised Signatory</div>
+        </div>
+        """.trimIndent(),
+    )
+  }
+
+  @Transactional(readOnly = true)
+  fun birthCertificateHtml(
+    id: UUID,
+    hospitalId: UUID,
+  ): String {
+    val birth = birthRepository.findByIdAndHospitalId(id, hospitalId) ?: throw IllegalArgumentException("BIRTH_NOT_FOUND")
+    val mother = patientRecordRepository.findById(birth.motherPatientId).orElse(null)
+    return htmlDocument(
+      title = "Birth Register Certificate",
+      body =
+        """
+        <h1>Birth Register Extract</h1>
+        <p class="muted">${escape(hospitalName(hospitalId))}</p>
+        <table>
+          <tr><th>Registration number</th><td>${escape(birth.registrationNumber)}</td></tr>
+          <tr><th>Baby sex</th><td>${escape(birth.babySex.uppercase())}</td></tr>
+          <tr><th>Date and time of birth</th><td>${formatInstant(birth.birthAt)}</td></tr>
+          <tr><th>Weight (grams)</th><td>${birth.weightGrams?.toString() ?: ""}</td></tr>
+          <tr><th>Delivery type</th><td>${escape(birth.deliveryType ?: "")}</td></tr>
+          <tr><th>Mother</th><td>${escape(patientName(mother))}</td></tr>
+          <tr><th>Mother MRN</th><td>${escape(mother?.mrn ?: birth.motherPatientId.toString())}</td></tr>
+          <tr><th>Informant</th><td>${escape(birth.informant ?: "")}</td></tr>
+        </table>
+        <p>Certified extract from the hospital birth register maintained under the Registration of Births and Deaths Act.</p>
+        <div class="sign">
+          <div>Date: ${formatInstant(Instant.now())}</div>
+          <div>Medical Superintendent / Authorised Signatory</div>
+        </div>
+        """.trimIndent(),
+    )
+  }
+
+  @Transactional(readOnly = true)
+  fun deathCertificateHtml(
+    id: UUID,
+    hospitalId: UUID,
+  ): String {
+    val death = deathRepository.findByIdAndHospitalId(id, hospitalId) ?: throw IllegalArgumentException("DEATH_NOT_FOUND")
+    val patient = patientRecordRepository.findById(death.patientId).orElse(null)
+    return htmlDocument(
+      title = "Death Register Certificate",
+      body =
+        """
+        <h1>Death Register Extract</h1>
+        <p class="muted">${escape(hospitalName(hospitalId))}</p>
+        <table>
+          <tr><th>Registration number</th><td>${escape(death.registrationNumber)}</td></tr>
+          <tr><th>Deceased</th><td>${escape(patientName(patient))}</td></tr>
+          <tr><th>MRN</th><td>${escape(patient?.mrn ?: death.patientId.toString())}</td></tr>
+          <tr><th>Date and time of death</th><td>${formatInstant(death.deathAt)}</td></tr>
+          <tr><th>Immediate cause</th><td>${escape(death.immediateCause)}</td></tr>
+          <tr><th>Antecedent cause</th><td>${escape(death.antecedentCause ?: "")}</td></tr>
+          <tr><th>Manner</th><td>${escape(death.manner ?: "")}</td></tr>
+          <tr><th>Informant</th><td>${escape(death.informant ?: "")}</td></tr>
+        </table>
+        <p>Certified extract from the hospital death register maintained under the Registration of Births and Deaths Act.</p>
+        <div class="sign">
+          <div>Date: ${formatInstant(Instant.now())}</div>
+          <div>Medical Superintendent / Authorised Signatory</div>
+        </div>
+        """.trimIndent(),
+    )
+  }
+
+  @Transactional(readOnly = true)
+  fun mlcCsv(hospitalId: UUID?): String =
+    csv(
+      listOf("caseNumber", "patientId", "policeStation", "firNumber", "broughtBy", "injuryType", "informedPoliceAt", "status", "notes", "createdAt"),
+      mlcRepository.findAllForHospital(hospitalId).map {
+        listOf(
+          it.caseNumber,
+          it.patientId.toString(),
+          it.policeStation,
+          it.firNumber,
+          it.broughtBy,
+          it.injuryType,
+          it.informedPoliceAt?.toString(),
+          it.status.uppercase(),
+          it.notes,
+          it.createdAt?.toString(),
+        )
+      },
+    )
+
+  @Transactional(readOnly = true)
+  fun birthsCsv(hospitalId: UUID?): String =
+    csv(
+      listOf("registrationNumber", "motherPatientId", "babySex", "birthAt", "weightGrams", "deliveryType", "informant", "createdAt"),
+      birthRepository.findAllForHospital(hospitalId).map {
+        listOf(
+          it.registrationNumber,
+          it.motherPatientId.toString(),
+          it.babySex,
+          it.birthAt.toString(),
+          it.weightGrams?.toString(),
+          it.deliveryType,
+          it.informant,
+          it.createdAt?.toString(),
+        )
+      },
+    )
+
+  @Transactional(readOnly = true)
+  fun deathsCsv(hospitalId: UUID?): String =
+    csv(
+      listOf("registrationNumber", "patientId", "deathAt", "immediateCause", "antecedentCause", "manner", "informant", "createdAt"),
+      deathRepository.findAllForHospital(hospitalId).map {
+        listOf(
+          it.registrationNumber,
+          it.patientId.toString(),
+          it.deathAt.toString(),
+          it.immediateCause,
+          it.antecedentCause,
+          it.manner,
+          it.informant,
+          it.createdAt?.toString(),
+        )
+      },
+    )
+
+  @Transactional(readOnly = true)
+  fun bmwCsv(hospitalId: UUID?): String =
+    csv(
+      listOf("category", "weightKg", "manifestNumber", "handedTo", "collectedAt", "createdAt"),
+      bmwRepository.findAllForHospital(hospitalId).map {
+        listOf(it.category, it.weightKg.toPlainString(), it.manifestNumber, it.handedTo, it.collectedAt.toString(), it.createdAt?.toString())
+      },
+    )
+
+  @Transactional(readOnly = true)
+  fun idspCsv(hospitalId: UUID?): String =
+    csv(
+      listOf("diseaseCode", "patientId", "notifiedAt", "status", "notes", "createdAt"),
+      idspRepository.findAllForHospital(hospitalId).map {
+        listOf(it.diseaseCode, it.patientId.toString(), it.notifiedAt.toString(), it.status.uppercase(), it.notes, it.createdAt?.toString())
+      },
+    )
+
+  @Transactional(readOnly = true)
+  fun scheduleHCsv(hospitalId: UUID): String =
+    csv(
+      listOf("dispensationId", "patientId", "drugName", "schedule", "quantity", "dispensedAt", "dispensedBy"),
+      scheduleHRegister(hospitalId).map {
+        listOf(
+          it.dispensationId?.toString(),
+          it.patientId.toString(),
+          it.drugName,
+          it.schedule,
+          it.quantity.toString(),
+          it.dispensedAt?.toString(),
+          it.dispensedBy?.toString(),
+        )
+      },
+    )
+
+  private fun hospitalName(hospitalId: UUID): String = hospitalRepository.findById(hospitalId).map { it.name }.orElse("Hospital")
+
+  private fun patientName(patient: PatientRecord?): String =
+    patient?.let { listOf(it.title, it.firstName, it.middleName, it.lastName).filterNotNull().filter { part -> part.isNotBlank() }.joinToString(" ") } ?: ""
+
+  private fun formatInstant(value: Instant?): String =
+    value?.let { DateTimeFormatter.ofPattern("dd MMM yyyy HH:mm").withZone(ZoneId.systemDefault()).format(it) } ?: ""
+
+  private fun htmlDocument(
+    title: String,
+    body: String,
+  ): String =
+    """
+    <!doctype html>
+    <html lang="en">
+    <head>
+      <meta charset="utf-8" />
+      <title>${escape(title)}</title>
+      <style>
+        body { font-family: Georgia, 'Times New Roman', serif; color: #111; margin: 32px; }
+        h1 { font-size: 20px; margin: 0 0 4px; }
+        .muted { color: #555; margin: 0 0 18px; }
+        table { width: 100%; border-collapse: collapse; margin: 16px 0; }
+        th, td { border: 1px solid #999; padding: 8px 10px; text-align: left; vertical-align: top; font-size: 14px; }
+        th { width: 32%; background: #f5f5f5; font-weight: 600; }
+        .sign { margin-top: 48px; display: flex; justify-content: space-between; gap: 24px; }
+        @media print { body { margin: 12mm; } }
+      </style>
+    </head>
+    <body>
+      $body
+      <script>window.onload = function () { window.print(); };</script>
+    </body>
+    </html>
+    """.trimIndent()
+
+  private fun escape(value: String?): String =
+    (value ?: "")
+      .replace("&", "&amp;")
+      .replace("<", "&lt;")
+      .replace(">", "&gt;")
+      .replace("\"", "&quot;")
+
+  private fun csv(
+    headers: List<String>,
+    rows: List<List<String?>>,
+  ): String =
+    buildString {
+      appendLine(headers.joinToString(",") { csvCell(it) })
+      rows.forEach { row -> appendLine(row.joinToString(",") { csvCell(it) }) }
+    }
+
+  private fun csvCell(value: String?): String {
+    val text = value ?: ""
+    return if (text.contains(',') || text.contains('"') || text.contains('\n') || text.contains('\r')) {
+      "\"" + text.replace("\"", "\"\"") + "\""
+    } else {
+      text
+    }
   }
 
   companion object {

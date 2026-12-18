@@ -29,4 +29,16 @@ class Indent(
   var requestedBy: UUID? = null,
   @Column(name = "received_at")
   var receivedAt: Instant? = null,
+  @Column(name = "ward", length = 100)
+  var ward: String? = null,
+  @Column(name = "quantity_issued", nullable = false)
+  var quantityIssued: Int = 0,
+  @Column(name = "quantity_returned", nullable = false)
+  var quantityReturned: Int = 0,
+  @Column(name = "issued_by")
+  var issuedBy: UUID? = null,
+  @Column(name = "issued_at")
+  var issuedAt: Instant? = null,
+  @Column(name = "returned_at")
+  var returnedAt: Instant? = null,
 ) : BaseEntity()

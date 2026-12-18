@@ -131,7 +131,7 @@ class SurgicalConsumable(
   @Column(name = "surgery_schedule_id", nullable = false) var surgeryScheduleId: UUID,
   @Column(name = "name", nullable = false, length = 255) var name: String,
   @Column(name = "quantity", nullable = false) var quantity: Int = 1,
-  @Column(name = "unit_price_qar", precision = 12, scale = 2) var unitPriceQar: java.math.BigDecimal? = null,
+  @Column(name = "unit_price_qar", precision = 12, scale = 2) var unitPriceInr: java.math.BigDecimal? = null,
   @Column(name = "charge_event_id") var chargeEventId: UUID? = null,
   @Column(name = "recorded_by") var recordedBy: UUID? = null,
   @Column(name = "recorded_at", nullable = false) var recordedAt: Instant = Instant.now(),

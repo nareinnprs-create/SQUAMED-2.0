@@ -70,31 +70,35 @@ data class AdmissionView(
   val isolationType: String,
   val createdAt: Instant?,
   val updatedAt: Instant?,
+  val patientName: String? = null,
 ) {
   companion object {
-    fun from(entity: Admission) =
-      AdmissionView(
-        id = entity.id,
-        hospitalId = entity.hospitalId,
-        patientId = entity.patientId,
-        admissionType = entity.admissionType,
-        status = entity.status,
-        bedId = entity.bedId,
-        wardId = entity.wardId,
-        roomId = entity.roomId,
-        attendingDoctorId = entity.attendingDoctorId,
-        admissionDiagnosis = entity.admissionDiagnosis,
-        source = entity.source,
-        admittedAt = entity.admittedAt,
-        admittedBy = entity.admittedBy,
-        dischargedAt = entity.dischargedAt,
-        dischargeType = entity.dischargeType,
-        dischargeNotes = entity.dischargeNotes,
-        expectedDischargeAt = entity.expectedDischargeAt,
-        isolationType = entity.isolationType,
-        createdAt = entity.createdAt,
-        updatedAt = entity.updatedAt,
-      )
+    fun from(
+      entity: Admission,
+      patientName: String? = null,
+    ) = AdmissionView(
+      id = entity.id,
+      hospitalId = entity.hospitalId,
+      patientId = entity.patientId,
+      admissionType = entity.admissionType,
+      status = entity.status,
+      bedId = entity.bedId,
+      wardId = entity.wardId,
+      roomId = entity.roomId,
+      attendingDoctorId = entity.attendingDoctorId,
+      admissionDiagnosis = entity.admissionDiagnosis,
+      source = entity.source,
+      admittedAt = entity.admittedAt,
+      admittedBy = entity.admittedBy,
+      dischargedAt = entity.dischargedAt,
+      dischargeType = entity.dischargeType,
+      dischargeNotes = entity.dischargeNotes,
+      expectedDischargeAt = entity.expectedDischargeAt,
+      isolationType = entity.isolationType,
+      createdAt = entity.createdAt,
+      updatedAt = entity.updatedAt,
+      patientName = patientName,
+    )
   }
 }
 
@@ -211,6 +215,12 @@ data class DischargeChecklistView(
   }
 }
 
+data class WardOptionView(
+  val id: UUID,
+  val name: String,
+  val code: String? = null,
+)
+
 data class BedBoardRowView(
   val bedId: UUID?,
   val label: String,
@@ -222,12 +232,13 @@ data class BedBoardRowView(
   val admissionId: UUID?,
   val patientId: UUID?,
   val admittedAt: Instant?,
+  val patientName: String? = null,
 )
 
 // 04.08 IPD billing + dietary.
 data class RoomChargeRequestDto(
   val hours: Int? = null,
-  val unitPriceQar: java.math.BigDecimal? = null,
+  val unitPriceInr: java.math.BigDecimal? = null,
 )
 
 data class DietOrderRequestDto(
@@ -270,6 +281,7 @@ data class DietManifestRowView(
   val dietType: String,
   val restrictions: String?,
   val notes: String?,
+  val dietOrderId: UUID? = null,
 )
 
 data class AdmissionRequestCreateDto(
@@ -304,24 +316,28 @@ data class AdmissionRequestView(
   val admissionId: UUID?,
   val note: String?,
   val createdAt: Instant?,
+  val patientName: String? = null,
 ) {
   companion object {
-    fun from(r: com.squamed.core.ipd.domain.AdmissionRequest) =
-      AdmissionRequestView(
-        id = r.id,
-        hospitalId = r.hospitalId,
-        patientId = r.patientId,
-        encounterId = r.encounterId,
-        reason = r.reason,
-        priority = r.priority,
-        status = r.status,
-        requestedBy = r.requestedBy,
-        decidedBy = r.decidedBy,
-        decidedAt = r.decidedAt,
-        admissionId = r.admissionId,
-        note = r.note,
-        createdAt = r.createdAt,
-      )
+    fun from(
+      r: com.squamed.core.ipd.domain.AdmissionRequest,
+      patientName: String? = null,
+    ) = AdmissionRequestView(
+      id = r.id,
+      hospitalId = r.hospitalId,
+      patientId = r.patientId,
+      encounterId = r.encounterId,
+      reason = r.reason,
+      priority = r.priority,
+      status = r.status,
+      requestedBy = r.requestedBy,
+      decidedBy = r.decidedBy,
+      decidedAt = r.decidedAt,
+      admissionId = r.admissionId,
+      note = r.note,
+      createdAt = r.createdAt,
+      patientName = patientName,
+    )
   }
 }
 

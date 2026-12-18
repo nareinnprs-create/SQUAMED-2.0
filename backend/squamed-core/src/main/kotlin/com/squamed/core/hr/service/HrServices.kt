@@ -5,7 +5,9 @@ import com.squamed.core.events.DomainEventPublisher
 import com.squamed.core.hospitalconfig.repository.BedRepository
 import com.squamed.core.hospitalconfig.repository.WardRepository
 import com.squamed.core.hr.api.AttendanceDto
+import com.squamed.core.hr.api.AttendancePunchDto
 import com.squamed.core.hr.api.AttendanceView
+import com.squamed.core.hr.api.CredentialAlertView
 import com.squamed.core.hr.api.CredentialCreateDto
 import com.squamed.core.hr.api.CredentialView
 import com.squamed.core.hr.api.LeaveCreateDto
@@ -19,11 +21,13 @@ import com.squamed.core.hr.api.ShiftCreateDto
 import com.squamed.core.hr.api.ShiftView
 import com.squamed.core.hr.domain.Attendance
 import com.squamed.core.hr.domain.Credential
+import com.squamed.core.hr.domain.LeaveBalance
 import com.squamed.core.hr.domain.LeaveRequest
 import com.squamed.core.hr.domain.Roster
 import com.squamed.core.hr.domain.Shift
 import com.squamed.core.hr.repository.AttendanceRepository
 import com.squamed.core.hr.repository.CredentialRepository
+import com.squamed.core.hr.repository.LeaveBalanceRepository
 import com.squamed.core.hr.repository.LeaveRequestRepository
 import com.squamed.core.hr.repository.RosterRepository
 import com.squamed.core.hr.repository.ShiftRepository
@@ -33,6 +37,7 @@ import com.squamed.core.task.api.TaskCreateDto
 import com.squamed.core.task.service.TaskService
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import java.math.BigDecimal
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
@@ -53,7 +58,12 @@ class HrRosterService(
     actorId: UUID?,
   ): RosterView {
     val weekStart = dto.weekStart.with(DayOfWeek.MONDAY)
-    val existing = rosterRepository.findByHospitalIdAndWardIdAndWeekStart(hospitalId, dto.wardId, weekStart)
+    val existing =
+      if (dto.wardId == null) {
+        rosterRepository.findByHospitalIdOrderByWeekStartDesc(hospitalId).firstOrNull { it.weekStart == weekStart && it.wardId == null }
+      } else {
+        rosterRepository.findByHospitalIdAndWardIdAndWeekStart(hospitalId, dto.wardId, weekStart)
+      }
     if (existing != null) throw IllegalStateException("ROSTER_ALREADY_EXISTS")
     val roster =
       rosterRepository.save(
@@ -149,6 +159,7 @@ class HrRosterService(
 @Service
 class HrLeaveService(
   private val leaveRepository: LeaveRequestRepository,
+  private val leaveBalanceRepository: LeaveBalanceRepository,
   private val employeeRepository: EmployeeRepository,
 ) {
   @Transactional
@@ -161,12 +172,23 @@ class HrLeaveService(
     val employee = employeeRepository.findById(dto.employeeId).orElseThrow { IllegalArgumentException("EMPLOYEE_NOT_FOUND") }
     if (employee.hospitalId != hospitalId) throw IllegalArgumentException("EMPLOYEE_HOSPITAL_MISMATCH")
     if (dto.leaveType.isBlank()) throw IllegalArgumentException("LEAVE_TYPE_REQUIRED")
+    val leaveType = dto.leaveType.trim().uppercase()
+    val days = daysBetween(dto.fromDate, dto.toDate)
+    val balance = ensureBalance(hospitalId, dto.employeeId, leaveType, dto.fromDate.year, actorId)
+    val pendingDays =
+      leaveRepository
+        .findByHospitalIdAndStatusOrderByFromDateDesc(hospitalId, "PENDING")
+        .filter { it.employeeId == dto.employeeId && it.leaveType == leaveType && it.fromDate.year == dto.fromDate.year }
+        .sumOf { daysBetween(it.fromDate, it.toDate) }
+    if (balance.entitledDays.signum() > 0 && balance.usedDays.add(BigDecimal.valueOf(pendingDays + days)) > balance.entitledDays) {
+      throw IllegalStateException("LEAVE_BALANCE_INSUFFICIENT")
+    }
     val saved =
       leaveRepository.save(
         LeaveRequest(
           hospitalId = hospitalId,
           employeeId = dto.employeeId,
-          leaveType = dto.leaveType.trim().uppercase(),
+          leaveType = leaveType,
           fromDate = dto.fromDate,
           toDate = dto.toDate,
           reason = dto.reason,
@@ -190,7 +212,48 @@ class HrLeaveService(
     leave.decidedBy = actorId
     leave.decidedAt = Instant.now()
     leave.updatedBy = actorId
+    if (next == "APPROVED") {
+      val balance = ensureBalance(hospitalId, leave.employeeId, leave.leaveType, leave.fromDate.year, actorId)
+      balance.usedDays = balance.usedDays.add(BigDecimal.valueOf(daysBetween(leave.fromDate, leave.toDate)))
+      balance.updatedBy = actorId
+      leaveBalanceRepository.save(balance)
+    }
     return LeaveView.from(leaveRepository.save(leave))
+  }
+
+  private fun daysBetween(
+    from: LocalDate,
+    to: LocalDate,
+  ): Long = ChronoUnit.DAYS.between(from, to) + 1
+
+  private fun ensureBalance(
+    hospitalId: UUID,
+    employeeId: UUID,
+    leaveType: String,
+    year: Int,
+    actorId: UUID?,
+  ): LeaveBalance {
+    val existing = leaveBalanceRepository.findByHospitalIdAndEmployeeIdAndLeaveTypeAndYear(hospitalId, employeeId, leaveType, year)
+    if (existing != null) return existing
+    val defaultEntitlement =
+      when (leaveType) {
+        "ANNUAL", "EARNED", "EL" -> BigDecimal("12.0")
+        "SICK", "SL" -> BigDecimal("6.0")
+        "CASUAL", "CL" -> BigDecimal("6.0")
+        "MATERNITY" -> BigDecimal("90.0")
+        "PATERNITY" -> BigDecimal("5.0")
+        else -> BigDecimal("12.0")
+      }
+    return leaveBalanceRepository.save(
+      LeaveBalance(
+        hospitalId = hospitalId,
+        employeeId = employeeId,
+        leaveType = leaveType,
+        year = year,
+        entitledDays = defaultEntitlement,
+        usedDays = BigDecimal.ZERO,
+      ).also { it.createdBy = actorId },
+    )
   }
 
   @Transactional(readOnly = true)
@@ -229,6 +292,38 @@ class HrAttendanceService(
     record.updatedBy = actorId
     return AttendanceView.from(attendanceRepository.save(record))
   }
+
+  @Transactional
+  fun checkIn(
+    hospitalId: UUID,
+    dto: AttendancePunchDto,
+    actorId: UUID?,
+  ): AttendanceView =
+    record(
+      hospitalId,
+      AttendanceDto(
+        employeeId = dto.employeeId,
+        workDate = dto.workDate ?: LocalDate.now(),
+        checkInAt = dto.at ?: Instant.now(),
+      ),
+      actorId,
+    )
+
+  @Transactional
+  fun checkOut(
+    hospitalId: UUID,
+    dto: AttendancePunchDto,
+    actorId: UUID?,
+  ): AttendanceView =
+    record(
+      hospitalId,
+      AttendanceDto(
+        employeeId = dto.employeeId,
+        workDate = dto.workDate ?: LocalDate.now(),
+        checkOutAt = dto.at ?: Instant.now(),
+      ),
+      actorId,
+    )
 
   @Transactional(readOnly = true)
   fun list(
@@ -272,6 +367,36 @@ class HrCredentialService(
 
   @Transactional(readOnly = true)
   fun list(hospitalId: UUID): List<CredentialView> = credentialRepository.findByHospitalIdOrderByExpiresOnAsc(hospitalId).map(CredentialView::from)
+
+  /** Active credentials that are already expired or expire within the next `days` days. */
+  @Transactional(readOnly = true)
+  fun alerts(
+    hospitalId: UUID,
+    days: Int,
+  ): List<CredentialAlertView> {
+    val today = LocalDate.now()
+    val window = today.plusDays(days.coerceIn(0, 365).toLong())
+    val employees = employeeRepository.findAll().filter { it.hospitalId == hospitalId }.associateBy { it.id }
+    return credentialRepository
+      .findByHospitalIdOrderByExpiresOnAsc(hospitalId)
+      .filter { it.status == "ACTIVE" && !it.expiresOn.isAfter(window) }
+      .map { credential ->
+        val employee = employees[credential.employeeId]
+        CredentialAlertView(
+          id = credential.id,
+          employeeId = credential.employeeId,
+          employeeName = employee?.let { "${it.firstName} ${it.lastName}".trim() },
+          employeeCode = employee?.code,
+          department = employee?.department,
+          credentialType = credential.credentialType,
+          identifier = credential.identifier,
+          expiresOn = credential.expiresOn,
+          status = if (credential.expiresOn.isBefore(today)) "EXPIRED" else credential.status,
+          daysToExpiry = ChronoUnit.DAYS.between(today, credential.expiresOn),
+          renewalTaskId = credential.renewalTaskId,
+        )
+      }
+  }
 
   /**
    * 06.04: credentials inside the renewal window get one renewal task and one event; past-due

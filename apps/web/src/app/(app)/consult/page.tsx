@@ -19,6 +19,7 @@ import {
   TableHeader,
   TableRow,
   Textarea,
+  t,
 } from '@squamed/ui';
 import type { BadgeVariant, StatusTone } from '@squamed/ui';
 import { useOptionalAuth } from '@squamed/auth';
@@ -625,8 +626,8 @@ export default function ConsultBoardPage() {
   return (
     <div style={{ padding: 24 }}>
       <PageHeader
-        title="Consultation"
-        description="Find a patient and run an outpatient consultation."
+        title={t('Consultation')}
+        description={t('Find a patient and run an outpatient consultation.')}
         actions={
           encounterActive ? (
             <>
@@ -635,7 +636,7 @@ export default function ConsultBoardPage() {
               </Button>
               <Can anyOf="ipd:request:admission">
                 <Button variant="outline" onClick={() => setAdmissionOpen(true)}>
-                  Request admission
+                  {t('Request admission')}
                 </Button>
               </Can>
               <Can anyOf="encounter:write:encounter">
@@ -656,8 +657,8 @@ export default function ConsultBoardPage() {
       <Stack direction="row" gap={8} align="flex-end" wrap>
         <div style={{ width: 360 }}>
           <Input
-            label="Find patient"
-            placeholder="Name, MRN, phone..."
+            label={t('Find patient')}
+            placeholder={t('Name, MRN, phone...')}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => {
@@ -666,7 +667,7 @@ export default function ConsultBoardPage() {
           />
         </div>
         <Button loading={searching} onClick={() => void searchPatients()}>
-          Search
+          {t('Search')}
         </Button>
       </Stack>
 
@@ -802,7 +803,7 @@ export default function ConsultBoardPage() {
                     <span>BMI {displayNumber(detail.latestVitals.bmi)}</span>
                   </Stack>
                 ) : (
-                  <span style={{ color: 'var(--sq-fg-muted)' }}>No vitals recorded yet.</span>
+                  <span style={{ color: 'var(--sq-fg-muted)' }}>{t('No vitals recorded yet.')}</span>
                 )}
               </ContentPanel>
               <ContentPanel>
@@ -826,7 +827,7 @@ export default function ConsultBoardPage() {
                   PRESCRIPTIONS
                 </div>
                 {detail.prescriptions.length === 0 ? (
-                  <span style={{ color: 'var(--sq-fg-muted)' }}>No prescriptions.</span>
+                  <span style={{ color: 'var(--sq-fg-muted)' }}>{t('No prescriptions.')}</span>
                 ) : (
                   <Stack gap={8}>
                     {detail.prescriptions.map((rx) => (
@@ -849,7 +850,7 @@ export default function ConsultBoardPage() {
                 <strong>Vitals history</strong>
                 <Can anyOf="clinical:write:vital">
                   <Button size="sm" onClick={() => setVitalsOpen(true)}>
-                    Record vitals
+                    {t('Record vitals')}
                   </Button>
                 </Can>
               </div>
@@ -857,20 +858,20 @@ export default function ConsultBoardPage() {
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Recorded</TableHead>
+                      <TableHead>{t('Recorded')}</TableHead>
                       <TableHead>BP (mmHg)</TableHead>
                       <TableHead>HR (bpm)</TableHead>
                       <TableHead>Temp (C)</TableHead>
-                      <TableHead>SpO2 (%)</TableHead>
-                      <TableHead>Weight (kg)</TableHead>
-                      <TableHead>Height (cm)</TableHead>
+                      <TableHead>{t('SpO2 (%)')}</TableHead>
+                      <TableHead>{t('Weight (kg)')}</TableHead>
+                      <TableHead>{t('Height (cm)')}</TableHead>
                       <TableHead>BMI</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {vitalsHistory.length === 0 ? (
                       <TableRow>
-                        <TableCell>No vitals recorded yet.</TableCell>
+                        <TableCell>{t('No vitals recorded yet.')}</TableCell>
                       </TableRow>
                     ) : (
                       vitalsHistory.map((vital) => (
@@ -925,13 +926,13 @@ export default function ConsultBoardPage() {
                     onChange={(e) => setSoap({ ...soap, objective: e.target.value })}
                   />
                   <Textarea
-                    label="Assessment"
+                    label={t('Assessment')}
                     placeholder="Assessment and diagnosis"
                     value={soap.assessment}
                     onChange={(e) => setSoap({ ...soap, assessment: e.target.value })}
                   />
                   <Textarea
-                    label="Plan"
+                    label={t('Plan')}
                     placeholder="Treatment plan"
                     value={soap.plan}
                     onChange={(e) => setSoap({ ...soap, plan: e.target.value })}
@@ -972,10 +973,10 @@ export default function ConsultBoardPage() {
           {tab === 'Orders' ? (
             <Stack gap={12}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <strong>Orders</strong>
+                <strong>{t('Orders')}</strong>
                 <Can anyOf="encounter:write:encounter">
                   <Button size="sm" onClick={() => setOrderOpen(true)}>
-                    New order
+                    {t('New order')}
                   </Button>
                 </Can>
               </div>
@@ -983,10 +984,10 @@ export default function ConsultBoardPage() {
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Type</TableHead>
-                      <TableHead>Name</TableHead>
-                      <TableHead>Code</TableHead>
-                      <TableHead>Status</TableHead>
+                      <TableHead>{t('Type')}</TableHead>
+                      <TableHead>{t('Name')}</TableHead>
+                      <TableHead>{t('Code')}</TableHead>
+                      <TableHead>{t('Status')}</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -1022,10 +1023,10 @@ export default function ConsultBoardPage() {
           {tab === 'Rx' ? (
             <Stack gap={12}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <strong>Prescriptions</strong>
+                <strong>{t('Prescriptions')}</strong>
                 <Can anyOf="clinical:write:prescription">
                   <Button size="sm" onClick={() => setRxOpen(true)}>
-                    Prescribe
+                    {t('Prescribe')}
                   </Button>
                 </Can>
               </div>
@@ -1070,7 +1071,7 @@ export default function ConsultBoardPage() {
                 <strong>Procedures</strong>
                 <Can anyOf="clinical:write:note">
                   <Button size="sm" onClick={() => setProcedureOpen(true)}>
-                    Record procedure
+                    {t('Record procedure')}
                   </Button>
                 </Can>
               </div>
@@ -1078,11 +1079,11 @@ export default function ConsultBoardPage() {
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Name</TableHead>
-                      <TableHead>Code</TableHead>
-                      <TableHead>Status</TableHead>
+                      <TableHead>{t('Name')}</TableHead>
+                      <TableHead>{t('Code')}</TableHead>
+                      <TableHead>{t('Status')}</TableHead>
                       <TableHead>Performed</TableHead>
-                      <TableHead>Notes</TableHead>
+                      <TableHead>{t('Notes')}</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -1114,16 +1115,16 @@ export default function ConsultBoardPage() {
           {tab === 'Referrals' ? (
             <Stack gap={12}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <strong>Referrals</strong>
+                <strong>{t('Referrals')}</strong>
                 <Can anyOf="clinical:manage:referral">
                   <Button size="sm" onClick={() => setReferralOpen(true)}>
-                    New referral
+                    {t('New referral')}
                   </Button>
                 </Can>
               </div>
               <ContentPanel>
                 {detail.referrals.length === 0 ? (
-                  <span style={{ color: 'var(--sq-fg-muted)' }}>No referrals yet.</span>
+                  <span style={{ color: 'var(--sq-fg-muted)' }}>{t('No referrals yet.')}</span>
                 ) : (
                   <Stack gap={10}>
                     {detail.referrals.map((referral) => (
@@ -1156,12 +1157,12 @@ export default function ConsultBoardPage() {
       <Modal
         open={admissionOpen}
         onClose={() => setAdmissionOpen(false)}
-        title="Request admission"
+        title={t('Request admission')}
         description={selectedPatient ? `${fullName(selectedPatient)} - MRN ${selectedPatient.mrn ?? '-'}` : undefined}
         footer={
           <>
             <Button variant="outline" onClick={() => setAdmissionOpen(false)}>
-              Cancel
+              {t('Cancel')}
             </Button>
             <Button loading={requestingAdmission} onClick={() => void requestAdmission()}>
               Send to reception
@@ -1186,15 +1187,15 @@ export default function ConsultBoardPage() {
       <Modal
         open={vitalsOpen}
         onClose={() => setVitalsOpen(false)}
-        title="Record vitals"
+        title={t('Record vitals')}
         description={selectedPatient ? `${fullName(selectedPatient)} — MRN ${selectedPatient.mrn ?? '—'}` : undefined}
         footer={
           <>
             <Button variant="outline" onClick={() => setVitalsOpen(false)}>
-              Cancel
+              {t('Cancel')}
             </Button>
             <Button loading={savingVitals} onClick={() => void saveVitals()}>
-              Save
+              {t('Save')}
             </Button>
           </>
         }
@@ -1209,13 +1210,13 @@ export default function ConsultBoardPage() {
           />
           <Stack direction="row" gap={12}>
             <Input
-              label="BP systolic"
+              label={t('BP systolic')}
               type="number"
               value={vitals.bloodPressureSystolic}
               onChange={(e) => setVitals({ ...vitals, bloodPressureSystolic: e.target.value })}
             />
             <Input
-              label="BP diastolic"
+              label={t('BP diastolic')}
               type="number"
               value={vitals.bloodPressureDiastolic}
               onChange={(e) => setVitals({ ...vitals, bloodPressureDiastolic: e.target.value })}
@@ -1230,7 +1231,7 @@ export default function ConsultBoardPage() {
               onChange={(e) => setVitals({ ...vitals, temperatureC: e.target.value })}
             />
             <Input
-              label="SpO2 (%)"
+              label={t('SpO2 (%)')}
               type="number"
               value={vitals.spo2Percent}
               onChange={(e) => setVitals({ ...vitals, spo2Percent: e.target.value })}
@@ -1238,14 +1239,14 @@ export default function ConsultBoardPage() {
           </Stack>
           <Stack direction="row" gap={12}>
             <Input
-              label="Weight (kg)"
+              label={t('Weight (kg)')}
               type="number"
               step="0.1"
               value={vitals.weightKg}
               onChange={(e) => setVitals({ ...vitals, weightKg: e.target.value })}
             />
             <Input
-              label="Height (cm)"
+              label={t('Height (cm)')}
               type="number"
               step="0.1"
               value={vitals.heightCm}
@@ -1258,15 +1259,15 @@ export default function ConsultBoardPage() {
       <Modal
         open={orderOpen}
         onClose={() => setOrderOpen(false)}
-        title="New order"
+        title={t('New order')}
         description={selectedPatient ? `${fullName(selectedPatient)} — MRN ${selectedPatient.mrn ?? '—'}` : undefined}
         footer={
           <>
             <Button variant="outline" onClick={() => setOrderOpen(false)}>
-              Cancel
+              {t('Cancel')}
             </Button>
             <Button loading={savingOrder} onClick={() => void saveOrder()}>
-              Place order
+              {t('Place order')}
             </Button>
           </>
         }
@@ -1274,7 +1275,7 @@ export default function ConsultBoardPage() {
         <Stack gap={12}>
           {error ? <StatusIndicator tone="critical" label={error} /> : null}
           <Select
-            label="Order type"
+            label={t('Order type')}
             value={orderForm.orderType}
             onChange={(e) => setOrderForm({ ...orderForm, orderType: e.target.value })}
           >
@@ -1302,15 +1303,15 @@ export default function ConsultBoardPage() {
       <Modal
         open={rxOpen}
         onClose={() => setRxOpen(false)}
-        title="Prescribe"
+        title={t('Prescribe')}
         description={selectedPatient ? `${fullName(selectedPatient)} — MRN ${selectedPatient.mrn ?? '—'}` : undefined}
         footer={
           <>
             <Button variant="outline" onClick={() => setRxOpen(false)}>
-              Cancel
+              {t('Cancel')}
             </Button>
             <Button loading={savingRx} onClick={() => void savePrescription()}>
-              Prescribe
+              {t('Prescribe')}
             </Button>
           </>
         }
@@ -1326,19 +1327,19 @@ export default function ConsultBoardPage() {
             </Stack>
           ) : null}
           <Input
-            label="Drug name"
+            label={t('Drug name')}
             value={rxForm.drugName}
             onChange={(e) => setRxForm({ ...rxForm, drugName: e.target.value })}
           />
           <Stack direction="row" gap={12}>
             <Input
-              label="Dose"
+              label={t('Dose')}
               placeholder="e.g. 500 mg"
               value={rxForm.dose}
               onChange={(e) => setRxForm({ ...rxForm, dose: e.target.value })}
             />
             <Input
-              label="Frequency"
+              label={t('Frequency')}
               placeholder="e.g. twice daily"
               value={rxForm.frequency}
               onChange={(e) => setRxForm({ ...rxForm, frequency: e.target.value })}
@@ -1360,7 +1361,7 @@ export default function ConsultBoardPage() {
           </Stack>
           <Stack direction="row" gap={12}>
             <Select
-              label="Route"
+              label={t('Route')}
               value={rxForm.route}
               onChange={(e) => setRxForm({ ...rxForm, route: e.target.value })}
             >
@@ -1371,14 +1372,14 @@ export default function ConsultBoardPage() {
               ))}
             </Select>
             <Input
-              label="Duration"
+              label={t('Duration')}
               placeholder="e.g. 7 days"
               value={rxForm.duration}
               onChange={(e) => setRxForm({ ...rxForm, duration: e.target.value })}
             />
           </Stack>
           <Input
-            label="Quantity"
+            label={t('Quantity')}
             type="number"
             value={rxForm.quantity}
             onChange={(e) => setRxForm({ ...rxForm, quantity: e.target.value })}
@@ -1397,12 +1398,12 @@ export default function ConsultBoardPage() {
       <Modal
         open={procedureOpen}
         onClose={() => setProcedureOpen(false)}
-        title="Record procedure"
+        title={t('Record procedure')}
         description={selectedPatient ? `${fullName(selectedPatient)} — MRN ${selectedPatient.mrn ?? '—'}` : undefined}
         footer={
           <>
             <Button variant="outline" onClick={() => setProcedureOpen(false)}>
-              Cancel
+              {t('Cancel')}
             </Button>
             <Button loading={savingProcedure} onClick={() => void saveProcedure()}>
               Record
@@ -1419,13 +1420,13 @@ export default function ConsultBoardPage() {
           />
           <Stack direction="row" gap={12}>
             <Input
-              label="Code"
+              label={t('Code')}
               placeholder="Optional code"
               value={procedureForm.procedureCode}
               onChange={(e) => setProcedureForm({ ...procedureForm, procedureCode: e.target.value })}
             />
             <Select
-              label="Status"
+              label={t('Status')}
               value={procedureForm.status}
               onChange={(e) => setProcedureForm({ ...procedureForm, status: e.target.value })}
             >
@@ -1437,7 +1438,7 @@ export default function ConsultBoardPage() {
             </Select>
           </Stack>
           <Textarea
-            label="Notes"
+            label={t('Notes')}
             value={procedureForm.notes}
             onChange={(e) => setProcedureForm({ ...procedureForm, notes: e.target.value })}
           />
@@ -1447,19 +1448,19 @@ export default function ConsultBoardPage() {
       <Modal
         open={referralOpen}
         onClose={() => setReferralOpen(false)}
-        title="New referral"
+        title={t('New referral')}
         description={selectedPatient ? `${fullName(selectedPatient)} — MRN ${selectedPatient.mrn ?? '—'}` : undefined}
         footer={
           <>
             <Button variant="outline" onClick={() => setReferralOpen(false)}>
-              Cancel
+              {t('Cancel')}
             </Button>
             <Button
               loading={savingReferral}
               disabled={referralForm.toSpecialty.trim() === '' && referralForm.targetFacility.trim() === ''}
               onClick={() => void saveReferral()}
             >
-              Create referral
+              {t('Create referral')}
             </Button>
           </>
         }
@@ -1492,7 +1493,7 @@ export default function ConsultBoardPage() {
             onChange={(e) => setReferralForm({ ...referralForm, targetFacility: e.target.value })}
           />
           <Textarea
-            label="Reason"
+            label={t('Reason')}
             value={referralForm.reason}
             onChange={(e) => setReferralForm({ ...referralForm, reason: e.target.value })}
           />

@@ -31,6 +31,8 @@ interface ReconStatementRepository : JpaRepository<ReconStatement, UUID> {
 interface RefundRepository : JpaRepository<Refund, UUID> {
   fun findByInvoiceId(invoiceId: UUID): List<Refund>
 
+  fun findByPaymentIdOrderByIssuedAtDesc(paymentId: UUID): List<Refund>
+
   @Query("select r from Refund r where (:hid is null or r.hospitalId = :hid) order by r.issuedAt desc")
   fun findAllForHospital(
     @Param("hid") hospitalId: UUID?,

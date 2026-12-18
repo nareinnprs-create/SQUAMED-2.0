@@ -17,11 +17,13 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  t,
 } from '@squamed/ui';
 import type { BadgeVariant } from '@squamed/ui';
 import { useOptionalAuth } from '@squamed/auth';
 import { Can } from '@/components/can';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
+import { formatInr, formatIndianDateTime } from '@/lib/format-inr';
 
 interface BedRow {
   bedId: string;
@@ -32,11 +34,13 @@ interface BedRow {
   admissionId: string | null;
   patientId: string | null;
   admittedAt: string | null;
+  patientName?: string | null;
 }
 
 interface Admission {
   id: string;
   patientId: string;
+  patientName?: string | null;
   admissionType: string;
   status: string;
   bedId: string | null;
@@ -48,6 +52,7 @@ interface Admission {
 interface AdmissionRequest {
   id: string;
   patientId: string;
+  patientName?: string | null;
   reason: string | null;
   priority: string;
   status: string;
@@ -114,11 +119,18 @@ export function WardWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
   // Realtime: admissions, transfers and discharges move beds immediately.
   useRealtimeRefresh(['admission', 'patient', 'encounter'], load);
 
+  const patientLabel = (patientId: string | null | undefined, patientName?: string | null) =>
+    patientName || (patientId ? names[patientId] ?? patientId.slice(0, 8) : '-');
+
   useEffect(() => {
     if (!canReadPatients) return;
-    const ids = [...new Set([...admissions.map((a) => a.patientId), ...requests.map((r) => r.patientId), ...beds.map((b) => b.patientId ?? '')])].filter(
-      (id) => id && !names[id],
-    );
+    const ids = [
+      ...new Set([
+        ...admissions.filter((a) => !a.patientName).map((a) => a.patientId),
+        ...requests.filter((r) => !r.patientName).map((r) => r.patientId),
+        ...beds.filter((b) => !b.patientName).map((b) => b.patientId ?? ''),
+      ]),
+    ].filter((id) => id && !names[id]);
     if (ids.length === 0) return;
     let cancelled = false;
     void Promise.all(
@@ -148,7 +160,7 @@ export function WardWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
         method: 'POST',
         body: JSON.stringify({ admissionType: 'elective', bedId: requestBed[request.id] || undefined }),
       });
-      setNotice(`${names[request.patientId] ?? 'Patient'} admitted`);
+      setNotice(`${patientLabel(request.patientId, request.patientName) === '-' ? 'Patient' : patientLabel(request.patientId, request.patientName)} admitted`);
       await load();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to complete the admission');
@@ -288,7 +300,7 @@ export function WardWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
         if (!invoice.invoiceId || invoice.due <= 0) continue;
         await apiFetch(`/billing/invoices/${invoice.invoiceId}/payments`, {
           method: 'POST',
-          body: JSON.stringify({ method: 'upi', amountQar: invoice.due, reference: `DISCHARGE-${dischargeTarget?.id?.slice(0, 8)}` }),
+          body: JSON.stringify({ method: 'upi', amountInr: invoice.due, reference: `DISCHARGE-${dischargeTarget?.id?.slice(0, 8)}` }),
         });
       }
       setNotice('Bill settled');
@@ -384,15 +396,15 @@ export function WardWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
   return (
     <div style={{ padding: 24 }}>
       <PageHeader
-        title="Ward"
-        description="Bed board, admissions, transfers and discharge."
+        title={t('Ward')}
+        description={t('Bed board, admissions, transfers and discharge.')}
         actions={
           <div style={{ display: 'flex', gap: 8 }}>
             <Button variant="outline" onClick={() => void load()}>
-              Refresh
+              {t('Refresh')}
             </Button>
             <Can anyOf="ipd:write:admission">
-              <Button onClick={() => setAdmitOpen(true)}>Admit patient</Button>
+              <Button onClick={() => setAdmitOpen(true)}>{t('Admit patient')}</Button>
             </Can>
           </div>
         }
@@ -403,9 +415,9 @@ export function WardWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
 
       <Stack gap={16}>
         <ContentPanel>
-          <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Bed board</h2>
+          <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>{t('Bed board')}</h2>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 10 }}>
-            {beds.length === 0 ? <span style={{ fontSize: 13, color: 'var(--sq-fg-muted)' }}>No beds configured.</span> : null}
+            {beds.length === 0 ? <span style={{ fontSize: 13, color: 'var(--sq-fg-muted)' }}>{t('No beds configured.')}</span> : null}
             {beds.map((bed) => (
               <div
                 key={bed.bedId}
@@ -415,14 +427,14 @@ export function WardWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
                   <strong>{bed.label}</strong>
                   <Badge variant={bedTone(bed.status)}>{bed.status}</Badge>
                 </div>
-                <div style={{ fontSize: 13, minHeight: 18 }}>{bed.patientId ? names[bed.patientId] ?? bed.patientId.slice(0, 8) : '—'}</div>
+                <div style={{ fontSize: 13, minHeight: 18 }}>{bed.patientId ? patientLabel(bed.patientId, bed.patientName) : '-'}</div>
                 <Can anyOf="ipd:write:admission">
                   <div style={{ display: 'flex', gap: 6 }}>
                     <Button size="sm" variant="outline" disabled={busy || bed.status === 'cleaning'} onClick={() => void setBedStatus(bed, 'cleaning')}>
                       Clean
                     </Button>
                     <Button size="sm" variant="outline" disabled={busy || bed.status === 'available'} onClick={() => void setBedStatus(bed, 'available')}>
-                      Ready
+                      {t('Ready')}
                     </Button>
                   </div>
                 </Can>
@@ -433,30 +445,30 @@ export function WardWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
 
         {requests.length > 0 ? (
           <ContentPanel>
-            <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Admission requests</h2>
+            <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>{t('Admission requests')}</h2>
             <Table>
-              <TableHead>
+              <TableHeader>
                 <TableRow>
-                  <TableHeader>Patient</TableHeader>
-                  <TableHeader>Reason</TableHeader>
-                  <TableHeader>Priority</TableHeader>
-                  <TableHeader>Bed</TableHeader>
-                  <TableHeader />
+                  <TableHead>{t('Patient')}</TableHead>
+                  <TableHead>{t('Reason')}</TableHead>
+                  <TableHead>{t('Priority')}</TableHead>
+                  <TableHead>{t('Bed')}</TableHead>
+                  <TableHead />
                 </TableRow>
-              </TableHead>
+              </TableHeader>
               <TableBody>
                 {requests.map((request) => (
                   <TableRow key={request.id}>
-                    <TableCell>{names[request.patientId] ?? request.patientId.slice(0, 8)}</TableCell>
+                    <TableCell>{patientLabel(request.patientId, request.patientName)}</TableCell>
                     <TableCell>{request.reason ?? '—'}</TableCell>
                     <TableCell>{request.priority}</TableCell>
                     <TableCell>
                       <Select
-                        label="Bed"
+                        label={t('Bed')}
                         value={requestBed[request.id] ?? ''}
                         onChange={(e) => setRequestBed((current) => ({ ...current, [request.id]: e.target.value }))}
                       >
-                        <option value="">Auto-allocate</option>
+                        <option value="">{t('Auto-allocate')}</option>
                         {availableBeds.map((bed) => (
                           <option key={bed.bedId} value={bed.bedId}>
                             {bed.label}
@@ -468,10 +480,10 @@ export function WardWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
                       <Can anyOf="ipd:write:admission">
                         <div style={{ display: 'flex', gap: 6 }}>
                           <Button size="sm" disabled={busy} onClick={() => void completeRequest(request)}>
-                            Admit
+                            {t('Admit')}
                           </Button>
                           <Button size="sm" variant="outline" disabled={busy} onClick={() => void cancelRequest(request)}>
-                            Cancel
+                            {t('Cancel')}
                           </Button>
                         </div>
                       </Can>
@@ -484,39 +496,39 @@ export function WardWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
         ) : null}
 
         <ContentPanel>
-          <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Admitted patients</h2>
+          <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>{t('Admitted patients')}</h2>
           <Table>
-            <TableHead>
+            <TableHeader>
               <TableRow>
-                <TableHeader>Patient</TableHeader>
-                <TableHeader>Type</TableHeader>
-                <TableHeader>Bed</TableHeader>
-                <TableHeader>Since</TableHeader>
-                <TableHeader>Diagnosis</TableHeader>
-                <TableHeader />
+                <TableHead>{t('Patient')}</TableHead>
+                <TableHead>{t('Type')}</TableHead>
+                <TableHead>{t('Bed')}</TableHead>
+                <TableHead>Since</TableHead>
+                <TableHead>{t('Diagnosis')}</TableHead>
+                <TableHead />
               </TableRow>
-            </TableHead>
+            </TableHeader>
             <TableBody>
               {admissions.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={6}>No patients admitted.</TableCell>
+                  <TableCell colSpan={6}>{t('No patients admitted.')}</TableCell>
                 </TableRow>
               ) : null}
               {admissions.map((admission) => (
                 <TableRow key={admission.id}>
-                  <TableCell>{names[admission.patientId] ?? admission.patientId.slice(0, 8)}</TableCell>
+                  <TableCell>{patientLabel(admission.patientId, admission.patientName)}</TableCell>
                   <TableCell>{admission.admissionType}</TableCell>
                   <TableCell>{beds.find((b) => b.bedId === admission.bedId)?.label ?? '—'}</TableCell>
-                  <TableCell>{admission.admittedAt ? new Date(admission.admittedAt).toLocaleString() : '—'}</TableCell>
+                  <TableCell>{admission.admittedAt ? formatIndianDateTime(admission.admittedAt) : '—'}</TableCell>
                   <TableCell>{admission.admissionDiagnosis ?? '—'}</TableCell>
                   <TableCell>
                     <Can anyOf="ipd:write:admission">
                       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                         <Button size="sm" variant="outline" disabled={busy} onClick={() => setTransferTarget(admission)}>
-                          Transfer
+                          {t('Transfer')}
                         </Button>
                         <Button size="sm" variant="outline" disabled={busy} onClick={() => setDietTarget(admission)}>
-                          Diet
+                          {t('Diet')}
                         </Button>
                         <Button
                           size="sm"
@@ -528,7 +540,7 @@ export function WardWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
                             setDischargeTarget(admission);
                           }}
                         >
-                          Discharge
+                          {t('Discharge')}
                         </Button>
                       </div>
                     </Can>
@@ -543,15 +555,15 @@ export function WardWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
       <Modal
         open={admitOpen}
         onClose={() => setAdmitOpen(false)}
-        title="Admit patient"
+        title={t('Admit patient')}
         description="Search the patient and allocate a bed."
         footer={
           <>
             <Button variant="outline" onClick={() => setAdmitOpen(false)}>
-              Cancel
+              {t('Cancel')}
             </Button>
             <Button loading={busy} disabled={!patient} onClick={() => void admitPatient()}>
-              Admit
+              {t('Admit')}
             </Button>
           </>
         }
@@ -560,10 +572,10 @@ export function WardWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
           {error ? <StatusIndicator tone="critical" label={error} /> : null}
           <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end' }}>
             <div style={{ flex: 1 }}>
-              <Input label="Patient search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Name, MRN or phone" />
+              <Input label={t('Patient search')} value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('Name, MRN or phone')} />
             </div>
             <Button variant="outline" onClick={() => void searchPatients()}>
-              Search
+              {t('Search')}
             </Button>
           </div>
           {results.length > 0 ? (
@@ -575,8 +587,8 @@ export function WardWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
               ))}
             </div>
           ) : null}
-          <Select label="Bed" value={admitBed} onChange={(e) => setAdmitBed(e.target.value)}>
-            <option value="">Auto-allocate</option>
+          <Select label={t('Bed')} value={admitBed} onChange={(e) => setAdmitBed(e.target.value)}>
+            <option value="">{t('Auto-allocate')}</option>
             {availableBeds.map((bed) => (
               <option key={bed.bedId} value={bed.bedId}>
                 {bed.label}
@@ -585,9 +597,9 @@ export function WardWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
           </Select>
           <Select label="Admission type" value={admitType} onChange={(e) => setAdmitType(e.target.value)}>
             <option value="elective">Elective</option>
-            <option value="emergency">Emergency</option>
+            <option value="emergency">{t('Emergency')}</option>
             <option value="day_care">Day care</option>
-            <option value="observation">Observation</option>
+            <option value="observation">{t('Observation')}</option>
           </Select>
           <Input label="Admission diagnosis" value={diagnosis} onChange={(e) => setDiagnosis(e.target.value)} />
         </Stack>
@@ -597,14 +609,14 @@ export function WardWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
         open={Boolean(transferTarget)}
         onClose={() => setTransferTarget(null)}
         title="Transfer patient"
-        description={transferTarget ? names[transferTarget.patientId] ?? transferTarget.patientId.slice(0, 8) : undefined}
+        description={transferTarget ? patientLabel(transferTarget.patientId, transferTarget.patientName) : undefined}
         footer={
           <>
             <Button variant="outline" onClick={() => setTransferTarget(null)}>
-              Cancel
+              {t('Cancel')}
             </Button>
             <Button loading={busy} disabled={!transferBed} onClick={() => void transfer()}>
-              Transfer
+              {t('Transfer')}
             </Button>
           </>
         }
@@ -619,7 +631,7 @@ export function WardWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
               </option>
             ))}
           </Select>
-          <Input label="Reason" value={transferReason} onChange={(e) => setTransferReason(e.target.value)} />
+          <Input label={t('Reason')} value={transferReason} onChange={(e) => setTransferReason(e.target.value)} />
         </Stack>
       </Modal>
 
@@ -627,14 +639,14 @@ export function WardWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
         open={Boolean(dischargeTarget)}
         onClose={() => setDischargeTarget(null)}
         title="Discharge patient"
-        description={dischargeTarget ? names[dischargeTarget.patientId] ?? dischargeTarget.patientId.slice(0, 8) : undefined}
+        description={dischargeTarget ? patientLabel(dischargeTarget.patientId, dischargeTarget.patientName) : undefined}
         footer={
           <>
             <Button variant="outline" onClick={() => setDischargeTarget(null)}>
-              Cancel
+              {t('Cancel')}
             </Button>
             <Button loading={busy} onClick={() => void discharge()}>
-              Discharge
+              {t('Discharge')}
             </Button>
           </>
         }
@@ -653,7 +665,7 @@ export function WardWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
             </Button>
             {packet ? (
               <span style={{ fontSize: 13, color: 'var(--sq-fg-muted)' }}>
-                Bill due ₹{packet.billTotal.toFixed(2)} · {packet.readyToDischarge ? 'ready' : `open: ${packet.openItems.join(', ')}`}
+                Bill due {formatInr(packet.billTotal)} · {packet.readyToDischarge ? 'ready' : `open: ${packet.openItems.join(', ')}`}
               </span>
             ) : null}
           </div>
@@ -661,7 +673,7 @@ export function WardWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
             <Stack gap={6}>
               <StatusIndicator
                 tone="warning"
-                label={`Bill due on ${packet.openInvoices?.length} invoice(s): ${packet.openInvoices?.map((i) => `${i.invoiceNumber} ₹${i.due.toFixed(2)}`).join(', ')}`}
+                label={`Bill due on ${packet.openInvoices?.length} invoice(s): ${packet.openInvoices?.map((i) => `${i.invoiceNumber} ${formatInr(i.due)}`).join(', ')}`}
               />
               <Can anyOf="billing:collect:payment">
                 <Button size="sm" variant="outline" loading={busy} onClick={() => void settleBill()}>
@@ -680,13 +692,13 @@ export function WardWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
             onChange={(e) => setIcdCode(e.target.value)}
             placeholder="e.g. J18.9"
           />
-          <Select label="Discharge type" value={dischargeType} onChange={(e) => setDischargeType(e.target.value)}>
-            <option value="routine">Routine</option>
+          <Select label={t('Discharge type')} value={dischargeType} onChange={(e) => setDischargeType(e.target.value)}>
+            <option value="routine">{t('Routine')}</option>
             <option value="against_advice">Against advice</option>
-            <option value="transfer">Transfer</option>
+            <option value="transfer">{t('Transfer')}</option>
             <option value="deceased">Deceased</option>
           </Select>
-          <Input label="Notes" value={dischargeNotes} onChange={(e) => setDischargeNotes(e.target.value)} />
+          <Input label={t('Notes')} value={dischargeNotes} onChange={(e) => setDischargeNotes(e.target.value)} />
           <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 14 }}>
             <input type="checkbox" checked={pharmacyReturn} onChange={(e) => setPharmacyReturn(e.target.checked)} />
             Pharmacy return complete
@@ -701,15 +713,15 @@ export function WardWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
       <Modal
         open={Boolean(dietTarget)}
         onClose={() => setDietTarget(null)}
-        title="Diet order"
-        description={dietTarget ? names[dietTarget.patientId] ?? dietTarget.patientId.slice(0, 8) : undefined}
+        title={t('Diet order')}
+        description={dietTarget ? patientLabel(dietTarget.patientId, dietTarget.patientName) : undefined}
         footer={
           <>
             <Button variant="outline" onClick={() => setDietTarget(null)}>
-              Cancel
+              {t('Cancel')}
             </Button>
             <Button loading={busy} onClick={() => void orderDiet()}>
-              Place order
+              {t('Place order')}
             </Button>
           </>
         }
@@ -717,9 +729,9 @@ export function WardWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
         <Stack gap={12}>
           {error ? <StatusIndicator tone="critical" label={error} /> : null}
           <Select label="Diet type" value={dietType} onChange={(e) => setDietType(e.target.value)}>
-            <option value="regular">Regular</option>
-            <option value="diabetic">Diabetic</option>
-            <option value="renal">Renal</option>
+            <option value="regular">{t('Regular')}</option>
+            <option value="diabetic">{t('Diabetic')}</option>
+            <option value="renal">{t('Renal')}</option>
             <option value="soft">Soft</option>
             <option value="npo">Nil by mouth</option>
           </Select>

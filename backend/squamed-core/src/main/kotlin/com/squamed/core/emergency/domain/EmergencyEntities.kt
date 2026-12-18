@@ -21,6 +21,14 @@ class EmergencyRegistration(
   @Column(name = "registered_by") var registeredBy: UUID? = null,
   @Column(name = "admitted_admission_id") var admittedAdmissionId: UUID? = null,
   @Column(name = "discharged_at") var dischargedAt: Instant? = null,
+  // EMS/ambulance handover details.
+  @Column(name = "ems_agency", length = 120) var emsAgency: String? = null,
+  @Column(name = "ems_unit", length = 60) var emsUnit: String? = null,
+  @Column(name = "ems_contact", length = 40) var emsContact: String? = null,
+  // Police/MLC intimation flag.
+  @Column(name = "mlc_flag", nullable = false) var mlcFlag: Boolean = false,
+  @Column(name = "mlc_notes", length = 400) var mlcNotes: String? = null,
+  @Column(name = "police_intimated_at") var policeIntimatedAt: Instant? = null,
 ) : BaseEntity()
 
 @Entity

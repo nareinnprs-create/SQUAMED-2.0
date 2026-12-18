@@ -14,6 +14,7 @@ import {
   Stack,
   StatusIndicator,
   Textarea,
+  t,
 } from '@squamed/ui';
 import type { BadgeVariant } from '@squamed/ui';
 import { useApi } from '../../../../lib/use-api';
@@ -424,14 +425,14 @@ export default function PatientDetailPage() {
         <ContentPanel>
           <strong style={{ fontSize: 14 }}>Demographics</strong>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px 24px', marginTop: 12 }}>
-            <Field label="Name" value={fullName} />
+            <Field label={t('Name')} value={fullName} />
             <Field label="Date of birth" value={patient?.dateOfBirth} />
-            <Field label="Gender" value={patient?.gender} />
-            <Field label="QID" value={patient?.qid} />
-            <Field label="Phone" value={patient?.phone} />
-            <Field label="Email" value={patient?.email} />
+            <Field label={t('Gender')} value={patient?.gender} />
+            <Field label={t('QID')} value={patient?.qid} />
+            <Field label={t('Phone')} value={patient?.phone} />
+            <Field label={t('Email')} value={patient?.email} />
             <Field label="Nationality" value={patient?.nationality} />
-            <Field label="City" value={patient?.city} />
+            <Field label={t('City')} value={patient?.city} />
           </div>
         </ContentPanel>
 
@@ -474,7 +475,7 @@ export default function PatientDetailPage() {
                   <span style={{ fontSize: 14, fontFamily: 'monospace' }}>{identifier.idValue}</span>
                   <Can anyOf="patient:write:patient">
                     <Button variant="ghost" size="sm" onClick={() => void deleteIdentifier(identifier.id)}>
-                      Remove
+                      {t('Remove')}
                     </Button>
                   </Can>
                 </Stack>
@@ -521,7 +522,7 @@ export default function PatientDetailPage() {
                   <span style={{ fontSize: 13, color: 'var(--sq-fg-muted)' }}>{relationship.relationshipType}</span>
                   <Can anyOf="patient:write:patient">
                     <Button variant="ghost" size="sm" onClick={() => void deleteRelationship(relationship.id)}>
-                      Remove
+                      {t('Remove')}
                     </Button>
                   </Can>
                 </Stack>
@@ -638,7 +639,7 @@ export default function PatientDetailPage() {
               marginBottom: 12,
             }}
           >
-            <strong style={{ fontSize: 14 }}>Notes</strong>
+            <strong style={{ fontSize: 14 }}>{t('Notes')}</strong>
             <Can anyOf="patient:write:patient">
               <Button
                 size="sm"
@@ -679,14 +680,14 @@ export default function PatientDetailPage() {
         footer={
           <>
             <Button variant="outline" onClick={() => setAllergyOpen(false)}>
-              Cancel
+              {t('Cancel')}
             </Button>
             <Button
               onClick={() => void addAllergy()}
               loading={savingAllergy}
               disabled={!allergyForm.allergen.trim()}
             >
-              Add
+              {t('Add')}
             </Button>
           </>
         }
@@ -700,12 +701,12 @@ export default function PatientDetailPage() {
             onChange={(e) => setAllergyForm({ ...allergyForm, allergen: e.target.value })}
           />
           <Input
-            label="Reaction"
+            label={t('Reaction')}
             value={allergyForm.reaction}
             onChange={(e) => setAllergyForm({ ...allergyForm, reaction: e.target.value })}
           />
           <Select
-            label="Severity"
+            label={t('Severity')}
             value={allergyForm.severity}
             onChange={(e) => setAllergyForm({ ...allergyForm, severity: e.target.value })}
           >
@@ -725,14 +726,14 @@ export default function PatientDetailPage() {
         footer={
           <>
             <Button variant="outline" onClick={() => setHistoryOpen(false)}>
-              Cancel
+              {t('Cancel')}
             </Button>
             <Button
               onClick={() => void addHistory()}
               loading={savingHistory}
               disabled={!historyForm.conditionName.trim()}
             >
-              Add
+              {t('Add')}
             </Button>
           </>
         }
@@ -767,10 +768,10 @@ export default function PatientDetailPage() {
         footer={
           <>
             <Button variant="outline" onClick={() => setNoteOpen(false)}>
-              Cancel
+              {t('Cancel')}
             </Button>
             <Button onClick={() => void addNote()} loading={savingNote}>
-              Add
+              {t('Add')}
             </Button>
           </>
         }
@@ -778,12 +779,12 @@ export default function PatientDetailPage() {
         <Stack gap={12}>
           {error ? <StatusIndicator tone="critical" label={error} /> : null}
           <Input
-            label="Title"
+            label={t('Title')}
             value={noteForm.title}
             onChange={(e) => setNoteForm({ ...noteForm, title: e.target.value })}
           />
           <Textarea
-            label="Body"
+            label={t('Body')}
             value={noteForm.body}
             onChange={(e) => setNoteForm({ ...noteForm, body: e.target.value })}
           />
@@ -798,14 +799,14 @@ export default function PatientDetailPage() {
         footer={
           <>
             <Button variant="outline" onClick={() => setIdentifierOpen(false)}>
-              Cancel
+              {t('Cancel')}
             </Button>
             <Button
               onClick={() => void addIdentifier()}
               loading={savingIdentifier}
               disabled={!identifierForm.idValue.trim()}
             >
-              Add
+              {t('Add')}
             </Button>
           </>
         }
@@ -840,14 +841,14 @@ export default function PatientDetailPage() {
         footer={
           <>
             <Button variant="outline" onClick={() => setRelationshipOpen(false)}>
-              Cancel
+              {t('Cancel')}
             </Button>
             <Button
               onClick={() => void addRelationship()}
               loading={savingRelationship}
               disabled={!relationshipForm.relatedPatientId}
             >
-              Add
+              {t('Add')}
             </Button>
           </>
         }

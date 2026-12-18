@@ -1,7 +1,9 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { Badge, Button, Card, CardContent, CardHeader, Stack, StatusIndicator } from '@squamed/ui';
+import { Badge, Button, Card, CardContent, CardHeader, Stack, StatusIndicator,
+  t,
+} from '@squamed/ui';
 
 interface AuthorizePreview {
   appName: string;
@@ -118,7 +120,7 @@ export function ConsentView({
                 </p>
                 <Stack direction="row" gap={12}>
                   <Button onClick={() => void approve()} disabled={busy}>
-                    Approve
+                    {t('Approve')}
                   </Button>
                   <Button variant="ghost" onClick={deny} disabled={busy}>
                     Deny

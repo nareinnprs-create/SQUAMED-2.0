@@ -1,6 +1,8 @@
 'use client';
 
-import { ContentPanel, PageHeader, StatusIndicator } from '@squamed/ui';
+import { ContentPanel, PageHeader, StatusIndicator,
+  t,
+} from '@squamed/ui';
 import { useApi } from '../../../lib/use-api';
 import { IcuWorkspace } from './workspace';
 
@@ -10,7 +12,7 @@ export default function IcuPage() {
   if (!isReady) {
     return (
       <div style={{ padding: 24 }}>
-        <PageHeader title="ICU" description="Flowsheet, charting and critical alerts." />
+        <PageHeader title={t('ICU')} description={t('Flowsheet, charting and critical alerts.')} />
         <ContentPanel>
           <StatusIndicator tone="information" label="Loading the ICU..." />
         </ContentPanel>

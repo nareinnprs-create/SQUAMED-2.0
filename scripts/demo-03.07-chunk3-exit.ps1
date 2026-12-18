@@ -60,9 +60,9 @@ Api POST "/api/v1/patients/$paId/allergies" @{ allergen = 'NKA'; severity = 'non
 $enc = (Api POST '/api/v1/encounters' @{ patientId = $paId; chiefComplaint = 'revenue day'; reason = 'chunk-3 exit' } $doc).data.id
 Check 'patient + encounter ready' ($null -ne $enc)
 $testCode = "C3LAB-$s"
-Api POST '/api/v1/billing/tariffs' @{ hospitalId = $h; code = $testCode; name = "Exit panel $s"; category = 'lab'; priceQar = 80.0 } $admin | Out-Null
-Api POST '/api/v1/billing/rate-cards' @{ hospitalId = $h; payerClass = 'tpa'; code = $testCode; priceQar = 96.0 } $staff | Out-Null
-$profile = Api POST '/api/v1/billing/tax-profile' @{ hospitalId = $h; gstin = '27AABCS1429B1Z1'; stateCode = '27'; eInvoiceThresholdQar = 5000.0 } $staff
+Api POST '/api/v1/billing/tariffs' @{ hospitalId = $h; code = $testCode; name = "Exit panel $s"; category = 'lab'; priceInr = 80.0 } $admin | Out-Null
+Api POST '/api/v1/billing/rate-cards' @{ hospitalId = $h; payerClass = 'tpa'; code = $testCode; priceInr = 96.0 } $staff | Out-Null
+$profile = Api POST '/api/v1/billing/tax-profile' @{ hospitalId = $h; gstin = '27AABCS1429B1Z1'; stateCode = '27'; eInvoiceThresholdInr = 5000.0 } $staff
 Check 'tax profile with GSTIN + e-invoice threshold' ($profile.data.gstin -eq '27AABCS1429B1Z1')
 
 # 3 lab order -> release -> charge auto-captured from the event
@@ -80,37 +80,37 @@ while ((Get-Date) -lt $deadline -and $null -eq $labCharge) {
   $labCharge = (Api GET "/api/v1/billing/charges?patientId=$paId" $null $staff).data | Where-Object { $_.referenceType -eq 'lab-order' -and $_.referenceId -eq $order.id } | Select-Object -First 1
 }
 Check 'lab release auto-captured a ledger charge' ($null -ne $labCharge -and $labCharge.entryMode -eq 'EVENT')
-Check 'event charge priced from the tariff (80)' ($labCharge.unitPriceQar -eq 80.0)
+Check 'event charge priced from the tariff (80)' ($labCharge.unitPriceInr -eq 80.0)
 Check 'event charge classified exempt with SAC 9993' ($labCharge.taxCategory -eq 'EXEMPT_SERVICE' -and $labCharge.hsnCode -eq '9993')
 
 # 4 pharmacy goods charge (5% GST) + a TPA bill with the correct split
-$goods = Api POST '/api/v1/billing/charges' @{ patientId = $paId; hospitalId = $h; chargeCode = "C3PH-$s"; chargeName = 'Paracetamol 500 x10'; category = 'pharmacy'; quantity = 1; unitPriceQar = 100.0; reason = 'pharmacy counter sale' } $staff
+$goods = Api POST '/api/v1/billing/charges' @{ patientId = $paId; hospitalId = $h; chargeCode = "C3PH-$s"; chargeName = 'Paracetamol 500 x10'; category = 'pharmacy'; quantity = 1; unitPriceInr = 100.0; reason = 'pharmacy counter sale' } $staff
 Check 'pharmacy goods charge defaults to 5% GST' ($goods.data.taxCategory -eq 'GOODS_GST_5')
 $inv = (Api POST '/api/v1/billing/invoices' @{ patientId = $paId; payerClass = 'tpa' } $staff).data
-Check 'TPA bill reprices the lab line to the rate card' ($inv.invoice.subtotalQar -eq 196.0)
-Check 'mixed tax split: 5% on goods only (5.00)' ($inv.invoice.taxQar -eq 5.0)
-Check 'invoice total = 201.00' ($inv.invoice.totalQar -eq 201.0)
+Check 'TPA bill reprices the lab line to the rate card' ($inv.invoice.subtotalInr -eq 196.0)
+Check 'mixed tax split: 5% on goods only (5.00)' ($inv.invoice.taxInr -eq 5.0)
+Check 'invoice total = 201.00' ($inv.invoice.totalInr -eq 201.0)
 Check 'exempt + GST tax lines present' ($inv.taxLines.Count -eq 2)
 Check 'below e-invoice threshold' (-not $inv.invoice.eInvoiceRequired)
 
 # 5 deposit + counter payment settle the bill; cash drawer balances
-$deposit = Api POST '/api/v1/billing/deposits' @{ patientId = $paId; hospitalId = $h; amountQar = 100.0; method = 'cash' } $staff
+$deposit = Api POST '/api/v1/billing/deposits' @{ patientId = $paId; hospitalId = $h; amountInr = 100.0; method = 'cash' } $staff
 Api POST "/api/v1/billing/deposits/$($deposit.data.id)/apply" @{ invoiceId = $inv.invoice.id } $staff | Out-Null
 $invAfterDeposit = (Api GET "/api/v1/billing/invoices/$($inv.invoice.id)" $null $staff).data.invoice
-Check 'deposit applied (paid 100, due 101)' ($invAfterDeposit.amountPaidQar -eq 100.0 -and $invAfterDeposit.amountDueQar -eq 101.0)
-$cashup = Api POST '/api/v1/billing/cashups' @{ hospitalId = $h; openingFloatQar = 50.0 } $staff
-$pay = Api POST "/api/v1/billing/invoices/$($inv.invoice.id)/payments" @{ method = 'cash'; amountQar = 101.0 } $staff
-Check 'counter cash payment captured' ($pay.data.amountQar -eq 101.0)
-$closed = Api POST "/api/v1/billing/cashups/$($cashup.data.id)/close" @{ countedCashQar = 151.0; note = 'balanced' } $staff
-Check 'cash drawer balanced (variance 0)' ($closed.data.varianceQar -eq 0.0)
+Check 'deposit applied (paid 100, due 101)' ($invAfterDeposit.amountPaidInr -eq 100.0 -and $invAfterDeposit.amountDueInr -eq 101.0)
+$cashup = Api POST '/api/v1/billing/cashups' @{ hospitalId = $h; openingFloatInr = 50.0 } $staff
+$pay = Api POST "/api/v1/billing/invoices/$($inv.invoice.id)/payments" @{ method = 'cash'; amountInr = 101.0 } $staff
+Check 'counter cash payment captured' ($pay.data.amountInr -eq 101.0)
+$closed = Api POST "/api/v1/billing/cashups/$($cashup.data.id)/close" @{ countedCashInr = 151.0; note = 'balanced' } $staff
+Check 'cash drawer balanced (variance 0)' ($closed.data.varianceInr -eq 0.0)
 $invPaid = (Api GET "/api/v1/billing/invoices/$($inv.invoice.id)" $null $staff).data.invoice
-Check 'invoice settled (status paid, due 0)' ($invPaid.status -eq 'paid' -and $invPaid.amountDueQar -eq 0.0)
+Check 'invoice settled (status paid, due 0)' ($invPaid.status -eq 'paid' -and $invPaid.amountDueInr -eq 0.0)
 
 # 6 reconciliation: the statement matches recorded cash
 $from = (Get-Date).AddHours(-1).ToUniversalTime().ToString('o')
 $to = (Get-Date).AddHours(1).ToUniversalTime().ToString('o')
-$recon = Api POST '/api/v1/billing/recon/statements' @{ hospitalId = $h; method = 'cash'; periodStart = $from; periodEnd = $to; statementTotalQar = 101.0 } $staff
-Check 'bank statement reconciles (MATCHED)' ($recon.data.status -eq 'MATCHED' -and $recon.data.varianceQar -eq 0.0)
+$recon = Api POST '/api/v1/billing/recon/statements' @{ hospitalId = $h; method = 'cash'; periodStart = $from; periodEnd = $to; statementTotalInr = 101.0 } $staff
+Check 'bank statement reconciles (MATCHED)' ($recon.data.status -eq 'MATCHED' -and $recon.data.varianceInr -eq 0.0)
 
 # 7 HIM coding on the completed encounter
 Api PATCH "/api/v1/encounters/$enc/complete" @{} $doc | Out-Null
@@ -120,7 +120,7 @@ $coding = Api POST "/api/v1/him/encounters/$enc/coding" @{ icdCodes = @('R05', '
 Check 'ICD-10 coding assigned' ($coding.data.icdCodes -contains 'R05')
 
 # 8 integrity engine flags an unbilled charge; supervisor resolves with audit
-$unbilled = Api POST '/api/v1/billing/charges' @{ patientId = $paId; hospitalId = $h; chargeCode = "C3UNB-$s"; chargeName = 'Unbilled dressing'; quantity = 1; unitPriceQar = 25.0; reason = 'dressing at the counter' } $staff
+$unbilled = Api POST '/api/v1/billing/charges' @{ patientId = $paId; hospitalId = $h; chargeCode = "C3UNB-$s"; chargeName = 'Unbilled dressing'; quantity = 1; unitPriceInr = 25.0; reason = 'dressing at the counter' } $staff
 $scan = (Api POST '/api/v1/integrity/scan?unbilledHours=0' @{} $sup).data
 Check 'integrity scan flags the unbilled charge' ($scan.byRule.UNBILLED_CHARGE -ge 1)
 $finding = (Api GET '/api/v1/integrity/findings?status=OPEN' $null $sup).data | Where-Object { $_.subjectId -eq $unbilled.data.id } | Select-Object -First 1
@@ -129,15 +129,15 @@ $triaged = Api POST "/api/v1/integrity/findings/$($finding.id)/triage" @{ status
 Check 'supervisor resolved with an audit note' ($triaged.data.status -eq 'RESOLVED' -and $null -ne $triaged.data.resolvedBy)
 
 # 9 supervisor refund on a payment (approval chain)
-$refund = Api POST "/api/v1/billing/payments/$($pay.data.id)/refund" @{ amountQar = 1.0; reason = 'rounding goodwill' } $sup
-Check 'supervisor refund issued with a reason' ($refund.data.amountQar -eq 1.0)
-$staffRefund = Api POST "/api/v1/billing/payments/$($pay.data.id)/refund" @{ amountQar = 1.0; reason = 'again' } $staff
+$refund = Api POST "/api/v1/billing/payments/$($pay.data.id)/refund" @{ amountInr = 1.0; reason = 'rounding goodwill' } $sup
+Check 'supervisor refund issued with a reason' ($refund.data.amountInr -eq 1.0)
+$staffRefund = Api POST "/api/v1/billing/payments/$($pay.data.id)/refund" @{ amountInr = 1.0; reason = 'again' } $staff
 Check 'staff cannot refund (403)' ($staffRefund._status -eq 403)
 
 # 10 daily GL journal export balances
 $journal = (Api GET "/api/v1/billing/journal/export?from=$from&to=$to" $null $staff).data
-Check 'journal has cash debit + revenue credit lines' (($journal.lines | Where-Object { $_.account -eq 'CASH_CASH_IN' -and $_.debitQar -gt 0 }).Count -ge 1 -and ($journal.lines | Where-Object { $_.account -eq 'REVENUE' }).Count -ge 1)
-Check 'journal debits equal credits' ([Math]::Abs($journal.totalDebitQar - $journal.totalCreditQar) -lt 0.001)
+Check 'journal has cash debit + revenue credit lines' (($journal.lines | Where-Object { $_.account -eq 'CASH_CASH_IN' -and $_.debitInr -gt 0 }).Count -ge 1 -and ($journal.lines | Where-Object { $_.account -eq 'REVENUE' }).Count -ge 1)
+Check 'journal debits equal credits' ([Math]::Abs($journal.totalDebitInr - $journal.totalCreditInr) -lt 0.001)
 
 Write-Output "== result: $script:pass passed, $script:fail failed =="
 if ($script:fail -gt 0) { exit 1 }

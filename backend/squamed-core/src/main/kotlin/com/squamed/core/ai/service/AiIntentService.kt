@@ -372,7 +372,7 @@ class AiIntentService(
         )
         appendLine("- **${o.appointmentsToday} appointments** today; **${o.queueWaiting} queue entries waiting**.")
         appendLine("- Lab: **${o.labOrdersToday} orders** today, **${o.labPending} pending**.")
-        appendLine("- Revenue today: **QR ${"%.2f".format(o.revenueTodayQar)}**; outstanding: **QR ${"%.2f".format(o.amountDueQar)}**.")
+        appendLine("- Revenue today: **₹ ${"%.2f".format(o.revenueTodayInr)}**; outstanding: **₹ ${"%.2f".format(o.amountDueInr)}**.")
       }
     return AiIntent(AiIntentType.ANALYTICS, detail = detail, citations = listOf(AiCitation("aggregate", "analytics.overview", "operational overview (today)")))
   }

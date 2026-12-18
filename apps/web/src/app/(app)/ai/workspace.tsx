@@ -6,6 +6,7 @@ import {
   Button,
   ContentPanel,
   Input,
+  Modal,
   PageHeader,
   Select,
   Stack,
@@ -16,8 +17,10 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  t,
 } from '@squamed/ui';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
+import { statusLabel } from '@/lib/labels';
 import { DataTable } from '@/components/data-table';
 
 type Row = Record<string, unknown>;
@@ -135,18 +138,44 @@ export function AiWorkspace({
     setPersonas(Array.isArray(builtIn) ? builtIn : []);
   }, [apiFetch, canReadExternalAgents]);
 
-  async function agentAction(agent: Row, action: 'activate' | 'suspend') {
+  const [suspendTarget, setSuspendTarget] = useState<Row | null>(null);
+  const [suspendReason, setSuspendReason] = useState('');
+  const [suspendError, setSuspendError] = useState<string | null>(null);
+
+  async function agentAction(agent: Row, action: 'activate') {
     const id = String(agent.id);
     setBusy(id);
     try {
-      await apiFetch(`/agent-sdk/agents/${id}/${action}`, {
-        method: 'POST',
-        body: JSON.stringify(action === 'suspend' ? { reason: 'Suspended from AI workspace' } : {}),
-      });
-      setNotice(`Agent ${action}d`);
+      await apiFetch(`/agent-sdk/agents/${id}/${action}`, { method: 'POST', body: '{}' });
+      setNotice('Agent activated');
       await loadAgents();
     } catch (e) {
       setError(e instanceof Error ? e.message : `Failed to ${action}`);
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function confirmSuspend() {
+    if (!suspendTarget) return;
+    if (!suspendReason.trim()) {
+      setSuspendError('Enter a reason for suspending this agent.');
+      return;
+    }
+    const id = String(suspendTarget.id);
+    setBusy(id);
+    setSuspendError(null);
+    try {
+      await apiFetch(`/agent-sdk/agents/${id}/suspend`, {
+        method: 'POST',
+        body: JSON.stringify({ reason: suspendReason.trim() }),
+      });
+      setSuspendTarget(null);
+      setSuspendReason('');
+      setNotice('Agent suspended');
+      await loadAgents();
+    } catch (e) {
+      setSuspendError(e instanceof Error ? e.message : 'Failed to suspend the agent');
     } finally {
       setBusy(null);
     }
@@ -223,21 +252,94 @@ export function AiWorkspace({
   const [evals, setEvals] = useState<Row[]>([]);
   const [rail, setRail] = useState<Row[]>([]);
   const [logs, setLogs] = useState<Row[]>([]);
+  const [policies, setPolicies] = useState<Row[]>([]);
+  const [usage, setUsage] = useState<Row[]>([]);
+  const [evalDatasets, setEvalDatasets] = useState<Row[]>([]);
+  const [evalGates, setEvalGates] = useState<Row[]>([]);
+  const [capEdits, setCapEdits] = useState<Record<string, string>>({});
 
   const loadGovernance = useCallback(async () => {
-    const [c, i, e, r, l] = await Promise.all([
+    const [c, i, e, r, l, p, u, d, g] = await Promise.all([
       apiFetch<Row>('/ai/governance/costs').catch(() => null),
       apiFetch<Row[]>('/ai/governance/incidents').catch(() => [] as Row[]),
       apiFetch<Row[]>('/ai/governance/evals').catch(() => [] as Row[]),
       apiFetch<Row[]>('/ai/rail/items').catch(() => [] as Row[]),
       apiFetch<Row[]>('/ai/logs').catch(() => [] as Row[]),
+      apiFetch<Row[]>('/ai/governance/policies').catch(() => [] as Row[]),
+      apiFetch<Row[]>('/ai/governance/usage').catch(() => [] as Row[]),
+      apiFetch<Row[]>('/ai/evals/datasets').catch(() => [] as Row[]),
+      apiFetch<Row[]>('/ai/evals/gates').catch(() => [] as Row[]),
     ]);
     setCosts(c);
     setIncidents(i ?? []);
     setEvals(e ?? []);
     setRail(r ?? []);
     setLogs(l ?? []);
+    setPolicies(Array.isArray(p) ? p : []);
+    setUsage(Array.isArray(u) ? u : []);
+    setEvalDatasets(Array.isArray(d) ? d : []);
+    setEvalGates(Array.isArray(g) ? g : []);
   }, [apiFetch]);
+
+  async function togglePolicy(policy: Row) {
+    const capability = String(policy.capability ?? '');
+    if (!capability) return;
+    setBusy(`policy:${capability}`);
+    try {
+      const enabled = !Boolean(policy.enabled);
+      await apiFetch(`/ai/governance/policies/${capability}`, {
+        method: 'PUT',
+        body: JSON.stringify({ enabled }),
+      });
+      setNotice(`${capability} ${enabled ? 'enabled' : 'disabled'}`);
+      await loadGovernance();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to update the AI policy');
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function saveTokenCap(policy: Row) {
+    const capability = String(policy.capability ?? '');
+    const raw = capEdits[capability];
+    if (!capability || raw === undefined || raw.trim() === '') return;
+    const cap = Number(raw);
+    if (!Number.isFinite(cap) || cap < 0) {
+      setError('Token cap must be a non-negative number.');
+      return;
+    }
+    setBusy(`cap:${capability}`);
+    try {
+      await apiFetch(`/ai/governance/policies/${capability}`, {
+        method: 'PUT',
+        body: JSON.stringify({ dailyTokenCap: Math.trunc(cap) }),
+      });
+      setNotice(`${capability} daily token cap saved`);
+      await loadGovernance();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to save the token cap');
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function runEvalDataset(dataset: Row) {
+    const code = String(dataset.code ?? '');
+    if (!code) return;
+    setBusy(`eval:${code}`);
+    try {
+      const result = await apiFetch<Row>(`/ai/evals/datasets/${code}/run?k=1`, { method: 'POST', body: '{}' });
+      setNotice(
+        `Eval ${code}: ${String(result.verdict ?? 'DONE')} (${String(result.casesPassed ?? 0)}/${String(result.casesTotal ?? 0)}, gate ${result.gatePassed ? 'passed' : 'failed'})`,
+      );
+      await loadGovernance();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to run the eval dataset');
+    } finally {
+      setBusy(null);
+    }
+  }
 
   useEffect(() => {
     // H1.13: the copilot picker needs the personas on the Chat tab too.
@@ -253,7 +355,7 @@ export function AiWorkspace({
 
   return (
     <div style={{ padding: 24 }}>
-      <PageHeader title="AI" description="Ask the assistant, approve what it drafts, and review how it behaves." />
+      <PageHeader title={t('AI')} description={t('Ask the assistant, approve what it drafts, and review how it behaves.')} />
 
       {error ? <StatusIndicator tone="critical" label={error} /> : null}
       {notice ? <StatusIndicator tone="success" label={notice} /> : null}
@@ -266,7 +368,7 @@ export function AiWorkspace({
         ))}
         {/* H3.1: the assistant answers, and the microphone listens, in the chosen language. */}
         <div style={{ marginLeft: 'auto', width: 180 }}>
-          <Select label="Language" value={language} onChange={(e) => setLanguage(e.target.value)}>
+          <Select label={t('Language')} value={language} onChange={(e) => setLanguage(e.target.value)}>
             <option value="en">English</option>
             <option value="hi">हिन्दी</option>
             <option value="ta">தமிழ்</option>
@@ -300,10 +402,10 @@ export function AiWorkspace({
           </div>
           <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end' }}>
             <div style={{ flex: 1 }}>
-              <Input label="Message" value={input} onChange={(e) => setInput(e.target.value)} placeholder="Ask SQUAMED…" />
+              <Input label={t('Message')} value={input} onChange={(e) => setInput(e.target.value)} placeholder="Ask SQUAMED…" />
             </div>
             <Button loading={sending} disabled={!input.trim()} onClick={() => void send()}>
-              Send
+              {t('Send')}
             </Button>
           </div>
           {/* H1.13: the seat's own copilot. Default is the general assistant. */}
@@ -330,14 +432,14 @@ export function AiWorkspace({
       {tab === 'Approvals' ? (
         <ContentPanel>
           <Table>
-            <TableHead>
+            <TableHeader>
               <TableRow>
-                <TableHeader>Type</TableHeader>
-                <TableHeader>Summary</TableHeader>
-                <TableHeader>Status</TableHeader>
-                <TableHeader />
+                <TableHead>{t('Type')}</TableHead>
+                <TableHead>Summary</TableHead>
+                <TableHead>{t('Status')}</TableHead>
+                <TableHead />
               </TableRow>
-            </TableHead>
+            </TableHeader>
             <TableBody>
               {actions.length === 0 ? (
                 <TableRow>
@@ -350,17 +452,17 @@ export function AiWorkspace({
                   <TableCell>{String(action.summary ?? '—')}</TableCell>
                   <TableCell>
                     <Badge variant={String(action.status).toUpperCase() === 'APPROVED' ? 'success' : String(action.status).toUpperCase() === 'REJECTED' ? 'critical' : 'warning'}>
-                      {String(action.status ?? 'draft')}
+                      {statusLabel(String(action.status ?? 'draft'))}
                     </Badge>
                   </TableCell>
                   <TableCell>
                     {['DRAFT', 'PROPOSED'].includes(String(action.status).toUpperCase()) ? (
                       <div style={{ display: 'flex', gap: 6 }}>
                         <Button size="sm" disabled={busy === String(action.id)} onClick={() => void decide(action, 'approve')}>
-                          Approve
+                          {t('Approve')}
                         </Button>
                         <Button size="sm" variant="outline" disabled={busy === String(action.id)} onClick={() => void decide(action, 'reject')}>
-                          Reject
+                          {t('Reject')}
                         </Button>
                       </div>
                     ) : null}
@@ -379,17 +481,18 @@ export function AiWorkspace({
               Built-in personas — each one carries its own system prompt and permission scopes.
             </div>
             <Table>
-              <TableHead>
+              <TableHeader>
                 <TableRow>
-                  <TableHeader>Code</TableHeader>
-                  <TableHeader>Name</TableHeader>
-                  <TableHeader>Description</TableHeader>
+                  <TableHead>{t('Code')}</TableHead>
+                  <TableHead>{t('Name')}</TableHead>
+                  <TableHead>{t('Description')}</TableHead>
+                  <TableHead>{t('Scopes')}</TableHead>
                 </TableRow>
-              </TableHead>
+              </TableHeader>
               <TableBody>
                 {personas.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={3}>No personas available.</TableCell>
+                    <TableCell colSpan={4}>No personas available.</TableCell>
                   </TableRow>
                 ) : null}
                 {personas.map((persona) => (
@@ -397,6 +500,7 @@ export function AiWorkspace({
                     <TableCell>{String(persona.code ?? '-')}</TableCell>
                     <TableCell>{String(persona.name ?? '-')}</TableCell>
                     <TableCell>{String(persona.description ?? '-')}</TableCell>
+                    <TableCell>{String(persona.scopes ?? '-')}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -410,14 +514,14 @@ export function AiWorkspace({
               Registered external agents (Agent SDK).
             </div>
             <Table>
-              <TableHead>
+              <TableHeader>
                 <TableRow>
-                  <TableHeader>Code</TableHeader>
-                  <TableHeader>Name</TableHeader>
-                  <TableHeader>Status</TableHeader>
-                  <TableHeader />
+                  <TableHead>{t('Code')}</TableHead>
+                  <TableHead>{t('Name')}</TableHead>
+                  <TableHead>{t('Status')}</TableHead>
+                  <TableHead />
                 </TableRow>
-              </TableHead>
+              </TableHeader>
               <TableBody>
                 {agents.length === 0 ? (
                   <TableRow>
@@ -429,17 +533,28 @@ export function AiWorkspace({
                     <TableCell>{String(agent.code ?? '-')}</TableCell>
                     <TableCell>{String(agent.name ?? '-')}</TableCell>
                     <TableCell>
-                      <Badge variant={String(agent.status).toUpperCase() === 'ACTIVE' ? 'success' : 'neutral'}>{String(agent.status ?? '-')}</Badge>
+                      <Badge variant={String(agent.status).toUpperCase() === 'ACTIVE' ? 'success' : 'neutral'}>
+                        {statusLabel(String(agent.status ?? '-'))}
+                      </Badge>
                     </TableCell>
                     <TableCell>
                       <div style={{ display: 'flex', gap: 6 }}>
                         {String(agent.status).toUpperCase() === 'ACTIVE' ? (
-                          <Button size="sm" variant="outline" disabled={busy === String(agent.id)} onClick={() => void agentAction(agent, 'suspend')}>
-                            Suspend
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            disabled={busy === String(agent.id)}
+                            onClick={() => {
+                              setSuspendTarget(agent);
+                              setSuspendReason('');
+                              setSuspendError(null);
+                            }}
+                          >
+                            {t('Suspend')}
                           </Button>
                         ) : (
                           <Button size="sm" variant="outline" disabled={busy === String(agent.id)} onClick={() => void agentAction(agent, 'activate')}>
-                            Activate
+                            {t('Activate')}
                           </Button>
                         )}
                       </div>
@@ -481,33 +596,57 @@ export function AiWorkspace({
 
           <ContentPanel>
             <Table>
-              <TableHead>
+              <TableHeader>
                 <TableRow>
-                  <TableHeader>Transcript</TableHeader>
-                  <TableHeader>Status</TableHeader>
-                  <TableHeader />
+                  <TableHead>Transcript</TableHead>
+                  <TableHead>Intent</TableHead>
+                  <TableHead>{t('Risk')}</TableHead>
+                  <TableHead>{t('Status')}</TableHead>
+                  <TableHead>Response</TableHead>
+                  <TableHead />
                 </TableRow>
-              </TableHead>
+              </TableHeader>
               <TableBody>
                 {voice.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={3}>No voice commands.</TableCell>
+                    <TableCell colSpan={6}>No voice commands.</TableCell>
                   </TableRow>
                 ) : null}
                 {voice.map((command) => (
                   <TableRow key={String(command.id)}>
                     <TableCell>{String(command.transcript ?? '-')}</TableCell>
-                    <TableCell>{String(command.status ?? '-')}</TableCell>
+                    <TableCell>{String(command.intent ?? '-')}</TableCell>
+                    <TableCell>
+                      <Badge
+                        size="sm"
+                        variant={
+                          String(command.riskClass).toUpperCase() === 'HIGH'
+                            ? 'critical'
+                            : String(command.riskClass).toUpperCase() === 'LOW'
+                              ? 'success'
+                              : 'warning'
+                        }
+                      >
+                        {String(command.riskClass ?? 'UNKNOWN')}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>{statusLabel(String(command.status ?? '-'))}</TableCell>
+                    <TableCell>
+                      {String(command.response ?? command.escalatedReason ?? '-')}
+                      {command.escalatedReason && command.response ? (
+                        <div style={{ fontSize: 12, color: 'var(--sq-fg-muted)' }}>{String(command.escalatedReason)}</div>
+                      ) : null}
+                    </TableCell>
                     <TableCell>
                       {String(command.status).toUpperCase() === 'PENDING_APPROVAL' ? (
                         <div style={{ display: 'flex', gap: 6 }}>
                           {command.voiceApprovalAllowed !== false ? (
                             <Button size="sm" disabled={busy === String(command.id)} onClick={() => void voiceDecide(command, 'approve')}>
-                              Approve
+                              {t('Approve')}
                             </Button>
                           ) : null}
                           <Button size="sm" variant="outline" disabled={busy === String(command.id)} onClick={() => void voiceDecide(command, 'reject')}>
-                            Reject
+                            {t('Reject')}
                           </Button>
                         </div>
                       ) : null}
@@ -520,8 +659,140 @@ export function AiWorkspace({
         </>
       ) : null}
 
+      <Modal
+        open={Boolean(suspendTarget)}
+        onClose={() => setSuspendTarget(null)}
+        title="Suspend agent"
+        description={suspendTarget ? `Suspend ${String(suspendTarget.code ?? suspendTarget.name ?? '')}. The kill switch takes effect on the next call.` : undefined}
+        footer={
+          <>
+            <Button variant="outline" onClick={() => setSuspendTarget(null)}>
+              {t('Cancel')}
+            </Button>
+            <Button
+              variant="danger"
+              loading={busy === String(suspendTarget?.id)}
+              disabled={!suspendReason.trim()}
+              onClick={() => void confirmSuspend()}
+            >
+              {t('Suspend')}
+            </Button>
+          </>
+        }
+      >
+        <Stack gap={12}>
+          {suspendError ? <StatusIndicator tone="critical" label={suspendError} /> : null}
+          <Input
+            label={t('Reason')}
+            required
+            value={suspendReason}
+            onChange={(e) => setSuspendReason(e.target.value)}
+          />
+        </Stack>
+      </Modal>
+
       {tab === 'Governance' ? (
         <Stack gap={16}>
+          <ContentPanel>
+            <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Policies (kill switch &amp; token caps)</h2>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{t('Capability')}</TableHead>
+                  <TableHead>{t('Status')}</TableHead>
+                  <TableHead>Daily token cap</TableHead>
+                  <TableHead />
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {policies.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={4}>No policies loaded.</TableCell>
+                  </TableRow>
+                ) : null}
+                {policies.map((policy) => {
+                  const capability = String(policy.capability ?? '');
+                  const enabled = Boolean(policy.enabled);
+                  return (
+                    <TableRow key={capability}>
+                      <TableCell>{capability}</TableCell>
+                      <TableCell>
+                        <Badge variant={enabled ? 'success' : 'critical'}>{enabled ? 'ENABLED' : 'DISABLED'}</Badge>
+                      </TableCell>
+                      <TableCell>
+                        <div style={{ display: 'flex', gap: 6, alignItems: 'flex-end' }}>
+                          <div style={{ width: 150 }}>
+                            <Input
+                              label={`Cap ${capability}`}
+                              value={capEdits[capability] ?? String(policy.dailyTokenCap ?? '')}
+                              onChange={(e) => setCapEdits({ ...capEdits, [capability]: e.target.value })}
+                            />
+                          </div>
+                          <Button size="sm" variant="outline" loading={busy === `cap:${capability}`} onClick={() => void saveTokenCap(policy)}>
+                            Save cap
+                          </Button>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <Button size="sm" variant="outline" loading={busy === `policy:${capability}`} onClick={() => void togglePolicy(policy)}>
+                          {enabled ? 'Disable' : 'Enable'}
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </ContentPanel>
+          <ContentPanel>
+            <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Today&apos;s usage</h2>
+            <DataTable rows={usage} empty="No usage data." />
+          </ContentPanel>
+          <ContentPanel>
+            <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Eval datasets</h2>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{t('Code')}</TableHead>
+                  <TableHead>{t('Capability')}</TableHead>
+                  <TableHead>{t('Version')}</TableHead>
+                  <TableHead>Cases</TableHead>
+                  <TableHead>{t('Source')}</TableHead>
+                  <TableHead />
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {evalDatasets.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={6}>No eval datasets yet.</TableCell>
+                  </TableRow>
+                ) : null}
+                {evalDatasets.map((dataset) => {
+                  const code = String(dataset.code ?? '');
+                  return (
+                    <TableRow key={`${code}-${String(dataset.datasetVersion ?? '')}`}>
+                      <TableCell>{code}</TableCell>
+                      <TableCell>{String(dataset.capability ?? '-')}</TableCell>
+                      <TableCell>v{String(dataset.datasetVersion ?? 1)}</TableCell>
+                      <TableCell>
+                        {String(dataset.caseCount ?? 0)} ({String(dataset.criticalCases ?? 0)} critical)
+                      </TableCell>
+                      <TableCell>{String(dataset.source ?? '-')}</TableCell>
+                      <TableCell>
+                        <Button size="sm" variant="outline" loading={busy === `eval:${code}`} onClick={() => void runEvalDataset(dataset)}>
+                          Run eval
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </ContentPanel>
+          <ContentPanel>
+            <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Eval gates</h2>
+            <DataTable rows={evalGates} empty="No gates." />
+          </ContentPanel>
           <ContentPanel>
             <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Costs</h2>
             <DataTable rows={costs} empty="No cost data." />
@@ -531,7 +802,7 @@ export function AiWorkspace({
             <DataTable rows={incidents} empty="No incidents." />
           </ContentPanel>
           <ContentPanel>
-            <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Evals</h2>
+            <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Eval runs</h2>
             <DataTable rows={evals} empty="No evals." />
           </ContentPanel>
           <ContentPanel>

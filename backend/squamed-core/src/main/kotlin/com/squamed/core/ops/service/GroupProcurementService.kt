@@ -18,7 +18,7 @@ data class GroupSpendHospital(
   val hospitalName: String,
   val currency: String,
   val purchaseOrders: Int,
-  val totalQar: BigDecimal,
+  val totalInr: BigDecimal,
   val totalConverted: BigDecimal,
 )
 
@@ -43,14 +43,14 @@ data class ConsolidatedItem(
   val itemName: String,
   val quantity: Int,
   val hospitals: Int,
-  val estimatedValueQar: BigDecimal,
+  val estimatedValueInr: BigDecimal,
 )
 
 data class GroupConsolidationView(
   val groupId: UUID,
   val requisitions: Int,
   val items: List<ConsolidatedItem>,
-  val estimatedValueQar: BigDecimal,
+  val estimatedValueInr: BigDecimal,
 )
 
 /**
@@ -99,14 +99,14 @@ class GroupProcurementService(
 
     val rows =
       perHospital.map { (hospital, orders) ->
-        val totalQar = orders.fold(BigDecimal.ZERO) { acc, order -> acc + order.totalQar }
+        val totalInr = orders.fold(BigDecimal.ZERO) { acc, order -> acc + order.totalInr }
         GroupSpendHospital(
           hospitalId = hospital.id!!,
           hospitalName = hospital.name,
           currency = hospital.currency,
           purchaseOrders = orders.size,
-          totalQar = totalQar,
-          totalConverted = groupFinanceService.convert(totalQar, hospital.currency, currency, to),
+          totalInr = totalInr,
+          totalConverted = groupFinanceService.convert(totalInr, hospital.currency, currency, to),
         )
       }
 
@@ -115,7 +115,7 @@ class GroupProcurementService(
     val byVendor =
       perHospital
         .flatMap { (hospital, orders) ->
-          orders.map { order -> order.vendorId to groupFinanceService.convert(order.totalQar, hospital.currency, currency, to) }
+          orders.map { order -> order.vendorId to groupFinanceService.convert(order.totalInr, hospital.currency, currency, to) }
         }.groupBy({ it.first }, { it.second })
         .map { (vendorId, amounts) ->
           GroupSpendVendor(
@@ -153,19 +153,19 @@ class GroupProcurementService(
             itemName = entries.first().second.itemName,
             quantity = entries.sumOf { it.second.quantity },
             hospitals = entries.map { it.first.hospitalId }.distinct().size,
-            estimatedValueQar =
+            estimatedValueInr =
               entries
                 .fold(BigDecimal.ZERO) { acc, entry ->
-                  acc + entry.second.unitPriceQar.multiply(BigDecimal.valueOf(entry.second.quantity.toLong()))
+                  acc + entry.second.unitPriceInr.multiply(BigDecimal.valueOf(entry.second.quantity.toLong()))
                 }.setScale(2, RoundingMode.HALF_UP),
           )
-        }.sortedByDescending { it.estimatedValueQar }
+        }.sortedByDescending { it.estimatedValueInr }
 
     return GroupConsolidationView(
       groupId = groupId,
       requisitions = open.size,
       items = items,
-      estimatedValueQar = items.fold(BigDecimal.ZERO) { acc, item -> acc + item.estimatedValueQar },
+      estimatedValueInr = items.fold(BigDecimal.ZERO) { acc, item -> acc + item.estimatedValueInr },
     )
   }
 }

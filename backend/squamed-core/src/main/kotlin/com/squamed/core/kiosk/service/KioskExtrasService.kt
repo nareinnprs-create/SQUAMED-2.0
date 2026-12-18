@@ -27,8 +27,8 @@ import java.util.UUID
 data class KioskInvoiceView(
   val invoiceId: UUID,
   val invoiceNumber: String,
-  val totalQar: BigDecimal,
-  val dueQar: BigDecimal,
+  val totalInr: BigDecimal,
+  val dueInr: BigDecimal,
   val issuedAt: String,
 )
 
@@ -89,14 +89,14 @@ class KioskExtrasService(
     val invoices =
       invoiceRepository
         .findAllForHospital(hospitalId)
-        .filter { it.patientId == patientId && it.status != "cancelled" && it.amountDueQar.signum() > 0 }
+        .filter { it.patientId == patientId && it.status != "cancelled" && it.amountDueInr.signum() > 0 }
         .sortedByDescending { it.issuedAt }
         .map {
           KioskInvoiceView(
             invoiceId = checkNotNull(it.id),
             invoiceNumber = it.invoiceNumber,
-            totalQar = it.totalQar.setScale(2, RoundingMode.HALF_UP),
-            dueQar = it.amountDueQar.setScale(2, RoundingMode.HALF_UP),
+            totalInr = it.totalInr.setScale(2, RoundingMode.HALF_UP),
+            dueInr = it.amountDueInr.setScale(2, RoundingMode.HALF_UP),
             issuedAt = it.issuedAt.toString(),
           )
         }
@@ -109,7 +109,7 @@ class KioskExtrasService(
     identifierType: String,
     identifier: String,
     invoiceId: UUID,
-    amountQar: BigDecimal,
+    amountInr: BigDecimal,
     method: String,
     locale: String,
     actorId: UUID?,
@@ -119,12 +119,12 @@ class KioskExtrasService(
     val invoice = invoiceRepository.findByIdAndHospitalId(invoiceId, hospitalId) ?: throw IllegalArgumentException("KIOSK_INVOICE_NOT_FOUND")
     // A kiosk must never reveal another patient's invoice: same error as a missing invoice.
     if (invoice.patientId != patientId || invoice.status == "cancelled") throw IllegalArgumentException("KIOSK_INVOICE_NOT_FOUND")
-    val due = invoice.amountDueQar
-    if (amountQar.signum() <= 0) throw IllegalArgumentException("KIOSK_AMOUNT_INVALID")
-    if (amountQar > due) throw IllegalArgumentException("KIOSK_AMOUNT_EXCEEDS_DUE")
+    val due = invoice.amountDueInr
+    if (amountInr.signum() <= 0) throw IllegalArgumentException("KIOSK_AMOUNT_INVALID")
+    if (amountInr > due) throw IllegalArgumentException("KIOSK_AMOUNT_EXCEEDS_DUE")
     val payMethod = method.trim().uppercase()
     if (payMethod !in PAY_METHODS) throw IllegalArgumentException("KIOSK_PAYMENT_METHOD_INVALID")
-    val payment = billingService.recordPayment(invoiceId, PaymentCreateDto(payMethod, amountQar), actorId, hospitalId)
+    val payment = billingService.recordPayment(invoiceId, PaymentCreateDto(payMethod, amountInr), actorId, hospitalId)
     val receiptNumber = String.format("KP-%06d", numbering.next(hospitalId, "KIOSK_PAYMENT"))
     receiptRepository.save(
       KioskPaymentReceipt(
@@ -132,7 +132,7 @@ class KioskExtrasService(
         patientId = patientId,
         invoiceId = invoiceId,
         paymentId = checkNotNull(payment.id),
-        amountQar = amountQar.setScale(2, RoundingMode.HALF_UP),
+        amountInr = amountInr.setScale(2, RoundingMode.HALF_UP),
         method = payMethod,
         receiptNumber = receiptNumber,
       ).also { it.createdBy = actorId },
@@ -140,9 +140,9 @@ class KioskExtrasService(
     return mapOf(
       "receiptNumber" to receiptNumber,
       "invoiceId" to invoiceId,
-      "amountQar" to amountQar.setScale(2, RoundingMode.HALF_UP),
+      "amountInr" to amountInr.setScale(2, RoundingMode.HALF_UP),
       "method" to payMethod,
-      "remainingDueQar" to (due - amountQar).setScale(2, RoundingMode.HALF_UP),
+      "remainingDueInr" to (due - amountInr).setScale(2, RoundingMode.HALF_UP),
       "message" to text(locale, "payment"),
     )
   }

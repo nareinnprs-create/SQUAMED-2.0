@@ -163,14 +163,14 @@ async function runVisit(roles, seed) {
     chargeName: 'Consultation',
     category: 'consultation',
     quantity: 1,
-    unitPriceQar: 150,
+    unitPriceInr: 150,
     reason: 'OPD consultation',
   });
   const invoice = await api('POST', '/billing/invoices', roles.billing, { patientId, payerClass: 'general' });
   const invoiceDetail = await api('GET', `/billing/invoices/${invoice.invoice.id}`, roles.billing);
-  const due = Number(invoiceDetail.invoice.amountDueQar ?? 0);
+  const due = Number(invoiceDetail.invoice.amountDueInr ?? 0);
   if (due > 0) {
-    await api('POST', `/billing/invoices/${invoice.invoice.id}/payments`, roles.billing, { method: 'cash', amountQar: due });
+    await api('POST', `/billing/invoices/${invoice.invoice.id}/payments`, roles.billing, { method: 'cash', amountInr: due });
   }
   log('billing', 'settled', invoice.invoice.id.slice(0, 8));
 

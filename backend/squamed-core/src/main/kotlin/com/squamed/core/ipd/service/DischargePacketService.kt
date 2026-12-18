@@ -73,14 +73,14 @@ class DischargePacketService(
       chargeRepository.findByPatientIdOrderByPostedAtDesc(admission.hospitalId, admission.patientId).filter {
         it.status == "posted" && (admittedAt == null || !it.postedAt.isBefore(admittedAt))
       }
-    val billDraft = charges.map { BillDraftLine(it.chargeName, it.quantity, it.totalQar) }
+    val billDraft = charges.map { BillDraftLine(it.chargeName, it.quantity, it.totalInr) }
     // An interim bill has already consumed its charges into an invoice, so the desk needs the dues too.
     val openInvoices =
       invoiceRepository.findByPatientId(admission.hospitalId, admission.patientId).filter {
         it.status == "unpaid" || it.status == "partial"
       }
-    val chargeTotal = charges.fold(BigDecimal.ZERO) { sum, charge -> sum.add(charge.totalQar) }
-    val invoiceDue = openInvoices.fold(BigDecimal.ZERO) { sum, invoice -> sum.add(invoice.amountDueQar) }
+    val chargeTotal = charges.fold(BigDecimal.ZERO) { sum, charge -> sum.add(charge.totalInr) }
+    val invoiceDue = openInvoices.fold(BigDecimal.ZERO) { sum, invoice -> sum.add(invoice.amountDueInr) }
     val billTotal = chargeTotal.add(invoiceDue)
 
     val meds =
@@ -127,7 +127,7 @@ class DischargePacketService(
       summaryDraft = draft,
       checklist = checklist,
       billDraft = billDraft,
-      openInvoices = openInvoices.map { OpenInvoiceLine(it.id, it.invoiceNumber, it.totalQar, it.amountDueQar) },
+      openInvoices = openInvoices.map { OpenInvoiceLine(it.id, it.invoiceNumber, it.totalInr, it.amountDueInr) },
       billTotal = billTotal,
       openItems = openItems,
       readyToDischarge = openItems.isEmpty(),

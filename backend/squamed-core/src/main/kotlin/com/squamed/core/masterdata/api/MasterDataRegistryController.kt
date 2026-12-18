@@ -446,7 +446,7 @@ class MasterDataRegistryController(
           hospitalId = pinned,
           code = requireField(dto.code, "PRICE_LIST_CODE_REQUIRED"),
           name = requireField(dto.name, "PRICE_LIST_NAME_REQUIRED"),
-          currency = dto.currency ?: "QAR",
+          currency = dto.currency ?: "INR",
           validFrom = dto.validFrom,
           validTo = dto.validTo,
           isActive = dto.isActive ?: true,
@@ -516,15 +516,15 @@ class MasterDataRegistryController(
     val priceList = requireOwnPriceList(principal, id)
     val chargeItemId = dto.chargeItemId ?: throw IllegalArgumentException("CHARGE_ITEM_ID_REQUIRED")
     chargeItemRepository.findById(chargeItemId).orElseThrow { IllegalArgumentException("CHARGE_ITEM_NOT_FOUND") }
-    val price = dto.priceQar ?: BigDecimal.ZERO
+    val price = dto.priceInr ?: BigDecimal.ZERO
     val item =
-      priceListItemRepository.findByPriceListIdAndChargeItemId(id, chargeItemId)?.apply { priceQar = price }
+      priceListItemRepository.findByPriceListIdAndChargeItemId(id, chargeItemId)?.apply { priceInr = price }
         ?: priceListItemRepository.save(
           PriceListItem(
             hospitalId = priceList.hospitalId,
             priceListId = id,
             chargeItemId = chargeItemId,
-            priceQar = price,
+            priceInr = price,
             isActive = true,
           ),
         )

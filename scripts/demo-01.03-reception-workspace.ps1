@@ -68,13 +68,13 @@ $passes = (Api GET "/api/v1/reception/visits/$($v.id)/passes" $null $rec).data
 Check 'passes listed (2)' (@($passes).Count -eq 2)
 
 # 5 consult-fee receipts: per-hospital RCP- sequence, void keeps the row, 409 re-void
-$r1 = (Api POST "/api/v1/reception/visits/$($v.id)/receipts" @{ amountQar = 500; mode = 'cash' } $rec).data
-Check 'first receipt RCP-0001' ($r1.receiptNumber -eq 'RCP-0001' -and $r1.amountQar -eq 500)
+$r1 = (Api POST "/api/v1/reception/visits/$($v.id)/receipts" @{ amountInr = 500; mode = 'cash' } $rec).data
+Check 'first receipt RCP-0001' ($r1.receiptNumber -eq 'RCP-0001' -and $r1.amountInr -eq 500)
 $vd = (Api PATCH "/api/v1/reception/receipts/$($r1.id)/void" $null $rec).data
 Check 'void keeps the row (status voided)' ($vd.status -eq 'voided' -and $null -ne $vd.voidedAt)
 $reVd = Api PATCH "/api/v1/reception/receipts/$($r1.id)/void" $null $rec
 Check 're-void rejected (409)' ($reVd._status -eq 409)
-$r2 = (Api POST "/api/v1/reception/visits/$($v.id)/receipts" @{ amountQar = 300; mode = 'card' } $rec).data
+$r2 = (Api POST "/api/v1/reception/visits/$($v.id)/receipts" @{ amountInr = 300; mode = 'card' } $rec).data
 Check 'receipt sequence continues RCP-0002' ($r2.receiptNumber -eq 'RCP-0002')
 $receipts = (Api GET "/api/v1/reception/visits/$($v.id)/receipts" $null $rec).data
 Check 'receipts listed (1 voided + 1 issued)' (@($receipts).Count -eq 2)

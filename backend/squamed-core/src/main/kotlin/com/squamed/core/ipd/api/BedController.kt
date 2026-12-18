@@ -1,6 +1,7 @@
 package com.squamed.core.ipd.api
 
 import com.squamed.core.common.api.ApiResponse
+import com.squamed.core.hospitalconfig.repository.WardRepository
 import com.squamed.core.identity.security.RequiresPermission
 import com.squamed.core.identity.security.SquamedPrincipal
 import com.squamed.core.ipd.service.AdmissionService
@@ -19,7 +20,23 @@ import java.util.UUID
 @RequestMapping("/api/v1/beds")
 class BedController(
   private val admissionService: AdmissionService,
+  private val wardRepository: WardRepository,
 ) {
+  @GetMapping("/wards")
+  @RequiresPermission("hospital-config:read:ward")
+  @Transactional(readOnly = true)
+  fun wards(
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<List<WardOptionView>> {
+    val hid = principal.hospitalId ?: throw IllegalArgumentException("HOSPITAL_REQUIRED")
+    return ApiResponse.ok(
+      wardRepository
+        .findByHospitalId(hid)
+        .sortedBy { it.name.lowercase() }
+        .map { WardOptionView(id = it.id ?: throw IllegalStateException("WARD_ID_MISSING"), name = it.name, code = it.code) },
+    )
+  }
+
   @GetMapping("/board")
   @RequiresPermission("ipd:read:admission")
   @Transactional(readOnly = true)

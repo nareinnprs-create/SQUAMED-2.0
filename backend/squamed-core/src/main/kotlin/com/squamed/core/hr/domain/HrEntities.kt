@@ -4,6 +4,7 @@ import com.squamed.core.common.domain.BaseEntity
 import jakarta.persistence.Column
 import jakarta.persistence.Entity
 import jakarta.persistence.Table
+import java.math.BigDecimal
 import java.time.Instant
 import java.time.LocalDate
 import java.util.UUID
@@ -101,4 +102,21 @@ class Credential(
   var status: String = "ACTIVE",
   @Column(name = "renewal_task_id")
   var renewalTaskId: UUID? = null,
+) : BaseEntity()
+
+@Entity
+@Table(name = "leave_balance", schema = "hr")
+class LeaveBalance(
+  @Column(name = "hospital_id", nullable = false)
+  var hospitalId: UUID,
+  @Column(name = "employee_id", nullable = false)
+  var employeeId: UUID,
+  @Column(name = "leave_type", nullable = false, length = 30)
+  var leaveType: String,
+  @Column(name = "year", nullable = false)
+  var year: Int,
+  @Column(name = "entitled_days", nullable = false, precision = 6, scale = 1)
+  var entitledDays: BigDecimal = BigDecimal.ZERO,
+  @Column(name = "used_days", nullable = false, precision = 6, scale = 1)
+  var usedDays: BigDecimal = BigDecimal.ZERO,
 ) : BaseEntity()

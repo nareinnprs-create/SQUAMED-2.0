@@ -1,6 +1,8 @@
 package com.squamed.core.ecosystem.service
 
 import com.squamed.core.ai.repository.EvalRunRepository
+import com.squamed.core.ai.service.AiGovernanceService
+import com.squamed.core.ai.service.EvalRunView
 import com.squamed.core.ecosystem.domain.AgentInvocation
 import com.squamed.core.ecosystem.domain.ThirdPartyAgent
 import com.squamed.core.ecosystem.repository.AgentInvocationRepository
@@ -62,6 +64,7 @@ class AgentSdkService(
   private val invocationRepository: AgentInvocationRepository,
   private val appRepository: AppRegistrationRepository,
   private val evalRunRepository: EvalRunRepository,
+  private val aiGovernanceService: AiGovernanceService,
   private val taskService: TaskService,
   private val redis: StringRedisTemplate,
 ) {
@@ -113,6 +116,43 @@ class AgentSdkService(
         ).also { it.createdBy = actorId },
       )
     return view(agent)
+  }
+
+  /** Eval runs for an agent, scoped to the hospital its app is bound to. */
+  @Transactional(readOnly = true)
+  fun evals(agentId: UUID): List<EvalRunView> {
+    val agent = find(agentId)
+    val hospitalId = hospitalIdOf(agent)
+    return evalRunRepository.findByHospitalIdAndSubjectOrderByRecordedAtDesc(hospitalId, "agent:${agent.code}").map(EvalRunView::from)
+  }
+
+  /** Records an eval run through the 05.02 registry so the activation gate reads the same rows. */
+  @Transactional
+  fun recordEval(
+    agentId: UUID,
+    suiteName: String,
+    casesPassed: Int,
+    casesTotal: Int,
+    notes: String?,
+    actorId: UUID?,
+  ): EvalRunView {
+    val agent = find(agentId)
+    val hospitalId = hospitalIdOf(agent)
+    return aiGovernanceService.recordEval(
+      hospitalId = hospitalId,
+      capability = "agent",
+      subject = "agent:${agent.code}",
+      suiteName = suiteName.trim().ifBlank { "third_party_agent" },
+      casesPassed = casesPassed,
+      casesTotal = casesTotal,
+      notes = notes,
+      actorId = actorId,
+    )
+  }
+
+  private fun hospitalIdOf(agent: ThirdPartyAgent): UUID {
+    val app = appRepository.findById(agent.appId).orElseThrow { IllegalArgumentException("DEVELOPER_APP_NOT_FOUND") }
+    return app.hospitalId ?: throw IllegalStateException("AGENT_APP_NOT_TENANT_BOUND")
   }
 
   /** Activation is gated on an eval run: an agent that has never been measured cannot run. */

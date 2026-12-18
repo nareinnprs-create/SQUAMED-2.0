@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect } from 'react';
 import type { HTMLAttributes, ReactNode, TdHTMLAttributes, ThHTMLAttributes } from 'react';
 import { cn } from '../lib/cn';
 import { useFocusVisible } from './internal';
@@ -44,8 +45,6 @@ function injectTableStyles(): void {
     '.sq-table-striped tbody tr:nth-of-type(even){background-color:color-mix(in srgb, var(--sq-fg) 4%, transparent)}';
   document.head.appendChild(styleEl);
 }
-
-injectTableStyles();
 
 interface SortButtonProps {
   onClick?: () => void;
@@ -110,6 +109,10 @@ function SortButton({ onClick, direction = 'none', children }: SortButtonProps) 
 }
 
 export function Table({ children, striped = false, className, style, ...rest }: TableProps) {
+  useEffect(() => {
+    injectTableStyles();
+  }, []);
+
   return (
     <div
       className={cn(striped ? 'sq-table-striped' : undefined, className)}

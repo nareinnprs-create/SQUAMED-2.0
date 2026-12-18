@@ -26,8 +26,8 @@ data class CostCentreRequest(
 
 data class JournalLineDto(
   val accountCode: String,
-  val debitQar: BigDecimal = BigDecimal.ZERO,
-  val creditQar: BigDecimal = BigDecimal.ZERO,
+  val debitInr: BigDecimal = BigDecimal.ZERO,
+  val creditInr: BigDecimal = BigDecimal.ZERO,
   val costCentre: String? = null,
   val description: String? = null,
 )
@@ -56,12 +56,15 @@ data class ApInvoiceRequest(
   val number: String,
   @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) val invoiceDate: LocalDate,
   @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) val dueDate: LocalDate? = null,
-  val amountQar: BigDecimal,
+  val amountInr: BigDecimal,
   val costCentre: String? = null,
+  val vendorGstin: String? = null,
+  val taxableValueInr: BigDecimal = BigDecimal.ZERO,
+  val taxInr: BigDecimal = BigDecimal.ZERO,
 )
 
 data class ApPaymentRequest(
-  val amountQar: BigDecimal,
+  val amountInr: BigDecimal,
   @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) val paidOn: LocalDate,
   val method: String,
 )
@@ -74,14 +77,14 @@ data class BankAccountRequest(
 
 data class StatementLineRequest(
   @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) val statementDate: LocalDate,
-  val amountQar: BigDecimal,
+  val amountInr: BigDecimal,
   val reference: String? = null,
 )
 
 data class BudgetRequest(
   val accountCode: String,
   val period: String,
-  val amountQar: BigDecimal,
+  val amountInr: BigDecimal,
   val costCentre: String = "",
 )
 
@@ -89,7 +92,7 @@ data class AssetRequest(
   val code: String,
   val name: String,
   val category: String = "equipment",
-  val costQar: BigDecimal,
+  val costInr: BigDecimal,
   val usefulLifeMonths: Int,
   @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) val acquiredOn: LocalDate,
 )
@@ -151,6 +154,13 @@ class FinanceController(
     @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ApiResponse<Any> = ApiResponse.ok(financeService.ensureChart(tenantResolver.pinOrDefault(principal, null)))
 
+  @GetMapping("/journals")
+  @RequiresPermission("finance:read:finance")
+  fun journals(
+    @RequestParam(name = "period", required = false) period: String?,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<Any> = ApiResponse.ok(financeService.journalEntries(tenantResolver.pinOrDefault(principal, null), period))
+
   @GetMapping("/accounts")
   @RequiresPermission("finance:read:finance")
   fun accounts(
@@ -191,7 +201,7 @@ class FinanceController(
         "MANUAL",
         UUID.randomUUID(),
         dto.description,
-        dto.lines.map { JournalLineInput(it.accountCode, it.debitQar, it.creditQar, it.costCentre, it.description) },
+        dto.lines.map { JournalLineInput(it.accountCode, it.debitInr, it.creditInr, it.costCentre, it.description) },
         principal.userId,
       ),
     )
@@ -216,9 +226,12 @@ class FinanceController(
         dto.number,
         dto.invoiceDate,
         dto.dueDate,
-        dto.amountQar,
+        dto.amountInr,
         dto.costCentre,
         principal.userId,
+        dto.vendorGstin,
+        dto.taxableValueInr,
+        dto.taxInr,
       ),
     )
 
@@ -239,7 +252,7 @@ class FinanceController(
       financeService.payApInvoice(
         id,
         tenantResolver.pinOrDefault(principal, null),
-        dto.amountQar,
+        dto.amountInr,
         dto.paidOn,
         dto.method,
         principal.userId,
@@ -280,7 +293,7 @@ class FinanceController(
         tenantResolver.pinOrDefault(principal, null),
         id,
         dto.statementDate,
-        dto.amountQar,
+        dto.amountInr,
         dto.reference,
         principal.userId,
       ),
@@ -310,7 +323,7 @@ class FinanceController(
         tenantResolver.pinOrDefault(principal, null),
         dto.accountCode,
         dto.period,
-        dto.amountQar,
+        dto.amountInr,
         dto.costCentre,
         principal.userId,
       ),
@@ -335,7 +348,7 @@ class FinanceController(
         dto.code,
         dto.name,
         dto.category,
-        dto.costQar,
+        dto.costInr,
         dto.usefulLifeMonths,
         dto.acquiredOn,
         principal.userId,
@@ -414,6 +427,29 @@ class FinanceController(
   fun gstReturns(
     @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ApiResponse<Any> = ApiResponse.ok(financeService.gstReturns(tenantResolver.pinOrDefault(principal, null)))
+
+  @GetMapping("/gst/{period}/summary")
+  @RequiresPermission("finance:read:finance")
+  fun gstSummary(
+    @PathVariable period: String,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<Any> = ApiResponse.ok(financeService.gstSummary(tenantResolver.pinOrDefault(principal, null), period))
+
+  @GetMapping("/gst/{period}/export")
+  @RequiresPermission("finance:read:finance")
+  fun gstExport(
+    @PathVariable period: String,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<Any> =
+    ApiResponse.ok(
+      financeService.gstSummary(tenantResolver.pinOrDefault(principal, null), period) +
+        mapOf(
+          "generatedAt" to
+            java.time.Instant
+              .now()
+              .toString(),
+        ),
+    )
 
   @PostMapping("/close/{period}")
   @RequiresPermission("finance:close:finance")

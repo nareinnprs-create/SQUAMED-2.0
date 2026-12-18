@@ -73,4 +73,21 @@ class BiController(
     @RequestParam(name = "period") period: String,
     @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ApiResponse<Any> = ApiResponse.ok(service.reconcile(tenantResolver.pinOrDefault(principal, null), period))
+
+  @GetMapping("/board-pack", produces = [MediaType.TEXT_HTML_VALUE])
+  @RequiresPermission("bi:read:bi")
+  fun boardPack(
+    @RequestParam(name = "period") period: String,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ResponseEntity<String> =
+    ResponseEntity
+      .ok()
+      .contentType(MediaType.parseMediaType("text/html;charset=UTF-8"))
+      .body(service.boardPackHtml(tenantResolver.pinOrDefault(principal, null), period))
+
+  @GetMapping("/group-intelligence")
+  @RequiresPermission("bi:read:bi")
+  fun groupIntelligence(
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<Map<String, Any?>> = ApiResponse.ok(service.groupOverview(tenantResolver.pinOrDefault(principal, null)))
 }

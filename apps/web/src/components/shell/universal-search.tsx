@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Input, Spinner, t } from '@squamed/ui';
+import { Input, Spinner, useI18n } from '@squamed/ui';
 import { usePermission } from '@squamed/auth';
 import { useApi } from '@/lib/use-api';
 
@@ -35,6 +35,7 @@ function hitTarget(hit: SearchHit): string | null {
  * state rather than blocking the shell.
  */
 export function UniversalSearch() {
+  const { t } = useI18n();
   const canSearch = usePermission('patient:read:patient');
   const { apiFetch } = useApi();
   const router = useRouter();

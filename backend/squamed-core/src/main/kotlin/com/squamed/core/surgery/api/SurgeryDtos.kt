@@ -122,29 +122,33 @@ data class SurgeryScheduleView(
   val notes: String?,
   val createdAt: Instant?,
   val updatedAt: Instant?,
+  val patientName: String? = null,
 ) {
   companion object {
-    fun from(entity: SurgerySchedule) =
-      SurgeryScheduleView(
-        id = entity.id,
-        hospitalId = entity.hospitalId,
-        patientId = entity.patientId,
-        admissionId = entity.admissionId,
-        bookingNumber = entity.bookingNumber,
-        procedureName = entity.procedureName,
-        procedureCode = entity.procedureCode,
-        specialty = entity.specialty,
-        surgeonId = entity.surgeonId,
-        consentId = entity.consentId,
-        status = entity.status,
-        scheduledStartAt = entity.scheduledStartAt,
-        scheduledEndAt = entity.scheduledEndAt,
-        actualStartAt = entity.actualStartAt,
-        actualEndAt = entity.actualEndAt,
-        notes = entity.notes,
-        createdAt = entity.createdAt,
-        updatedAt = entity.updatedAt,
-      )
+    fun from(
+      entity: SurgerySchedule,
+      patientName: String? = null,
+    ) = SurgeryScheduleView(
+      id = entity.id,
+      hospitalId = entity.hospitalId,
+      patientId = entity.patientId,
+      admissionId = entity.admissionId,
+      bookingNumber = entity.bookingNumber,
+      procedureName = entity.procedureName,
+      procedureCode = entity.procedureCode,
+      specialty = entity.specialty,
+      surgeonId = entity.surgeonId,
+      consentId = entity.consentId,
+      status = entity.status,
+      scheduledStartAt = entity.scheduledStartAt,
+      scheduledEndAt = entity.scheduledEndAt,
+      actualStartAt = entity.actualStartAt,
+      actualEndAt = entity.actualEndAt,
+      notes = entity.notes,
+      createdAt = entity.createdAt,
+      updatedAt = entity.updatedAt,
+      patientName = patientName,
+    )
   }
 }
 
@@ -332,7 +336,7 @@ data class WhoChecklistView(
 data class ConsumableRequestDto(
   val name: String,
   val quantity: Int = 1,
-  val unitPriceQar: java.math.BigDecimal? = null,
+  val unitPriceInr: java.math.BigDecimal? = null,
 )
 
 data class ConsumableView(
@@ -340,13 +344,13 @@ data class ConsumableView(
   val surgeryScheduleId: UUID,
   val name: String,
   val quantity: Int,
-  val unitPriceQar: java.math.BigDecimal?,
+  val unitPriceInr: java.math.BigDecimal?,
   val chargeEventId: UUID?,
   val recordedAt: Instant?,
 ) {
   companion object {
     fun from(entity: com.squamed.core.surgery.domain.SurgicalConsumable) =
-      ConsumableView(entity.id, entity.surgeryScheduleId, entity.name, entity.quantity, entity.unitPriceQar, entity.chargeEventId, entity.recordedAt)
+      ConsumableView(entity.id, entity.surgeryScheduleId, entity.name, entity.quantity, entity.unitPriceInr, entity.chargeEventId, entity.recordedAt)
   }
 }
 

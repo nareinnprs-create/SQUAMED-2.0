@@ -187,7 +187,7 @@ Check 'diagnosis removal soft-deletes (list hides it)' ($null -ne $dx.id -and $n
 
 # 14 consult-fee receipt on the reception visit
 $visit = (Api POST '/api/v1/reception/visits' @{ patientId = $paId; visitType = 'outpatient'; reason = 'OPD exit walk' } $rec).data.visit
-$receipt = (Api POST "/api/v1/reception/visits/$($visit.id)/receipts" @{ amountQar = 500; mode = 'cash' } $rec).data
+$receipt = (Api POST "/api/v1/reception/visits/$($visit.id)/receipts" @{ amountInr = 500; mode = 'cash' } $rec).data
 Check 'consult-fee receipt issued' ($null -ne $receipt.id)
 
 # 15 follow-up booking: reception books (doctor denied), encounter stamped

@@ -4,6 +4,7 @@ import com.squamed.core.common.domain.BaseEntity
 import jakarta.persistence.Column
 import jakarta.persistence.Entity
 import jakarta.persistence.Table
+import java.math.BigDecimal
 import java.util.UUID
 
 @Entity
@@ -24,4 +25,8 @@ class LabReferenceRange(
   var rangeText: String,
   @Column(name = "is_active", nullable = false)
   var isActive: Boolean = true,
+  @Column(name = "low_value")
+  var lowValue: BigDecimal? = null,
+  @Column(name = "high_value")
+  var highValue: BigDecimal? = null,
 ) : BaseEntity()

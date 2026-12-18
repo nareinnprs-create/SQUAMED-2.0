@@ -139,7 +139,7 @@ data class PriceListItemDto(
   val id: UUID?,
   val priceListId: UUID?,
   val chargeItemId: UUID?,
-  val priceQar: BigDecimal?,
+  val priceInr: BigDecimal?,
   val isActive: Boolean?,
 ) {
   companion object {
@@ -148,7 +148,7 @@ data class PriceListItemDto(
         id = entity.id,
         priceListId = entity.priceListId,
         chargeItemId = entity.chargeItemId,
-        priceQar = entity.priceQar,
+        priceInr = entity.priceInr,
         isActive = entity.isActive,
       )
   }

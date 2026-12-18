@@ -15,6 +15,11 @@ interface MlcCaseRepository : JpaRepository<MlcCase, UUID> {
   fun findAllForHospital(
     @Param("hid") hospitalId: UUID?,
   ): List<MlcCase>
+
+  fun findByIdAndHospitalId(
+    id: UUID,
+    hospitalId: UUID,
+  ): MlcCase?
 }
 
 interface BirthRegisterRepository : JpaRepository<BirthRegister, UUID> {
@@ -22,6 +27,11 @@ interface BirthRegisterRepository : JpaRepository<BirthRegister, UUID> {
   fun findAllForHospital(
     @Param("hid") hospitalId: UUID?,
   ): List<BirthRegister>
+
+  fun findByIdAndHospitalId(
+    id: UUID,
+    hospitalId: UUID,
+  ): BirthRegister?
 }
 
 interface DeathRegisterRepository : JpaRepository<DeathRegister, UUID> {
@@ -29,6 +39,11 @@ interface DeathRegisterRepository : JpaRepository<DeathRegister, UUID> {
   fun findAllForHospital(
     @Param("hid") hospitalId: UUID?,
   ): List<DeathRegister>
+
+  fun findByIdAndHospitalId(
+    id: UUID,
+    hospitalId: UUID,
+  ): DeathRegister?
 }
 
 interface BmwLogRepository : JpaRepository<BmwLog, UUID> {

@@ -2,6 +2,9 @@ package com.squamed.core.ops.service
 
 import com.squamed.core.events.DomainEvent
 import com.squamed.core.events.DomainEventPublisher
+import com.squamed.core.masterdata.domain.Vendor
+import com.squamed.core.masterdata.repository.DrugRepository
+import com.squamed.core.masterdata.repository.VendorRepository
 import com.squamed.core.ops.api.AssetCreateDto
 import com.squamed.core.ops.api.AssetView
 import com.squamed.core.ops.api.CycleView
@@ -13,6 +16,8 @@ import com.squamed.core.ops.api.EdEncounterView
 import com.squamed.core.ops.api.IssueView
 import com.squamed.core.ops.api.MassCasualtyView
 import com.squamed.core.ops.api.OrderView
+import com.squamed.core.ops.api.ProcurementVendorCreateDto
+import com.squamed.core.ops.api.ProcurementVendorDto
 import com.squamed.core.ops.api.ReceiptCreateDto
 import com.squamed.core.ops.api.ReceiptLineDto
 import com.squamed.core.ops.api.ReceiptView
@@ -25,6 +30,8 @@ import com.squamed.core.ops.api.TrayCreateDto
 import com.squamed.core.ops.api.TrayView
 import com.squamed.core.ops.api.TriageScaleDto
 import com.squamed.core.ops.api.TriageScaleView
+import com.squamed.core.ops.api.VendorPaymentCreateDto
+import com.squamed.core.ops.api.VendorPaymentView
 import com.squamed.core.ops.api.VendorPerformanceView
 import com.squamed.core.ops.api.WorkOrderCreateDto
 import com.squamed.core.ops.api.WorkOrderView
@@ -39,6 +46,7 @@ import com.squamed.core.ops.domain.PurchaseOrder
 import com.squamed.core.ops.domain.PurchaseRequisition
 import com.squamed.core.ops.domain.RequisitionLine
 import com.squamed.core.ops.domain.StockItem
+import com.squamed.core.ops.domain.VendorPayment
 import com.squamed.core.ops.domain.WorkOrder
 import com.squamed.core.ops.repository.AssetRepository
 import com.squamed.core.ops.repository.CssdCycleRepository
@@ -51,7 +59,12 @@ import com.squamed.core.ops.repository.PurchaseOrderRepository
 import com.squamed.core.ops.repository.PurchaseRequisitionRepository
 import com.squamed.core.ops.repository.RequisitionLineRepository
 import com.squamed.core.ops.repository.StockItemRepository
+import com.squamed.core.ops.repository.VendorPaymentRepository
 import com.squamed.core.ops.repository.WorkOrderRepository
+import com.squamed.core.pharmacy.domain.PharmacyStock
+import com.squamed.core.pharmacy.domain.StockLedger
+import com.squamed.core.pharmacy.repository.PharmacyStockRepository
+import com.squamed.core.pharmacy.repository.StockLedgerRepository
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.math.BigDecimal
@@ -68,8 +81,76 @@ class ProcurementService(
   private val receiptRepository: GoodsReceiptRepository,
   private val receiptLineRepository: GoodsReceiptLineRepository,
   private val stockRepository: StockItemRepository,
+  private val vendorRepository: VendorRepository,
+  private val vendorPaymentRepository: VendorPaymentRepository,
+  private val drugRepository: DrugRepository,
+  private val pharmacyStockRepository: PharmacyStockRepository,
+  private val stockLedgerRepository: StockLedgerRepository,
   private val eventPublisher: DomainEventPublisher,
 ) {
+  private fun requireActiveDrug(drugId: UUID) {
+    val drug = drugRepository.findById(drugId).orElseThrow { IllegalArgumentException("DRUG_NOT_FOUND") }
+    if (!drug.isActive) throw IllegalArgumentException("DRUG_INACTIVE")
+  }
+
+  private fun recordPharmacyIntake(
+    stock: PharmacyStock,
+    delta: Int,
+    receipt: GoodsReceipt,
+    actorId: UUID?,
+  ) {
+    val saved = pharmacyStockRepository.saveAndFlush(stock)
+    stockLedgerRepository.save(
+      StockLedger(
+        hospitalId = saved.hospitalId,
+        stockId = saved.id ?: throw IllegalArgumentException("STOCK_NOT_PERSISTED"),
+        movement = "INTAKE",
+        quantityDelta = delta,
+        balanceAfter = saved.quantityOnHand,
+        referenceType = "goods_receipt",
+        referenceId = receipt.id,
+        actorId = actorId,
+        note = "GRN ${receipt.number}",
+        occurredAt = Instant.now(),
+      ),
+    )
+  }
+
+  private fun addPharmacyStockFromReceipt(
+    hospitalId: UUID,
+    receipt: GoodsReceipt,
+    line: ReceiptLineDto,
+    requisitionLine: RequisitionLine,
+    actorId: UUID?,
+  ) {
+    val drugId = line.drugId ?: requisitionLine.drugId ?: return
+    val drug = drugRepository.findById(drugId).orElseThrow { IllegalArgumentException("DRUG_NOT_FOUND") }
+    if (!drug.isActive) throw IllegalArgumentException("DRUG_INACTIVE")
+    val batch = line.batchNumber?.trim()?.ifEmpty { null }
+    val existing =
+      pharmacyStockRepository.findByDrugId(drugId).firstOrNull { it.hospitalId == hospitalId && it.batchNumber == batch }
+    if (existing != null) {
+      existing.quantityOnHand += line.quantity
+      line.expiryDate?.let { existing.expiryDate = it }
+      line.unitPrice?.let { existing.unitPrice = it }
+      recordPharmacyIntake(existing, line.quantity, receipt, actorId)
+      return
+    }
+    val stock =
+      PharmacyStock(
+        hospitalId = hospitalId,
+        drugId = drugId,
+        drugCode = drug.code,
+        drugName = drug.name,
+        batchNumber = batch,
+        expiryDate = line.expiryDate,
+        quantityOnHand = line.quantity,
+        unitPrice = line.unitPrice ?: requisitionLine.unitPriceInr,
+        schedule = (line.schedule ?: drug.schedule ?: "OTC").uppercase(),
+      ).also { it.createdBy = actorId }
+    recordPharmacyIntake(stock, line.quantity, receipt, actorId)
+  }
+
   @Transactional
   fun createRequisition(
     hospitalId: UUID,
@@ -79,6 +160,10 @@ class ProcurementService(
     if (dto.department.isBlank()) throw IllegalArgumentException("REQUISITION_DEPARTMENT_REQUIRED")
     if (dto.lines.isEmpty()) throw IllegalArgumentException("REQUISITION_LINES_REQUIRED")
     if (dto.lines.any { it.quantity <= 0 }) throw IllegalArgumentException("REQUISITION_QUANTITY_INVALID")
+    dto.lines.forEach { line ->
+      if (line.itemCode.isBlank() || line.itemName.isBlank()) throw IllegalArgumentException("REQUISITION_ITEM_REQUIRED")
+      line.drugId?.let { requireActiveDrug(it) }
+    }
     val saved =
       requisitionRepository.save(
         PurchaseRequisition(
@@ -96,7 +181,8 @@ class ProcurementService(
           itemCode = it.itemCode.trim(),
           itemName = it.itemName.trim(),
           quantity = it.quantity,
-          unitPriceQar = it.unitPriceQar,
+          unitPriceInr = it.unitPriceInr,
+          drugId = it.drugId,
         ).also { line -> line.createdBy = actorId },
       )
     }
@@ -115,7 +201,7 @@ class ProcurementService(
     val allowed =
       when (requisition.status) {
         "DRAFT" -> setOf("SUBMITTED", "CANCELLED")
-        "SUBMITTED" -> setOf("APPROVED", "CANCELLED")
+        "SUBMITTED" -> setOf("APPROVED", "REJECTED", "CANCELLED")
         else -> emptySet()
       }
     if (next !in allowed) throw IllegalStateException("REQUISITION_TRANSITION_INVALID")
@@ -133,8 +219,13 @@ class ProcurementService(
   ): OrderView {
     val requisition = findRequisition(id, hospitalId)
     if (requisition.status != "APPROVED") throw IllegalStateException("REQUISITION_NOT_APPROVED")
+    val vendor =
+      vendorId?.let {
+        vendorRepository.findById(it).orElseThrow { IllegalArgumentException("VENDOR_NOT_FOUND") }
+      }
+    if (vendor != null && vendor.hospitalId != hospitalId) throw IllegalArgumentException("VENDOR_NOT_FOUND")
     val lines = lineRepository.findByRequisitionId(id)
-    val total = lines.fold(BigDecimal.ZERO) { acc, line -> acc.add(line.unitPriceQar.multiply(BigDecimal.valueOf(line.quantity.toLong()))) }
+    val total = lines.fold(BigDecimal.ZERO) { acc, line -> acc.add(line.unitPriceInr.multiply(BigDecimal.valueOf(line.quantity.toLong()))) }
     val order =
       orderRepository.save(
         PurchaseOrder(
@@ -142,14 +233,14 @@ class ProcurementService(
           requisitionId = id,
           vendorId = vendorId,
           number = nextNumber("PO", orderRepository.findByHospitalIdOrderByIssuedAtDesc(hospitalId).size),
-          totalQar = total,
+          totalInr = total,
         ).also { it.createdBy = actorId },
       )
     requisition.status = "ORDERED"
     requisition.updatedBy = actorId
     requisitionRepository.save(requisition)
-    publish(hospitalId, "ops.po_issued", "purchase_order", order.id, actorId, mapOf("totalQar" to total.toString(), "vendorId" to vendorId?.toString()))
-    return orderView(order)
+    publish(hospitalId, "ops.po_issued", "purchase_order", order.id, actorId, mapOf("totalInr" to total.toString(), "vendorId" to vendorId?.toString()))
+    return orderView(order, lines, vendor?.name)
   }
 
   @Transactional
@@ -177,32 +268,198 @@ class ProcurementService(
           notes = dto.notes,
         ).also { it.createdBy = actorId },
       )
+    val responseLines = mutableListOf<ReceiptLineDto>()
     dto.lines.forEach { line ->
-      receiptLineRepository.save(GoodsReceiptLine(grnId = receipt.id!!, itemCode = line.itemCode, quantity = line.quantity).also { it.createdBy = actorId })
       val requisitionLine = requisitionLines.getValue(line.itemCode)
+      val drugId = line.drugId ?: requisitionLine.drugId
+      val batch = line.batchNumber?.trim()?.ifEmpty { null }
+      receiptLineRepository.save(
+        GoodsReceiptLine(
+          grnId = receipt.id!!,
+          itemCode = line.itemCode,
+          quantity = line.quantity,
+          drugId = drugId,
+          batchNumber = batch,
+          expiryDate = line.expiryDate,
+          unitPrice = line.unitPrice,
+        ).also { it.createdBy = actorId },
+      )
       val stock =
         stockRepository.findByHospitalIdAndItemCode(hospitalId, line.itemCode)
           ?: StockItem(hospitalId = hospitalId, itemCode = line.itemCode, itemName = requisitionLine.itemName).also { it.createdBy = actorId }
       stock.quantityOnHand += line.quantity
       stock.updatedBy = actorId
       stockRepository.save(stock)
+      addPharmacyStockFromReceipt(hospitalId, receipt, line.copy(drugId = drugId, batchNumber = batch), requisitionLine, actorId)
+      responseLines += line.copy(itemName = requisitionLine.itemName, drugId = drugId, batchNumber = batch)
     }
     order.status = "RECEIVED"
     order.updatedBy = actorId
     orderRepository.save(order)
     publish(hospitalId, "ops.goods_received", "goods_receipt", receipt.id, actorId, mapOf("poId" to poId.toString(), "lines" to dto.lines.size))
-    return ReceiptView(receipt.id, receipt.number, poId, dto.lines)
+    return ReceiptView(
+      id = receipt.id,
+      number = receipt.number,
+      poId = poId,
+      lines = responseLines,
+      poNumber = order.number,
+      receivedBy = receipt.receivedBy,
+      notes = receipt.notes,
+      receivedAt = receipt.createdAt,
+    )
   }
 
   @Transactional(readOnly = true)
   fun requisitions(hospitalId: UUID): List<RequisitionView> = requisitionRepository.findByHospitalIdOrderByCreatedAtDesc(hospitalId).map(::view)
 
   @Transactional(readOnly = true)
-  fun orders(hospitalId: UUID): List<OrderView> = orderRepository.findByHospitalIdOrderByIssuedAtDesc(hospitalId).map(::orderView)
+  fun orders(hospitalId: UUID): List<OrderView> =
+    orderRepository.findByHospitalIdOrderByIssuedAtDesc(hospitalId).map { order ->
+      val lines = lineRepository.findByRequisitionId(order.requisitionId)
+      val vendorName = order.vendorId?.let { vendorRepository.findById(it).orElse(null)?.name }
+      orderView(order, lines, vendorName)
+    }
+
+  @Transactional(readOnly = true)
+  fun receipts(hospitalId: UUID): List<ReceiptView> {
+    val orders = orderRepository.findByHospitalIdOrderByIssuedAtDesc(hospitalId).associateBy { it.id }
+    val itemNames =
+      orderRepository
+        .findByHospitalIdOrderByIssuedAtDesc(hospitalId)
+        .flatMap { lineRepository.findByRequisitionId(it.requisitionId) }
+        .associate { it.itemCode to it.itemName }
+    return receiptRepository.findByHospitalIdOrderByCreatedAtDesc(hospitalId).map { receipt ->
+      val lines =
+        receiptLineRepository.findByGrnId(receipt.id!!).map { line ->
+          ReceiptLineDto(
+            itemCode = line.itemCode,
+            quantity = line.quantity,
+            itemName = itemNames[line.itemCode],
+            drugId = line.drugId,
+            batchNumber = line.batchNumber,
+            expiryDate = line.expiryDate,
+            unitPrice = line.unitPrice,
+          )
+        }
+      ReceiptView(
+        id = receipt.id,
+        number = receipt.number,
+        poId = receipt.poId,
+        lines = lines,
+        poNumber = orders[receipt.poId]?.number,
+        receivedBy = receipt.receivedBy,
+        notes = receipt.notes,
+        receivedAt = receipt.createdAt,
+      )
+    }
+  }
 
   @Transactional(readOnly = true)
   fun stock(hospitalId: UUID): List<StockView> =
     stockRepository.findByHospitalIdOrderByItemNameAsc(hospitalId).map { StockView(it.itemCode, it.itemName, it.quantityOnHand, it.reorderLevel) }
+
+  @Transactional(readOnly = true)
+  fun vendors(hospitalId: UUID): List<ProcurementVendorDto> = vendorRepository.findByHospitalIdOrderByNameAsc(hospitalId).map { vendorView(it) }
+
+  @Transactional
+  fun createVendor(
+    hospitalId: UUID,
+    dto: ProcurementVendorCreateDto,
+    actorId: UUID?,
+  ): ProcurementVendorDto {
+    val code = dto.code.trim()
+    val name = dto.name.trim()
+    if (code.isEmpty() || name.isEmpty()) throw IllegalArgumentException("VENDOR_CODE_NAME_REQUIRED")
+    if (vendorRepository.findByHospitalIdAndCode(hospitalId, code) != null) throw IllegalArgumentException("VENDOR_CODE_EXISTS")
+    val vendor =
+      vendorRepository.save(
+        Vendor(
+          hospitalId = hospitalId,
+          code = code,
+          name = name,
+          contactPerson = dto.contactPerson,
+          phone = dto.phone,
+          email = dto.email,
+          address = dto.address,
+          taxId = dto.taxId,
+          isActive = dto.isActive ?: true,
+        ).also { it.createdBy = actorId },
+      )
+    return vendorView(vendor)
+  }
+
+  @Transactional
+  fun updateVendor(
+    id: UUID,
+    hospitalId: UUID,
+    dto: ProcurementVendorCreateDto,
+    actorId: UUID?,
+  ): ProcurementVendorDto {
+    val vendor = vendorRepository.findById(id).orElseThrow { IllegalArgumentException("VENDOR_NOT_FOUND") }
+    if (vendor.hospitalId != hospitalId) throw IllegalArgumentException("VENDOR_NOT_FOUND")
+    if (dto.code.isNotBlank() && dto.code.trim() != vendor.code) {
+      if (vendorRepository.findByHospitalIdAndCode(hospitalId, dto.code.trim()) != null) throw IllegalArgumentException("VENDOR_CODE_EXISTS")
+      vendor.code = dto.code.trim()
+    }
+    if (dto.name.isNotBlank()) vendor.name = dto.name.trim()
+    vendor.contactPerson = dto.contactPerson ?: vendor.contactPerson
+    vendor.phone = dto.phone ?: vendor.phone
+    vendor.email = dto.email ?: vendor.email
+    vendor.address = dto.address ?: vendor.address
+    vendor.taxId = dto.taxId ?: vendor.taxId
+    vendor.isActive = dto.isActive ?: vendor.isActive
+    vendor.updatedBy = actorId
+    return vendorView(vendorRepository.save(vendor))
+  }
+
+  @Transactional
+  fun createVendorPayment(
+    hospitalId: UUID,
+    dto: VendorPaymentCreateDto,
+    actorId: UUID?,
+  ): VendorPaymentView {
+    if (dto.amountInr.signum() <= 0) throw IllegalArgumentException("PAYMENT_AMOUNT_INVALID")
+    val vendor = vendorRepository.findById(dto.vendorId).orElseThrow { IllegalArgumentException("VENDOR_NOT_FOUND") }
+    if (vendor.hospitalId != hospitalId) throw IllegalArgumentException("VENDOR_NOT_FOUND")
+    dto.poId?.let { poId ->
+      val order = orderRepository.findByIdAndHospitalId(poId, hospitalId) ?: throw IllegalArgumentException("ORDER_NOT_FOUND")
+      if (order.vendorId != null && order.vendorId != dto.vendorId) throw IllegalArgumentException("PAYMENT_VENDOR_MISMATCH")
+    }
+    val payment =
+      vendorPaymentRepository.save(
+        VendorPayment(
+          hospitalId = hospitalId,
+          vendorId = dto.vendorId,
+          poId = dto.poId,
+          amountInr = dto.amountInr,
+          method =
+            dto.method
+              ?.trim()
+              ?.uppercase()
+              ?.ifEmpty { null } ?: "BANK_TRANSFER",
+          reference = dto.reference?.trim()?.ifEmpty { null },
+          paidAt = dto.paidAt ?: Instant.now(),
+          notes = dto.notes,
+        ).also { it.createdBy = actorId },
+      )
+    publish(
+      hospitalId,
+      "ops.vendor_payment_recorded",
+      "vendor_payment",
+      payment.id,
+      actorId,
+      mapOf("vendorId" to payment.vendorId.toString(), "amountInr" to payment.amountInr.toString(), "poId" to payment.poId?.toString()),
+    )
+    return vendorPaymentView(payment, vendor.name)
+  }
+
+  @Transactional(readOnly = true)
+  fun vendorPayments(hospitalId: UUID): List<VendorPaymentView> {
+    val vendors = vendorRepository.findByHospitalIdOrderByNameAsc(hospitalId).associateBy { it.id }
+    return vendorPaymentRepository.findByHospitalIdOrderByPaidAtDesc(hospitalId).map { payment ->
+      vendorPaymentView(payment, vendors[payment.vendorId]?.name)
+    }
+  }
 
   @Transactional(readOnly = true)
   fun vendorPerformance(hospitalId: UUID): List<VendorPerformanceView> {
@@ -220,7 +477,7 @@ class ProcurementService(
           vendorId = vendorId,
           orders = vendorOrders.size,
           received = received.size,
-          totalQar = vendorOrders.fold(BigDecimal.ZERO) { acc, order -> acc.add(order.totalQar) },
+          totalInr = vendorOrders.fold(BigDecimal.ZERO) { acc, order -> acc.add(order.totalInr) },
           avgLeadDays = if (leadDays.isEmpty()) null else leadDays.average(),
         )
       }
@@ -239,13 +496,56 @@ class ProcurementService(
       department = requisition.department,
       status = requisition.status,
       notes = requisition.notes,
-      lines = lines.map { RequisitionLineDto(it.itemCode, it.itemName, it.quantity, it.unitPriceQar) },
-      totalQar = lines.fold(BigDecimal.ZERO) { acc, line -> acc.add(line.unitPriceQar.multiply(BigDecimal.valueOf(line.quantity.toLong()))) },
+      lines = lines.map { RequisitionLineDto(it.itemCode, it.itemName, it.quantity, it.unitPriceInr, it.drugId) },
+      totalInr = lines.fold(BigDecimal.ZERO) { acc, line -> acc.add(line.unitPriceInr.multiply(BigDecimal.valueOf(line.quantity.toLong()))) },
     )
   }
 
-  private fun orderView(order: PurchaseOrder) =
-    OrderView(order.id, order.number, order.requisitionId, order.vendorId, order.status, order.totalQar, order.issuedAt)
+  private fun orderView(
+    order: PurchaseOrder,
+    lines: List<RequisitionLine> = lineRepository.findByRequisitionId(order.requisitionId),
+    vendorName: String? = order.vendorId?.let { vendorRepository.findById(it).orElse(null)?.name },
+  ) = OrderView(
+    id = order.id,
+    number = order.number,
+    requisitionId = order.requisitionId,
+    vendorId = order.vendorId,
+    status = order.status,
+    totalInr = order.totalInr,
+    issuedAt = order.issuedAt,
+    vendorName = vendorName,
+    lines = lines.map { RequisitionLineDto(it.itemCode, it.itemName, it.quantity, it.unitPriceInr, it.drugId) },
+  )
+
+  private fun vendorView(vendor: Vendor) =
+    ProcurementVendorDto(
+      id = vendor.id,
+      hospitalId = vendor.hospitalId,
+      code = vendor.code,
+      name = vendor.name,
+      contactPerson = vendor.contactPerson,
+      phone = vendor.phone,
+      email = vendor.email,
+      address = vendor.address,
+      taxId = vendor.taxId,
+      isActive = vendor.isActive,
+    )
+
+  private fun vendorPaymentView(
+    payment: VendorPayment,
+    vendorName: String?,
+  ) = VendorPaymentView(
+    id = payment.id,
+    hospitalId = payment.hospitalId,
+    vendorId = payment.vendorId,
+    vendorName = vendorName,
+    poId = payment.poId,
+    amountInr = payment.amountInr,
+    method = payment.method,
+    reference = payment.reference,
+    paidAt = payment.paidAt,
+    notes = payment.notes,
+  )
 
   private fun nextNumber(
     prefix: String,
@@ -599,6 +899,7 @@ class EdService(
     encounter.status = next
     encounter.resusActivated = encounter.resusActivated || next == "RESUS"
     if (next == "DISCHARGED") encounter.closedAt = Instant.now()
+    if (next == "DISCHARGED" || next == "ADMITTED") releaseBay(encounter, hospitalId, actorId)
     encounter.updatedBy = actorId
     val saved = encounterRepository.save(encounter)
     if (next == "DISCHARGED") {
@@ -694,6 +995,96 @@ class EdService(
   @Transactional(readOnly = true)
   fun bays(hospitalId: UUID): List<EdBayView> =
     bayRepository.findByHospitalIdOrderByCodeAsc(hospitalId).map { EdBayView(it.id, it.code, it.name, it.type, it.status) }
+
+  @Transactional
+  fun updateBay(
+    id: UUID,
+    hospitalId: UUID,
+    dto: EdBayDto,
+    actorId: UUID?,
+  ): EdBayView {
+    val bay = bayRepository.findByIdAndHospitalId(id, hospitalId) ?: throw IllegalArgumentException("ED_BAY_NOT_FOUND")
+    if (dto.code.isBlank() || dto.name.isBlank()) throw IllegalArgumentException("ED_BAY_FIELDS_REQUIRED")
+    val type = dto.type.trim().lowercase()
+    if (type !in setOf("resus", "acute", "minor")) throw IllegalArgumentException("ED_BAY_TYPE_INVALID")
+    val code = dto.code.trim()
+    val duplicate = bayRepository.findByHospitalIdAndCode(hospitalId, code)
+    if (duplicate != null && duplicate.id != id) throw IllegalArgumentException("ED_BAY_EXISTS")
+    bay.code = code
+    bay.name = dto.name.trim()
+    bay.type = type
+    bay.updatedBy = actorId
+    val saved = bayRepository.save(bay)
+    return EdBayView(saved.id, saved.code, saved.name, saved.type, saved.status)
+  }
+
+  @Transactional
+  fun freeBay(
+    id: UUID,
+    hospitalId: UUID,
+    actorId: UUID?,
+  ): EdBayView {
+    val bay = bayRepository.findByIdAndHospitalId(id, hospitalId) ?: throw IllegalArgumentException("ED_BAY_NOT_FOUND")
+    bay.status = "AVAILABLE"
+    bay.updatedBy = actorId
+    bayRepository.save(bay)
+    encounterRepository.findByHospitalIdAndBayId(hospitalId, id).forEach { encounter ->
+      if (encounter.status in ACTIVE_ED_STATUSES) {
+        encounter.bayId = null
+        encounter.updatedBy = actorId
+        encounterRepository.save(encounter)
+      }
+    }
+    return EdBayView(bay.id, bay.code, bay.name, bay.type, bay.status)
+  }
+
+  @Transactional
+  fun syncDisposition(
+    hospitalId: UUID,
+    patientId: UUID,
+    target: String,
+    actorId: UUID?,
+  ) {
+    encounterRepository
+      .findByHospitalIdAndPatientId(hospitalId, patientId)
+      .filter { it.status in ACTIVE_ED_STATUSES }
+      .forEach { encounter ->
+        when (target) {
+          "in_treatment" -> {
+            if (encounter.status == "WAITING" || encounter.status == "RESUS") encounter.status = "IN_TREATMENT"
+          }
+
+          "admitted" -> {
+            encounter.status = "ADMITTED"
+            releaseBay(encounter, hospitalId, actorId)
+          }
+
+          "discharged" -> {
+            encounter.status = "DISCHARGED"
+            encounter.closedAt = Instant.now()
+            releaseBay(encounter, hospitalId, actorId)
+          }
+        }
+        encounter.updatedBy = actorId
+        encounterRepository.save(encounter)
+      }
+  }
+
+  private fun releaseBay(
+    encounter: EdEncounter,
+    hospitalId: UUID,
+    actorId: UUID?,
+  ) {
+    encounter.bayId?.let { bayId ->
+      bayRepository.findByIdAndHospitalId(bayId, hospitalId)?.let { bay ->
+        if (bay.status == "OCCUPIED") {
+          bay.status = "AVAILABLE"
+          bay.updatedBy = actorId
+          bayRepository.save(bay)
+        }
+      }
+    }
+  }
 
   @Transactional
   fun assignBay(
@@ -817,4 +1208,8 @@ class EdService(
       encounter.bayId,
       encounter.traumaActivated,
     )
+
+  companion object {
+    private val ACTIVE_ED_STATUSES = setOf("WAITING", "RESUS", "IN_TREATMENT")
+  }
 }

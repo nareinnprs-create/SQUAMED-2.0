@@ -39,10 +39,10 @@ describe('buildCreatePayload', () => {
   });
 
   it('casts number fields', () => {
-    expect(buildCreatePayload('charge-items', { code: 'CONS', name: 'Consultation', priceQar: '12.5' })).toEqual({
+    expect(buildCreatePayload('charge-items', { code: 'CONS', name: 'Consultation', priceInr: '12.5' })).toEqual({
       code: 'CONS',
       name: 'Consultation',
-      priceQar: 12.5,
+      priceInr: 12.5,
     });
   });
 

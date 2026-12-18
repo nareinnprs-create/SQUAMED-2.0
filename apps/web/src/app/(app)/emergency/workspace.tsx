@@ -17,9 +17,11 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  t,
 } from '@squamed/ui';
 import type { BadgeVariant } from '@squamed/ui';
 import { Can } from '@/components/can';
+import { humanizeLabel } from '@/lib/labels';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 
 interface Registration {
@@ -32,6 +34,12 @@ interface Registration {
   triageEsi: number | null;
   priority: string;
   admittedAdmissionId: string | null;
+  emsAgency?: string | null;
+  emsUnit?: string | null;
+  emsContact?: string | null;
+  mlcFlag?: boolean;
+  mlcNotes?: string | null;
+  policeIntimatedAt?: string | null;
 }
 
 interface EdEncounter {
@@ -84,11 +92,23 @@ const ESI_LABEL: Record<number, string> = {
   5: '5 - Non-urgent',
 };
 
+const ARRIVAL_LABELS: Record<string, string> = {
+  walk_in: 'Walk-in',
+  ambulance: 'Ambulance',
+  transfer: 'Transfer',
+};
+
+const BAY_TYPES = ['resus', 'acute', 'minor'];
+
 function esiTone(level: number | null): BadgeVariant {
   if (level === 1) return 'critical';
   if (level === 2) return 'warning';
   if (level === 3) return 'information';
   return 'neutral';
+}
+
+function bayTone(status: string): BadgeVariant {
+  return status.toUpperCase() === 'OCCUPIED' ? 'warning' : 'success';
 }
 
 const fullName = (p: PatientSummary | null | undefined) =>
@@ -142,13 +162,15 @@ export function EmergencyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
 
   // Resolve patient names for the rows on screen (the registration view carries ids only).
   useEffect(() => {
-    const missing = [...new Set([...registrations, ...encounters].map((r) => r.patientId))].filter((id) => id && !names[id]);
+    const missing = [...new Set([...registrations, ...encounters].map((r) => r.patientId))].filter(
+      (id) => id && names[id] === undefined,
+    );
     if (missing.length === 0) return;
     let cancelled = false;
     void Promise.all(
       missing.slice(0, 20).map((id) =>
         apiFetch<PatientSummary>(`/patients/${id}`)
-          .then((p) => [id, fullName(p)] as const)
+          .then((p) => [id, fullName(p) || id.slice(0, 8)] as const)
           .catch(() => [id, id.slice(0, 8)] as const),
       ),
     ).then((pairs) => {
@@ -167,7 +189,17 @@ export function EmergencyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
   const [selected, setSelected] = useState<PatientSummary | null>(null);
   const [arrivalMode, setArrivalMode] = useState('walk_in');
   const [complaint, setComplaint] = useState('');
+  const [emsAgency, setEmsAgency] = useState('');
+  const [emsUnit, setEmsUnit] = useState('');
+  const [emsContact, setEmsContact] = useState('');
+  const [arrivalMlc, setArrivalMlc] = useState(false);
+  const [arrivalMlcNotes, setArrivalMlcNotes] = useState('');
   const [busy, setBusy] = useState(false);
+
+  function openArrival() {
+    setError(null);
+    setArrivalOpen(true);
+  }
 
   async function searchPatients() {
     if (query.trim().length < 2) {
@@ -192,6 +224,11 @@ export function EmergencyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
           patientId: selected.id,
           arrivalMode,
           presentingComplaint: complaint || undefined,
+          emsAgency: emsAgency || undefined,
+          emsUnit: emsUnit || undefined,
+          emsContact: emsContact || undefined,
+          mlcFlag: arrivalMlc || undefined,
+          mlcNotes: arrivalMlcNotes || undefined,
         }),
       });
       setArrivalOpen(false);
@@ -199,6 +236,12 @@ export function EmergencyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
       setQuery('');
       setResults([]);
       setComplaint('');
+      setArrivalMode('walk_in');
+      setEmsAgency('');
+      setEmsUnit('');
+      setEmsContact('');
+      setArrivalMlc(false);
+      setArrivalMlcNotes('');
       setNotice(`${fullName(selected)} registered in the emergency department`);
       await load();
     } catch (e) {
@@ -270,10 +313,10 @@ export function EmergencyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
         method: 'PATCH',
         body: JSON.stringify({ status }),
       });
-      setNotice(`${names[registration.patientId] ?? 'Patient'} ${status.replace('_', ' ')}`);
+      setNotice(`${names[registration.patientId] ?? 'Patient'} — ${humanizeLabel(status)}`);
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : `Failed to set ${status}`);
+      setError(e instanceof Error ? e.message : `Failed to set ${humanizeLabel(status)}`);
     } finally {
       setBusy(false);
     }
@@ -304,6 +347,43 @@ export function EmergencyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
     }
   }
 
+  // --- MLC / police intimation ---------------------------------------------
+  const [mlcTarget, setMlcTarget] = useState<Registration | null>(null);
+  const [mlcFlag, setMlcFlag] = useState(false);
+  const [mlcNotes, setMlcNotes] = useState('');
+  const [policeIntimated, setPoliceIntimated] = useState(false);
+
+  function openMlc(registration: Registration) {
+    setError(null);
+    setMlcTarget(registration);
+    setMlcFlag(Boolean(registration.mlcFlag));
+    setMlcNotes(registration.mlcNotes ?? '');
+    setPoliceIntimated(Boolean(registration.policeIntimatedAt));
+  }
+
+  async function saveMlc() {
+    if (!mlcTarget) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await apiFetch(`/emergency/registrations/${mlcTarget.id}/mlc`, {
+        method: 'PATCH',
+        body: JSON.stringify({
+          mlcFlag,
+          mlcNotes: mlcNotes || undefined,
+          policeIntimated,
+        }),
+      });
+      setMlcTarget(null);
+      setNotice('MLC / police intimation updated');
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to update the MLC details');
+    } finally {
+      setBusy(false);
+    }
+  }
+
   // --- bays -----------------------------------------------------------------
   const [bayEncounterId, setBayEncounterId] = useState('');
   const [bayId, setBayId] = useState('');
@@ -323,6 +403,68 @@ export function EmergencyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
       await load();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to allocate the bay');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const [bayOpen, setBayOpen] = useState(false);
+  const [editingBay, setEditingBay] = useState<Bay | null>(null);
+  const [bayForm, setBayForm] = useState({ code: '', name: '', type: 'acute' });
+
+  function openBayModal(bay: Bay | null = null) {
+    setError(null);
+    setEditingBay(bay);
+    setBayForm(bay ? { code: bay.code, name: bay.name, type: bay.type } : { code: '', name: '', type: 'acute' });
+    setBayOpen(true);
+  }
+
+  async function saveBay() {
+    setBusy(true);
+    setError(null);
+    try {
+      if (editingBay) {
+        await apiFetch(`/ops/ed/bays/${editingBay.id}`, { method: 'PUT', body: JSON.stringify(bayForm) });
+      } else {
+        await apiFetch('/ops/ed/bays', { method: 'POST', body: JSON.stringify(bayForm) });
+      }
+      setBayOpen(false);
+      setEditingBay(null);
+      setNotice(editingBay ? 'Bay updated' : 'Bay added');
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to save the bay');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function freeBay(bay: Bay) {
+    setBusy(true);
+    setError(null);
+    try {
+      await apiFetch(`/ops/ed/bays/${bay.id}/free`, { method: 'POST', body: '{}' });
+      setNotice(`${bay.name} freed`);
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to free the bay');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function transitionEncounter(encounter: EdEncounter, status: string) {
+    setBusy(true);
+    setError(null);
+    try {
+      await apiFetch(`/ops/ed/encounters/${encounter.id}/status`, {
+        method: 'PATCH',
+        body: JSON.stringify({ status }),
+      });
+      setNotice(`${names[encounter.patientId] ?? 'Patient'} — ${humanizeLabel(status)}`);
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to update the ED encounter');
     } finally {
       setBusy(false);
     }
@@ -361,26 +503,20 @@ export function EmergencyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
   }
 
   const openRegistrations = registrations.filter((r) => r.status !== 'discharged' && r.status !== 'admitted');
+  const availableBays = bays.filter((b) => b.status.toUpperCase() === 'AVAILABLE');
 
   return (
     <div style={{ padding: 24 }}>
       <PageHeader
-        title="Emergency"
-        description="Arrivals, triage, the ED board and mass-casualty state."
+        title={t('Emergency')}
+        description={t('Arrivals, triage, the ED board and mass-casualty state.')}
         actions={
           <div style={{ display: 'flex', gap: 8 }}>
             <Button variant="outline" onClick={() => void load()}>
-              Refresh
+              {t('Refresh')}
             </Button>
             <Can anyOf="emergency:write:emergency">
-              <Button
-                onClick={() => {
-                  setError(null);
-                  setArrivalOpen(true);
-                }}
-              >
-                Register arrival
-              </Button>
+              <Button onClick={openArrival}>{t('Register arrival')}</Button>
             </Can>
           </div>
         }
@@ -412,31 +548,51 @@ export function EmergencyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
         <ContentPanel>
           <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Arrivals</h2>
           <Table>
-            <TableHead>
+            <TableHeader>
               <TableRow>
-                <TableHeader>Patient</TableHeader>
-                <TableHeader>Complaint</TableHeader>
-                <TableHeader>Arrival</TableHeader>
-                <TableHeader>ESI</TableHeader>
-                <TableHeader>Status</TableHeader>
-                <TableHeader />
+                <TableHead>{t('Patient')}</TableHead>
+                <TableHead>{t('Complaint')}</TableHead>
+                <TableHead>Arrival</TableHead>
+                <TableHead>ESI</TableHead>
+                <TableHead>{t('Status')}</TableHead>
+                <TableHead>{t('MLC')}</TableHead>
+                <TableHead />
               </TableRow>
-            </TableHead>
+            </TableHeader>
             <TableBody>
               {openRegistrations.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={6}>No patients in the department.</TableCell>
+                  <TableCell colSpan={7}>No patients in the department.</TableCell>
                 </TableRow>
               ) : null}
               {openRegistrations.map((r) => (
                 <TableRow key={r.id}>
                   <TableCell>{names[r.patientId] ?? r.patientId.slice(0, 8)}</TableCell>
                   <TableCell>{r.presentingComplaint ?? '—'}</TableCell>
-                  <TableCell>{r.arrivalMode.replace('_', ' ')}</TableCell>
+                  <TableCell>
+                    {ARRIVAL_LABELS[r.arrivalMode] ?? humanizeLabel(r.arrivalMode)}
+                    {r.emsAgency || r.emsUnit ? (
+                      <div style={{ fontSize: 12, color: 'var(--sq-fg-muted)' }}>
+                        {[r.emsAgency, r.emsUnit, r.emsContact].filter(Boolean).join(' · ')}
+                      </div>
+                    ) : null}
+                  </TableCell>
                   <TableCell>
                     {r.triageEsi ? <Badge variant={esiTone(r.triageEsi)}>{ESI_LABEL[r.triageEsi] ?? r.triageEsi}</Badge> : '—'}
                   </TableCell>
-                  <TableCell>{r.status.replace('_', ' ')}</TableCell>
+                  <TableCell>{humanizeLabel(r.status)}</TableCell>
+                  <TableCell>
+                    {r.mlcFlag ? (
+                      <div style={{ display: 'grid', gap: 4 }}>
+                        <Badge variant="critical">{t('MLC')}</Badge>
+                        <span style={{ fontSize: 11, color: 'var(--sq-fg-muted)' }}>
+                          {r.policeIntimatedAt ? 'Police informed' : 'Police not informed'}
+                        </span>
+                      </div>
+                    ) : (
+                      '—'
+                    )}
+                  </TableCell>
                   <TableCell>
                     <Can anyOf="emergency:write:emergency">
                       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
@@ -451,10 +607,13 @@ export function EmergencyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
                           </Button>
                         ) : null}
                         <Button size="sm" variant="outline" disabled={busy} onClick={() => void requestAdmission(r)}>
-                          Admit
+                          {t('Admit')}
                         </Button>
                         <Button size="sm" variant="outline" disabled={busy} onClick={() => void setStatus(r, 'discharged')}>
-                          Discharge
+                          {t('Discharge')}
+                        </Button>
+                        <Button size="sm" variant="outline" disabled={busy} onClick={() => openMlc(r)}>
+                          {t('MLC')}
                         </Button>
                       </div>
                     </Can>
@@ -468,19 +627,20 @@ export function EmergencyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
         <ContentPanel>
           <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>ED board</h2>
           <Table>
-            <TableHead>
+            <TableHeader>
               <TableRow>
-                <TableHeader>Patient</TableHeader>
-                <TableHeader>Complaint</TableHeader>
-                <TableHeader>Triage</TableHeader>
-                <TableHeader>Status</TableHeader>
-                <TableHeader>Bay</TableHeader>
+                <TableHead>{t('Patient')}</TableHead>
+                <TableHead>{t('Complaint')}</TableHead>
+                <TableHead>Triage</TableHead>
+                <TableHead>{t('Status')}</TableHead>
+                <TableHead>{t('Bay')}</TableHead>
+                <TableHead />
               </TableRow>
-            </TableHead>
+            </TableHeader>
             <TableBody>
               {encounters.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={5}>No ED encounters.</TableCell>
+                  <TableCell colSpan={6}>No ED encounters.</TableCell>
                 </TableRow>
               ) : null}
               {encounters.map((e) => (
@@ -490,8 +650,24 @@ export function EmergencyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
                   <TableCell>
                     <Badge variant={esiTone(e.triageLevel)}>{ESI_LABEL[e.triageLevel] ?? e.triageLevel}</Badge>
                   </TableCell>
-                  <TableCell>{e.status.replace('_', ' ')}</TableCell>
+                  <TableCell>{humanizeLabel(e.status)}</TableCell>
                   <TableCell>{bays.find((b) => b.id === e.bayId)?.name ?? '—'}</TableCell>
+                  <TableCell>
+                    <Can anyOf="ops:write:ed">
+                      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                        {e.status.toUpperCase() === 'WAITING' || e.status.toUpperCase() === 'RESUS' ? (
+                          <Button size="sm" variant="outline" disabled={busy} onClick={() => void transitionEncounter(e, 'IN_TREATMENT')}>
+                            Start treatment
+                          </Button>
+                        ) : null}
+                        {e.status.toUpperCase() !== 'DISCHARGED' && e.status.toUpperCase() !== 'ADMITTED' ? (
+                          <Button size="sm" variant="outline" disabled={busy} onClick={() => void transitionEncounter(e, 'DISCHARGED')}>
+                            {t('Discharge')}
+                          </Button>
+                        ) : null}
+                      </div>
+                    </Can>
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -499,13 +675,32 @@ export function EmergencyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
         </ContentPanel>
 
         <ContentPanel>
-          <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Bays</h2>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+            <h2 style={{ margin: 0, fontSize: 16 }}>Bays</h2>
+            <Can anyOf="ops:write:ed">
+              <Button size="sm" variant="outline" onClick={() => openBayModal()}>
+                Add bay
+              </Button>
+            </Can>
+          </div>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
             {bays.length === 0 ? <span style={{ fontSize: 13, color: 'var(--sq-fg-muted)' }}>No bays configured.</span> : null}
             {bays.map((b) => (
-              <Badge key={b.id} variant={b.status?.toLowerCase() === 'occupied' ? 'warning' : 'success'}>
-                {b.name} · {b.status}
-              </Badge>
+              <div key={b.id} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                <Badge variant={bayTone(b.status)}>
+                  {b.name} · {humanizeLabel(b.type)} · {humanizeLabel(b.status)}
+                </Badge>
+                <Can anyOf="ops:write:ed">
+                  <Button size="sm" variant="outline" disabled={busy} onClick={() => openBayModal(b)}>
+                    {t('Edit')}
+                  </Button>
+                  {b.status.toUpperCase() !== 'AVAILABLE' ? (
+                    <Button size="sm" variant="outline" disabled={busy} onClick={() => void freeBay(b)}>
+                      Free
+                    </Button>
+                  ) : null}
+                </Can>
+              </div>
             ))}
           </div>
           <Can anyOf="ops:write:ed">
@@ -521,9 +716,9 @@ export function EmergencyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
                 </Select>
               </div>
               <div style={{ width: 200 }}>
-                <Select label="Bay" value={bayId} onChange={(e) => setBayId(e.target.value)}>
+                <Select label={t('Bay')} value={bayId} onChange={(e) => setBayId(e.target.value)}>
                   <option value="">Choose a bay</option>
-                  {bays.map((b) => (
+                  {availableBays.map((b) => (
                     <option key={b.id} value={b.id}>
                       {b.name}
                     </option>
@@ -555,15 +750,15 @@ export function EmergencyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
       <Modal
         open={arrivalOpen}
         onClose={() => setArrivalOpen(false)}
-        title="Register arrival"
+        title={t('Register arrival')}
         description="Search the patient, record how they arrived and why."
         footer={
           <>
             <Button variant="outline" onClick={() => setArrivalOpen(false)}>
-              Cancel
+              {t('Cancel')}
             </Button>
             <Button loading={busy} disabled={!selected} onClick={() => void registerArrival()}>
-              Register
+              {t('Register')}
             </Button>
           </>
         }
@@ -573,14 +768,14 @@ export function EmergencyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
           <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end' }}>
             <div style={{ flex: 1 }}>
               <Input
-                label="Patient search"
+                label={t('Patient search')}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Name, MRN or phone"
+                placeholder={t('Name, MRN or phone')}
               />
             </div>
             <Button variant="outline" onClick={() => void searchPatients()}>
-              Search
+              {t('Search')}
             </Button>
           </div>
           {results.length > 0 ? (
@@ -599,14 +794,33 @@ export function EmergencyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
           <Select label="Arrival mode" value={arrivalMode} onChange={(e) => setArrivalMode(e.target.value)}>
             <option value="walk_in">Walk-in</option>
             <option value="ambulance">Ambulance</option>
-            <option value="transfer">Transfer</option>
+            <option value="transfer">{t('Transfer')}</option>
           </Select>
+          {arrivalMode !== 'walk_in' ? (
+            <>
+              <Input label="EMS agency" value={emsAgency} onChange={(e) => setEmsAgency(e.target.value)} />
+              <Input label="EMS unit / call sign" value={emsUnit} onChange={(e) => setEmsUnit(e.target.value)} />
+              <Input label="EMS contact phone" value={emsContact} onChange={(e) => setEmsContact(e.target.value)} />
+            </>
+          ) : null}
           <Input
             label="Presenting complaint"
             value={complaint}
             onChange={(e) => setComplaint(e.target.value)}
             placeholder="e.g. chest pain, shortness of breath"
           />
+          <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 14 }}>
+            <input type="checkbox" checked={arrivalMlc} onChange={(e) => setArrivalMlc(e.target.checked)} />
+            Medico-legal / police case (MLC)
+          </label>
+          {arrivalMlc ? (
+            <Input
+              label={t('MLC / police notes')}
+              value={arrivalMlcNotes}
+              onChange={(e) => setArrivalMlcNotes(e.target.value)}
+              placeholder="Police station, brought by, injury details"
+            />
+          ) : null}
         </Stack>
       </Modal>
 
@@ -618,7 +832,7 @@ export function EmergencyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
         footer={
           <>
             <Button variant="outline" onClick={() => setTriageTarget(null)}>
-              Cancel
+              {t('Cancel')}
             </Button>
             <Button loading={busy} onClick={() => void submitTriage()}>
               Save triage
@@ -635,10 +849,10 @@ export function EmergencyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
               </option>
             ))}
           </Select>
-          <Select label="Category" value={category} onChange={(e) => setCategory(e.target.value)}>
+          <Select label={t('Category')} value={category} onChange={(e) => setCategory(e.target.value)}>
             <option value="resuscitation">Resuscitation</option>
-            <option value="emergency">Emergency</option>
-            <option value="urgent">Urgent</option>
+            <option value="emergency">{t('Emergency')}</option>
+            <option value="urgent">{t('Urgent')}</option>
             <option value="semi_urgent">Semi-urgent</option>
             <option value="non_urgent">Non-urgent</option>
           </Select>
@@ -648,6 +862,68 @@ export function EmergencyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
             Vital-sign triggers present
           </label>
           <Input label="Acuity notes" value={acuity} onChange={(e) => setAcuity(e.target.value)} placeholder="Observations, red flags" />
+        </Stack>
+      </Modal>
+
+      <Modal
+        open={Boolean(mlcTarget)}
+        onClose={() => setMlcTarget(null)}
+        title="MLC / police intimation"
+        description={mlcTarget ? names[mlcTarget.patientId] ?? mlcTarget.patientId.slice(0, 8) : undefined}
+        footer={
+          <>
+            <Button variant="outline" onClick={() => setMlcTarget(null)}>
+              {t('Cancel')}
+            </Button>
+            <Button loading={busy} onClick={() => void saveMlc()}>
+              {t('Save')}
+            </Button>
+          </>
+        }
+      >
+        <Stack gap={12}>
+          {error ? <StatusIndicator tone="critical" label={error} /> : null}
+          <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 14 }}>
+            <input type="checkbox" checked={mlcFlag} onChange={(e) => setMlcFlag(e.target.checked)} />
+            Medico-legal case (MLC)
+          </label>
+          <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 14 }}>
+            <input type="checkbox" checked={policeIntimated} onChange={(e) => setPoliceIntimated(e.target.checked)} />
+            Police informed
+          </label>
+          <Input label={t('MLC / police notes')} value={mlcNotes} onChange={(e) => setMlcNotes(e.target.value)} />
+          <span style={{ fontSize: 12, color: 'var(--sq-fg-muted)' }}>
+            The statutory MLC register is maintained under Quality &amp; Registers.
+          </span>
+        </Stack>
+      </Modal>
+
+      <Modal
+        open={bayOpen}
+        onClose={() => setBayOpen(false)}
+        title={editingBay ? 'Edit bay' : 'Add bay'}
+        footer={
+          <>
+            <Button variant="outline" onClick={() => setBayOpen(false)}>
+              {t('Cancel')}
+            </Button>
+            <Button loading={busy} disabled={!bayForm.code.trim() || !bayForm.name.trim()} onClick={() => void saveBay()}>
+              Save bay
+            </Button>
+          </>
+        }
+      >
+        <Stack gap={12}>
+          {error ? <StatusIndicator tone="critical" label={error} /> : null}
+          <Input label="Bay code" value={bayForm.code} onChange={(e) => setBayForm({ ...bayForm, code: e.target.value })} />
+          <Input label="Bay name" value={bayForm.name} onChange={(e) => setBayForm({ ...bayForm, name: e.target.value })} />
+          <Select label="Bay type" value={bayForm.type} onChange={(e) => setBayForm({ ...bayForm, type: e.target.value })}>
+            {BAY_TYPES.map((type) => (
+              <option key={type} value={type}>
+                {humanizeLabel(type)}
+              </option>
+            ))}
+          </Select>
         </Stack>
       </Modal>
     </div>

@@ -103,11 +103,11 @@ Check 'two departments configured' ($null -ne $d1 -and $null -ne $d2)
 $bed1 = (Api POST "/api/v1/hospital-config/hospitals/$h/beds" @{ label = "EXD-$s-1"; type = 'General'; status = 'available' } $admin).data
 $bed2 = (Api POST "/api/v1/hospital-config/hospitals/$h/beds" @{ label = "EXD-$s-2"; type = 'General'; status = 'available' } $admin).data
 Check 'beds configured' ($null -ne $bed1.id -and $null -ne $bed2.id)
-$ci = (Api POST '/api/v1/master-data/charge-items' @{ code = "EXD-CI-$s"; name = "Exit consult $s"; priceQar = 100.0 } $admin).data
-$pl = (Api POST '/api/v1/master-data/price-lists' @{ code = "EXD-PL-$s"; name = "Standard $s"; currency = 'QAR'; hospitalId = $h } $admin).data
-$null = Api POST "/api/v1/master-data/price-lists/$($pl.id)/items" @{ chargeItemId = $ci.id; priceQar = 85.5 } $admin
+$ci = (Api POST '/api/v1/master-data/charge-items' @{ code = "EXD-CI-$s"; name = "Exit consult $s"; priceInr = 100.0 } $admin).data
+$pl = (Api POST '/api/v1/master-data/price-lists' @{ code = "EXD-PL-$s"; name = "Standard $s"; currency = 'INR'; hospitalId = $h } $admin).data
+$null = Api POST "/api/v1/master-data/price-lists/$($pl.id)/items" @{ chargeItemId = $ci.id; priceInr = 85.5 } $admin
 $plItems = (Api GET "/api/v1/master-data/price-lists/$($pl.id)/items" $null $admin).data
-Check 'price list with priced item' ($plItems.Count -eq 1 -and $plItems[0].priceQar -eq 85.5)
+Check 'price list with priced item' ($plItems.Count -eq 1 -and $plItems[0].priceInr -eq 85.5)
 
 # 3 staff: doctor (patients/tasks/consent/notifications), nurse (no cosign), auditor (cosign)
 $docEmail = "exit-doc-$s@test.local"
@@ -184,9 +184,9 @@ $inApp = (Api POST '/api/v1/notifications/send' @{ patientId = $survivorId; reci
 $inbox = (Api GET '/api/v1/notifications' $null $doctor).data
 Check 'in-app notification delivered to doctor inbox' ($inApp.status -eq 'SENT' -and @($inbox | Where-Object { $_.title -eq "Merged record ready $s" }).Count -gt 0)
 $sms = (Api POST '/api/v1/notifications/send' @{ patientId = $survivorId; channel = 'sms'; type = 'appointment'; title = "Merged record ready $s"; body = 'verify the merged record'; recipientAddress = "+97455$s" } $doctor).data
-Check 'SMS request recorded (honest skip, no provider - E2)' ($sms.status -eq 'SKIPPED_NO_PROVIDER')
+Check 'SMS request recorded (sandbox provider)' ($sms.status -eq 'SENT' -and $sms.provider -eq 'sandbox')
 $ledger = (Api GET "/api/v1/notifications/requests?patientId=$survivorId" $null $doctor).data
-Check 'dispatch ledger holds both notification rows' (@($ledger | Where-Object { $_.channel -eq 'in_app' -and $_.status -eq 'SENT' }).Count -ge 1 -and @($ledger | Where-Object { $_.channel -eq 'sms' -and $_.status -eq 'SKIPPED_NO_PROVIDER' }).Count -ge 1)
+Check 'dispatch ledger holds both notification rows' (@($ledger | Where-Object { $_.channel -eq 'in_app' -and $_.status -eq 'SENT' }).Count -ge 1 -and @($ledger | Where-Object { $_.channel -eq 'sms' -and $_.status -eq 'SENT' -and $_.provider -eq 'sandbox' }).Count -ge 1)
 
 # 9 every step visible in the audit viewer (auditor sees the hospital's tenant chain).
 # Guaranteed $h-chain rows: 2 doctor patient creates + allergy add + history add (>= 4 rows;

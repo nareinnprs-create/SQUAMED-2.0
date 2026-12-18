@@ -14,6 +14,7 @@ import {
   TabsContent,
   TabsList,
   TabsTrigger,
+  t,
 } from '@squamed/ui';
 
 export type KioskToken = {
@@ -159,8 +160,8 @@ export function KioskWorkspace({
   return (
     <div style={{ padding: 24 }}>
       <PageHeader
-        title="Self-service kiosk"
-        description="Check in with ABHA, ABHA address or mobile number and print your queue token."
+        title={t('Self-service kiosk')}
+        description={t('Check in with ABHA, ABHA address or mobile number and print your queue token.')}
       />
       <style>{PRINT_CSS}</style>
       <Tabs value={tab} onValueChange={setTab}>
@@ -178,8 +179,8 @@ export function KioskWorkspace({
                     value={identifierType}
                     onChange={(e) => setIdentifierType(e.target.value as IdentifierType)}
                   >
-                    <option value="abha">ABHA number</option>
-                    <option value="abha_address">ABHA address</option>
+                    <option value="abha">{t('ABHA number')}</option>
+                    <option value="abha_address">{t('ABHA address')}</option>
                     <option value="mobile">Mobile number</option>
                   </Select>
                   <Input

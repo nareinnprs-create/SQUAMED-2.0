@@ -2,7 +2,9 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
-import { Badge, ContentPanel, PageHeader, Stack, StatusIndicator } from '@squamed/ui';
+import { Badge, ContentPanel, PageHeader, Stack, StatusIndicator,
+  t,
+} from '@squamed/ui';
 import { useApi } from '../../../../../lib/use-api';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 
@@ -57,7 +59,7 @@ export default function PatientJourneyPage() {
 
   return (
     <div style={{ padding: 24 }}>
-      <PageHeader title="Patient journey" description="Registration, emergency, consultation, admission, diagnostics and pharmacy — one timeline." />
+      <PageHeader title={t('Patient journey')} description={t('Registration, emergency, consultation, admission, diagnostics and pharmacy — one timeline.')} />
       {error ? <StatusIndicator tone="critical" label={error} /> : null}
       {entries.length === 0 ? (
         <ContentPanel>

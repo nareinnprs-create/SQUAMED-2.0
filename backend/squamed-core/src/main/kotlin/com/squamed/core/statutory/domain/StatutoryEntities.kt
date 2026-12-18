@@ -29,7 +29,7 @@ class MlcCase(
   @Column(name = "informed_police_at")
   var informedPoliceAt: Instant? = null,
   @Column(name = "status", nullable = false, length = 20)
-  var status: String = "open",
+  var status: String = "OPEN",
   @Column(name = "notes", columnDefinition = "text")
   var notes: String? = null,
   @Column(name = "registered_by")
@@ -117,7 +117,7 @@ class IdspNotification(
   @Column(name = "notified_at", nullable = false)
   var notifiedAt: Instant,
   @Column(name = "status", nullable = false, length = 20)
-  var status: String = "notified",
+  var status: String = "NOTIFIED",
   @Column(name = "notes", columnDefinition = "text")
   var notes: String? = null,
   @Column(name = "registered_by")

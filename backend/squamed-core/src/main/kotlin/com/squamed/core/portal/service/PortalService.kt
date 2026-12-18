@@ -16,11 +16,15 @@ import com.squamed.core.portal.api.PortalAccountLinkDto
 import com.squamed.core.portal.api.PortalAppointmentView
 import com.squamed.core.portal.api.PortalBillView
 import com.squamed.core.portal.api.PortalCarePlanView
+import com.squamed.core.portal.api.PortalChannelOptInDto
+import com.squamed.core.portal.api.PortalConsentCaptureDto
+import com.squamed.core.portal.api.PortalConsentView
 import com.squamed.core.portal.api.PortalDischargeView
 import com.squamed.core.portal.api.PortalDoctorView
 import com.squamed.core.portal.api.PortalMeView
 import com.squamed.core.portal.api.PortalNotificationView
 import com.squamed.core.portal.api.PortalPrescriptionView
+import com.squamed.core.portal.api.PortalProfileUpdateDto
 import com.squamed.core.portal.api.PortalPushSubscriptionView
 import com.squamed.core.portal.api.PortalReportView
 import com.squamed.core.portal.api.PortalSlotView
@@ -62,6 +66,7 @@ class PortalService(
   private val billingService: BillingService,
   private val schedulingService: SchedulingService,
   private val userProfileRepository: UserProfileRepository,
+  private val consentService: com.squamed.core.consent.service.ConsentService,
   @Value("\${squamed.portal.push.vapid-public:}") private val vapidPublicKey: String = "",
 ) {
   @Transactional
@@ -87,6 +92,150 @@ class PortalService(
 
   @Transactional(readOnly = true)
   fun meFor(userId: UUID): PortalMeView = me(accountFor(userId))
+
+  @Transactional
+  fun updateProfile(
+    userId: UUID,
+    dto: PortalProfileUpdateDto,
+  ): PortalMeView {
+    val account = accountFor(userId)
+    val patient = patientRepository.findById(account.patientId).orElseThrow { IllegalArgumentException("PATIENT_NOT_FOUND") }
+    dto.phone?.let { raw ->
+      val value = raw.trim()
+      if (value.isNotEmpty() && !Regex("^[0-9+\\-\\s()]{6,20}$").matches(value)) throw IllegalArgumentException("PORTAL_PHONE_INVALID")
+      patient.phone = value.ifEmpty { null }
+    }
+    dto.alternatePhone?.let { raw ->
+      val value = raw.trim()
+      if (value.isNotEmpty() && !Regex("^[0-9+\\-\\s()]{6,20}$").matches(value)) throw IllegalArgumentException("PORTAL_PHONE_INVALID")
+      patient.alternatePhone = value.ifEmpty { null }
+    }
+    dto.email?.let { raw ->
+      val value = raw.trim()
+      if (value.isNotEmpty() && !Regex("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$").matches(value)) throw IllegalArgumentException("PORTAL_EMAIL_INVALID")
+      patient.email = value.ifEmpty { null }
+    }
+    dto.addressLine1?.let { patient.addressLine1 = it.trim().take(300).ifEmpty { null } }
+    dto.city?.let { patient.city = it.trim().take(100).ifEmpty { null } }
+    dto.postalCode?.let { patient.postalCode = it.trim().take(20).ifEmpty { null } }
+    dto.languagePreference?.let { raw ->
+      val value = raw.trim().ifEmpty { null } ?: return@let
+      if (value.length > 30) throw IllegalArgumentException("PORTAL_LANGUAGE_INVALID")
+      patient.languagePreference = value
+    }
+    dto.communicationPreference?.let { raw ->
+      val value = raw.trim().lowercase().ifEmpty { null } ?: return@let
+      if (value !in setOf("phone", "sms", "whatsapp", "email")) throw IllegalArgumentException("PORTAL_COMMUNICATION_PREFERENCE_INVALID")
+      patient.communicationPreference = value
+    }
+    patient.updatedBy = userId
+    patientRepository.save(patient)
+    var accountChanged = false
+    dto.abhaNumber?.let { raw ->
+      val value = raw.trim()
+      if (value.isEmpty()) {
+        account.abhaNumber = null
+      } else {
+        if (!Regex("^\\d{2}-?\\d{4}-?\\d{4}-?\\d{4}$").matches(value)) throw IllegalArgumentException("ABHA_NUMBER_INVALID")
+        account.abhaNumber = value
+      }
+      accountChanged = true
+    }
+    dto.abhaAddress?.let { raw ->
+      val value = raw.trim()
+      if (value.isEmpty()) {
+        account.abhaAddress = null
+      } else {
+        if (!Regex("^[A-Za-z0-9._-]{4,}@[A-Za-z0-9.-]+$").matches(value)) throw IllegalArgumentException("ABHA_ADDRESS_INVALID")
+        account.abhaAddress = value
+      }
+      accountChanged = true
+    }
+    if (accountChanged) {
+      account.updatedBy = userId
+      accountRepository.save(account)
+    }
+    return me(account)
+  }
+
+  @Transactional
+  fun cancelAppointment(
+    userId: UUID,
+    appointmentId: UUID,
+  ): PortalAppointmentView {
+    val account = accountFor(userId)
+    val appointment =
+      appointmentRepository.findById(appointmentId).orElseThrow { IllegalArgumentException("APPOINTMENT_NOT_FOUND") }
+    if (appointment.patientId != account.patientId || appointment.hospitalId != account.hospitalId) {
+      throw AccessDeniedException("PORTAL_ACCESS_DENIED: appointment not yours")
+    }
+    if (appointment.status in setOf("cancelled", "completed", "no-show")) {
+      throw IllegalStateException("APPOINTMENT_NOT_CANCELLABLE")
+    }
+    appointment.status = "cancelled"
+    appointment.cancelledAt = java.time.Instant.now()
+    appointment.cancelledReason = "cancelled by patient via portal"
+    schedulingService.releaseOnCancel(appointment)
+    appointmentRepository.save(appointment)
+    return PortalAppointmentView(appointment.id, appointment.scheduledStart, appointment.status, appointment.appointmentType, appointment.doctorId)
+  }
+
+  @Transactional(readOnly = true)
+  fun consents(userId: UUID): List<PortalConsentView> {
+    val account = accountFor(userId)
+    return consentService.listForPatient(account.patientId, account.hospitalId).map { it.toPortalView() }
+  }
+
+  @Transactional
+  fun captureConsent(
+    userId: UUID,
+    dto: PortalConsentCaptureDto,
+  ): PortalConsentView {
+    val account = accountFor(userId)
+    val view =
+      consentService.capture(
+        com.squamed.core.consent.api.ConsentCaptureDto(
+          hospitalId = account.hospitalId,
+          patientId = account.patientId,
+          purpose = dto.purpose,
+          scope = dto.scope,
+          signedByName = dto.signedByName?.trim()?.ifEmpty { null } ?: me(account).name,
+          channelOptIns =
+            dto.channelOptIns?.map {
+              com.squamed.core.consent.api
+                .ChannelOptInDto(it.channel, it.optedIn)
+            },
+        ),
+        userId,
+      )
+    return view.toPortalView()
+  }
+
+  @Transactional
+  fun withdrawConsent(
+    userId: UUID,
+    consentId: UUID,
+    reason: String?,
+  ): PortalConsentView {
+    val account = accountFor(userId)
+    val existing = consentService.getConsent(consentId, account.hospitalId)
+    if (existing.patientId != account.patientId) throw AccessDeniedException("PORTAL_ACCESS_DENIED: consent not yours")
+    return consentService.withdraw(consentId, userId, reason, account.hospitalId).toPortalView()
+  }
+
+  private fun com.squamed.core.consent.api.ConsentView.toPortalView(): PortalConsentView =
+    PortalConsentView(
+      id = id,
+      patientId = patientId,
+      purpose = purpose,
+      status = status,
+      scope = scope,
+      signedByName = signedByName,
+      signedAt = signedAt,
+      expiresAt = expiresAt,
+      withdrawnAt = withdrawnAt,
+      channelOptIns = channelOptIns.map { PortalChannelOptInDto(it.channel, it.optedIn) },
+    )
 
   // The portal offers a doctor before it offers that doctor's slots; the patient never types an id.
   @Transactional(readOnly = true)
@@ -173,7 +322,7 @@ class PortalService(
   fun bills(userId: UUID): List<PortalBillView> {
     val account = accountFor(userId)
     return invoiceRepository.findByPatientId(account.hospitalId, account.patientId).sortedByDescending { it.issuedAt }.map {
-      PortalBillView(it.id, it.invoiceNumber, it.totalQar, it.amountDueQar, it.status, it.issuedAt)
+      PortalBillView(it.id, it.invoiceNumber, it.totalInr, it.amountDueInr, it.status, it.issuedAt)
     }
   }
 
@@ -187,15 +336,15 @@ class PortalService(
       invoiceRepository.findById(invoiceId).orElse(null)
         ?: throw IllegalArgumentException("INVOICE_NOT_FOUND")
     if (invoice.patientId != account.patientId) throw AccessDeniedException("PORTAL_ACCESS_DENIED: invoice not yours")
-    if (invoice.status == "paid" || invoice.amountDueQar.signum() <= 0) throw IllegalStateException("INVOICE_ALREADY_PAID")
+    if (invoice.status == "paid" || invoice.amountDueInr.signum() <= 0) throw IllegalStateException("INVOICE_ALREADY_PAID")
     billingService.recordPayment(
       invoiceId,
-      PaymentCreateDto(method = "online", amountQar = invoice.amountDueQar, reference = "portal"),
+      PaymentCreateDto(method = "online", amountInr = invoice.amountDueInr, reference = "portal"),
       null,
       account.hospitalId,
     )
     val updated = invoiceRepository.findById(invoiceId).orElseThrow { IllegalArgumentException("INVOICE_NOT_FOUND") }
-    return PortalBillView(updated.id, updated.invoiceNumber, updated.totalQar, updated.amountDueQar, updated.status, updated.issuedAt)
+    return PortalBillView(updated.id, updated.invoiceNumber, updated.totalInr, updated.amountDueInr, updated.status, updated.issuedAt)
   }
 
   @Transactional(readOnly = true)
@@ -298,6 +447,14 @@ class PortalService(
       name = listOfNotNull(patient.firstName, patient.lastName).joinToString(" "),
       abhaNumber = account.abhaNumber,
       abhaAddress = account.abhaAddress,
+      phone = patient.phone,
+      email = patient.email,
+      alternatePhone = patient.alternatePhone,
+      addressLine1 = patient.addressLine1,
+      city = patient.city,
+      postalCode = patient.postalCode,
+      languagePreference = patient.languagePreference,
+      communicationPreference = patient.communicationPreference,
     )
   }
 }

@@ -2,7 +2,7 @@
 
 import { useRouter, usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { AppShell, t } from '@squamed/ui';
+import { AppShell, useI18n } from '@squamed/ui';
 import { useAuth } from '@squamed/auth';
 import { HospitalSelector } from '@/components/shell/hospital-selector';
 import { UniversalSearch } from '@/components/shell/universal-search';
@@ -19,6 +19,7 @@ import { navItems } from '@/lib/nav-items';
 
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
+  const { t } = useI18n();
   const router = useRouter();
   const pathname = usePathname() ?? '';
   const { isAuthenticated, isLoading, refreshSession, user } = useAuth();
@@ -74,6 +75,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const activeNavId = pathname.split('/')[1] || 'dashboard';
   const navWithSpaNav = visibleNavItems(navItems, features, user?.permissions ?? null).map((item) => ({
     ...item,
+    label: t(item.label),
     onClick: () => router.push(`/${item.id}`),
   }));
 

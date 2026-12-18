@@ -1,7 +1,9 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ContentPanel, PageHeader, Stack, StatusIndicator } from '@squamed/ui';
+import { ContentPanel, PageHeader, Stack, StatusIndicator,
+  t,
+} from '@squamed/ui';
 import { REALTIME_EVENT, type RealtimeFrame, useRealtime } from '@/providers/RealtimeProvider';
 
 export type DisplayToken = {
@@ -121,8 +123,8 @@ export function DisplayWorkspace({ apiFetch, connected }: { apiFetch: (path: str
   return (
     <div style={{ padding: 24, minHeight: '100vh', background: 'var(--sq-bg, #0b1220)' }}>
       <PageHeader
-        title="Counter display"
-        description="Waiting-room TV board: now serving and next tokens per counter."
+        title={t('Counter display')}
+        description={t('Waiting-room TV board: now serving and next tokens per counter.')}
         actions={
           <StatusIndicator
             tone={offline ? 'critical' : isLive ? 'success' : 'warning'}
@@ -157,10 +159,10 @@ export function DisplayWorkspace({ apiFetch, connected }: { apiFetch: (path: str
                 <div style={{ marginBottom: 12 }}>
                   <div style={{ fontSize: 13, opacity: 0.85, textTransform: 'uppercase' }}>Now serving</div>
                   <div style={{ fontSize: 40, fontWeight: 700 }}>{counter.current?.tokenNumber ?? '—'}</div>
-                  {counter.current?.priority === 'emergency' && <StatusIndicator tone="critical" label="Emergency" />}
+                  {counter.current?.priority === 'emergency' && <StatusIndicator tone="critical" label={t('Emergency')} />}
                 </div>
                 <div>
-                  <div style={{ fontSize: 13, opacity: 0.85, textTransform: 'uppercase' }}>Next</div>
+                  <div style={{ fontSize: 13, opacity: 0.85, textTransform: 'uppercase' }}>{t('Next')}</div>
                   {counter.next.length === 0 ? (
                     <div style={{ opacity: 0.85 }}>—</div>
                   ) : (

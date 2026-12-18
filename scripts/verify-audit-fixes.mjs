@@ -185,7 +185,7 @@ async function main() {
     chargeCode: `AUD-${stamp}`,
     category: 'room',
     quantity: 1,
-    unitPriceQar: 1500,
+    unitPriceInr: 1500,
     reason: 'audit fix probe',
   });
   const invoice = await call(billing, 'POST', '/billing/invoices', { patientId: patient.id, invoiceType: 'OP' });

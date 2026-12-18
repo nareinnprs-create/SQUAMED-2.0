@@ -33,7 +33,7 @@ class PackageVersion(
   @Column(name = "package_version", nullable = false)
   var packageVersion: Int,
   @Column(name = "price_qar", nullable = false, precision = 12, scale = 2)
-  var priceQar: BigDecimal = BigDecimal.ZERO,
+  var priceInr: BigDecimal = BigDecimal.ZERO,
   @Column(name = "effective_from")
   var effectiveFrom: LocalDate? = null,
   @Column(name = "is_active", nullable = false)

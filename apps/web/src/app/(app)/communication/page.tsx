@@ -9,10 +9,12 @@ import {
   Spinner,
   StatusIndicator,
   Textarea,
+  t,
 } from '@squamed/ui';
 import { useApi } from '@/lib/use-api';
 import { useRealtime } from '@/providers/RealtimeProvider';
 import { NewChannelModal } from '@/components/communication/new-channel-modal';
+import { NotificationConsole } from '@/components/communication/notification-console';
 import { Can } from '@/components/can';
 
 interface ChannelSummary {
@@ -202,7 +204,7 @@ export default function CommunicationPage() {
   return (
     <div style={{ padding: 24, display: 'flex', flexDirection: 'column', gap: 16 }}>
       <PageHeader
-        title="Communication"
+        title={t('Communication')}
         description="Team channels and secure messaging — delivered in real time."
         actions={
           <>
@@ -210,7 +212,7 @@ export default function CommunicationPage() {
               {unreadTotal} unread
             </Badge>
             <Can anyOf="communication:manage:channel">
-              <Button onClick={() => setModalOpen(true)}>New channel</Button>
+              <Button onClick={() => setModalOpen(true)}>{t('New channel')}</Button>
             </Can>
           </>
         }
@@ -244,7 +246,7 @@ export default function CommunicationPage() {
               borderBottom: '1px solid var(--sq-border)',
             }}
           >
-            Channels
+            {t('Channels')}
           </div>
           <div style={{ flex: 1, overflowY: 'auto' }}>
             {channels.length === 0 ? (
@@ -256,7 +258,7 @@ export default function CommunicationPage() {
                   color: 'var(--sq-fg-muted)',
                 }}
               >
-                No channels yet.
+                {t('No channels yet.')}
               </div>
             ) : (
               channels.map((channel) => {
@@ -350,7 +352,7 @@ export default function CommunicationPage() {
                 textAlign: 'center',
               }}
             >
-              Select a channel to start messaging.
+              {t('Select a channel to start messaging.')}
             </div>
           ) : (
             <>
@@ -390,7 +392,7 @@ export default function CommunicationPage() {
                       color: 'var(--sq-fg-muted)',
                     }}
                   >
-                    No messages yet. Say hello!
+                    {t('No messages yet. Say hello!')}
                   </div>
                 ) : (
                   messages
@@ -458,13 +460,15 @@ export default function CommunicationPage() {
                   />
                 </div>
                 <Button loading={sending} disabled={!draft.trim()} onClick={() => void sendMessage()}>
-                  Send
+                  {t('Send')}
                 </Button>
               </div>
             </>
           )}
         </ContentPanel>
       </div>
+
+      <NotificationConsole apiFetch={apiFetch} />
 
       <NewChannelModal
         open={modalOpen}

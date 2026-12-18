@@ -11,6 +11,7 @@ import com.squamed.core.ops.domain.PurchaseOrder
 import com.squamed.core.ops.domain.PurchaseRequisition
 import com.squamed.core.ops.domain.RequisitionLine
 import com.squamed.core.ops.domain.StockItem
+import com.squamed.core.ops.domain.VendorPayment
 import com.squamed.core.ops.domain.WorkOrder
 import org.springframework.data.jpa.repository.JpaRepository
 import java.util.UUID
@@ -41,6 +42,20 @@ interface GoodsReceiptRepository : JpaRepository<GoodsReceipt, UUID> {
   fun findByPoIdOrderByCreatedAtAsc(poId: UUID): List<GoodsReceipt>
 
   fun findByHospitalIdOrderByCreatedAtDesc(hospitalId: UUID): List<GoodsReceipt>
+
+  fun findByIdAndHospitalId(
+    id: UUID,
+    hospitalId: UUID,
+  ): GoodsReceipt?
+}
+
+interface VendorPaymentRepository : JpaRepository<VendorPayment, UUID> {
+  fun findByHospitalIdOrderByPaidAtDesc(hospitalId: UUID): List<VendorPayment>
+
+  fun findByIdAndHospitalId(
+    id: UUID,
+    hospitalId: UUID,
+  ): VendorPayment?
 }
 
 interface GoodsReceiptLineRepository : JpaRepository<GoodsReceiptLine, UUID> {
@@ -124,6 +139,16 @@ interface EdEncounterRepository : JpaRepository<EdEncounter, UUID> {
   fun findByHospitalIdAndStatus(
     hospitalId: UUID,
     status: String,
+  ): List<EdEncounter>
+
+  fun findByHospitalIdAndPatientId(
+    hospitalId: UUID,
+    patientId: UUID,
+  ): List<EdEncounter>
+
+  fun findByHospitalIdAndBayId(
+    hospitalId: UUID,
+    bayId: UUID,
   ): List<EdEncounter>
 }
 

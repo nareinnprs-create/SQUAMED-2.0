@@ -12,21 +12,24 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  useI18n,
 } from '@squamed/ui';
 import { useApi } from '@/lib/use-api';
+import { formatInr, formatIndianDate } from '@/lib/format-inr';
 
 interface Bill {
   id: string;
   invoiceNumber: string;
-  totalQar: number;
-  amountDueQar: number;
+  totalInr: number;
+  amountDueInr: number;
   status: string;
   issuedAt?: string | null;
 }
 
-const money = (value: number) => `${Number(value ?? 0).toFixed(2)} ₹`;
+const money = formatInr;
 
 export default function PortalBills() {
+  const { t } = useI18n();
   const { apiFetch, isReady } = useApi();
   const [bills, setBills] = useState<Bill[]>([]);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -38,9 +41,9 @@ export default function PortalBills() {
       setBills((await apiFetch<Bill[]>('/portal/bills')) ?? []);
       setError(null);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not load bills');
+      setError(e instanceof Error ? e.message : t('Could not load bills'));
     }
-  }, [apiFetch]);
+  }, [apiFetch, t]);
 
   useEffect(() => {
     if (isReady) void load();
@@ -52,10 +55,10 @@ export default function PortalBills() {
     setError(null);
     try {
       await apiFetch(`/portal/bills/${bill.id}/pay`, { method: 'POST', body: '{}' });
-      setMessage(`Paid ${money(bill.amountDueQar)} on invoice ${bill.invoiceNumber}.`);
+      setMessage(`${t('Paid')} ${money(bill.amountDueInr)} ${t('on invoice')} ${bill.invoiceNumber}.`);
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Payment failed');
+      setError(e instanceof Error ? e.message : t('Payment failed'));
     } finally {
       setBusyId(null);
     }
@@ -63,38 +66,38 @@ export default function PortalBills() {
 
   return (
     <div style={{ display: 'grid', gap: 18 }}>
-      <PageHeader title="Bills" description="What you owe, and paying it." />
+      <PageHeader title={t('Bills')} description={t('What you owe, and paying it.')} />
       {error && <StatusIndicator tone="critical" label={error} />}
       {message && <StatusIndicator tone="success" label={message} />}
       <ContentPanel bordered>
         <Table>
-          <TableHead>
+          <TableHeader>
             <TableRow>
-              <TableHeader>Invoice</TableHeader>
-              <TableHeader>Issued</TableHeader>
-              <TableHeader>Total</TableHeader>
-              <TableHeader>Due</TableHeader>
-              <TableHeader>Status</TableHeader>
-              <TableHeader />
+              <TableHead>{t('Invoice')}</TableHead>
+              <TableHead>{t('Issued')}</TableHead>
+              <TableHead>{t('Total')}</TableHead>
+              <TableHead>{t('Due')}</TableHead>
+              <TableHead>{t('Status')}</TableHead>
+              <TableHead />
             </TableRow>
-          </TableHead>
+          </TableHeader>
           <TableBody>
             {bills.length === 0 && (
               <TableRow>
-                <TableCell colSpan={6}>No bills.</TableCell>
+                <TableCell colSpan={6}>{t('No bills.')}</TableCell>
               </TableRow>
             )}
             {bills.map((b) => (
               <TableRow key={b.id}>
                 <TableCell>{b.invoiceNumber}</TableCell>
-                <TableCell>{b.issuedAt ? new Date(b.issuedAt).toLocaleDateString() : '—'}</TableCell>
-                <TableCell>{money(b.totalQar)}</TableCell>
-                <TableCell>{money(b.amountDueQar)}</TableCell>
+                <TableCell>{b.issuedAt ? formatIndianDate(b.issuedAt) : '—'}</TableCell>
+                <TableCell>{money(b.totalInr)}</TableCell>
+                <TableCell>{money(b.amountDueInr)}</TableCell>
                 <TableCell>{b.status}</TableCell>
                 <TableCell>
-                  {Number(b.amountDueQar) > 0 && (
+                  {Number(b.amountDueInr) > 0 && (
                     <Button disabled={busyId === b.id} onClick={() => void pay(b)}>
-                      {busyId === b.id ? 'Paying…' : 'Pay'}
+                      {busyId === b.id ? t('Paying…') : t('Pay')}
                     </Button>
                   )}
                 </TableCell>

@@ -23,6 +23,7 @@ import java.util.UUID
 @RequestMapping("/api/v1/billing")
 class BillingController(
   private val billingService: BillingService,
+  private val eInvoiceService: com.squamed.core.billing.service.EInvoiceService,
   private val tenantResolver: TenantResolver,
 ) {
   // ADR-13: hospital users are pinned to their tenant; admins may choose via dto.hospitalId.
@@ -85,7 +86,7 @@ class BillingController(
         patientId,
         dto.visitId,
         dto.invoiceType,
-        dto.discountQar,
+        dto.discountInr,
         dto.payerClass,
         dto.discountReason,
         principal,
@@ -311,4 +312,37 @@ class BillingController(
     @RequestBody(required = false) dto: CancelInvoiceDto?,
     @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ApiResponse<InvoiceDetailView> = ApiResponse.ok(billingService.cancelInvoice(id, dto?.reason, principal.hospitalId))
+
+  @GetMapping("/invoices/{id}/e-invoice")
+  @RequiresPermission("billing:read:invoice")
+  @Transactional(readOnly = true)
+  fun generateEInvoice(
+    @PathVariable id: UUID,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<Map<String, Any?>> = ApiResponse.ok(eInvoiceService.generate(tenantResolver.pinOrDefault(principal, null), id))
+
+  @PostMapping("/invoices/{id}/e-invoice/send")
+  @RequiresPermission("billing:write:invoice")
+  @Transactional
+  fun sendEInvoice(
+    @PathVariable id: UUID,
+    @RequestBody(required = false) dto: EInvoiceSendRequest?,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<EInvoiceSubmissionView> =
+    ApiResponse.ok(
+      eInvoiceService.send(
+        tenantResolver.pinOrDefault(principal, null),
+        id,
+        dto?.mode,
+        principal.userId,
+      ),
+    )
+
+  @GetMapping("/invoices/{id}/e-invoice/submissions")
+  @RequiresPermission("billing:read:invoice")
+  @Transactional(readOnly = true)
+  fun eInvoiceSubmissions(
+    @PathVariable id: UUID,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<List<EInvoiceSubmissionView>> = ApiResponse.ok(eInvoiceService.submissions(tenantResolver.pinOrDefault(principal, null), id))
 }

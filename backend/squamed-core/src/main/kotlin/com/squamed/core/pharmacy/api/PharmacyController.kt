@@ -86,7 +86,7 @@ class PharmacyController(
     @PathVariable id: UUID,
     @RequestBody(required = false) dto: ReturnDispensationRequest?,
     @AuthenticationPrincipal principal: SquamedPrincipal,
-  ): ApiResponse<DispensationView> = ApiResponse.ok(pharmacyService.returnOrCancel(id, dto?.reason, principal.hospitalId))
+  ): ApiResponse<DispensationView> = ApiResponse.ok(pharmacyService.returnOrCancel(id, dto?.reason, principal.hospitalId, dto?.quantity))
 
   // --- 02.06: formulary / indents / stock ledger / alerts / wastage / controlled register ---
 
@@ -139,6 +139,24 @@ class PharmacyController(
     @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ApiResponse<IndentView> = ApiResponse.ok(pharmacyService.receiveIndent(id, dto, principal.hospitalId, principal))
 
+  @PostMapping("/indents/{id}/issue")
+  @RequiresPermission("pharmacy:write:stock")
+  @Transactional
+  fun issueIndent(
+    @PathVariable id: UUID,
+    @RequestBody(required = false) dto: IndentIssueRequestDto?,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<IndentView> = ApiResponse.ok(pharmacyService.issueIndent(id, dto ?: IndentIssueRequestDto(), principal.hospitalId, principal))
+
+  @PostMapping("/indents/{id}/return")
+  @RequiresPermission("pharmacy:write:stock")
+  @Transactional
+  fun returnIndent(
+    @PathVariable id: UUID,
+    @RequestBody dto: IndentReturnRequestDto,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<IndentView> = ApiResponse.ok(pharmacyService.returnIndent(id, dto, principal.hospitalId, principal))
+
   @GetMapping("/stock/ledger")
   @RequiresPermission("pharmacy:read:stock")
   @Transactional(readOnly = true)
@@ -153,6 +171,23 @@ class PharmacyController(
   fun listAlerts(
     @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ApiResponse<List<PharmacyStockView>> = ApiResponse.ok(pharmacyService.listAlerts(principal.hospitalId))
+
+  @GetMapping("/stock/expiry-alerts")
+  @RequiresPermission("pharmacy:read:stock")
+  @Transactional(readOnly = true)
+  fun expiryAlerts(
+    @RequestParam(name = "days", defaultValue = "30") days: Long,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<ExpiryAlertsView> = ApiResponse.ok(pharmacyService.expiryAlerts(principal.hospitalId, days))
+
+  @PostMapping("/stock/{id}/adjust")
+  @RequiresPermission("pharmacy:write:stock")
+  @Transactional
+  fun adjustStock(
+    @PathVariable id: UUID,
+    @RequestBody dto: StockAdjustRequestDto,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<PharmacyStockView> = ApiResponse.ok(pharmacyService.adjustStock(id, dto, principal.hospitalId, principal))
 
   @PostMapping("/stock/{id}/wastage")
   @RequiresPermission("pharmacy:write:stock")
@@ -169,6 +204,19 @@ class PharmacyController(
   fun listControlledRegister(
     @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ApiResponse<List<ControlledRegisterView>> = ApiResponse.ok(pharmacyService.listControlledRegister(principal.hospitalId))
+
+  @GetMapping("/authorizers")
+  @RequiresPermission("pharmacy:read:stock")
+  @Transactional(readOnly = true)
+  fun listAuthorizers(): ApiResponse<List<AuthorizerView>> = ApiResponse.ok(pharmacyService.listAuthorizers())
+
+  @GetMapping("/dispensing-register")
+  @RequiresPermission("pharmacy:read:stock")
+  @Transactional(readOnly = true)
+  fun dispensingRegister(
+    @RequestParam(name = "schedule", required = false) schedule: String?,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<List<DispensingRegisterRow>> = ApiResponse.ok(pharmacyService.dispensingRegister(principal.hospitalId, schedule))
 
   // 02.08 reorder proposals: generated from min-level alerts, then human-approved or rejected.
   @PostMapping("/reorder-proposals/generate")

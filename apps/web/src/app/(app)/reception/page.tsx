@@ -19,11 +19,13 @@ import {
   TableRow,
   Toggle,
   type BadgeVariant,
+  t,
 } from '@squamed/ui';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 import { useApi } from '@/lib/use-api';
 import { useShellStore } from '@/lib/shell-store';
 import { Can } from '@/components/can';
+import { formatInr, formatIndianDateTime } from '@/lib/format-inr';
 
 interface Visit {
   id: string | null;
@@ -88,7 +90,7 @@ interface ConsultReceipt {
   id: string | null;
   visitId: string;
   receiptNumber: string;
-  amountQar: number;
+  amountInr: number;
   mode: string;
   status: string;
   issuedAt: string;
@@ -136,7 +138,7 @@ function shortId(id: string): string {
 function formatDateTime(iso: string | null): string {
   if (!iso) return '-';
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? '-' : d.toLocaleString();
+  return Number.isNaN(d.getTime()) ? '-' : formatIndianDateTime(d);
 }
 
 function statusVariant(status: string): BadgeVariant {
@@ -190,7 +192,7 @@ function PatientPicker({ apiFetch, value, onSelect }: PatientPickerProps) {
       <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end' }}>
         <Input
           label={value ? 'Change patient' : 'Patient search'}
-          placeholder="Search by name or MRN"
+          placeholder={t('Search by name or MRN')}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => {
@@ -198,13 +200,13 @@ function PatientPicker({ apiFetch, value, onSelect }: PatientPickerProps) {
           }}
         />
         <Button variant="outline" size="sm" loading={searching} onClick={() => void runSearch()}>
-          Search
+          {t('Search')}
         </Button>
       </div>
       {value ? <StatusIndicator tone="success" label={`Selected: ${value.label}`} /> : null}
       {searchError ? <StatusIndicator tone="critical" label={searchError} /> : null}
       {searched && results.length === 0 ? (
-        <span style={{ fontSize: 13, color: 'var(--sq-fg-muted)' }}>No patients found.</span>
+        <span style={{ fontSize: 13, color: 'var(--sq-fg-muted)' }}>{t('No patients found.')}</span>
       ) : null}
       {results.length > 0 ? (
         <div style={{ border: '1px solid var(--sq-border)', borderRadius: 8, maxHeight: 180, overflowY: 'auto' }}>
@@ -555,7 +557,7 @@ export default function ReceptionPage() {
     try {
       await apiFetch<ConsultReceipt>(`/reception/visits/${receiptTarget.id}/receipts`, {
         method: 'POST',
-        body: JSON.stringify({ amountQar: Number(receiptForm.amount), mode: receiptForm.mode }),
+        body: JSON.stringify({ amountInr: Number(receiptForm.amount), mode: receiptForm.mode }),
       });
       setReceiptForm({ amount: '', mode: 'cash' });
       if (receiptTarget) await loadReceipts(receiptTarget);
@@ -597,11 +599,11 @@ export default function ReceptionPage() {
   return (
     <div style={{ padding: 24 }}>
       <PageHeader
-        title="Reception &amp; Triage"
-        description="Register walk-in patients and manage today's visit queue."
+        title={t('Reception & Triage')}
+        description={t('Register walk-in patients and manage today\'s visit queue.')}
         actions={
           <Can anyOf="reception:write:visit">
-            <Button onClick={openModal}>Register walk-in</Button>
+            <Button onClick={openModal}>{t('Register walk-in')}</Button>
           </Can>
         }
       />
@@ -612,34 +614,34 @@ export default function ReceptionPage() {
         {admissionRequests.length > 0 ? (
           <ContentPanel>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
-              <h2 style={{ margin: 0, fontSize: 16 }}>Admission requests</h2>
+              <h2 style={{ margin: 0, fontSize: 16 }}>{t('Admission requests')}</h2>
               {admissionMessage ? <StatusIndicator tone="information" label={admissionMessage} /> : null}
             </div>
             <Table>
-              <TableHead>
+              <TableHeader>
                 <TableRow>
-                  <TableHeader>Patient</TableHeader>
-                  <TableHeader>Reason</TableHeader>
-                  <TableHeader>Priority</TableHeader>
-                  <TableHeader>Requested</TableHeader>
-                  <TableHeader />
+                  <TableHead>{t('Patient')}</TableHead>
+                  <TableHead>{t('Reason')}</TableHead>
+                  <TableHead>{t('Priority')}</TableHead>
+                  <TableHead>{t('Requested')}</TableHead>
+                  <TableHead />
                 </TableRow>
-              </TableHead>
+              </TableHeader>
               <TableBody>
                 {admissionRequests.map((row) => (
                   <TableRow key={row.id}>
                     <TableCell>{row.patientId.slice(0, 8)}</TableCell>
                     <TableCell>{row.reason ?? '—'}</TableCell>
                     <TableCell>{row.priority}</TableCell>
-                    <TableCell>{row.createdAt ? new Date(row.createdAt).toLocaleString() : '—'}</TableCell>
+                    <TableCell>{row.createdAt ? formatIndianDateTime(row.createdAt) : '—'}</TableCell>
                     <TableCell>
                       <Can anyOf="ipd:write:admission">
                         <div style={{ display: 'flex', gap: 8 }}>
                           <Button size="sm" loading={admissionBusy === row.id} onClick={() => void completeAdmission(row)}>
-                            Admit
+                            {t('Admit')}
                           </Button>
                           <Button size="sm" variant="outline" disabled={admissionBusy === row.id} onClick={() => void cancelAdmission(row)}>
-                            Cancel
+                            {t('Cancel')}
                           </Button>
                         </div>
                       </Can>
@@ -655,16 +657,16 @@ export default function ReceptionPage() {
         <ContentPanel>
           <div style={{ display: 'flex', alignItems: 'flex-end', gap: 12, marginBottom: 12 }}>
             <div style={{ width: 200 }}>
-              <Select label="Queue" value={callingQueue} onChange={(e) => setCallingQueue(e.target.value)}>
-                <option value="registration">Registration</option>
-                <option value="pharmacy">Pharmacy</option>
-                <option value="billing">Billing</option>
-                <option value="consult">Consult</option>
+              <Select label={t('Queue')} value={callingQueue} onChange={(e) => setCallingQueue(e.target.value)}>
+                <option value="registration">{t('Registration')}</option>
+                <option value="pharmacy">{t('Pharmacy')}</option>
+                <option value="billing">{t('Billing')}</option>
+                <option value="consult">{t('Consult')}</option>
               </Select>
             </div>
             <Can anyOf="queue:manage:queue">
               <Button loading={callingNext} onClick={() => void callNextPatient()}>
-                Call next
+                {t('Call next')}
               </Button>
             </Can>
             {callingMessage ? <StatusIndicator tone="information" label={callingMessage} /> : null}
@@ -682,16 +684,16 @@ export default function ReceptionPage() {
             }}
           >
             <Select
-              label="Status"
+              label={t('Status')}
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
               style={{ width: 200 }}
             >
-              <option value="all">All</option>
+              <option value="all">{t('All')}</option>
               <option value="registered">Registered</option>
               <option value="checked-in">Checked in</option>
-              <option value="completed">Completed</option>
-              <option value="cancelled">Cancelled</option>
+              <option value="completed">{t('Completed')}</option>
+              <option value="cancelled">{t('Cancelled')}</option>
             </Select>
             {loading ? <StatusIndicator tone="neutral" label="Loading&hellip;" /> : null}
           </div>
@@ -700,12 +702,12 @@ export default function ReceptionPage() {
             <TableHeader>
               <TableRow>
                 <TableHead>Visit Number</TableHead>
-                <TableHead>Patient</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Priority</TableHead>
-                <TableHead>Reason</TableHead>
+                <TableHead>{t('Patient')}</TableHead>
+                <TableHead>{t('Status')}</TableHead>
+                <TableHead>{t('Priority')}</TableHead>
+                <TableHead>{t('Reason')}</TableHead>
                 <TableHead>Registered at</TableHead>
-                <TableHead>Actions</TableHead>
+                <TableHead>{t('Actions')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -734,7 +736,7 @@ export default function ReceptionPage() {
                           ) : null}
                           {visit.status === 'checked-in' ? (
                             <Button size="sm" variant="outline" onClick={() => void patchVisit(visit, 'complete')}>
-                              Complete
+                              {t('Complete')}
                             </Button>
                           ) : null}
                         </Can>
@@ -756,7 +758,7 @@ export default function ReceptionPage() {
                                   setCancelTarget(visit);
                                 }}
                               >
-                                Cancel
+                                {t('Cancel')}
                               </Button>
                             </Can>
                           </>
@@ -774,18 +776,18 @@ export default function ReceptionPage() {
       <Modal
         open={modalOpen}
         onClose={closeModal}
-        title="Register walk-in"
+        title={t('Register walk-in')}
         description="Register a patient and optionally add the visit to the queue."
         footer={
           issuedToken ? (
-            <Button onClick={closeModal}>Close</Button>
+            <Button onClick={closeModal}>{t('Close')}</Button>
           ) : (
             <>
               <Button variant="outline" onClick={closeModal}>
-                Cancel
+                {t('Cancel')}
               </Button>
               <Button loading={submitting} onClick={() => void registerVisit()}>
-                Register walk-in
+                {t('Register walk-in')}
               </Button>
             </>
           )
@@ -807,9 +809,9 @@ export default function ReceptionPage() {
                 onChange={(e) => setForm({ ...form, visitType: e.target.value })}
               >
                 <option value="outpatient">Outpatient</option>
-                <option value="emergency">Emergency</option>
+                <option value="emergency">{t('Emergency')}</option>
                 <option value="daycare">Day-care</option>
-                <option value="follow-up">Follow-up</option>
+                <option value="follow-up">{t('Follow-up')}</option>
               </Select>
               <Select
                 label="Doctor (for the token)"
@@ -831,16 +833,16 @@ export default function ReceptionPage() {
                 ))}
               </Select>
               <Select
-                label="Priority"
+                label={t('Priority')}
                 value={form.priority}
                 onChange={(e) => setForm({ ...form, priority: e.target.value })}
               >
-                <option value="routine">Routine</option>
-                <option value="urgent">Urgent</option>
-                <option value="emergency">Emergency</option>
+                <option value="routine">{t('Routine')}</option>
+                <option value="urgent">{t('Urgent')}</option>
+                <option value="emergency">{t('Emergency')}</option>
               </Select>
               <Input
-                label="Reason"
+                label={t('Reason')}
                 placeholder="Reason for the visit"
                 value={form.reason}
                 onChange={(e) => setForm({ ...form, reason: e.target.value })}
@@ -852,14 +854,14 @@ export default function ReceptionPage() {
               />
               {form.addToQueue ? (
                 <Select
-                  label="Queue"
+                  label={t('Queue')}
                   value={form.queueType}
                   onChange={(e) => setForm({ ...form, queueType: e.target.value })}
                 >
-                  <option value="registration">Registration</option>
-                  <option value="pharmacy">Pharmacy</option>
-                  <option value="billing">Billing</option>
-                  <option value="consult">Consult</option>
+                  <option value="registration">{t('Registration')}</option>
+                  <option value="pharmacy">{t('Pharmacy')}</option>
+                  <option value="billing">{t('Billing')}</option>
+                  <option value="consult">{t('Consult')}</option>
                 </Select>
               ) : null}
             </Stack>
@@ -870,7 +872,7 @@ export default function ReceptionPage() {
       <Modal
         open={cancelTarget !== null}
         onClose={() => setCancelTarget(null)}
-        title="Cancel visit"
+        title={t('Cancel visit')}
         description={cancelTarget ? `Cancel ${cancelTarget.visitNumber}. The reason is appended to the audit trail.` : ''}
         footer={
           <>
@@ -878,7 +880,7 @@ export default function ReceptionPage() {
               Keep visit
             </Button>
             <Button variant="danger" loading={cancelSubmitting} onClick={() => void cancelSelectedVisit()}>
-              Cancel visit
+              {t('Cancel visit')}
             </Button>
           </>
         }
@@ -886,7 +888,7 @@ export default function ReceptionPage() {
         <Stack gap={12}>
           {error ? <StatusIndicator tone="critical" label={error} /> : null}
           <Input
-            label="Reason (optional)"
+            label={t('Reason (optional)')}
             placeholder="Why is this visit cancelled?"
             value={cancelReason}
             onChange={(e) => setCancelReason(e.target.value)}
@@ -901,7 +903,7 @@ export default function ReceptionPage() {
         description={passTarget ? `Passes for ${passTarget.visitNumber}.` : ''}
         footer={
           <Button variant="outline" onClick={() => setPassTarget(null)}>
-            Close
+            {t('Close')}
           </Button>
         }
       >
@@ -911,7 +913,7 @@ export default function ReceptionPage() {
             <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end', flexWrap: 'wrap' }}>
               <Input
                 label="Visitor name"
-                placeholder="Full name"
+                placeholder={t('Full name')}
                 value={passForm.visitorName}
                 onChange={(e) => setPassForm({ ...passForm, visitorName: e.target.value })}
                 style={{ minWidth: 200 }}
@@ -943,10 +945,10 @@ export default function ReceptionPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Pass</TableHead>
+                  <TableHead>{t('Pass')}</TableHead>
                   <TableHead>Visitor</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Actions</TableHead>
+                  <TableHead>{t('Status')}</TableHead>
+                  <TableHead>{t('Actions')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -963,7 +965,7 @@ export default function ReceptionPage() {
                       {pass.status === 'active' ? (
                         <Can anyOf="reception:write:visit">
                           <Button size="sm" variant="outline" onClick={() => void returnPass(pass)}>
-                            Return
+                            {t('Return')}
                           </Button>
                         </Can>
                       ) : null}
@@ -983,7 +985,7 @@ export default function ReceptionPage() {
         description={receiptTarget ? `Receipts for ${receiptTarget.visitNumber}. Voiding keeps the audit trail.` : ''}
         footer={
           <Button variant="outline" onClick={() => setReceiptTarget(null)}>
-            Close
+            {t('Close')}
           </Button>
         }
       >
@@ -1002,7 +1004,7 @@ export default function ReceptionPage() {
                 style={{ width: 140 }}
               />
               <Select
-                label="Mode"
+                label={t('Mode')}
                 value={receiptForm.mode}
                 onChange={(e) => setReceiptForm({ ...receiptForm, mode: e.target.value })}
                 style={{ width: 140 }}
@@ -1023,9 +1025,9 @@ export default function ReceptionPage() {
               <TableHeader>
                 <TableRow>
                   <TableHead>Receipt</TableHead>
-                  <TableHead>Amount</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Actions</TableHead>
+                  <TableHead>{t('Amount')}</TableHead>
+                  <TableHead>{t('Status')}</TableHead>
+                  <TableHead>{t('Actions')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -1033,7 +1035,7 @@ export default function ReceptionPage() {
                   <TableRow key={receipt.id ?? receipt.receiptNumber}>
                     <TableCell>{receipt.receiptNumber}</TableCell>
                     <TableCell>
-                      {receipt.amountQar} ₹ ({receipt.mode})
+                      {formatInr(receipt.amountInr)} ({receipt.mode})
                     </TableCell>
                     <TableCell>
                       <Badge variant={receipt.status === 'issued' ? 'success' : 'critical'}>{receipt.status}</Badge>

@@ -100,6 +100,14 @@ class SurgeryController(
     @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ApiResponse<OtAllocationView> = ApiResponse.ok(surgeryService.allocateOt(id, dto, principal.userId, principal.hospitalId))
 
+  @GetMapping("/schedules/{id}/ot-allocation")
+  @RequiresPermission("surgery:read:surgery")
+  @Transactional(readOnly = true)
+  fun getAllocation(
+    @PathVariable id: UUID,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<OtAllocationView?> = ApiResponse.ok(surgeryService.getAllocation(id, principal.hospitalId))
+
   @PostMapping("/schedules/{id}/team")
   @ResponseStatus(HttpStatus.CREATED)
   @RequiresPermission("surgery:write:surgery")

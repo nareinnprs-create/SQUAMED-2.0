@@ -1,6 +1,8 @@
 'use client';
 
-import { ContentPanel, PageHeader, StatusIndicator } from '@squamed/ui';
+import { ContentPanel, PageHeader, StatusIndicator,
+  t,
+} from '@squamed/ui';
 import { useApi } from '../../../lib/use-api';
 import { KitchenWorkspace } from './workspace';
 
@@ -10,9 +12,9 @@ export default function KitchenPage() {
   if (!isReady) {
     return (
       <div style={{ padding: 24 }}>
-        <PageHeader title="Kitchen" description="Menu, production, trays and the diet manifest." />
+        <PageHeader title={t('Kitchen')} description={t('Menu, production, trays and the diet manifest.')} />
         <ContentPanel>
-          <StatusIndicator tone="information" label="Loading..." />
+          <StatusIndicator tone="information" label={t('Loading...')} />
         </ContentPanel>
       </div>
     );

@@ -19,6 +19,7 @@ import {
   TableHeader,
   TableRow,
   type BadgeVariant,
+  t,
 } from '@squamed/ui';
 import type { OrderEntryPayload, OrderEntryType } from '@squamed/ui';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
@@ -249,14 +250,14 @@ export function PlaceOrderForm({ apiFetch, encounters, patientMrn, onPlaced, onC
 
   return (
     <Stack gap={12}>
-      <Select label="Encounter" value={encounterId} onChange={(e) => setEncounterId(e.target.value)}>
+      <Select label={t('Encounter')} value={encounterId} onChange={(e) => setEncounterId(e.target.value)}>
         {usable.map((encounter) => (
           <option key={encounter.encounterId} value={encounter.encounterId ?? ''}>
             {formatDateTime(encounter.date)} — {encounter.type} ({encounter.status})
           </option>
         ))}
       </Select>
-      <Select label="Order type" value={type} onChange={(e) => setType(e.target.value as OrderEntryType)}>
+      <Select label={t('Order type')} value={type} onChange={(e) => setType(e.target.value as OrderEntryType)}>
         {ORDER_TYPES.map((entry) => (
           <option key={entry} value={entry}>
             {entry}
@@ -347,12 +348,12 @@ export function OrdersWorkspace({ apiFetch }: OrdersWorkspaceProps) {
   return (
     <div style={{ padding: 24 }}>
       <PageHeader
-        title="Orders"
+        title={t('Orders')}
         description="Clinical orders placed during encounters: lab, imaging, procedures, medication and referrals."
         actions={
           <Can anyOf="encounter:write:encounter">
             <Button size="sm" disabled={selectedPatient === null} onClick={() => setPlaceOpen(true)}>
-              Place order
+              {t('Place order')}
             </Button>
           </Can>
         }
@@ -368,7 +369,7 @@ export function OrdersWorkspace({ apiFetch }: OrdersWorkspaceProps) {
           <Stack direction="row" gap={8} align="flex-end" wrap>
             <div style={{ flex: 1, minWidth: 220 }}>
               <Input
-                label="Find patient"
+                label={t('Find patient')}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 onKeyDown={(e) => {
@@ -377,7 +378,7 @@ export function OrdersWorkspace({ apiFetch }: OrdersWorkspaceProps) {
               />
             </div>
             <Button variant="outline" loading={searching} onClick={() => void searchPatients()}>
-              Search
+              {t('Search')}
             </Button>
           </Stack>
 
@@ -427,8 +428,8 @@ export function OrdersWorkspace({ apiFetch }: OrdersWorkspaceProps) {
         <>
           <Stack direction="row" gap={8} align="flex-end" wrap>
             <div style={{ width: 180 }}>
-              <Select label="Type" value={typeFilter} onChange={(e) => setTypeFilter(e.target.value as OrderTypeFilter)}>
-                <option value="all">All</option>
+              <Select label={t('Type')} value={typeFilter} onChange={(e) => setTypeFilter(e.target.value as OrderTypeFilter)}>
+                <option value="all">{t('All')}</option>
                 {ORDER_TYPES.map((entry) => (
                   <option key={entry} value={entry}>
                     {entry}
@@ -437,7 +438,7 @@ export function OrdersWorkspace({ apiFetch }: OrdersWorkspaceProps) {
               </Select>
             </div>
             <div style={{ width: 180 }}>
-              <Select label="Status" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+              <Select label={t('Status')} value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
                 {statusList.map((entry) => (
                   <option key={entry} value={entry}>
                     {entry}
@@ -446,7 +447,7 @@ export function OrdersWorkspace({ apiFetch }: OrdersWorkspaceProps) {
               </Select>
             </div>
             <Button variant="outline" onClick={() => selectedPatient && void loadPatientOrders(selectedPatient)}>
-              Refresh
+              {t('Refresh')}
             </Button>
           </Stack>
 
@@ -459,12 +460,12 @@ export function OrdersWorkspace({ apiFetch }: OrdersWorkspaceProps) {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Order</TableHead>
-                    <TableHead>Type</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Priority</TableHead>
-                    <TableHead>Encounter</TableHead>
-                    <TableHead>Ordered</TableHead>
+                    <TableHead>{t('Order')}</TableHead>
+                    <TableHead>{t('Type')}</TableHead>
+                    <TableHead>{t('Status')}</TableHead>
+                    <TableHead>{t('Priority')}</TableHead>
+                    <TableHead>{t('Encounter')}</TableHead>
+                    <TableHead>{t('Ordered')}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -512,7 +513,7 @@ export function OrdersWorkspace({ apiFetch }: OrdersWorkspaceProps) {
       <Modal
         open={placeOpen}
         onClose={() => setPlaceOpen(false)}
-        title="Place order"
+        title={t('Place order')}
         description={selectedPatient ? `${patientName(selectedPatient)} · MRN ${selectedPatient.mrn ?? '—'}` : undefined}
         size="md"
         footer={null}

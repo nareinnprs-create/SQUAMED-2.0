@@ -18,7 +18,7 @@ class RateCard(
   @Column(name = "code", nullable = false, length = 50)
   var code: String,
   @Column(name = "price_qar", nullable = false, precision = 12, scale = 2)
-  var priceQar: BigDecimal = BigDecimal.ZERO,
+  var priceInr: BigDecimal = BigDecimal.ZERO,
   @Column(name = "is_active", nullable = false)
   var isActive: Boolean = true,
 ) : BaseEntity()

@@ -99,6 +99,10 @@ data class ReactionCreateDto(
   val actions: String? = null,
 )
 
+data class ReactionResolveDto(
+  val resolution: String? = null,
+)
+
 data class DonorView(
   val id: UUID?,
   val hospitalId: UUID?,
@@ -325,6 +329,9 @@ data class ReactionView(
   val symptoms: String?,
   val actions: String?,
   val reportedBy: UUID?,
+  val resolution: String?,
+  val resolvedBy: UUID?,
+  val resolvedAt: Instant?,
 ) {
   companion object {
     fun from(entity: TransfusionReaction) =
@@ -339,6 +346,9 @@ data class ReactionView(
         symptoms = entity.symptoms,
         actions = entity.actions,
         reportedBy = entity.reportedBy,
+        resolution = entity.resolution,
+        resolvedBy = entity.resolvedBy,
+        resolvedAt = entity.resolvedAt,
       )
   }
 }

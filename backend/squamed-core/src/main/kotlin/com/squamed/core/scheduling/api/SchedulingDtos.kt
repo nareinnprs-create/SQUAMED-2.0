@@ -7,6 +7,13 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.util.UUID
 
+data class DoctorOptionView(
+  val id: UUID,
+  val name: String,
+  val email: String,
+  val roles: List<String>,
+)
+
 data class ScheduleTemplateCreateDto(
   val hospitalId: UUID? = null,
   val doctorId: UUID? = null,

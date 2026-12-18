@@ -54,4 +54,8 @@ class Dispensation(
   var substitutedDrugName: String? = null,
   @Column(name = "substitution_reason", length = 400)
   var substitutionReason: String? = null,
+  @Column(name = "returned_quantity", nullable = false)
+  var returnedQuantity: Int = 0,
+  @Column(name = "schedule", length = 10)
+  var schedule: String? = null,
 ) : BaseEntity()

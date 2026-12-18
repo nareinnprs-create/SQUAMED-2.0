@@ -1,6 +1,8 @@
 'use client';
 
-import { ContentPanel, PageHeader, StatusIndicator } from '@squamed/ui';
+import { ContentPanel, PageHeader, StatusIndicator,
+  t,
+} from '@squamed/ui';
 import { useApi } from '../../../lib/use-api';
 import { NursingWorkspace } from './workspace';
 
@@ -10,7 +12,7 @@ export default function NursingPage() {
   if (!isReady) {
     return (
       <div style={{ padding: 24 }}>
-        <PageHeader title="Nursing" description="Medication round, observations and handover." />
+        <PageHeader title={t('Nursing')} description={t('Medication round, observations and handover.')} />
         <ContentPanel>
           <StatusIndicator tone="information" label="Loading the nursing workspace..." />
         </ContentPanel>

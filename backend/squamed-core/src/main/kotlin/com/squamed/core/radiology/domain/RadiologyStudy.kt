@@ -25,4 +25,6 @@ class RadiologyStudy(
   var completedAt: Instant? = null,
   @Column(name = "completed_by")
   var completedBy: UUID? = null,
+  @Column(name = "pacs_url", length = 500)
+  var pacsUrl: String? = null,
 ) : BaseEntity()

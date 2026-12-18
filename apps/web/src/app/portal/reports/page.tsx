@@ -11,6 +11,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  useI18n,
 } from '@squamed/ui';
 import { useApi } from '@/lib/use-api';
 
@@ -23,6 +24,7 @@ interface Report {
 }
 
 export default function PortalReports() {
+  const { t } = useI18n();
   const { apiFetch, isReady } = useApi();
   const [reports, setReports] = useState<Report[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -34,29 +36,29 @@ export default function PortalReports() {
         setReports((await apiFetch<Report[]>('/portal/reports')) ?? []);
         setError(null);
       } catch (e) {
-        setError(e instanceof Error ? e.message : 'Could not load results');
+        setError(e instanceof Error ? e.message : t('Could not load results'));
       }
     })();
-  }, [apiFetch, isReady]);
+  }, [apiFetch, isReady, t]);
 
   return (
     <div style={{ display: 'grid', gap: 18 }}>
-      <PageHeader title="Results" description="Laboratory and imaging reports released to you." />
+      <PageHeader title={t('Results')} description={t('Laboratory and imaging reports released to you.')} />
       {error && <StatusIndicator tone="critical" label={error} />}
       <ContentPanel bordered>
         <Table>
-          <TableHead>
+          <TableHeader>
             <TableRow>
-              <TableHeader>Kind</TableHeader>
-              <TableHeader>Order</TableHeader>
-              <TableHeader>Order status</TableHeader>
-              <TableHeader>Report</TableHeader>
+              <TableHead>{t('Kind')}</TableHead>
+              <TableHead>{t('Order')}</TableHead>
+              <TableHead>{t('Order status')}</TableHead>
+              <TableHead>{t('Report')}</TableHead>
             </TableRow>
-          </TableHead>
+          </TableHeader>
           <TableBody>
             {reports.length === 0 && (
               <TableRow>
-                <TableCell colSpan={4}>No results released yet.</TableCell>
+                <TableCell colSpan={4}>{t('No results released yet.')}</TableCell>
               </TableRow>
             )}
             {reports.map((r) => (
@@ -64,7 +66,7 @@ export default function PortalReports() {
                 <TableCell>{r.kind}</TableCell>
                 <TableCell>{r.orderNumber}</TableCell>
                 <TableCell>{r.orderStatus}</TableCell>
-                <TableCell>{r.reportStatus ? `${r.reportStatus} (v${r.reportVersion ?? 1})` : 'Pending'}</TableCell>
+                <TableCell>{r.reportStatus ? `${r.reportStatus} (v${r.reportVersion ?? 1})` : t('Pending')}</TableCell>
               </TableRow>
             ))}
           </TableBody>

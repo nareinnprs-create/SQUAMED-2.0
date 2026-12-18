@@ -4,18 +4,10 @@
 set -euo pipefail
 # Durability: boot restores the last R2 snapshot; the seed only runs when there is nothing to restore.
 
-# Optional build-time secrets (the AI provider token). Gitignored; absent is fine.
-if [ -f /app/docker/ai.env ]; then
-  # shellcheck disable=SC1091
-  . /app/docker/ai.env
-fi
-
+# Secrets arrive as runtime environment variables (Worker container.start({ env }) on Cloudflare,
+# or `docker run --env-file` locally). No .env files are baked into the image.
 # Durability: the container restores the last snapshot from R2 (through the Worker) and pushes a new
 # one on a timer, so a restart no longer throws the hospital away. No token = ephemeral demo.
-if [ -f /app/docker/internal.env ]; then
-  # shellcheck disable=SC1091
-  . /app/docker/internal.env
-fi
 INTERNAL_URL=${SQUAMED_INTERNAL_URL:-https://api.squamed-2.opraiz.com}
 INTERNAL_TOKEN=${SQUAMED_INTERNAL_TOKEN:-}
 SNAPSHOT=/tmp/squamed-snapshot.dump
@@ -63,6 +55,8 @@ export DB_PASSWORD=squamed
 export SPRING_PROFILES_ACTIVE=dev
 export CORS_ALLOWED_ORIGINS='https://squamed-2.opraiz.com,https://www.squamed-2.opraiz.com,http://localhost:3000'
 export MANAGEMENT_OTLP_TRACING_EXPORT_ENABLED=false
+# Only the health probe is exposed on the demo appliance; metrics/loggers/env stay off the public host.
+export MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE=${MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE:-health}
 # The demo image has no Kafka broker. The realtime leg is Redis, and the dispatcher now publishes
 # there first; without this flag every event would also wait on a broker that is not there.
 export EVENTS_KAFKA_ENABLED=false
@@ -112,15 +106,17 @@ for _ in $(seq 1 300); do
 done
 
 if [ "$ready" = 1 ]; then
-  # A restored snapshot is already seeded; re-running the seeds would duplicate nothing but waste
-  # minutes on a cold start.
-  if [ "$RESTORED" = 0 ]; then
   # Generative assistant: the seeded model row is the one every persona points at. When a Workers AI
-  # token is supplied at build time, that row becomes a real model instead of the offline rules engine.
+  # token is supplied at runtime, that row becomes a real model instead of the offline rules engine.
+  # Runs on every boot (including restored snapshots) so a rotated token replaces the stored one.
   if [ -n "${CLOUDFLARE_AI_TOKEN:-}" ] && [ -n "${CLOUDFLARE_ACCOUNT_ID:-}" ]; then
     su postgres -c "$PGBIN/psql -d squamed -c \"UPDATE ai.model_config SET provider='OPENAI', name='Cloudflare Llama 3.3 70B', model_name='@cf/meta/llama-3.3-70b-instruct-fp8-fast', base_url='https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/v1', api_key='$CLOUDFLARE_AI_TOKEN', temperature=0.3, max_tokens=700, updated_at=now() WHERE id='00000000-0000-0000-0000-00000000d001'\" >/dev/null" \
       && echo "AI model switched to Cloudflare Workers AI"
   fi
+
+  # A restored snapshot is already seeded; re-running the seeds would duplicate nothing but waste
+  # minutes on a cold start.
+  if [ "$RESTORED" = 0 ]; then
   pwsh -NoProfile -File /app/scripts/seed-demo-users.ps1 -Base http://127.0.0.1:8080 || true
   pwsh -NoProfile -File /app/scripts/seed-demo-data.ps1 -Base http://127.0.0.1:8080 || true
 

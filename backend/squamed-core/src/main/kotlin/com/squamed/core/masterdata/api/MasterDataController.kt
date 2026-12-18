@@ -279,7 +279,7 @@ class MasterDataController(
           modality = dto.modality,
           bodyPart = dto.bodyPart,
           preparation = dto.preparation,
-          priceQar = dto.priceQar,
+          priceInr = dto.priceInr,
           isActive = dto.isActive ?: true,
         ),
       )
@@ -302,7 +302,7 @@ class MasterDataController(
     imagingProcedure.modality = dto.modality ?: imagingProcedure.modality
     imagingProcedure.bodyPart = dto.bodyPart ?: imagingProcedure.bodyPart
     imagingProcedure.preparation = dto.preparation ?: imagingProcedure.preparation
-    imagingProcedure.priceQar = dto.priceQar ?: imagingProcedure.priceQar
+    imagingProcedure.priceInr = dto.priceInr ?: imagingProcedure.priceInr
     imagingProcedure.isActive = dto.isActive ?: imagingProcedure.isActive
     imagingProcedureRepository.save(imagingProcedure)
     return ApiResponse.ok(ImagingProcedureDto.from(imagingProcedure))
@@ -542,7 +542,7 @@ class MasterDataController(
           code = dto.code ?: throw IllegalArgumentException("CHARGE_ITEM_CODE_REQUIRED"),
           name = dto.name ?: throw IllegalArgumentException("CHARGE_ITEM_NAME_REQUIRED"),
           category = dto.category,
-          priceQar = dto.priceQar ?: BigDecimal.ZERO,
+          priceInr = dto.priceInr ?: BigDecimal.ZERO,
           taxRate = dto.taxRate ?: BigDecimal.ZERO,
           isActive = dto.isActive ?: true,
         ),
@@ -561,7 +561,7 @@ class MasterDataController(
     chargeItem.code = dto.code ?: chargeItem.code
     chargeItem.name = dto.name ?: chargeItem.name
     chargeItem.category = dto.category ?: chargeItem.category
-    chargeItem.priceQar = dto.priceQar ?: chargeItem.priceQar
+    chargeItem.priceInr = dto.priceInr ?: chargeItem.priceInr
     chargeItem.taxRate = dto.taxRate ?: chargeItem.taxRate
     chargeItem.isActive = dto.isActive ?: chargeItem.isActive
     chargeItemRepository.save(chargeItem)

@@ -44,9 +44,15 @@ data class PreauthCreateRequest(
 )
 
 data class PreauthDecisionRequest(
-  val approve: Boolean,
+  val approve: Boolean? = null,
+  // APPROVED | REJECTED | QUERIED (approve remains supported for older clients)
+  val status: String? = null,
   val approvedAmount: BigDecimal? = null,
   val reason: String? = null,
+)
+
+data class ClaimAppealRequest(
+  val note: String? = null,
 )
 
 data class ClaimAssembleRequest(
@@ -151,17 +157,33 @@ class InsuranceController(
     @PathVariable id: UUID,
     @RequestBody req: PreauthDecisionRequest,
     @AuthenticationPrincipal principal: SquamedPrincipal,
-  ): ApiResponse<PreauthView> =
-    ApiResponse.ok(
+  ): ApiResponse<PreauthView> {
+    val hospitalId = tenantResolver.pinOrDefault(principal, null)
+    val decision = req.status?.trim()?.uppercase()
+    if (decision == "QUERIED") {
+      return ApiResponse.ok(insuranceService.queryPreauth(hospitalId, id, req.reason, principal.userId))
+    }
+    if (decision != null && decision != "APPROVED" && decision != "REJECTED") {
+      throw IllegalArgumentException("INSURANCE_PREAUTH_DECISION_INVALID")
+    }
+    val approve =
+      when {
+        decision == "APPROVED" -> true
+        decision == "REJECTED" -> false
+        req.approve != null -> req.approve == true
+        else -> throw IllegalArgumentException("INSURANCE_PREAUTH_DECISION_REQUIRED")
+      }
+    return ApiResponse.ok(
       insuranceService.decidePreauth(
-        tenantResolver.pinOrDefault(principal, null),
+        hospitalId,
         id,
-        req.approve,
+        approve,
         req.approvedAmount,
         req.reason,
         principal.userId,
       ),
     )
+  }
 
   @GetMapping("/claims")
   @RequiresPermission("insurance:read:claim")
@@ -231,6 +253,22 @@ class InsuranceController(
         req.denialCode,
         req.denialReason,
         req.settledAmount,
+        principal.userId,
+      ),
+    )
+
+  @PostMapping("/claims/{id}/appeal")
+  @RequiresPermission("insurance:manage:claim")
+  fun appeal(
+    @PathVariable id: UUID,
+    @RequestBody req: ClaimAppealRequest,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<ClaimView> =
+    ApiResponse.ok(
+      insuranceService.appeal(
+        tenantResolver.pinOrDefault(principal, null),
+        id,
+        req.note,
         principal.userId,
       ),
     )

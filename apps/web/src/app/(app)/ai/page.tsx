@@ -1,6 +1,8 @@
 'use client';
 
-import { ContentPanel, PageHeader, StatusIndicator } from '@squamed/ui';
+import { ContentPanel, PageHeader, StatusIndicator,
+  t,
+} from '@squamed/ui';
 import { useAuth, usePermission } from '@squamed/auth';
 import { useApi } from '../../../lib/use-api';
 import { AiWorkspace } from './workspace';
@@ -14,9 +16,9 @@ export default function AiPage() {
   if (!isReady) {
     return (
       <div style={{ padding: 24 }}>
-        <PageHeader title="AI" description="Assistant, approvals and governance." />
+        <PageHeader title={t('AI')} description={t('Assistant, approvals and governance.')} />
         <ContentPanel>
-          <StatusIndicator tone="information" label="Loading..." />
+          <StatusIndicator tone="information" label={t('Loading...')} />
         </ContentPanel>
       </div>
     );

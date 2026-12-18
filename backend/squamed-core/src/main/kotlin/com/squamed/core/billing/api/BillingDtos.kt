@@ -15,9 +15,10 @@ data class TariffDto(
   val code: String? = null,
   val name: String? = null,
   val category: String? = null,
-  val priceQar: BigDecimal? = null,
+  val priceInr: BigDecimal? = null,
   val insuranceApplicable: Boolean? = null,
   val isActive: Boolean? = null,
+  val hsnCode: String? = null,
 ) {
   companion object {
     fun from(entity: TariffItem) =
@@ -27,9 +28,10 @@ data class TariffDto(
         code = entity.code,
         name = entity.name,
         category = entity.category,
-        priceQar = entity.priceQar,
+        priceInr = entity.priceInr,
         insuranceApplicable = entity.insuranceApplicable,
         isActive = entity.isActive,
+        hsnCode = entity.hsnCode,
       )
   }
 }
@@ -43,7 +45,7 @@ data class PostChargeDto(
   val chargeName: String? = null,
   val category: String? = null,
   val quantity: Int? = null,
-  val unitPriceQar: BigDecimal? = null,
+  val unitPriceInr: BigDecimal? = null,
   val insuranceClaimable: Boolean? = null,
   // 03.01: manual ledger entries are audited with a mandatory reason.
   val reason: String? = null,
@@ -66,8 +68,8 @@ data class ChargeView(
   val chargeName: String,
   val category: String?,
   val quantity: Int,
-  val unitPriceQar: BigDecimal,
-  val totalQar: BigDecimal,
+  val unitPriceInr: BigDecimal,
+  val totalInr: BigDecimal,
   val status: String,
   val insuranceClaimable: Boolean,
   val postedBy: UUID?,
@@ -95,8 +97,8 @@ data class ChargeView(
         chargeName = entity.chargeName,
         category = entity.category,
         quantity = entity.quantity,
-        unitPriceQar = entity.unitPriceQar,
-        totalQar = entity.totalQar,
+        unitPriceInr = entity.unitPriceInr,
+        totalInr = entity.totalInr,
         status = entity.status,
         insuranceClaimable = entity.insuranceClaimable,
         postedBy = entity.postedBy,
@@ -117,7 +119,7 @@ data class ChargeView(
 data class IssueInvoiceDto(
   val patientId: UUID? = null,
   val visitId: UUID? = null,
-  val discountQar: BigDecimal? = null,
+  val discountInr: BigDecimal? = null,
   // OP or IP: the same patient can hold both, and the desk must not mix them.
   val invoiceType: String? = null,
   // 03.02: payer class drives rate-card repricing; discounts need a reason and >10% needs approval.
@@ -132,12 +134,12 @@ data class InvoiceView(
   val invoiceType: String = "OP",
   val patientId: UUID,
   val invoiceNumber: String,
-  val subtotalQar: BigDecimal,
-  val discountQar: BigDecimal,
-  val taxQar: BigDecimal,
-  val totalQar: BigDecimal,
-  val amountPaidQar: BigDecimal,
-  val amountDueQar: BigDecimal,
+  val subtotalInr: BigDecimal,
+  val discountInr: BigDecimal,
+  val taxInr: BigDecimal,
+  val totalInr: BigDecimal,
+  val amountPaidInr: BigDecimal,
+  val amountDueInr: BigDecimal,
   val status: String,
   val currency: String,
   val insuranceClaimStatus: String?,
@@ -158,12 +160,12 @@ data class InvoiceView(
         invoiceType = entity.invoiceType,
         patientId = entity.patientId,
         invoiceNumber = entity.invoiceNumber,
-        subtotalQar = entity.subtotalQar,
-        discountQar = entity.discountQar,
-        taxQar = entity.taxQar,
-        totalQar = entity.totalQar,
-        amountPaidQar = entity.amountPaidQar,
-        amountDueQar = entity.amountDueQar,
+        subtotalInr = entity.subtotalInr,
+        discountInr = entity.discountInr,
+        taxInr = entity.taxInr,
+        totalInr = entity.totalInr,
+        amountPaidInr = entity.amountPaidInr,
+        amountDueInr = entity.amountDueInr,
         status = entity.status,
         currency = entity.currency,
         insuranceClaimStatus = entity.insuranceClaimStatus,
@@ -179,27 +181,29 @@ data class InvoiceView(
 data class InvoiceLineView(
   val description: String,
   val quantity: Int,
-  val unitPriceQar: BigDecimal,
-  val totalQar: BigDecimal,
-  val basePriceQar: BigDecimal?,
+  val unitPriceInr: BigDecimal,
+  val totalInr: BigDecimal,
+  val basePriceInr: BigDecimal?,
   val rateCardId: UUID?,
+  val hsnCode: String? = null,
 ) {
   companion object {
     fun from(entity: InvoiceLine) =
       InvoiceLineView(
         description = entity.description,
         quantity = entity.quantity,
-        unitPriceQar = entity.unitPriceQar,
-        totalQar = entity.totalQar,
-        basePriceQar = entity.basePriceQar,
+        unitPriceInr = entity.unitPriceInr,
+        totalInr = entity.totalInr,
+        basePriceInr = entity.basePriceInr,
         rateCardId = entity.rateCardId,
+        hsnCode = entity.hsnCode,
       )
   }
 }
 
 data class PaymentCreateDto(
   val method: String? = null,
-  val amountQar: BigDecimal? = null,
+  val amountInr: BigDecimal? = null,
   val reference: String? = null,
 )
 
@@ -207,7 +211,7 @@ data class PaymentView(
   val id: UUID?,
   val invoiceId: UUID,
   val patientId: UUID,
-  val amountQar: BigDecimal,
+  val amountInr: BigDecimal,
   val method: String,
   val reference: String?,
   val status: String,
@@ -221,7 +225,7 @@ data class PaymentView(
         id = entity.id,
         invoiceId = entity.invoiceId,
         patientId = entity.patientId,
-        amountQar = entity.amountQar,
+        amountInr = entity.amountInr,
         method = entity.method,
         reference = entity.reference,
         status = entity.status,
@@ -266,12 +270,12 @@ data class RateCardDto(
   val hospitalId: UUID? = null,
   val payerClass: String,
   val code: String,
-  val priceQar: java.math.BigDecimal,
+  val priceInr: java.math.BigDecimal,
   val isActive: Boolean = true,
 ) {
   companion object {
     fun from(entity: com.squamed.core.billing.domain.RateCard) =
-      RateCardDto(entity.id, entity.hospitalId, entity.payerClass, entity.code, entity.priceQar, entity.isActive)
+      RateCardDto(entity.id, entity.hospitalId, entity.payerClass, entity.code, entity.priceInr, entity.isActive)
   }
 }
 
@@ -305,19 +309,19 @@ data class PackageVersionDto(
   val id: UUID? = null,
   val packageId: UUID,
   val packageVersion: Int,
-  val priceQar: java.math.BigDecimal,
+  val priceInr: java.math.BigDecimal,
   val effectiveFrom: java.time.LocalDate? = null,
   val isActive: Boolean = true,
 ) {
   companion object {
     fun from(entity: com.squamed.core.billing.domain.PackageVersion) =
-      PackageVersionDto(entity.id, entity.packageId, entity.packageVersion, entity.priceQar, entity.effectiveFrom, entity.isActive)
+      PackageVersionDto(entity.id, entity.packageId, entity.packageVersion, entity.priceInr, entity.effectiveFrom, entity.isActive)
   }
 }
 
 data class PackageVersionRequestDto(
   val packageVersion: Int? = null,
-  val priceQar: java.math.BigDecimal? = null,
+  val priceInr: java.math.BigDecimal? = null,
   val effectiveFrom: java.time.LocalDate? = null,
 )
 
@@ -325,7 +329,7 @@ data class EstimateItemDto(
   val code: String,
   val name: String,
   val quantity: Int = 1,
-  val unitPriceQar: java.math.BigDecimal,
+  val unitPriceInr: java.math.BigDecimal,
 )
 
 data class EstimateRequestDto(
@@ -342,7 +346,7 @@ data class EstimateView(
   val patientId: UUID,
   val encounterId: UUID?,
   val estimateNumber: String,
-  val totalQar: java.math.BigDecimal,
+  val totalInr: java.math.BigDecimal,
   val status: String,
   val expiresAt: Instant?,
   val createdAt: Instant?,
@@ -355,7 +359,7 @@ data class EstimateView(
         entity.patientId,
         entity.encounterId,
         entity.estimateNumber,
-        entity.totalQar,
+        entity.totalInr,
         entity.status,
         entity.expiresAt,
         entity.createdAt,
@@ -366,7 +370,7 @@ data class EstimateView(
 data class DepositRequestDto(
   val patientId: UUID,
   val hospitalId: UUID? = null,
-  val amountQar: java.math.BigDecimal,
+  val amountInr: java.math.BigDecimal,
   val method: String,
   val reference: String? = null,
 )
@@ -379,7 +383,7 @@ data class DepositView(
   val id: UUID?,
   val hospitalId: UUID,
   val patientId: UUID,
-  val amountQar: java.math.BigDecimal,
+  val amountInr: java.math.BigDecimal,
   val method: String,
   val reference: String?,
   val status: String,
@@ -394,7 +398,7 @@ data class DepositView(
         entity.id,
         entity.hospitalId,
         entity.patientId,
-        entity.amountQar,
+        entity.amountInr,
         entity.method,
         entity.reference,
         entity.status,
@@ -413,30 +417,30 @@ data class TaxProfileDto(
   val gstin: String? = null,
   val stateCode: String? = null,
   val isGstRegistered: Boolean = true,
-  val eInvoiceThresholdQar: java.math.BigDecimal? = null,
+  val eInvoiceThresholdInr: java.math.BigDecimal? = null,
 ) {
   companion object {
     fun from(entity: com.squamed.core.billing.domain.HospitalTaxProfile) =
-      TaxProfileDto(entity.id, entity.hospitalId, entity.gstin, entity.stateCode, entity.isGstRegistered, entity.eInvoiceThresholdQar)
+      TaxProfileDto(entity.id, entity.hospitalId, entity.gstin, entity.stateCode, entity.isGstRegistered, entity.eInvoiceThresholdInr)
   }
 }
 
 data class TaxLineView(
   val hsnCode: String?,
   val taxCategory: String,
-  val taxableQar: java.math.BigDecimal,
+  val taxableInr: java.math.BigDecimal,
   val ratePct: java.math.BigDecimal,
-  val taxQar: java.math.BigDecimal,
+  val taxInr: java.math.BigDecimal,
   val isExempt: Boolean,
 ) {
   companion object {
     fun from(entity: com.squamed.core.billing.domain.TaxLine) =
-      TaxLineView(entity.hsnCode, entity.taxCategory, entity.taxableQar, entity.ratePct, entity.taxQar, entity.isExempt)
+      TaxLineView(entity.hsnCode, entity.taxCategory, entity.taxableInr, entity.ratePct, entity.taxInr, entity.isExempt)
   }
 }
 
 data class CreditNoteRequestDto(
-  val amountQar: java.math.BigDecimal,
+  val amountInr: java.math.BigDecimal,
   val reason: String,
 )
 
@@ -444,7 +448,7 @@ data class CreditNoteView(
   val id: UUID?,
   val invoiceId: UUID,
   val noteNumber: String,
-  val amountQar: java.math.BigDecimal,
+  val amountInr: java.math.BigDecimal,
   val reason: String,
   val status: String,
   val issuedBy: UUID?,
@@ -452,18 +456,18 @@ data class CreditNoteView(
 ) {
   companion object {
     fun from(entity: com.squamed.core.billing.domain.CreditNote) =
-      CreditNoteView(entity.id, entity.invoiceId, entity.noteNumber, entity.amountQar, entity.reason, entity.status, entity.issuedBy, entity.issuedAt)
+      CreditNoteView(entity.id, entity.invoiceId, entity.noteNumber, entity.amountInr, entity.reason, entity.status, entity.issuedBy, entity.issuedAt)
   }
 }
 
 // 03.06 collections + GL export surfaces.
 data class CashupOpenDto(
   val hospitalId: UUID? = null,
-  val openingFloatQar: java.math.BigDecimal = java.math.BigDecimal.ZERO,
+  val openingFloatInr: java.math.BigDecimal = java.math.BigDecimal.ZERO,
 )
 
 data class CashupCloseDto(
-  val countedCashQar: java.math.BigDecimal,
+  val countedCashInr: java.math.BigDecimal,
   val note: String? = null,
 )
 
@@ -473,10 +477,10 @@ data class CashupView(
   val cashierId: UUID,
   val openedAt: Instant,
   val closedAt: Instant?,
-  val openingFloatQar: java.math.BigDecimal,
-  val cashCollectedQar: java.math.BigDecimal,
-  val countedCashQar: java.math.BigDecimal?,
-  val varianceQar: java.math.BigDecimal?,
+  val openingFloatInr: java.math.BigDecimal,
+  val cashCollectedInr: java.math.BigDecimal,
+  val countedCashInr: java.math.BigDecimal?,
+  val varianceInr: java.math.BigDecimal?,
   val status: String,
   val note: String?,
 ) {
@@ -488,10 +492,10 @@ data class CashupView(
         entity.cashierId,
         entity.openedAt,
         entity.closedAt,
-        entity.openingFloatQar,
-        entity.cashCollectedQar,
-        entity.countedCashQar,
-        entity.varianceQar,
+        entity.openingFloatInr,
+        entity.cashCollectedInr,
+        entity.countedCashInr,
+        entity.varianceInr,
         entity.status,
         entity.note,
       )
@@ -503,7 +507,7 @@ data class ReconRequestDto(
   val method: String,
   val periodStart: Instant,
   val periodEnd: Instant,
-  val statementTotalQar: java.math.BigDecimal,
+  val statementTotalInr: java.math.BigDecimal,
 )
 
 data class ReconView(
@@ -512,9 +516,9 @@ data class ReconView(
   val method: String,
   val periodStart: Instant,
   val periodEnd: Instant,
-  val statementTotalQar: java.math.BigDecimal,
-  val recordedTotalQar: java.math.BigDecimal,
-  val varianceQar: java.math.BigDecimal,
+  val statementTotalInr: java.math.BigDecimal,
+  val recordedTotalInr: java.math.BigDecimal,
+  val varianceInr: java.math.BigDecimal,
   val status: String,
 ) {
   companion object {
@@ -525,16 +529,16 @@ data class ReconView(
         entity.method,
         entity.periodStart,
         entity.periodEnd,
-        entity.statementTotalQar,
-        entity.recordedTotalQar,
-        entity.varianceQar,
+        entity.statementTotalInr,
+        entity.recordedTotalInr,
+        entity.varianceInr,
         entity.status,
       )
   }
 }
 
 data class RefundRequestDto(
-  val amountQar: java.math.BigDecimal,
+  val amountInr: java.math.BigDecimal,
   val reason: String,
 )
 
@@ -543,7 +547,7 @@ data class RefundView(
   val hospitalId: UUID,
   val paymentId: UUID,
   val invoiceId: UUID,
-  val amountQar: java.math.BigDecimal,
+  val amountInr: java.math.BigDecimal,
   val reason: String,
   val status: String,
   val issuedBy: UUID?,
@@ -556,7 +560,7 @@ data class RefundView(
         entity.hospitalId,
         entity.paymentId,
         entity.invoiceId,
-        entity.amountQar,
+        entity.amountInr,
         entity.reason,
         entity.status,
         entity.issuedBy,
@@ -568,14 +572,48 @@ data class RefundView(
 data class JournalLineView(
   val date: String,
   val account: String,
-  val debitQar: java.math.BigDecimal,
-  val creditQar: java.math.BigDecimal,
+  val debitInr: java.math.BigDecimal,
+  val creditInr: java.math.BigDecimal,
 )
 
 data class JournalExportView(
   val from: Instant,
   val to: Instant,
   val lines: List<JournalLineView>,
-  val totalDebitQar: java.math.BigDecimal,
-  val totalCreditQar: java.math.BigDecimal,
+  val totalDebitInr: java.math.BigDecimal,
+  val totalCreditInr: java.math.BigDecimal,
 )
+
+// India e-invoicing: generated payload and the sandbox IRP submission log.
+data class EInvoiceSendRequest(
+  val mode: String? = "sandbox",
+)
+
+data class EInvoiceSubmissionView(
+  val id: UUID?,
+  val invoiceId: UUID,
+  val mode: String,
+  val status: String,
+  val irn: String?,
+  val ackNo: String?,
+  val requestPayload: com.fasterxml.jackson.databind.JsonNode,
+  val responsePayload: com.fasterxml.jackson.databind.JsonNode?,
+  val errorMessage: String?,
+  val submittedAt: Instant,
+) {
+  companion object {
+    fun from(entity: com.squamed.core.billing.domain.EInvoiceSubmission) =
+      EInvoiceSubmissionView(
+        id = entity.id,
+        invoiceId = entity.invoiceId,
+        mode = entity.mode,
+        status = entity.status,
+        irn = entity.irn,
+        ackNo = entity.ackNo,
+        requestPayload = entity.requestPayload,
+        responsePayload = entity.responsePayload,
+        errorMessage = entity.errorMessage,
+        submittedAt = entity.submittedAt,
+      )
+  }
+}

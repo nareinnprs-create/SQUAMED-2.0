@@ -4,9 +4,12 @@ import com.squamed.core.common.api.ApiResponse
 import com.squamed.core.common.tenant.TenantResolver
 import com.squamed.core.hr.service.HrAttendanceService
 import com.squamed.core.hr.service.HrCredentialService
+import com.squamed.core.hr.service.HrDirectoryService
+import com.squamed.core.hr.service.HrLeaveBalanceService
 import com.squamed.core.hr.service.HrLeaveService
 import com.squamed.core.hr.service.HrReportService
 import com.squamed.core.hr.service.HrRosterService
+import com.squamed.core.hr.service.HrScheduleQueryService
 import com.squamed.core.identity.security.RequiresPermission
 import com.squamed.core.identity.security.SquamedPrincipal
 import org.springframework.format.annotation.DateTimeFormat
@@ -30,8 +33,29 @@ class HrController(
   private val attendanceService: HrAttendanceService,
   private val credentialService: HrCredentialService,
   private val reportService: HrReportService,
+  private val directoryService: HrDirectoryService,
+  private val scheduleQueryService: HrScheduleQueryService,
+  private val leaveBalanceService: HrLeaveBalanceService,
   private val tenantResolver: TenantResolver,
 ) {
+  @GetMapping("/employees")
+  @RequiresPermission("hr:read:hr")
+  fun employees(
+    @RequestParam(name = "department", required = false) department: String?,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<List<EmployeeView>> = ApiResponse.ok(directoryService.employees(tenantResolver.pinOrDefault(principal, null), department))
+
+  @GetMapping("/shifts")
+  @RequiresPermission("hr:read:hr")
+  fun shifts(
+    @RequestParam(name = "from", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) from: LocalDate?,
+    @RequestParam(name = "to", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) to: LocalDate?,
+    @RequestParam(name = "employeeId", required = false) employeeId: UUID?,
+    @RequestParam(name = "department", required = false) department: String?,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<List<ShiftScheduleRowView>> =
+    ApiResponse.ok(scheduleQueryService.shifts(tenantResolver.pinOrDefault(principal, null), from, to, employeeId, department))
+
   @PostMapping("/rosters")
   @RequiresPermission("hr:write:hr")
   fun createRoster(
@@ -96,12 +120,41 @@ class HrController(
     @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ApiResponse<AttendanceView> = ApiResponse.ok(attendanceService.record(tenantResolver.pinOrDefault(principal, null), dto, principal.userId))
 
+  @PostMapping("/attendance/check-in")
+  @RequiresPermission("hr:write:hr")
+  fun checkIn(
+    @RequestBody dto: AttendancePunchDto,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<AttendanceView> = ApiResponse.ok(attendanceService.checkIn(tenantResolver.pinOrDefault(principal, null), dto, principal.userId))
+
+  @PostMapping("/attendance/check-out")
+  @RequiresPermission("hr:write:hr")
+  fun checkOut(
+    @RequestBody dto: AttendancePunchDto,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<AttendanceView> = ApiResponse.ok(attendanceService.checkOut(tenantResolver.pinOrDefault(principal, null), dto, principal.userId))
+
   @GetMapping("/attendance")
   @RequiresPermission("hr:read:hr")
   fun attendance(
     @RequestParam(name = "date", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) date: LocalDate?,
     @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ApiResponse<List<AttendanceView>> = ApiResponse.ok(attendanceService.list(tenantResolver.pinOrDefault(principal, null), date))
+
+  @GetMapping("/leave/balances")
+  @RequiresPermission("hr:read:hr")
+  fun leaveBalances(
+    @RequestParam(name = "year", required = false) year: Int?,
+    @RequestParam(name = "employeeId", required = false) employeeId: UUID?,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<List<LeaveBalanceView>> = ApiResponse.ok(leaveBalanceService.list(tenantResolver.pinOrDefault(principal, null), year, employeeId))
+
+  @PostMapping("/leave/balances")
+  @RequiresPermission("hr:write:hr")
+  fun upsertLeaveBalance(
+    @RequestBody dto: LeaveBalanceUpsertDto,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<LeaveBalanceView> = ApiResponse.ok(leaveBalanceService.upsert(tenantResolver.pinOrDefault(principal, null), dto, principal.userId))
 
   @PostMapping("/credentials")
   @RequiresPermission("hr:write:hr")
@@ -121,6 +174,13 @@ class HrController(
   fun scanCredentials(
     @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ApiResponse<List<CredentialView>> = ApiResponse.ok(credentialService.scan(tenantResolver.pinOrDefault(principal, null), principal.userId))
+
+  @GetMapping("/credentials/alerts")
+  @RequiresPermission("hr:read:hr")
+  fun credentialAlerts(
+    @RequestParam(name = "days", defaultValue = "30") days: Int,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<List<CredentialAlertView>> = ApiResponse.ok(credentialService.alerts(tenantResolver.pinOrDefault(principal, null), days))
 
   @GetMapping("/ratio")
   @RequiresPermission("hr:read:hr")

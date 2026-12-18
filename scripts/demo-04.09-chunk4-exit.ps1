@@ -132,19 +132,19 @@ $pacu = (Api POST "/api/v1/surgery/schedules/$($sched.id)/post-op" @{ patientCon
 Check 'PACU hand-off recorded' ($pacu.destination -eq 'recovery')
 
 # 7 billing: room charge by bed-hour, package price, final bill settled
-Api POST '/api/v1/billing/tariffs' @{ hospitalId = $h; code = 'ROOM-STANDARD'; name = 'Standard room/hour'; category = 'room'; priceQar = 100.0 } $admin | Out-Null
+Api POST '/api/v1/billing/tariffs' @{ hospitalId = $h; code = 'ROOM-STANDARD'; name = 'Standard room/hour'; category = 'room'; priceInr = 100.0 } $admin | Out-Null
 $room = (Api POST "/api/v1/admissions/$admId/room-charge" @{ hours = 5 } $nurse).data
-Check 'room charge priced from the tariff (5h x 100)' ($room.totalQar -eq 500.0)
+Check 'room charge priced from the tariff (5h x 100)' ($room.totalInr -eq 500.0)
 $pkg = (Api POST '/api/v1/billing/packages' @{ hospitalId = $h; code = "PKG-CH-$s"; name = 'Lap chole package' } $bill).data
-Api POST "/api/v1/billing/packages/$($pkg.id)/versions" @{ priceQar = 1200.0 } $bill | Out-Null
+Api POST "/api/v1/billing/packages/$($pkg.id)/versions" @{ priceInr = 1200.0 } $bill | Out-Null
 $pkgCharge = (Api POST '/api/v1/billing/charges' @{ patientId = $paId; hospitalId = $h; chargeCode = "PKG-CH-$s"; chargeName = 'Lap chole package'; category = 'procedure'; quantity = 1; packageCode = "PKG-CH-$s"; reason = 'package pricing for the OT case' } $bill).data
-Check 'package charge priced from the pinned version (1200)' ($pkgCharge.unitPriceQar -eq 1200.0)
+Check 'package charge priced from the pinned version (1200)' ($pkgCharge.unitPriceInr -eq 1200.0)
 $inv = (Api POST '/api/v1/billing/invoices' @{ patientId = $paId; payerClass = 'general' } $bill).data
-Check 'final bill = room 500 + package 1200' ($inv.invoice.totalQar -eq 1700.0)
-$pay = (Api POST "/api/v1/billing/invoices/$($inv.invoice.id)/payments" @{ method = 'card'; amountQar = 1700.0; reference = "CARD-$s" } $bill).data
-Check 'final bill settled by card' ($pay.amountQar -eq 1700.0)
+Check 'final bill = room 500 + package 1200' ($inv.invoice.totalInr -eq 1700.0)
+$pay = (Api POST "/api/v1/billing/invoices/$($inv.invoice.id)/payments" @{ method = 'card'; amountInr = 1700.0; reference = "CARD-$s" } $bill).data
+Check 'final bill settled by card' ($pay.amountInr -eq 1700.0)
 $settled = (Api GET "/api/v1/billing/invoices/$($inv.invoice.id)" $null $bill).data.invoice
-Check 'invoice status paid, due 0' ($settled.status -eq 'paid' -and $settled.amountDueQar -eq 0.0)
+Check 'invoice status paid, due 0' ($settled.status -eq 'paid' -and $settled.amountDueInr -eq 0.0)
 
 # 8 discharge: med-rec before the signed coded summary, checklist legs, bed -> housekeeping
 Api PUT "/api/v1/admissions/$admId/discharge-summary" @{ summaryText = 'Lap chole, uneventful recovery'; followUpPlan = 'Surgical clinic in 2 weeks'; medicationsAtDischarge = 'Paracetamol 1g prn' } $nurse | Out-Null

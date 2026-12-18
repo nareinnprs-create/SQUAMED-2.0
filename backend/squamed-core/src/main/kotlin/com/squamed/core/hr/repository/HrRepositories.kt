@@ -2,6 +2,7 @@ package com.squamed.core.hr.repository
 
 import com.squamed.core.hr.domain.Attendance
 import com.squamed.core.hr.domain.Credential
+import com.squamed.core.hr.domain.LeaveBalance
 import com.squamed.core.hr.domain.LeaveRequest
 import com.squamed.core.hr.domain.Roster
 import com.squamed.core.hr.domain.Shift
@@ -36,6 +37,12 @@ interface ShiftRepository : JpaRepository<Shift, UUID> {
     hospitalId: UUID,
     shiftDate: LocalDate,
     role: String,
+  ): List<Shift>
+
+  fun findByHospitalIdAndShiftDateBetweenOrderByShiftDateAscShiftCodeAsc(
+    hospitalId: UUID,
+    from: LocalDate,
+    to: LocalDate,
   ): List<Shift>
 }
 
@@ -74,4 +81,29 @@ interface CredentialRepository : JpaRepository<Credential, UUID> {
     status: String,
     expiresOn: LocalDate,
   ): List<Credential>
+}
+
+interface LeaveBalanceRepository : JpaRepository<LeaveBalance, UUID> {
+  fun findByHospitalIdAndEmployeeIdAndLeaveTypeAndYear(
+    hospitalId: UUID,
+    employeeId: UUID,
+    leaveType: String,
+    year: Int,
+  ): LeaveBalance?
+
+  fun findByHospitalIdAndEmployeeIdAndYearOrderByLeaveTypeAsc(
+    hospitalId: UUID,
+    employeeId: UUID,
+    year: Int,
+  ): List<LeaveBalance>
+
+  fun findByHospitalIdAndYearOrderByEmployeeIdAscLeaveTypeAsc(
+    hospitalId: UUID,
+    year: Int,
+  ): List<LeaveBalance>
+
+  fun findByIdAndHospitalId(
+    id: UUID,
+    hospitalId: UUID,
+  ): LeaveBalance?
 }

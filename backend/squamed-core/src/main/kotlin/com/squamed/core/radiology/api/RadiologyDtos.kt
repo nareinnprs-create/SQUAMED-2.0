@@ -21,7 +21,80 @@ data class StudyCompleteDto(
   val studyInstanceUid: String,
   val orthancStudyId: String? = null,
   val seriesCount: Int? = null,
+  val pacsUrl: String? = null,
 )
+
+data class RadOrderStatusDto(
+  val status: String,
+  val scheduledAt: Instant? = null,
+)
+
+data class ReportTemplateDto(
+  val code: String,
+  val name: String,
+  val modality: String? = null,
+  val bodyPart: String? = null,
+  val findingsTemplate: String = "",
+  val impressionTemplate: String = "",
+  val defaultIcdCodes: List<String> = emptyList(),
+  val defaultSnomedCodes: List<String> = emptyList(),
+  val isActive: Boolean = true,
+  val hospitalId: UUID? = null,
+)
+
+data class ReportTemplateView(
+  val id: UUID?,
+  val hospitalId: UUID?,
+  val code: String,
+  val name: String,
+  val modality: String?,
+  val bodyPart: String?,
+  val findingsTemplate: String,
+  val impressionTemplate: String,
+  val defaultIcdCodes: List<String>,
+  val defaultSnomedCodes: List<String>,
+  val isActive: Boolean,
+  val createdAt: Instant?,
+) {
+  companion object {
+    private fun splitCodes(codes: String?): List<String> = codes?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() } ?: emptyList()
+
+    fun from(entity: com.squamed.core.radiology.domain.RadiologyReportTemplate) =
+      ReportTemplateView(
+        id = entity.id,
+        hospitalId = entity.hospitalId,
+        code = entity.code,
+        name = entity.name,
+        modality = entity.modality,
+        bodyPart = entity.bodyPart,
+        findingsTemplate = entity.findingsTemplate,
+        impressionTemplate = entity.impressionTemplate,
+        defaultIcdCodes = splitCodes(entity.defaultIcdCodes),
+        defaultSnomedCodes = splitCodes(entity.defaultSnomedCodes),
+        isActive = entity.isActive,
+        createdAt = entity.createdAt,
+      )
+  }
+}
+
+data class CriticalFindingAckView(
+  val id: UUID?,
+  val criticalFindingId: UUID,
+  val actorId: UUID?,
+  val note: String?,
+  val occurredAt: Instant?,
+) {
+  companion object {
+    fun from(entity: com.squamed.core.radiology.domain.RadiologyCriticalFindingAck) =
+      CriticalFindingAckView(
+        id = entity.id,
+        criticalFindingId = entity.criticalFindingId,
+        actorId = entity.actorId,
+        note = entity.note,
+        occurredAt = entity.occurredAt,
+      )
+  }
+}
 
 data class RadiologyReportDto(
   val templateCode: String? = null,
@@ -53,6 +126,7 @@ data class StudyViewerTokenView(
   val token: String,
   val expiresInSeconds: Long,
   val viewerUrl: String?,
+  val pacsUrl: String? = null,
 )
 
 data class MwlRowView(
@@ -63,6 +137,12 @@ data class MwlRowView(
   val patientId: UUID,
   val patientName: String,
   val status: String,
+  val patientMrn: String? = null,
+  val patientSex: String? = null,
+  val patientDob: String? = null,
+  val scheduledAt: Instant? = null,
+  val clinicalNote: String? = null,
+  val orderedAt: Instant? = null,
 )
 
 data class RadiologyStudyView(
@@ -71,6 +151,7 @@ data class RadiologyStudyView(
   val orthancStudyId: String?,
   val seriesCount: Int?,
   val completedAt: Instant?,
+  val pacsUrl: String? = null,
 ) {
   companion object {
     fun from(entity: RadiologyStudy) =
@@ -80,6 +161,7 @@ data class RadiologyStudyView(
         orthancStudyId = entity.orthancStudyId,
         seriesCount = entity.seriesCount,
         completedAt = entity.completedAt,
+        pacsUrl = entity.pacsUrl,
       )
   }
 }
@@ -151,6 +233,7 @@ data class RadOrderView(
   val orderedAt: Instant?,
   val study: RadiologyStudyView? = null,
   val reports: List<RadiologyReportView> = emptyList(),
+  val scheduledAt: Instant? = null,
 ) {
   companion object {
     fun from(
@@ -171,6 +254,7 @@ data class RadOrderView(
       orderedAt = entity.orderedAt,
       study = study?.let { RadiologyStudyView.from(it) },
       reports = reports.map { RadiologyReportView.from(it) },
+      scheduledAt = entity.scheduledAt,
     )
   }
 }

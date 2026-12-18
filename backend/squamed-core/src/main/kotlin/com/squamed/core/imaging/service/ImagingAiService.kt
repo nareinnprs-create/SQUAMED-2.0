@@ -78,7 +78,10 @@ class ImagingAiService(
     destinationPort: Int,
     actorId: UUID?,
   ): RouteView {
-    require(modality.isNotBlank() && destinationAe.isNotBlank() && destinationHost.isNotBlank()) { "IMAGING_AI_ROUTE_INCOMPLETE" }
+    val normalizedModality = modality.trim().uppercase()
+    val ae = destinationAe.trim()
+    val host = destinationHost.trim()
+    require(normalizedModality.isNotBlank() && ae.isNotBlank() && host.isNotBlank()) { "IMAGING_AI_ROUTE_INCOMPLETE" }
     require(destinationPort in 1..65535) { "IMAGING_AI_ROUTE_PORT_INVALID" }
     val listing = listingRepository.findById(listingId).orElseThrow { IllegalArgumentException("LISTING_NOT_FOUND") }
     require(listing.listingType == LISTING_TYPE) { "LISTING_NOT_IMAGING_AI" }
@@ -87,14 +90,18 @@ class ImagingAiService(
     // contract; the install is the proof of entitlement.
     val install = installRepository.findByListingIdAndHospitalId(listingId, hospitalId)
     require(install != null && install.status == "ACTIVE") { "LISTING_NOT_INSTALLED" }
+    // One active route per (hospital, modality, listing); a duplicate is a 409, not a constraint 500.
+    if (routeRepository.findByHospitalIdAndModalityAndListingId(hospitalId, normalizedModality, listingId) != null) {
+      throw IllegalStateException("IMAGING_AI_ROUTE_EXISTS")
+    }
     val route =
       routeRepository.save(
         ImagingAiRoute(
           hospitalId = hospitalId,
           listingId = listingId,
-          modality = modality.uppercase(),
-          destinationAe = destinationAe,
-          destinationHost = destinationHost,
+          modality = normalizedModality,
+          destinationAe = ae,
+          destinationHost = host,
           destinationPort = destinationPort,
         ).also { it.createdBy = actorId },
       )

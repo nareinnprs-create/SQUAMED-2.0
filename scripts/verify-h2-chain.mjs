@@ -108,11 +108,11 @@ async function main() {
     chargeCode: 'PKG-PNEU',
     category: 'procedure',
     quantity: 1,
-    unitPriceQar: 12500,
+    unitPriceInr: 12500,
     reason: 'H2.1 chain verification',
   });
   const invoice = await call(billing, 'POST', '/billing/invoices', { patientId: patient.id, invoiceType: 'OP' });
-  check('invoice issued', Boolean(invoice?.invoice?.id), `${invoice?.invoice?.invoiceNumber} ${invoice?.invoice?.currency} ${invoice?.invoice?.totalQar}`);
+  check('invoice issued', Boolean(invoice?.invoice?.id), `${invoice?.invoice?.invoiceNumber} ${invoice?.invoice?.currency} ${invoice?.invoice?.totalInr}`);
 
   // 5. payer + policy
   const payer = await call(billing, 'POST', '/insurance/payers', { code: `TPA${stamp}`, name: `Chain TPA ${stamp}`, payerType: 'TPA' });
@@ -145,7 +145,7 @@ async function main() {
     chargeCode: 'CONSULT-FU',
     category: 'consultation',
     quantity: 1,
-    unitPriceQar: 500,
+    unitPriceInr: 500,
     reason: 'H2.1 negative check',
   });
   const secondInvoice = await call(billing, 'POST', '/billing/invoices', { patientId: patient.id, invoiceType: 'OP' });

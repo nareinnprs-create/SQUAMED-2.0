@@ -21,6 +21,56 @@ data class PortalMeView(
   val name: String,
   val abhaNumber: String?,
   val abhaAddress: String?,
+  val phone: String? = null,
+  val email: String? = null,
+  val alternatePhone: String? = null,
+  val addressLine1: String? = null,
+  val city: String? = null,
+  val postalCode: String? = null,
+  val languagePreference: String = "en",
+  val communicationPreference: String = "phone",
+)
+
+data class PortalProfileUpdateDto(
+  val phone: String? = null,
+  val email: String? = null,
+  val alternatePhone: String? = null,
+  val addressLine1: String? = null,
+  val city: String? = null,
+  val postalCode: String? = null,
+  val languagePreference: String? = null,
+  val communicationPreference: String? = null,
+  val abhaNumber: String? = null,
+  val abhaAddress: String? = null,
+)
+
+data class PortalChannelOptInDto(
+  val channel: String? = null,
+  val optedIn: Boolean? = null,
+)
+
+data class PortalConsentCaptureDto(
+  val purpose: String? = null,
+  val scope: String? = null,
+  val signedByName: String? = null,
+  val channelOptIns: List<PortalChannelOptInDto>? = null,
+)
+
+data class PortalConsentWithdrawDto(
+  val reason: String? = null,
+)
+
+data class PortalConsentView(
+  val id: UUID?,
+  val patientId: UUID,
+  val purpose: String,
+  val status: String,
+  val scope: String?,
+  val signedByName: String?,
+  val signedAt: Instant?,
+  val expiresAt: Instant?,
+  val withdrawnAt: Instant?,
+  val channelOptIns: List<PortalChannelOptInDto>,
 )
 
 data class PortalAppointmentView(
@@ -73,8 +123,8 @@ data class PortalPrescriptionView(
 data class PortalBillView(
   val id: UUID?,
   val invoiceNumber: String,
-  val totalQar: BigDecimal,
-  val amountDueQar: BigDecimal,
+  val totalInr: BigDecimal,
+  val amountDueInr: BigDecimal,
   val status: String,
   val issuedAt: Instant?,
 )

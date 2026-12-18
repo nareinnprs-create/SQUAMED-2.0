@@ -19,7 +19,7 @@ import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneOffset
+import java.time.ZoneId
 import java.util.UUID
 
 @RestController
@@ -57,7 +57,7 @@ class ReceptionController(
     @RequestParam(name = "from", required = false) from: Instant?,
     @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ApiResponse<List<VisitDto>> {
-    val defaultFrom = LocalDate.now().atStartOfDay(ZoneOffset.UTC).toInstant()
+    val defaultFrom = LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant()
     return ApiResponse.ok(visitRegistrar.listVisits(status, patientId, from ?: defaultFrom, principal.hospitalId))
   }
 

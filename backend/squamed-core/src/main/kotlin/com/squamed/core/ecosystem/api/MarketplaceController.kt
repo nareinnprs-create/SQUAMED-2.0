@@ -49,7 +49,9 @@ data class CertificationRequest(
 )
 
 data class ListingUpgradeRequest(
-  val listingId: UUID,
+  // Omitted: upgrade to the newest published version of the same listing code.
+  val listingId: UUID? = null,
+  val hospitalId: UUID? = null,
 )
 
 @RestController
@@ -138,7 +140,7 @@ class MarketplaceController(
     @PathVariable id: UUID,
     @RequestBody req: ListingUpgradeRequest,
     @AuthenticationPrincipal principal: SquamedPrincipal,
-  ): ApiResponse<InstallView> = ApiResponse.ok(marketplaceService.upgrade(id, req.listingId, tenantResolver.pinOrDefault(principal, null), principal.userId))
+  ): ApiResponse<InstallView> = ApiResponse.ok(marketplaceService.upgrade(id, req.listingId, tenantResolver.pinOrDefault(principal, req.hospitalId), principal.userId))
 
   @PostMapping("/listings/{id}/revoke")
   @RequiresPermission("marketplace:manage:listing")

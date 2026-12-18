@@ -19,6 +19,7 @@ import {
   TableRow,
 } from '@squamed/ui';
 import type { BadgeVariant } from '@squamed/ui';
+import { useOptionalAuth } from '@squamed/auth';
 import { Can } from '@/components/can';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 
@@ -46,14 +47,17 @@ const fullName = (p: PatientSummary | null | undefined) =>
   p ? [p.firstName, p.lastName].filter(Boolean).join(' ') || p.mrn || p.id : '';
 
 function statusTone(status: string): BadgeVariant {
-  if (status === 'completed') return 'success';
-  if (status === 'in_progress' || status === 'scheduled') return 'information';
-  if (status === 'cancelled') return 'critical';
+  const s = status.toLowerCase();
+  if (s === 'completed') return 'success';
+  if (s === 'in_progress' || s === 'scheduled') return 'information';
+  if (s === 'cancelled') return 'critical';
   return 'neutral';
 }
 
 /** Therapy: referrals, sessions and outcome. */
 export function TherapyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
+  const auth = useOptionalAuth();
+  const therapistId = auth?.user?.userId ?? '';
   const [referrals, setReferrals] = useState<Referral[]>([]);
   const [names, setNames] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
@@ -94,15 +98,17 @@ export function TherapyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
     };
   }, [apiFetch, referrals, names]);
 
-  async function post(path: string, body: unknown, done: string) {
+  async function post(path: string, body: unknown, done: string): Promise<boolean> {
     setBusy(path);
     setError(null);
     try {
       await apiFetch(path, { method: 'POST', body: JSON.stringify(body) });
       setNotice(done);
       await load();
+      return true;
     } catch (e) {
       setError(e instanceof Error ? e.message : done);
+      return false;
     } finally {
       setBusy(null);
     }
@@ -152,14 +158,52 @@ export function TherapyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
     }
   }
 
+  const [scheduleTarget, setScheduleTarget] = useState<Referral | null>(null);
+  const [scheduleAt, setScheduleAt] = useState('');
+
+  async function scheduleReferral() {
+    if (!scheduleTarget || !scheduleAt || !therapistId) return;
+    const ok = await post(
+      `/allied/referrals/${scheduleTarget.id}/schedule`,
+      { scheduledAt: new Date(scheduleAt).toISOString(), therapistId },
+      'Therapy scheduled',
+    );
+    if (ok) {
+      setScheduleTarget(null);
+      setScheduleAt('');
+    }
+  }
+
+  async function signSession(referral: Referral) {
+    setBusy(`sign-${referral.id}`);
+    setError(null);
+    try {
+      const detail = await apiFetch<{ sessions: Array<{ id: string; status: string }> }>(`/allied/referrals/${referral.id}`);
+      const unsigned = [...(detail.sessions ?? [])].reverse().find((session) => session.status !== 'SIGNED');
+      if (!unsigned) {
+        setError('No unsigned session to sign.');
+        return;
+      }
+      await apiFetch(`/allied/referrals/${referral.id}/sessions/${unsigned.id}/sign`, { method: 'POST', body: '{}' });
+      setNotice('Session signed');
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to sign the session');
+    } finally {
+      setBusy(null);
+    }
+  }
+
   const [completeTarget, setCompleteTarget] = useState<Referral | null>(null);
   const [outcome, setOutcome] = useState('');
 
   async function complete() {
     if (!completeTarget) return;
-    await post(`/allied/referrals/${completeTarget.id}/complete`, { outcome }, 'Referral completed');
-    setCompleteTarget(null);
-    setOutcome('');
+    const ok = await post(`/allied/referrals/${completeTarget.id}/complete`, { outcome }, 'Referral completed');
+    if (ok) {
+      setCompleteTarget(null);
+      setOutcome('');
+    }
   }
 
   return (
@@ -210,28 +254,57 @@ export function TherapyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
                   <Badge variant={statusTone(referral.status)}>{referral.status}</Badge>
                 </TableCell>
                 <TableCell>
-                  <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                    <Button size="sm" variant="outline" disabled={busy === referral.id} onClick={() => void post(`/allied/referrals/${referral.id}/start`, {}, 'Therapy started')}>
-                      Start
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      disabled={busy === referral.id}
-                      onClick={() =>
-                        void post(
-                          `/allied/referrals/${referral.id}/sessions`,
-                          { sessionAt: new Date().toISOString(), durationMinutes: 45, notes: 'Therapy session' },
-                          'Session recorded',
-                        )
-                      }
-                    >
-                      Add session
-                    </Button>
-                    <Button size="sm" disabled={busy === referral.id} onClick={() => setCompleteTarget(referral)}>
-                      Complete
-                    </Button>
-                  </div>
+                  <Can anyOf="allied:write:therapy">
+                    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                      {referral.status.toLowerCase() === 'referred' ? (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          disabled={Boolean(busy)}
+                          onClick={() => {
+                            setScheduleAt('');
+                            setScheduleTarget(referral);
+                          }}
+                        >
+                          Schedule
+                        </Button>
+                      ) : null}
+                      {referral.status.toLowerCase() === 'scheduled' ? (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          disabled={Boolean(busy)}
+                          onClick={() => void post(`/allied/referrals/${referral.id}/start`, {}, 'Therapy started')}
+                        >
+                          Start
+                        </Button>
+                      ) : null}
+                      {referral.status.toLowerCase() === 'in_progress' ? (
+                        <>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            disabled={Boolean(busy)}
+                            onClick={() =>
+                              void post(
+                                `/allied/referrals/${referral.id}/sessions`,
+                                { sessionAt: new Date().toISOString(), durationMinutes: 45, notes: 'Therapy session' },
+                                'Session recorded',
+                              )
+                            }
+                          >
+                            Add session
+                          </Button>
+                          <Button size="sm" variant="outline" disabled={Boolean(busy)} onClick={() => void signSession(referral)}>
+                            Sign session
+                          </Button>
+                          <Button size="sm" disabled={Boolean(busy)} onClick={() => setCompleteTarget(referral)}>
+                            Complete
+                          </Button>
+                        </>
+                      ) : null}
+                    </div>
+                  </Can>
                 </TableCell>
               </TableRow>
             ))}
@@ -255,6 +328,7 @@ export function TherapyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
         }
       >
         <Stack gap={12}>
+          {error ? <StatusIndicator tone="critical" label={error} /> : null}
           <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end' }}>
             <div style={{ flex: 1 }}>
               <Input label="Patient search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Name, MRN or phone" />
@@ -298,7 +372,39 @@ export function TherapyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
           </>
         }
       >
-        <Input label="Outcome" value={outcome} onChange={(e) => setOutcome(e.target.value)} placeholder="e.g. independent mobility" />
+        <Stack gap={12}>
+          {error ? <StatusIndicator tone="critical" label={error} /> : null}
+          <Input label="Outcome" value={outcome} onChange={(e) => setOutcome(e.target.value)} placeholder="e.g. independent mobility" />
+        </Stack>
+      </Modal>
+
+      <Modal
+        open={Boolean(scheduleTarget)}
+        onClose={() => setScheduleTarget(null)}
+        title="Schedule therapy"
+        description={scheduleTarget ? `${scheduleTarget.discipline} — ${scheduleTarget.reason}` : undefined}
+        footer={
+          <>
+            <Button variant="outline" onClick={() => setScheduleTarget(null)}>
+              Cancel
+            </Button>
+            <Button
+              loading={Boolean(busy)}
+              disabled={!scheduleAt || !therapistId}
+              onClick={() => void scheduleReferral()}
+            >
+              Schedule
+            </Button>
+          </>
+        }
+      >
+        <Stack gap={12}>
+          {error ? <StatusIndicator tone="critical" label={error} /> : null}
+          <Input label="Session date/time" type="datetime-local" value={scheduleAt} onChange={(e) => setScheduleAt(e.target.value)} />
+          {!therapistId ? (
+            <StatusIndicator tone="warning" label="Sign in as a therapist to schedule this referral." />
+          ) : null}
+        </Stack>
       </Modal>
     </div>
   );

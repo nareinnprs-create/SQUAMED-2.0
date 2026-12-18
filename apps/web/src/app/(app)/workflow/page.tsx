@@ -276,6 +276,7 @@ export default function WorkflowPage() {
 
   const [createOpen, setCreateOpen] = useState(false)
   const [creating, setCreating] = useState(false)
+  const [createError, setCreateError] = useState<string | null>(null)
   const [createForm, setCreateForm] = useState<typeof emptyCreateForm>(emptyCreateForm)
   const [busyDefAction, setBusyDefAction] = useState<string | null>(null)
 
@@ -287,6 +288,7 @@ export default function WorkflowPage() {
 
   const [triggerOpen, setTriggerOpen] = useState(false)
   const [triggering, setTriggering] = useState(false)
+  const [triggerError, setTriggerError] = useState<string | null>(null)
   const [triggerForm, setTriggerForm] = useState(emptyTriggerForm)
 
   const [detail, setDetail] = useState<WorkflowInstance | null>(null)
@@ -394,6 +396,8 @@ export default function WorkflowPage() {
 
   async function createDefinition() {
     setCreating(true)
+    setCreateError(null)
+    setDefinitionsError(null)
     try {
       await apiFetch<WorkflowDefinition>('/workflow/definitions', {
         method: 'POST',
@@ -415,7 +419,9 @@ export default function WorkflowPage() {
       setCreateForm(emptyCreateForm)
       void loadDefinitions()
     } catch (e) {
-      setDefinitionsError(e instanceof Error ? e.message : 'Failed to create definition')
+      const message = e instanceof Error ? e.message : 'Failed to create definition'
+      setCreateError(message)
+      setDefinitionsError(message)
     } finally {
       setCreating(false)
     }
@@ -444,10 +450,14 @@ export default function WorkflowPage() {
     try {
       payload = parseJsonPayload(triggerForm.payload)
     } catch (e) {
-      setInstancesError(e instanceof Error ? e.message : 'Payload must be valid JSON')
+      const message = e instanceof Error ? e.message : 'Payload must be valid JSON'
+      setTriggerError(message)
+      setInstancesError(message)
       return
     }
     setTriggering(true)
+    setTriggerError(null)
+    setInstancesError(null)
     try {
       const instance = await apiFetch<WorkflowInstance>('/workflow/instances', {
         method: 'POST',
@@ -461,7 +471,9 @@ export default function WorkflowPage() {
         void loadDetail(instance.id)
       }
     } catch (e) {
-      setInstancesError(e instanceof Error ? e.message : 'Failed to trigger workflow')
+      const message = e instanceof Error ? e.message : 'Failed to trigger workflow'
+      setTriggerError(message)
+      setInstancesError(message)
     } finally {
       setTriggering(false)
     }
@@ -557,7 +569,7 @@ export default function WorkflowPage() {
                     pending approvals
                   </Button>
                 ) : null}
-                <Button size="sm" onClick={() => setCreateOpen(true)}>
+                <Button size="sm" onClick={() => { setCreateError(null); setCreateOpen(true) }}>
                   New definition
                 </Button>
               </Stack>
@@ -661,7 +673,7 @@ export default function WorkflowPage() {
                     ))}
                   </Select>
                 </div>
-                <Button size="sm" onClick={() => setTriggerOpen(true)}>
+                <Button size="sm" onClick={() => { setTriggerError(null); setTriggerOpen(true) }}>
                   Trigger
                 </Button>
               </Stack>
@@ -973,6 +985,7 @@ export default function WorkflowPage() {
         }
       >
         <Stack gap={12}>
+          {createError ? <StatusIndicator tone="critical" label={createError} /> : null}
           <Input
             label="Code"
             required
@@ -1069,6 +1082,7 @@ export default function WorkflowPage() {
         }
       >
         <Stack gap={12}>
+          {triggerError ? <StatusIndicator tone="critical" label={triggerError} /> : null}
           <Select
             label="Definition"
             required

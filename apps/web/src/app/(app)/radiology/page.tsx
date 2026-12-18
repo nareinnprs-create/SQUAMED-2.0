@@ -18,6 +18,7 @@ import {
 } from '@squamed/ui';
 import type { BadgeVariant, StatusTone } from '@squamed/ui';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
+import { Can } from '@/components/can';
 import { useApi } from '../../../lib/use-api';
 
 // 02.05 RIS-lite workspace: worklist, structured report (ICD/SNOMED), critical findings,
@@ -270,9 +271,11 @@ export default function RadiologyPage() {
             {!selected.study && (
               <Stack direction="row" gap="sm" align="end">
                 <Input label="DICOM study instance UID" value={studyUid} onChange={(e) => setStudyUid(e.target.value)} />
-                <Button onClick={completeStudy} disabled={working === 'complete' || !studyUid}>
-                  Complete study
-                </Button>
+                <Can anyOf="radiology:order:study">
+                  <Button onClick={completeStudy} disabled={working === 'complete' || !studyUid}>
+                    Complete study
+                  </Button>
+                </Can>
               </Stack>
             )}
             {selected.study && (
@@ -287,15 +290,21 @@ export default function RadiologyPage() {
             <Input label="ICD codes (comma separated)" value={icd} onChange={(e) => setIcd(e.target.value)} />
             <Input label="SNOMED codes (comma separated)" value={snomed} onChange={(e) => setSnomed(e.target.value)} />
             <Stack direction="row" gap="sm">
-              <Button onClick={saveDraft} disabled={working === 'draft'}>
-                Save draft
-              </Button>
-              <Button onClick={sign} disabled={working === 'sign'}>
-                Sign report
-              </Button>
-              <Button variant="secondary" onClick={raiseCritical} disabled={working === 'critical'}>
-                Raise critical finding
-              </Button>
+              <Can anyOf="radiology:draft:report">
+                <Button onClick={saveDraft} disabled={working === 'draft'}>
+                  Save draft
+                </Button>
+              </Can>
+              <Can anyOf="radiology:sign:report">
+                <Button onClick={sign} disabled={working === 'sign'}>
+                  Sign report
+                </Button>
+              </Can>
+              <Can anyOf="radiology:sign:report">
+                <Button variant="secondary" onClick={raiseCritical} disabled={working === 'critical'}>
+                  Raise critical finding
+                </Button>
+              </Can>
               <Button variant="secondary" onClick={openViewer} disabled={!selected.study || working === 'viewer'}>
                 Open in OHIF
               </Button>
@@ -365,9 +374,11 @@ export default function RadiologyPage() {
                   {row.escalationLevel === 0 ? 'none' : `L${row.escalationLevel} ${row.escalationRole}`}
                 </TableCell>
                 <TableCell>
-                  <Button variant="secondary" onClick={() => acknowledge(row.id)} disabled={working === `ack-${row.id}`}>
-                    Acknowledge
-                  </Button>
+                  <Can anyOf="radiology:ack:critical">
+                    <Button variant="secondary" onClick={() => acknowledge(row.id)} disabled={working === `ack-${row.id}`}>
+                      Acknowledge
+                    </Button>
+                  </Can>
                 </TableCell>
               </TableRow>
             ))}

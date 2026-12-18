@@ -253,6 +253,7 @@ export default function IntegrationsPage() {
   const [busyConnection, setBusyConnection] = useState<string | null>(null)
   const [addOpen, setAddOpen] = useState(false)
   const [adding, setAdding] = useState(false)
+  const [addError, setAddError] = useState<string | null>(null)
   const [connectionForm, setConnectionForm] = useState(emptyConnectionForm)
 
   const loadFhir = useCallback(async () => {
@@ -403,6 +404,7 @@ export default function IntegrationsPage() {
 
   async function addConnection() {
     setAdding(true)
+    setAddError(null)
     try {
       await apiFetch<{ id: string; name: string; connectionType: string }>('/interop/connections', {
         method: 'POST',
@@ -419,7 +421,7 @@ export default function IntegrationsPage() {
       void loadConnections(true)
       void loadHealth(true)
     } catch (e) {
-      setConnectionsError(e instanceof Error ? e.message : 'Failed to create connection')
+      setAddError(e instanceof Error ? e.message : 'Failed to create connection')
     } finally {
       setAdding(false)
     }
@@ -864,7 +866,7 @@ export default function IntegrationsPage() {
                 >
                   Run health check
                 </Button>
-                <Button size="sm" onClick={() => setAddOpen(true)}>
+                <Button size="sm" onClick={() => { setAddError(null); setAddOpen(true) }}>
                   Add connection
                 </Button>
               </Stack>
@@ -973,6 +975,7 @@ export default function IntegrationsPage() {
         }
       >
         <Stack gap={12}>
+          {addError ? <StatusIndicator tone="critical" label={addError} /> : null}
           <Input
             label="Name"
             required

@@ -23,6 +23,7 @@ import {
 } from '@squamed/ui';
 import type { BadgeVariant } from '@squamed/ui';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
+import { Can } from '@/components/can';
 
 export interface ListingDto {
   id: string;
@@ -184,7 +185,12 @@ export function MarketplaceWorkspace({
   useRealtimeRefresh(['config', 'notification'], load);
 
   async function install(listingId: string) {
+    if (!hospitalId) {
+      setError('Select a hospital in the header before installing a listing.');
+      return;
+    }
     setBusy(true);
+    setError(null);
     try {
       await apiFetch(`/marketplace/listings/${listingId}/install`, {
         method: 'POST',
@@ -200,8 +206,12 @@ export function MarketplaceWorkspace({
 
   async function upgrade(installId: string) {
     setBusy(true);
+    setError(null);
     try {
-      await apiFetch(`/marketplace/installs/${installId}/upgrade`, { method: 'POST', body: '{}' });
+      await apiFetch(`/marketplace/installs/${installId}/upgrade`, {
+        method: 'POST',
+        body: JSON.stringify({ hospitalId: hospitalId || undefined }),
+      });
       await load();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Could not upgrade the install.');
@@ -212,6 +222,7 @@ export function MarketplaceWorkspace({
 
   async function submit() {
     setBusy(true);
+    setError(null);
     try {
       await apiFetch('/marketplace/listings', { method: 'POST', body: JSON.stringify(buildListingPayload(form)) });
       setSubmitOpen(false);
@@ -241,9 +252,11 @@ export function MarketplaceWorkspace({
       <Panel
         title="Listings"
         action={
-          <Button variant="secondary" onClick={() => setSubmitOpen(true)}>
-            Submit listing
-          </Button>
+          <Can anyOf="marketplace:manage:listing">
+            <Button variant="secondary" onClick={() => { setError(null); setSubmitOpen(true); }}>
+              Submit listing
+            </Button>
+          </Can>
         }
       >
         {listings.length === 0 ? (
@@ -282,9 +295,11 @@ export function MarketplaceWorkspace({
                       {installed ? (
                         <Badge variant="success">Installed</Badge>
                       ) : (
-                        <Button onClick={() => void install(listing.id)} disabled={busy || !canInstall(listing)}>
-                          Install
-                        </Button>
+                        <Can anyOf="marketplace:manage:listing">
+                          <Button onClick={() => void install(listing.id)} disabled={busy || !canInstall(listing)}>
+                            Install
+                          </Button>
+                        </Can>
                       )}
                     </TableCell>
                   </TableRow>
@@ -323,13 +338,15 @@ export function MarketplaceWorkspace({
                       {entry.feeCharged} {entry.feeCurrency}
                     </TableCell>
                     <TableCell>
-                      <Button
-                        variant="ghost"
-                        onClick={() => void upgrade(entry.id)}
-                        disabled={busy || entry.status !== 'ACTIVE'}
-                      >
-                        Upgrade
-                      </Button>
+                      <Can anyOf="marketplace:manage:listing">
+                        <Button
+                          variant="ghost"
+                          onClick={() => void upgrade(entry.id)}
+                          disabled={busy || entry.status !== 'ACTIVE'}
+                        >
+                          Upgrade
+                        </Button>
+                      </Can>
                     </TableCell>
                   </TableRow>
                 );
@@ -359,6 +376,7 @@ export function MarketplaceWorkspace({
         }
       >
         <Stack gap={16}>
+          {error ? <StatusIndicator tone="critical" label={error} /> : null}
           <Input label="Code" required value={form.code} onChange={(event) => setForm({ ...form, code: event.target.value })} />
           <Input label="Name" required value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} />
           <Select

@@ -16,6 +16,7 @@ import {
 import type { BadgeVariant } from '@squamed/ui'
 import { useApi } from '../../../../../lib/use-api'
 import { useShellStore } from '@/lib/shell-store'
+import { Can } from '@/components/can'
 
 interface Patient360Demographics {
   id: string
@@ -611,6 +612,7 @@ export default function Patient360OverviewPage() {
   async function uploadDocument() {
     if (!docFile) return
     setUploadingDoc(true)
+    setError(null)
     try {
       const body = new FormData()
       body.append('file', docFile)
@@ -658,7 +660,7 @@ export default function Patient360OverviewPage() {
     )
   }
 
-  if (error) {
+  if (error && !data) {
     return (
       <div style={{ padding: 24 }}>
         <StatusIndicator tone="critical" label={error} />
@@ -1190,53 +1192,55 @@ export default function Patient360OverviewPage() {
 
           <ContentPanel>
             <SectionHeading title="Documents" count={data.documents.length} />
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'flex-end', marginBottom: 12 }}>
-              <input
-                ref={docInputRef}
-                type="file"
-                accept="application/pdf,image/jpeg,image/png,image/webp"
-                hidden
-                onChange={(e) => {
-                  setDocFile(e.target.files?.[0] ?? null)
-                  e.target.value = ''
-                }}
-              />
-              <div style={{ width: 200 }}>
-                <Input
-                  placeholder="Document name (optional)"
-                  aria-label="Document name"
-                  value={docName}
-                  onChange={(e) => setDocName(e.target.value)}
+            <Can anyOf="patient:write:patient">
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'flex-end', marginBottom: 12 }}>
+                <input
+                  ref={docInputRef}
+                  type="file"
+                  accept="application/pdf,image/jpeg,image/png,image/webp"
+                  hidden
+                  onChange={(e) => {
+                    setDocFile(e.target.files?.[0] ?? null)
+                    e.target.value = ''
+                  }}
                 />
-              </div>
-              <div style={{ width: 160 }}>
-                <Select
-                  value={docCategory}
-                  onChange={(e) => setDocCategory(e.target.value)}
-                  aria-label="Document category"
+                <div style={{ width: 200 }}>
+                  <Input
+                    placeholder="Document name (optional)"
+                    aria-label="Document name"
+                    value={docName}
+                    onChange={(e) => setDocName(e.target.value)}
+                  />
+                </div>
+                <div style={{ width: 160 }}>
+                  <Select
+                    value={docCategory}
+                    onChange={(e) => setDocCategory(e.target.value)}
+                    aria-label="Document category"
+                  >
+                    <option value="report">Report</option>
+                    <option value="prescription">Prescription</option>
+                    <option value="imaging">Imaging</option>
+                    <option value="referral">Referral</option>
+                    <option value="discharge">Discharge</option>
+                    <option value="id">ID</option>
+                    <option value="other">Other</option>
+                  </Select>
+                </div>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  loading={uploadingDoc}
+                  onClick={() => docInputRef.current?.click()}
                 >
-                  <option value="report">Report</option>
-                  <option value="prescription">Prescription</option>
-                  <option value="imaging">Imaging</option>
-                  <option value="referral">Referral</option>
-                  <option value="discharge">Discharge</option>
-                  <option value="id">ID</option>
-                  <option value="other">Other</option>
-                </Select>
+                  Choose file
+                </Button>
+                <Button size="sm" disabled={!docFile} loading={uploadingDoc} onClick={() => void uploadDocument()}>
+                  Upload
+                </Button>
+                {docFile ? <span style={mutedText}>{docFile.name}</span> : null}
               </div>
-              <Button
-                variant="outline"
-                size="sm"
-                loading={uploadingDoc}
-                onClick={() => docInputRef.current?.click()}
-              >
-                Choose file
-              </Button>
-              <Button size="sm" disabled={!docFile} loading={uploadingDoc} onClick={() => void uploadDocument()}>
-                Upload
-              </Button>
-              {docFile ? <span style={mutedText}>{docFile.name}</span> : null}
-            </div>
+            </Can>
             {data.documents.length === 0 ? (
               <EmptyState message="No documents uploaded." />
             ) : (

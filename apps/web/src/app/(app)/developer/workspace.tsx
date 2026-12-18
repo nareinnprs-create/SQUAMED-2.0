@@ -220,6 +220,7 @@ export function DeveloperWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
   async function submitWebhook() {
     if (!selectedApp) return;
     setBusy(true);
+    setError(null);
     try {
       await apiFetch(`/developer/apps/${selectedApp.id}/webhooks`, {
         method: 'POST',
@@ -238,6 +239,7 @@ export function DeveloperWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
   async function submitAgent() {
     if (!selectedApp) return;
     setBusy(true);
+    setError(null);
     try {
       await apiFetch('/agent-sdk/agents', {
         method: 'POST',
@@ -266,8 +268,12 @@ export function DeveloperWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
   ) {
     if (!selectedApp) return;
     setBusy(true);
+    setError(null);
     try {
-      await apiFetch(`/agent-sdk/agents/${agentId}/${action}`, { method: 'POST', body: '{}' });
+      await apiFetch(`/agent-sdk/agents/${agentId}/${action}`, {
+        method: 'POST',
+        body: JSON.stringify(action === 'suspend' ? { reason: 'Suspended from developer console' } : {}),
+      });
       await loadCredentials(selectedApp.id);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : `Could not ${action} the agent.`);
@@ -278,6 +284,7 @@ export function DeveloperWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
 
   async function submitAccount() {
     setBusy(true);
+    setError(null);
     try {
       await apiFetch('/developer/accounts', {
         method: 'POST',
@@ -299,6 +306,7 @@ export function DeveloperWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
 
   async function submitApp() {
     setBusy(true);
+    setError(null);
     try {
       await apiFetch('/developer/apps', { method: 'POST', body: JSON.stringify(buildAppPayload(appForm)) });
       setAppOpen(false);
@@ -313,6 +321,7 @@ export function DeveloperWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
 
   async function issueKey(appId: string) {
     setBusy(true);
+    setError(null);
     try {
       setIssued(await apiFetch<IssuedCredentialDto>(`/developer/apps/${appId}/credentials`, { method: 'POST', body: '{}' }));
       await loadCredentials(appId);
@@ -325,6 +334,7 @@ export function DeveloperWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
 
   async function revokeKey(credentialId: string) {
     setBusy(true);
+    setError(null);
     try {
       await apiFetch(`/developer/credentials/${credentialId}/revoke`, { method: 'POST', body: '{}' });
       if (selectedAppId) await loadCredentials(selectedAppId);
@@ -352,7 +362,7 @@ export function DeveloperWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
       <Panel
         title="Developer accounts"
         action={
-          <Button variant="secondary" onClick={() => setAccountOpen(true)}>
+          <Button variant="secondary" onClick={() => { setError(null); setAccountOpen(true); }}>
             Register account
           </Button>
         }
@@ -361,7 +371,7 @@ export function DeveloperWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
           <EmptyState
             title="No developer accounts yet"
             description="An app belongs to a developer account. Register the account first."
-            action={<Button onClick={() => setAccountOpen(true)}>Register account</Button>}
+            action={<Button onClick={() => { setError(null); setAccountOpen(true); }}>Register account</Button>}
           />
         ) : (
           <Table>
@@ -392,7 +402,7 @@ export function DeveloperWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
       <Panel
         title="Apps"
         action={
-          <Button onClick={() => setAppOpen(true)} disabled={developers.length === 0}>
+          <Button onClick={() => { setError(null); setAppOpen(true); }} disabled={developers.length === 0}>
             New app
           </Button>
         }
@@ -402,7 +412,7 @@ export function DeveloperWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
             title="No apps yet"
             description="An app holds the scopes, the keys and the webhooks a third party integrates with."
             action={
-              <Button onClick={() => setAppOpen(true)} disabled={developers.length === 0}>
+              <Button onClick={() => { setError(null); setAppOpen(true); }} disabled={developers.length === 0}>
                 New app
               </Button>
             }
@@ -494,7 +504,7 @@ export function DeveloperWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
         <Panel
           title="Webhook endpoints"
           action={
-            <Button onClick={() => setWebhookOpen(true)} disabled={busy}>
+            <Button onClick={() => { setError(null); setWebhookOpen(true); }} disabled={busy}>
               Add endpoint
             </Button>
           }
@@ -570,7 +580,7 @@ export function DeveloperWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
         <Panel
           title="Agents"
           action={
-            <Button onClick={() => setAgentOpen(true)} disabled={busy}>
+            <Button onClick={() => { setError(null); setAgentOpen(true); }} disabled={busy}>
               New agent
             </Button>
           }
@@ -637,6 +647,7 @@ export function DeveloperWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
         }
       >
         <Stack gap={16}>
+          {error ? <StatusIndicator tone="critical" label={error} /> : null}
           <Input
             label="Name"
             required
@@ -677,6 +688,7 @@ export function DeveloperWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
         }
       >
         <Stack gap={16}>
+          {error ? <StatusIndicator tone="critical" label={error} /> : null}
           <Select
             label="Developer"
             required
@@ -740,6 +752,7 @@ export function DeveloperWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
         }
       >
         <Stack gap={16}>
+          {error ? <StatusIndicator tone="critical" label={error} /> : null}
           <Input
             label="URL"
             type="url"
@@ -783,6 +796,7 @@ export function DeveloperWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
         }
       >
         <Stack gap={16}>
+          {error ? <StatusIndicator tone="critical" label={error} /> : null}
           <Input
             label="Code"
             required

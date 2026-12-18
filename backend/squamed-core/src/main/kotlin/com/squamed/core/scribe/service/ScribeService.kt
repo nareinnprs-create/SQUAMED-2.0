@@ -87,8 +87,11 @@ class ScribeService(
   }
 
   @Transactional
-  fun startRecording(id: UUID): ScribeSession {
-    val session = find(id, null)
+  fun startRecording(
+    id: UUID,
+    hospitalId: UUID?,
+  ): ScribeSession {
+    val session = find(id, hospitalId)
     requireStage(session, "CREATED", "TRANSCRIBING")
     session.recordingStartedAt = Instant.now()
     session.stage = "TRANSCRIBING"
@@ -98,10 +101,11 @@ class ScribeService(
   @Transactional
   fun processAudio(
     id: UUID,
+    hospitalId: UUID?,
     audioBytes: ByteArray,
     contentType: String?,
   ): ScribeSession {
-    val session = find(id, null)
+    val session = find(id, hospitalId)
     if (session.stage !in setOf("CREATED", "TRANSCRIBING")) {
       requireStage(session, null, "TRANSCRIBED")
     }
@@ -119,10 +123,11 @@ class ScribeService(
   @Transactional
   fun stopRecording(
     id: UUID,
+    hospitalId: UUID?,
     transcriptText: String?,
     durationSeconds: Int?,
   ): ScribeSession {
-    val session = find(id, null)
+    val session = find(id, hospitalId)
     session.durationSeconds = durationSeconds ?: 0
     val text = transcriptText?.trim()?.let { if (it.isEmpty()) null else it }
     if (text != null) {
@@ -136,17 +141,21 @@ class ScribeService(
   @Transactional
   fun setTranscript(
     id: UUID,
+    hospitalId: UUID?,
     text: String,
     segments: List<ScribeSegment>?,
   ): ScribeSession {
-    val session = find(id, null)
+    val session = find(id, hospitalId)
     applyTranscript(session, text.trim(), segments)
     return repository.save(session)
   }
 
   @Transactional
-  fun generateDraft(id: UUID): ScribeSession {
-    val session = find(id, null)
+  fun generateDraft(
+    id: UUID,
+    hospitalId: UUID?,
+  ): ScribeSession {
+    val session = find(id, hospitalId)
     requireStage(session, null, "DRAFTED")
     if (session.stage == "TRANSCRIBING") {
       session.stage = "TRANSCRIBED"
@@ -164,10 +173,11 @@ class ScribeService(
   @Transactional
   fun updateDraft(
     id: UUID,
+    hospitalId: UUID?,
     draft: String,
     actorId: UUID? = null,
   ): ScribeSession {
-    val session = find(id, null)
+    val session = find(id, hospitalId)
     val previous = session.draft
     // 05.05: a clinician edit of the AI draft is eval data, not a silent overwrite.
     if (previous != null && previous != draft) {
@@ -218,9 +228,10 @@ class ScribeService(
   @Transactional
   fun sign(
     id: UUID,
+    hospitalId: UUID?,
     actorId: UUID? = null,
   ): ScribeSession {
-    val session = find(id, null)
+    val session = find(id, hospitalId)
     if (session.stage !in setOf("DRAFTED", "TRANSCRIBED", "SPEAKERS_RESOLVED")) {
       requireStage(session, null, "SIGNED")
     }
@@ -254,8 +265,11 @@ class ScribeService(
   }
 
   @Transactional
-  fun delete(id: UUID) {
-    repository.deleteById(id)
+  fun delete(
+    id: UUID,
+    hospitalId: UUID?,
+  ) {
+    repository.delete(find(id, hospitalId))
   }
 
   @Transactional(readOnly = true)

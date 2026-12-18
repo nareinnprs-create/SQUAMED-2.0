@@ -139,7 +139,10 @@ export function AiWorkspace({
     const id = String(agent.id);
     setBusy(id);
     try {
-      await apiFetch(`/agent-sdk/agents/${id}/${action}`, { method: 'POST', body: '{}' });
+      await apiFetch(`/agent-sdk/agents/${id}/${action}`, {
+        method: 'POST',
+        body: JSON.stringify(action === 'suspend' ? { reason: 'Suspended from AI workspace' } : {}),
+      });
       setNotice(`Agent ${action}d`);
       await loadAgents();
     } catch (e) {
@@ -346,12 +349,12 @@ export function AiWorkspace({
                   <TableCell>{String(action.actionType ?? '—')}</TableCell>
                   <TableCell>{String(action.summary ?? '—')}</TableCell>
                   <TableCell>
-                    <Badge variant={action.status === 'approved' ? 'success' : action.status === 'rejected' ? 'critical' : 'warning'}>
+                    <Badge variant={String(action.status).toUpperCase() === 'APPROVED' ? 'success' : String(action.status).toUpperCase() === 'REJECTED' ? 'critical' : 'warning'}>
                       {String(action.status ?? 'draft')}
                     </Badge>
                   </TableCell>
                   <TableCell>
-                    {action.status === 'draft' || action.status === 'proposed' ? (
+                    {['DRAFT', 'PROPOSED'].includes(String(action.status).toUpperCase()) ? (
                       <div style={{ display: 'flex', gap: 6 }}>
                         <Button size="sm" disabled={busy === String(action.id)} onClick={() => void decide(action, 'approve')}>
                           Approve
@@ -426,16 +429,19 @@ export function AiWorkspace({
                     <TableCell>{String(agent.code ?? '-')}</TableCell>
                     <TableCell>{String(agent.name ?? '-')}</TableCell>
                     <TableCell>
-                      <Badge variant={agent.status === 'active' ? 'success' : 'neutral'}>{String(agent.status ?? '-')}</Badge>
+                      <Badge variant={String(agent.status).toUpperCase() === 'ACTIVE' ? 'success' : 'neutral'}>{String(agent.status ?? '-')}</Badge>
                     </TableCell>
                     <TableCell>
                       <div style={{ display: 'flex', gap: 6 }}>
-                        <Button size="sm" variant="outline" disabled={busy === String(agent.id)} onClick={() => void agentAction(agent, 'activate')}>
-                          Activate
-                        </Button>
-                        <Button size="sm" variant="outline" disabled={busy === String(agent.id)} onClick={() => void agentAction(agent, 'suspend')}>
-                          Suspend
-                        </Button>
+                        {String(agent.status).toUpperCase() === 'ACTIVE' ? (
+                          <Button size="sm" variant="outline" disabled={busy === String(agent.id)} onClick={() => void agentAction(agent, 'suspend')}>
+                            Suspend
+                          </Button>
+                        ) : (
+                          <Button size="sm" variant="outline" disabled={busy === String(agent.id)} onClick={() => void agentAction(agent, 'activate')}>
+                            Activate
+                          </Button>
+                        )}
                       </div>
                     </TableCell>
                   </TableRow>
@@ -493,14 +499,18 @@ export function AiWorkspace({
                     <TableCell>{String(command.transcript ?? '-')}</TableCell>
                     <TableCell>{String(command.status ?? '-')}</TableCell>
                     <TableCell>
-                      <div style={{ display: 'flex', gap: 6 }}>
-                        <Button size="sm" disabled={busy === String(command.id)} onClick={() => void voiceDecide(command, 'approve')}>
-                          Approve
-                        </Button>
-                        <Button size="sm" variant="outline" disabled={busy === String(command.id)} onClick={() => void voiceDecide(command, 'reject')}>
-                          Reject
-                        </Button>
-                      </div>
+                      {String(command.status).toUpperCase() === 'PENDING_APPROVAL' ? (
+                        <div style={{ display: 'flex', gap: 6 }}>
+                          {command.voiceApprovalAllowed !== false ? (
+                            <Button size="sm" disabled={busy === String(command.id)} onClick={() => void voiceDecide(command, 'approve')}>
+                              Approve
+                            </Button>
+                          ) : null}
+                          <Button size="sm" variant="outline" disabled={busy === String(command.id)} onClick={() => void voiceDecide(command, 'reject')}>
+                            Reject
+                          </Button>
+                        </div>
+                      ) : null}
                     </TableCell>
                   </TableRow>
                 ))}

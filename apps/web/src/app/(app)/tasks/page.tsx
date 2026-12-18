@@ -73,7 +73,8 @@ export default function TasksPage() {
       const path =
         overdueOnly ? '/tasks/overdue' : `/tasks?assigneeId=${me}${statusFilter !== 'all' ? `&status=${statusFilter}` : ''}`;
       const data = await apiFetch<TaskView[]>(path);
-      setTasks(data ?? []);
+      const rows = data ?? [];
+      setTasks(statusFilter === 'all' ? rows : rows.filter((task) => task.status === statusFilter));
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to load task inbox');

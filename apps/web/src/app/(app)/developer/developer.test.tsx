@@ -82,7 +82,7 @@ describe('DeveloperWorkspace', () => {
       if (path === '/developer/apps') return [app];
       if (path === '/developer/apps/app-1/credentials') return [credential];
       if (path === '/developer/apps/app-1/webhooks') return [];
-      if (path.startsWith('/developer/agents')) return [];
+      if (path.startsWith('/agent-sdk/agents')) return [];
       return null;
     });
     const view = mount(<DeveloperWorkspace apiFetch={apiFetch} />);
@@ -138,7 +138,7 @@ describe('DeveloperWorkspace', () => {
       }
       if (path === '/developer/apps/app-1/credentials') return [credential];
       if (path === '/developer/apps/app-1/webhooks') return [];
-      if (path.startsWith('/developer/agents')) return [];
+      if (path.startsWith('/agent-sdk/agents')) return [];
       return null;
     });
     const view = mount(<DeveloperWorkspace apiFetch={apiFetch} />);
@@ -179,7 +179,7 @@ describe('DeveloperWorkspace webhooks and agents', () => {
       if (path === '/developer/apps/app-1/webhooks') {
         return [{ id: 'hook-1', appId: 'app-1', url: 'https://partner.test/hook', eventTypes: ['patient.created'], status: 'ACTIVE' }];
       }
-      if (path.startsWith('/developer/agents')) return [];
+      if (path.startsWith('/agent-sdk/agents')) return [];
       if (path === '/developer/webhooks/hook-1/deliveries') {
         return [{ id: 'd-1', eventId: 'e-1', eventType: 'patient.created', status: 'FAILED', attempts: 3, lastError: 'timeout' }];
       }
@@ -206,7 +206,7 @@ describe('DeveloperWorkspace webhooks and agents', () => {
       if (path === '/developer/apps') return [app];
       if (path === '/developer/apps/app-1/credentials') return [];
       if (path === '/developer/apps/app-1/webhooks') return [];
-      if (path.startsWith('/developer/agents')) return [];
+      if (path.startsWith('/agent-sdk/agents')) return [];
       return null;
     });
     const view = mount(<DeveloperWorkspace apiFetch={apiFetch} />);
@@ -236,7 +236,7 @@ describe('DeveloperWorkspace webhooks and agents', () => {
       if (path === '/developer/apps') return [app];
       if (path === '/developer/apps/app-1/credentials') return [];
       if (path === '/developer/apps/app-1/webhooks') return [];
-      if (path.startsWith('/developer/agents')) return [];
+      if (path.startsWith('/agent-sdk/agents')) return [];
       return null;
     });
     const view = mount(<DeveloperWorkspace apiFetch={apiFetch} />);
@@ -255,7 +255,7 @@ describe('DeveloperWorkspace webhooks and agents', () => {
     await clickButton(dialogEl, 'Register');
     await flush();
 
-    const post = calls.find((call) => call.path === '/developer/agents' && call.options?.method === 'POST');
+    const post = calls.find((call) => call.path === '/agent-sdk/agents' && call.options?.method === 'POST');
     expect(JSON.parse(String(post?.options?.body))).toEqual({
       appId: 'app-1',
       code: 'ward-watch',
@@ -277,7 +277,7 @@ describe('DeveloperWorkspace webhooks and agents', () => {
       if (path === '/developer/apps') return [app];
       if (path === '/developer/apps/app-1/credentials') return [];
       if (path === '/developer/apps/app-1/webhooks') return [];
-      if (path.startsWith('/developer/agents')) return agents;
+      if (path.startsWith('/agent-sdk/agents')) return agents;
       return null;
     });
     const view = mount(<DeveloperWorkspace apiFetch={apiFetch} />);
@@ -289,8 +289,8 @@ describe('DeveloperWorkspace webhooks and agents', () => {
     await flush();
     await clickButton(view.container, 'Activate');
     await flush();
-    expect(calls.some((call) => call.path === '/developer/agents/a-1/suspend')).toBe(true);
-    expect(calls.some((call) => call.path === '/developer/agents/a-2/activate')).toBe(true);
+    expect(calls.some((call) => call.path === '/agent-sdk/agents/a-1/suspend')).toBe(true);
+    expect(calls.some((call) => call.path === '/agent-sdk/agents/a-2/activate')).toBe(true);
     view.unmount();
   });
 });

@@ -95,6 +95,7 @@ export default function HospitalConfigPage() {
   // India: room rent is billed per class, so the tariff lives on the room master.
   async function saveTariff(room: Room, tariffPerDay: string) {
     if (!selectedHospital) return;
+    setError(null);
     try {
       await authorizedFetch(`/hospital-config/hospitals/${selectedHospital.id}/rooms/${room.id}`, {
         method: 'PUT',
@@ -108,6 +109,7 @@ export default function HospitalConfigPage() {
 
   async function createRoom() {
     if (!selectedHospital) return;
+    setError(null);
     try {
       await authorizedFetch(`/hospital-config/hospitals/${selectedHospital.id}/rooms`, {
         method: 'POST',
@@ -128,6 +130,7 @@ export default function HospitalConfigPage() {
   }
 
   async function createHospital() {
+    setError(null);
     try {
       await authorizedFetch('/hospital-config/hospitals', {
         method: 'POST',
@@ -143,6 +146,7 @@ export default function HospitalConfigPage() {
 
   async function createDepartment() {
     if (!selectedHospital) return;
+    setError(null);
     try {
       await authorizedFetch(`/hospital-config/hospitals/${selectedHospital.id}/departments`, {
         method: 'POST',
@@ -165,7 +169,7 @@ export default function HospitalConfigPage() {
       <PageHeader
         title="Hospital Configuration"
         description="Build and maintain hospital, campus, department and service hierarchies."
-        actions={<Button size="sm" onClick={() => setHospitalModal(true)}>Add hospital</Button>}
+        actions={<Button size="sm" onClick={() => { setError(null); setHospitalModal(true); }}>Add hospital</Button>}
       />
 
       {error ? <StatusIndicator tone="critical" label={error} /> : null}
@@ -216,7 +220,7 @@ export default function HospitalConfigPage() {
           <ContentPanel>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
               <strong>Rooms &amp; tariffs — {selectedHospital.name}</strong>
-              <Button size="sm" onClick={() => setRoomModal(true)}>Add room</Button>
+              <Button size="sm" onClick={() => { setError(null); setRoomModal(true); }}>Add room</Button>
             </div>
             <Table>
               <TableHeader>
@@ -264,7 +268,7 @@ export default function HospitalConfigPage() {
           <ContentPanel>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
               <strong>Departments — {selectedHospital.name}</strong>
-              <Button size="sm" onClick={() => setDeptModal(true)}>Add department</Button>
+              <Button size="sm" onClick={() => { setError(null); setDeptModal(true); }}>Add department</Button>
             </div>
             <Table>
               <TableHeader>
@@ -311,10 +315,13 @@ export default function HospitalConfigPage() {
         }
       >
         <Stack gap={12}>
+          {error ? <StatusIndicator tone="critical" label={error} /> : null}
           <Input label="Name" value={newHospital.name} onChange={(e) => setNewHospital({ ...newHospital, name: e.target.value })} />
           <Input label="Code" value={newHospital.code} onChange={(e) => setNewHospital({ ...newHospital, code: e.target.value })} />
           <Input label="Country" value={newHospital.country} onChange={(e) => setNewHospital({ ...newHospital, country: e.target.value })} />
           <Input label="City" value={newHospital.city} onChange={(e) => setNewHospital({ ...newHospital, city: e.target.value })} />
+          <Input label="Timezone" value={newHospital.timezone} onChange={(e) => setNewHospital({ ...newHospital, timezone: e.target.value })} />
+          <Input label="Currency" value={newHospital.currency} onChange={(e) => setNewHospital({ ...newHospital, currency: e.target.value })} />
         </Stack>
       </Modal>
 
@@ -331,6 +338,7 @@ export default function HospitalConfigPage() {
         }
       >
         <Stack gap={12}>
+          {error ? <StatusIndicator tone="critical" label={error} /> : null}
           <Input label="Name" value={newRoom.name} onChange={(e) => setNewRoom({ ...newRoom, name: e.target.value })} />
           <Input label="Code" value={newRoom.code} onChange={(e) => setNewRoom({ ...newRoom, code: e.target.value })} />
           <Input label="Class" value={newRoom.type} onChange={(e) => setNewRoom({ ...newRoom, type: e.target.value })} />
@@ -356,6 +364,7 @@ export default function HospitalConfigPage() {
         }
       >
         <Stack gap={12}>
+          {error ? <StatusIndicator tone="critical" label={error} /> : null}
           <Input label="Name" value={newDept.name} onChange={(e) => setNewDept({ ...newDept, name: e.target.value })} />
           <Input label="Code" value={newDept.code} onChange={(e) => setNewDept({ ...newDept, code: e.target.value })} />
           <Input label="Type" value={newDept.type} onChange={(e) => setNewDept({ ...newDept, type: e.target.value })} />

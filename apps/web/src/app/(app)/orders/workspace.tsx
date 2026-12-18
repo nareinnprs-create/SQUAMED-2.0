@@ -22,6 +22,7 @@ import {
 } from '@squamed/ui';
 import type { OrderEntryPayload, OrderEntryType } from '@squamed/ui';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
+import { Can } from '@/components/can';
 
 export const ORDER_TYPES: OrderEntryType[] = ['lab', 'imaging', 'procedure', 'medication', 'referral'];
 
@@ -174,12 +175,13 @@ export type ApiFetch = <T>(path: string, options?: RequestInit) => Promise<T>;
 export interface PlaceOrderFormProps {
   apiFetch: ApiFetch;
   encounters: EncounterOrdersDto[];
+  patientMrn?: string | null;
   onPlaced: (message: string) => void;
   onCancel: () => void;
   onError: (message: string) => void;
 }
 
-export function PlaceOrderForm({ apiFetch, encounters, onPlaced, onCancel, onError }: PlaceOrderFormProps) {
+export function PlaceOrderForm({ apiFetch, encounters, patientMrn, onPlaced, onCancel, onError }: PlaceOrderFormProps) {
   const usable = encounters.filter((encounter) => encounter.encounterId !== null);
   const [encounterId, setEncounterId] = useState<string>(usable[0]?.encounterId ?? '');
   const [type, setType] = useState<OrderEntryType>('lab');
@@ -224,7 +226,7 @@ export function PlaceOrderForm({ apiFetch, encounters, onPlaced, onCancel, onErr
     try {
       await apiFetch(`/encounters/${encounterId}/orders`, {
         method: 'POST',
-        body: JSON.stringify(buildOrderPayload(payload)),
+        body: JSON.stringify({ ...buildOrderPayload(payload), patientMrn: patientMrn ?? undefined }),
       });
       onPlaced('Order placed.');
     } catch (e) {
@@ -341,9 +343,11 @@ export function OrdersWorkspace({ apiFetch }: OrdersWorkspaceProps) {
         title="Orders"
         description="Clinical orders placed during encounters: lab, imaging, procedures, medication and referrals."
         actions={
-          <Button size="sm" disabled={selectedPatient === null} onClick={() => setPlaceOpen(true)}>
-            Place order
-          </Button>
+          <Can anyOf="encounter:write:encounter">
+            <Button size="sm" disabled={selectedPatient === null} onClick={() => setPlaceOpen(true)}>
+              Place order
+            </Button>
+          </Can>
         }
       />
 
@@ -506,9 +510,11 @@ export function OrdersWorkspace({ apiFetch }: OrdersWorkspaceProps) {
         size="md"
         footer={null}
       >
+        {error ? <StatusIndicator tone="critical" label={error} /> : null}
         <PlaceOrderForm
           apiFetch={apiFetch}
           encounters={encounters}
+          patientMrn={selectedPatient?.mrn}
           onPlaced={(message) => {
             if (message !== '') setNotice(message);
             setPlaceOpen(false);

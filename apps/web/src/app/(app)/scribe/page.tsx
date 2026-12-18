@@ -14,6 +14,7 @@ import {
   Textarea,
 } from '@squamed/ui'
 import type { BadgeVariant } from '@squamed/ui'
+import { usePermission } from '@squamed/auth'
 import { useApi } from '@/lib/use-api'
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 
@@ -141,6 +142,7 @@ function StageStepper({ stage }: { stage: string }) {
 
 export default function ScribePage() {
   const { apiFetch, isReady } = useApi()
+  const canCaptureConsent = usePermission('consent:manage:consent')
   const [sessions, setSessions] = useState<ScribeSession[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -151,6 +153,7 @@ export default function ScribePage() {
 
   const [createOpen, setCreateOpen] = useState(false)
   const [creating, setCreating] = useState(false)
+  const [createError, setCreateError] = useState<string | null>(null)
   const [createForm, setCreateForm] = useState(emptyCreateForm)
   const [patientQuery, setPatientQuery] = useState('')
   const [patientResults, setPatientResults] = useState<Array<{ id: string; firstName?: string | null; lastName?: string | null; mrn?: string | null }>>([])
@@ -226,6 +229,7 @@ export default function ScribePage() {
 
   async function createSession() {
     setCreating(true)
+    setCreateError(null)
     try {
       // Recording a consultation needs the treatment consent on the session (05.05).
       let consentId: string | undefined
@@ -255,7 +259,7 @@ export default function ScribePage() {
       await loadSessions(true)
       if (session.id) setSelectedId(session.id)
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to create session')
+      setCreateError(e instanceof Error ? e.message : 'Failed to create session')
     } finally {
       setCreating(false)
     }
@@ -350,7 +354,7 @@ export default function ScribePage() {
         title="AI Scribe"
         description="Record consultations, separate speakers, generate Clinical SOAP drafts and sign them."
         actions={
-          <Button size="sm" onClick={() => setCreateOpen(true)}>
+          <Button size="sm" onClick={() => { setCreateError(null); setCreateOpen(true) }}>
             New session
           </Button>
         }
@@ -578,50 +582,58 @@ export default function ScribePage() {
             <Button variant="outline" onClick={() => setCreateOpen(false)}>
               Cancel
             </Button>
-            <Button loading={creating} disabled={!selectedPatient} onClick={() => void createSession()}>
+            <Button loading={creating} disabled={!createForm.patientName.trim()} onClick={() => void createSession()}>
               Create
             </Button>
           </>
         }
       >
         <Stack gap={12}>
-          <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end' }}>
-            <div style={{ flex: 1 }}>
-              <Input
-                label="Patient search"
-                value={patientQuery}
-                onChange={(e) => setPatientQuery(e.target.value)}
-                placeholder="Name, MRN or phone"
-              />
-            </div>
-            <Button variant="outline" onClick={() => void searchPatients()}>
-              Search
-            </Button>
-          </div>
-          {patientResults.length > 0 ? (
-            <div style={{ display: 'grid', gap: 6 }}>
-              {patientResults.map((entry) => {
-                const name = [entry.firstName, entry.lastName].filter(Boolean).join(' ') || entry.mrn || entry.id
-                return (
-                  <Button
-                    key={entry.id}
-                    variant={selectedPatient?.id === entry.id ? 'primary' : 'outline'}
-                    onClick={() => {
-                      setSelectedPatient({ id: entry.id, name })
-                      setCreateForm({ ...createForm, patientName: name })
-                    }}
-                  >
-                    {name} · {entry.mrn ?? entry.id.slice(0, 8)}
-                  </Button>
-                )
-              })}
-            </div>
+          {createError ? <StatusIndicator tone="critical" label={createError} /> : null}
+          {canCaptureConsent ? (
+            <>
+              <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end' }}>
+                <div style={{ flex: 1 }}>
+                  <Input
+                    label="Patient search"
+                    value={patientQuery}
+                    onChange={(e) => setPatientQuery(e.target.value)}
+                    placeholder="Name, MRN or phone"
+                  />
+                </div>
+                <Button variant="outline" onClick={() => void searchPatients()}>
+                  Search
+                </Button>
+              </div>
+              {patientResults.length > 0 ? (
+                <div style={{ display: 'grid', gap: 6 }}>
+                  {patientResults.map((entry) => {
+                    const name = [entry.firstName, entry.lastName].filter(Boolean).join(' ') || entry.mrn || entry.id
+                    return (
+                      <Button
+                        key={entry.id}
+                        variant={selectedPatient?.id === entry.id ? 'primary' : 'outline'}
+                        onClick={() => {
+                          setSelectedPatient({ id: entry.id, name })
+                          setCreateForm({ ...createForm, patientName: name })
+                        }}
+                      >
+                        {name} · {entry.mrn ?? entry.id.slice(0, 8)}
+                      </Button>
+                    )
+                  })}
+                </div>
+              ) : null}
+            </>
           ) : null}
           <Input
             label="Patient name"
             required
             value={createForm.patientName}
-            onChange={(e) => setCreateForm({ ...createForm, patientName: e.target.value })}
+            onChange={(e) => {
+              setCreateForm({ ...createForm, patientName: e.target.value })
+              if (selectedPatient && e.target.value !== selectedPatient.name) setSelectedPatient(null)
+            }}
           />
           <Textarea
             label="Chief complaint"

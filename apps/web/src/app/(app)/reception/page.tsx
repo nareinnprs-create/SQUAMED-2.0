@@ -23,6 +23,7 @@ import {
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 import { useApi } from '@/lib/use-api';
 import { useShellStore } from '@/lib/shell-store';
+import { Can } from '@/components/can';
 
 interface Visit {
   id: string | null;
@@ -483,6 +484,7 @@ export default function ReceptionPage() {
   }
 
   function openPasses(visit: Visit) {
+    setError(null);
     setPassForm({ visitorName: '', relation: 'attendant', phone: '' });
     setPasses([]);
     setPassTarget(visit);
@@ -536,6 +538,7 @@ export default function ReceptionPage() {
   }
 
   function openReceipts(visit: Visit) {
+    setError(null);
     setReceiptForm({ amount: '', mode: 'cash' });
     setReceipts([]);
     setReceiptTarget(visit);
@@ -596,7 +599,11 @@ export default function ReceptionPage() {
       <PageHeader
         title="Reception &amp; Triage"
         description="Register walk-in patients and manage today's visit queue."
-        actions={<Button onClick={openModal}>Register walk-in</Button>}
+        actions={
+          <Can anyOf="reception:write:visit">
+            <Button onClick={openModal}>Register walk-in</Button>
+          </Can>
+        }
       />
 
       {error ? <StatusIndicator tone="critical" label={error} /> : null}
@@ -626,14 +633,16 @@ export default function ReceptionPage() {
                     <TableCell>{row.priority}</TableCell>
                     <TableCell>{row.createdAt ? new Date(row.createdAt).toLocaleString() : '—'}</TableCell>
                     <TableCell>
-                      <div style={{ display: 'flex', gap: 8 }}>
-                        <Button size="sm" loading={admissionBusy === row.id} onClick={() => void completeAdmission(row)}>
-                          Admit
-                        </Button>
-                        <Button size="sm" variant="outline" disabled={admissionBusy === row.id} onClick={() => void cancelAdmission(row)}>
-                          Cancel
-                        </Button>
-                      </div>
+                      <Can anyOf="ipd:write:admission">
+                        <div style={{ display: 'flex', gap: 8 }}>
+                          <Button size="sm" loading={admissionBusy === row.id} onClick={() => void completeAdmission(row)}>
+                            Admit
+                          </Button>
+                          <Button size="sm" variant="outline" disabled={admissionBusy === row.id} onClick={() => void cancelAdmission(row)}>
+                            Cancel
+                          </Button>
+                        </div>
+                      </Can>
                     </TableCell>
                   </TableRow>
                 ))}
@@ -653,9 +662,11 @@ export default function ReceptionPage() {
                 <option value="consult">Consult</option>
               </Select>
             </div>
-            <Button loading={callingNext} onClick={() => void callNextPatient()}>
-              Call next
-            </Button>
+            <Can anyOf="queue:manage:queue">
+              <Button loading={callingNext} onClick={() => void callNextPatient()}>
+                Call next
+              </Button>
+            </Can>
             {callingMessage ? <StatusIndicator tone="information" label={callingMessage} /> : null}
           </div>
         </ContentPanel>
@@ -715,16 +726,18 @@ export default function ReceptionPage() {
                     <TableCell>{formatDateTime(visit.registeredAt ?? visit.createdAt)}</TableCell>
                     <TableCell>
                       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                        {visit.status === 'registered' ? (
-                          <Button size="sm" variant="outline" onClick={() => void patchVisit(visit, 'check-in')}>
-                            Check-in
-                          </Button>
-                        ) : null}
-                        {visit.status === 'checked-in' ? (
-                          <Button size="sm" variant="outline" onClick={() => void patchVisit(visit, 'complete')}>
-                            Complete
-                          </Button>
-                        ) : null}
+                        <Can anyOf="reception:write:visit">
+                          {visit.status === 'registered' ? (
+                            <Button size="sm" variant="outline" onClick={() => void patchVisit(visit, 'check-in')}>
+                              Check-in
+                            </Button>
+                          ) : null}
+                          {visit.status === 'checked-in' ? (
+                            <Button size="sm" variant="outline" onClick={() => void patchVisit(visit, 'complete')}>
+                              Complete
+                            </Button>
+                          ) : null}
+                        </Can>
                         {visit.status === 'registered' || visit.status === 'checked-in' ? (
                           <>
                             <Button size="sm" variant="outline" onClick={() => openPasses(visit)}>
@@ -733,16 +746,19 @@ export default function ReceptionPage() {
                             <Button size="sm" variant="outline" onClick={() => openReceipts(visit)}>
                               Receipts
                             </Button>
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              onClick={() => {
-                                setCancelReason('');
-                                setCancelTarget(visit);
-                              }}
-                            >
-                              Cancel
-                            </Button>
+                            <Can anyOf="reception:write:visit">
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => {
+                                  setError(null);
+                                  setCancelReason('');
+                                  setCancelTarget(visit);
+                                }}
+                              >
+                                Cancel
+                              </Button>
+                            </Can>
                           </>
                         ) : null}
                       </div>
@@ -783,6 +799,7 @@ export default function ReceptionPage() {
             </Stack>
           ) : (
             <Stack gap={12}>
+              {error ? <StatusIndicator tone="critical" label={error} /> : null}
               <PatientPicker apiFetch={apiFetch} value={selectedPatient} onSelect={setSelectedPatient} />
               <Select
                 label="Visit type"
@@ -866,12 +883,15 @@ export default function ReceptionPage() {
           </>
         }
       >
-        <Input
-          label="Reason (optional)"
-          placeholder="Why is this visit cancelled?"
-          value={cancelReason}
-          onChange={(e) => setCancelReason(e.target.value)}
-        />
+        <Stack gap={12}>
+          {error ? <StatusIndicator tone="critical" label={error} /> : null}
+          <Input
+            label="Reason (optional)"
+            placeholder="Why is this visit cancelled?"
+            value={cancelReason}
+            onChange={(e) => setCancelReason(e.target.value)}
+          />
+        </Stack>
       </Modal>
 
       <Modal
@@ -886,34 +906,37 @@ export default function ReceptionPage() {
         }
       >
         <Stack gap={12}>
-          <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end', flexWrap: 'wrap' }}>
-            <Input
-              label="Visitor name"
-              placeholder="Full name"
-              value={passForm.visitorName}
-              onChange={(e) => setPassForm({ ...passForm, visitorName: e.target.value })}
-              style={{ minWidth: 200 }}
-            />
-            <Select
-              label="Relation"
-              value={passForm.relation}
-              onChange={(e) => setPassForm({ ...passForm, relation: e.target.value })}
-              style={{ width: 140 }}
-            >
-              <option value="attendant">Attendant</option>
-              <option value="visitor">Visitor</option>
-            </Select>
-            <Input
-              label="Phone (optional)"
-              placeholder="+974…"
-              value={passForm.phone}
-              onChange={(e) => setPassForm({ ...passForm, phone: e.target.value })}
-              style={{ width: 160 }}
-            />
-            <Button loading={passSubmitting} onClick={() => void issuePass()}>
-              Issue pass
-            </Button>
-          </div>
+          {error ? <StatusIndicator tone="critical" label={error} /> : null}
+          <Can anyOf="reception:write:visit">
+            <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end', flexWrap: 'wrap' }}>
+              <Input
+                label="Visitor name"
+                placeholder="Full name"
+                value={passForm.visitorName}
+                onChange={(e) => setPassForm({ ...passForm, visitorName: e.target.value })}
+                style={{ minWidth: 200 }}
+              />
+              <Select
+                label="Relation"
+                value={passForm.relation}
+                onChange={(e) => setPassForm({ ...passForm, relation: e.target.value })}
+                style={{ width: 140 }}
+              >
+                <option value="attendant">Attendant</option>
+                <option value="visitor">Visitor</option>
+              </Select>
+              <Input
+                label="Phone (optional)"
+                placeholder="+974…"
+                value={passForm.phone}
+                onChange={(e) => setPassForm({ ...passForm, phone: e.target.value })}
+                style={{ width: 160 }}
+              />
+              <Button loading={passSubmitting} onClick={() => void issuePass()}>
+                Issue pass
+              </Button>
+            </div>
+          </Can>
           {passes.length === 0 ? (
             <span style={{ fontSize: 13, color: 'var(--sq-fg-muted)' }}>No passes issued for this visit.</span>
           ) : (
@@ -938,9 +961,11 @@ export default function ReceptionPage() {
                     </TableCell>
                     <TableCell>
                       {pass.status === 'active' ? (
-                        <Button size="sm" variant="outline" onClick={() => void returnPass(pass)}>
-                          Return
-                        </Button>
+                        <Can anyOf="reception:write:visit">
+                          <Button size="sm" variant="outline" onClick={() => void returnPass(pass)}>
+                            Return
+                          </Button>
+                        </Can>
                       ) : null}
                     </TableCell>
                   </TableRow>
@@ -963,31 +988,34 @@ export default function ReceptionPage() {
         }
       >
         <Stack gap={12}>
-          <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end', flexWrap: 'wrap' }}>
-            <Input
-              type="number"
-              min="0.01"
-              step="0.01"
-              label="Amount (₹)"
-              placeholder="500"
-              value={receiptForm.amount}
-              onChange={(e) => setReceiptForm({ ...receiptForm, amount: e.target.value })}
-              style={{ width: 140 }}
-            />
-            <Select
-              label="Mode"
-              value={receiptForm.mode}
-              onChange={(e) => setReceiptForm({ ...receiptForm, mode: e.target.value })}
-              style={{ width: 140 }}
-            >
-              <option value="cash">Cash</option>
-              <option value="card">Card</option>
-              <option value="upi">UPI</option>
-            </Select>
-            <Button loading={receiptSubmitting} onClick={() => void issueReceipt()}>
-              Issue receipt
-            </Button>
-          </div>
+          {error ? <StatusIndicator tone="critical" label={error} /> : null}
+          <Can anyOf="reception:write:visit">
+            <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end', flexWrap: 'wrap' }}>
+              <Input
+                type="number"
+                min="0.01"
+                step="0.01"
+                label="Amount (₹)"
+                placeholder="500"
+                value={receiptForm.amount}
+                onChange={(e) => setReceiptForm({ ...receiptForm, amount: e.target.value })}
+                style={{ width: 140 }}
+              />
+              <Select
+                label="Mode"
+                value={receiptForm.mode}
+                onChange={(e) => setReceiptForm({ ...receiptForm, mode: e.target.value })}
+                style={{ width: 140 }}
+              >
+                <option value="cash">Cash</option>
+                <option value="card">Card</option>
+                <option value="upi">UPI</option>
+              </Select>
+              <Button loading={receiptSubmitting} onClick={() => void issueReceipt()}>
+                Issue receipt
+              </Button>
+            </div>
+          </Can>
           {receipts.length === 0 ? (
             <span style={{ fontSize: 13, color: 'var(--sq-fg-muted)' }}>No receipts issued for this visit.</span>
           ) : (
@@ -1012,9 +1040,11 @@ export default function ReceptionPage() {
                     </TableCell>
                     <TableCell>
                       {receipt.status === 'issued' ? (
-                        <Button size="sm" variant="outline" onClick={() => void voidReceipt(receipt)}>
-                          Void
-                        </Button>
+                        <Can anyOf="reception:write:visit">
+                          <Button size="sm" variant="outline" onClick={() => void voidReceipt(receipt)}>
+                            Void
+                          </Button>
+                        </Can>
                       ) : null}
                     </TableCell>
                   </TableRow>

@@ -167,11 +167,15 @@ export function NursingWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
   const [medTarget, setMedTarget] = useState<MarRow | null>(null);
   const [patientBarcode, setPatientBarcode] = useState('');
   const [drugBarcode, setDrugBarcode] = useState('');
+  const [prnReason, setPrnReason] = useState('');
+  const [secondCheckerId, setSecondCheckerId] = useState('');
 
   function openAdminister(row: MarRow) {
     setMedTarget(row);
     setPatientBarcode('');
     setDrugBarcode('');
+    setPrnReason('');
+    setSecondCheckerId('');
   }
 
   async function administer() {
@@ -181,7 +185,12 @@ export function NursingWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
     try {
       await apiFetch(`/nursing/mar/${medTarget.id}/administer`, {
         method: 'POST',
-        body: JSON.stringify({ patientBarcode, drugBarcode }),
+        body: JSON.stringify({
+          patientBarcode,
+          drugBarcode,
+          prnReason: prnReason.trim() || undefined,
+          secondCheckerId: secondCheckerId.trim() || undefined,
+        }),
       });
       setMedTarget(null);
       setNotice(`${medTarget.medicationName} administered`);
@@ -428,9 +437,11 @@ export function NursingWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
           <ContentPanel>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
               <h2 style={{ margin: 0, fontSize: 16 }}>Handover</h2>
-              <Button size="sm" variant="outline" onClick={() => setHandoverOpen(true)}>
-                New
-              </Button>
+              <Can anyOf="nursing:write:nursing">
+                <Button size="sm" variant="outline" onClick={() => setHandoverOpen(true)}>
+                  New
+                </Button>
+              </Can>
             </div>
             {handovers.length === 0 ? <span style={{ fontSize: 13, color: 'var(--sq-fg-muted)' }}>No handovers.</span> : null}
             <div style={{ display: 'grid', gap: 10 }}>
@@ -448,9 +459,11 @@ export function NursingWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
           <ContentPanel>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
               <h2 style={{ margin: 0, fontSize: 16 }}>Assessments</h2>
-              <Button size="sm" variant="outline" onClick={() => setAssessmentOpen(true)}>
-                New
-              </Button>
+              <Can anyOf="nursing:write:nursing">
+                <Button size="sm" variant="outline" onClick={() => setAssessmentOpen(true)}>
+                  New
+                </Button>
+              </Can>
             </div>
             {assessments.length === 0 ? <span style={{ fontSize: 13, color: 'var(--sq-fg-muted)' }}>No assessments.</span> : null}
             <div style={{ display: 'grid', gap: 8 }}>
@@ -468,9 +481,11 @@ export function NursingWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
           <ContentPanel>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
               <h2 style={{ margin: 0, fontSize: 16 }}>Care plans</h2>
-              <Button size="sm" variant="outline" onClick={() => setPlanOpen(true)}>
-                New
-              </Button>
+              <Can anyOf="nursing:write:nursing">
+                <Button size="sm" variant="outline" onClick={() => setPlanOpen(true)}>
+                  New
+                </Button>
+              </Can>
             </div>
             {carePlans.length === 0 ? <span style={{ fontSize: 13, color: 'var(--sq-fg-muted)' }}>No care plans.</span> : null}
             <div style={{ display: 'grid', gap: 8 }}>
@@ -497,15 +512,35 @@ export function NursingWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
             <Button variant="outline" onClick={() => setMedTarget(null)}>
               Cancel
             </Button>
-            <Button loading={busy} disabled={!patientBarcode || !drugBarcode} onClick={() => void administer()}>
+            <Button
+              loading={busy}
+              disabled={
+                !patientBarcode ||
+                !drugBarcode ||
+                Boolean(medTarget?.isPrn && !prnReason.trim()) ||
+                Boolean(medTarget?.highAlert && !secondCheckerId.trim())
+              }
+              onClick={() => void administer()}
+            >
               Confirm administration
             </Button>
           </>
         }
       >
         <Stack gap={12}>
+          {error ? <StatusIndicator tone="critical" label={error} /> : null}
           <Input label="Scan patient wristband (MRN)" value={patientBarcode} onChange={(e) => setPatientBarcode(e.target.value)} />
           <Input label="Scan medicine barcode" value={drugBarcode} onChange={(e) => setDrugBarcode(e.target.value)} />
+          {medTarget?.isPrn ? (
+            <Input label="PRN reason (required)" value={prnReason} onChange={(e) => setPrnReason(e.target.value)} />
+          ) : null}
+          {medTarget?.highAlert ? (
+            <Input
+              label="Second checker user ID (required)"
+              value={secondCheckerId}
+              onChange={(e) => setSecondCheckerId(e.target.value)}
+            />
+          ) : null}
           <span style={{ fontSize: 12, color: 'var(--sq-fg-muted)' }}>
             Demo aid — patient MRN: {medTarget ? mrns[medTarget.patientId] || 'loading…' : ''} · medicine barcode:{' '}
             {medTarget?.drugCode ?? 'none on this order'}
@@ -530,6 +565,7 @@ export function NursingWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
         }
       >
         <Stack gap={12}>
+          {error ? <StatusIndicator tone="critical" label={error} /> : null}
           <Select label="Reason code" value={omitCode} onChange={(e) => setOmitCode(e.target.value)}>
             {OMISSION_CODES.map((code) => (
               <option key={code} value={code}>
@@ -557,6 +593,7 @@ export function NursingWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
         }
       >
         <Stack gap={12}>
+          {error ? <StatusIndicator tone="critical" label={error} /> : null}
           <Select label="Patient" value={vitalsPatient} onChange={(e) => setVitalsPatient(e.target.value)}>
             <option value="">Choose a patient</option>
             {patientOptions.map(([id, name]) => (
@@ -593,6 +630,7 @@ export function NursingWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
         }
       >
         <Stack gap={12}>
+          {error ? <StatusIndicator tone="critical" label={error} /> : null}
           <Select label="Shift" value={handoverForm.shift} onChange={(e) => setHandoverForm({ ...handoverForm, shift: e.target.value })}>
             <option value="morning">Morning</option>
             <option value="evening">Evening</option>
@@ -621,6 +659,7 @@ export function NursingWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
         }
       >
         <Stack gap={12}>
+          {error ? <StatusIndicator tone="critical" label={error} /> : null}
           <Select label="Patient" value={assessmentForm.patientId} onChange={(e) => setAssessmentForm({ ...assessmentForm, patientId: e.target.value })}>
             <option value="">Choose a patient</option>
             {patientOptions.map(([id, name]) => (
@@ -655,6 +694,7 @@ export function NursingWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
         }
       >
         <Stack gap={12}>
+          {error ? <StatusIndicator tone="critical" label={error} /> : null}
           <Select label="Patient" value={planForm.patientId} onChange={(e) => setPlanForm({ ...planForm, patientId: e.target.value })}>
             <option value="">Choose a patient</option>
             {patientOptions.map(([id, name]) => (

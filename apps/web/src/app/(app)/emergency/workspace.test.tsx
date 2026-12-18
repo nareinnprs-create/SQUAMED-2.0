@@ -59,4 +59,22 @@ describe('EmergencyWorkspace', () => {
 
     mounted.unmount();
   });
+
+  it('treats an ACTIVE mass casualty as active so it can be stood down', async () => {
+    const fixture = fixtureApi((path) => {
+      if (path === '/ops/ed/mass-casualty') return [{ id: 'mc1', status: 'ACTIVE', declaredAt: '2026-12-04T09:00:00Z' }];
+      if (path === '/ops/ed/mass-casualty/mc1/stand-down') return { id: 'mc1', status: 'STOOD_DOWN' };
+      return fixtures(path);
+    });
+    const mounted = mount(<EmergencyWorkspace apiFetch={fixture.apiFetch} />);
+    await flush();
+    await flush();
+
+    expect(textIncludes(mounted.container, 'Mass casualty active')).toBe(true);
+    await clickButton(mounted.container, 'Stand down');
+    await flush();
+
+    expect(fixture.calls.some((call) => call.path === '/ops/ed/mass-casualty/mc1/stand-down')).toBe(true);
+    mounted.unmount();
+  });
 });

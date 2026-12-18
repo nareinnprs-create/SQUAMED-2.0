@@ -59,8 +59,10 @@ export function TelemedicineWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o
 
   const load = useCallback(async () => {
     try {
-      setConsults((await apiFetch<Consult[]>('/telemedicine/consults')) ?? []);
-      setReferrals((await apiFetch<Referral[]>('/telemedicine/esanjeevani').catch(() => [] as Referral[])) ?? []);
+      const consultRows = await apiFetch<Consult[]>('/telemedicine/consults');
+      const referralRows = await apiFetch<Referral[]>('/telemedicine/esanjeevani').catch(() => [] as Referral[]);
+      setConsults(Array.isArray(consultRows) ? consultRows : []);
+      setReferrals(Array.isArray(referralRows) ? referralRows : []);
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to load telemedicine consults');
@@ -128,25 +130,27 @@ export function TelemedicineWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o
                   <TableCell>{consult.mode}</TableCell>
                   <TableCell>{consult.scheduledAt ? new Date(consult.scheduledAt).toLocaleString() : '—'}</TableCell>
                   <TableCell>
-                    <Badge variant={consult.status === 'completed' ? 'success' : consult.status === 'in_progress' ? 'warning' : 'information'}>
+                    <Badge variant={String(consult.status).toUpperCase() === 'COMPLETED' ? 'success' : String(consult.status).toUpperCase() === 'IN_PROGRESS' ? 'warning' : String(consult.status).toUpperCase() === 'CANCELLED' ? 'neutral' : 'information'}>
                       {consult.status}
                     </Badge>
                   </TableCell>
                   <TableCell>
-                    <Can anyOf="scheduling:write:appointment">
+                    <Can anyOf="telemedicine:manage:consult">
                       <div style={{ display: 'flex', gap: 6 }}>
-                        {consult.status !== 'completed' && consult.status !== 'cancelled' ? (
-                          <>
-                            <Button size="sm" disabled={busy === consult.id} onClick={() => void act(consult, 'start')}>
-                              Start
-                            </Button>
-                            <Button size="sm" variant="outline" disabled={busy === consult.id} onClick={() => void act(consult, 'complete')}>
-                              Complete
-                            </Button>
-                            <Button size="sm" variant="outline" disabled={busy === consult.id} onClick={() => void act(consult, 'cancel')}>
-                              Cancel
-                            </Button>
-                          </>
+                        {String(consult.status).toUpperCase() === 'SCHEDULED' ? (
+                          <Button size="sm" disabled={busy === consult.id} onClick={() => void act(consult, 'start')}>
+                            Start
+                          </Button>
+                        ) : null}
+                        {String(consult.status).toUpperCase() === 'IN_PROGRESS' ? (
+                          <Button size="sm" variant="outline" disabled={busy === consult.id} onClick={() => void act(consult, 'complete')}>
+                            Complete
+                          </Button>
+                        ) : null}
+                        {['SCHEDULED', 'IN_PROGRESS'].includes(String(consult.status).toUpperCase()) ? (
+                          <Button size="sm" variant="outline" disabled={busy === consult.id} onClick={() => void act(consult, 'cancel')}>
+                            Cancel
+                          </Button>
                         ) : null}
                       </div>
                     </Can>
@@ -202,13 +206,13 @@ export function TelemedicineWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o
                   <TableCell>{row.specialty}</TableCell>
                   <TableCell>{row.reason}</TableCell>
                   <TableCell>
-                    <Badge variant={row.status === 'COMPLETED' ? 'success' : row.status === 'CANCELLED' ? 'neutral' : 'information'}>
+                    <Badge variant={String(row.status).toUpperCase() === 'COMPLETED' ? 'success' : String(row.status).toUpperCase() === 'CANCELLED' ? 'neutral' : 'information'}>
                       {row.status}
                     </Badge>
                   </TableCell>
                   <TableCell>{row.externalRef ?? '—'}</TableCell>
                   <TableCell>
-                    {row.status !== 'COMPLETED' && row.status !== 'CANCELLED' ? (
+                    {String(row.status).toUpperCase() !== 'COMPLETED' && String(row.status).toUpperCase() !== 'CANCELLED' ? (
                       <Can anyOf="scheduling:write:appointment">
                         <Button size="sm" variant="outline" onClick={() => void advanceReferral(row)}>
                           Advance

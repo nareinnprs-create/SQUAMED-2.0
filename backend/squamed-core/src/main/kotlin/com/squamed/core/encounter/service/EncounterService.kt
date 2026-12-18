@@ -193,11 +193,18 @@ class EncounterService(
   fun patientContext(
     patientId: UUID,
     hospitalId: UUID?,
+    principal: SquamedPrincipal,
   ): com.squamed.core.encounter.api.PatientConsultContextView {
+    // A doctor resumes only their own open encounter; startEncounter creates a separate one otherwise.
+    val doctorOnly = permissionEvaluator.hasRole(principal, "DOCTOR") && !permissionEvaluator.hasRole(principal, "SYSTEM_ADMIN")
     val openEncounter =
       encounterRepository
         .findByPatientId(patientId)
-        .filter { it.status == "in-progress" && (hospitalId == null || it.hospitalId == hospitalId) }
+        .filter {
+          it.status == "in-progress" &&
+            (hospitalId == null || it.hospitalId == hospitalId) &&
+            (!doctorOnly || it.doctorId == principal.userId)
+        }
         .maxByOrNull { it.startedAt ?: it.createdAt ?: Instant.EPOCH }
     val activeVisit =
       visitRegistrationRepository

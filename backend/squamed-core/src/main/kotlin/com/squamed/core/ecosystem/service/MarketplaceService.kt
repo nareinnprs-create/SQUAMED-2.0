@@ -243,7 +243,7 @@ class MarketplaceService(
   @Transactional
   fun upgrade(
     installId: UUID,
-    listingId: UUID,
+    listingId: UUID?,
     hospitalId: UUID,
     actorId: UUID?,
   ): InstallView {
@@ -251,7 +251,14 @@ class MarketplaceService(
     require(install.hospitalId == hospitalId) { "INSTALL_NOT_FOUND" }
     require(install.status == "ACTIVE") { "INSTALL_NOT_ACTIVE" }
     val current = find(install.listingId)
-    val target = find(listingId)
+    val target =
+      listingId?.let(::find) ?: (
+        listingRepository
+          .findAllByOrderByCreatedAtDesc()
+          .filter { it.code == current.code && it.status == "PUBLISHED" }
+          .maxWithOrNull(Comparator { a, b -> compareVersions(a.listingVersion, b.listingVersion) })
+          ?: throw IllegalArgumentException("LISTING_NOT_PUBLISHED")
+      )
     require(target.code == current.code) { "INSTALL_UPGRADE_CODE_MISMATCH" }
     require(target.status == "PUBLISHED") { "LISTING_NOT_PUBLISHED" }
     require(compareVersions(target.listingVersion, install.installedVersion ?: current.listingVersion) > 0) { "INSTALL_UPGRADE_NOT_NEWER" }

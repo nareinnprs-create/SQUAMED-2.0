@@ -217,7 +217,15 @@ class ImagingAiService(
     return view(finding)
   }
 
-  fun findings(dispatchId: UUID): List<FindingView> = findingRepository.findByDispatchIdOrderByCreatedAtDesc(dispatchId).map(::view)
+  fun findings(
+    dispatchId: UUID,
+    hospitalId: UUID,
+  ): List<FindingView> {
+    val dispatch =
+      dispatchRepository.findById(dispatchId).orElseThrow { IllegalArgumentException("IMAGING_AI_DISPATCH_NOT_FOUND") }
+    require(dispatch.hospitalId == hospitalId) { "IMAGING_AI_DISPATCH_NOT_FOUND" }
+    return findingRepository.findByDispatchIdOrderByCreatedAtDesc(dispatchId).map(::view)
+  }
 
   private fun view(finding: com.squamed.core.imaging.domain.ImagingAiFinding): FindingView =
     FindingView(finding.id, finding.dispatchId, finding.radOrderId, finding.summary, finding.confidence, finding.critical, finding.createdAt)

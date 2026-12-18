@@ -320,7 +320,8 @@ export default function AppointmentsPage() {
   }, [apiFetch, isReady, rescheduleTarget, rescheduleForm.doctorId, rescheduleForm.date]);
 
   function openReschedule(appointment: Appointment) {
-    setRescheduleForm({ doctorId: '', date: '' });
+    setError(null);
+    setRescheduleForm({ doctorId: appointment.doctorId ?? '', date: '' });
     setRescheduleSlots([]);
     setRescheduleSlotId('');
     setRescheduleTarget(appointment);
@@ -342,6 +343,10 @@ export default function AppointmentsPage() {
       setError('Select a patient');
       return;
     }
+    if (!form.doctorId.trim()) {
+      setError('Doctor ID is required');
+      return;
+    }
     if (!form.date) {
       setError('Pick a date');
       return;
@@ -355,9 +360,7 @@ export default function AppointmentsPage() {
       setError('Pick a date and time');
       return;
     }
-    const start = `${form.date}T${form.time}:00Z`;
     const durationMinutes = Number(form.durationMinutes);
-    const end = new Date(new Date(start).getTime() + durationMinutes * 60_000).toISOString();
     setSubmitting(true);
     setError(null);
     try {
@@ -377,10 +380,10 @@ export default function AppointmentsPage() {
               }
             : {
                 patientId: selectedPatient.id,
-                ...(form.doctorId.trim() ? { doctorId: form.doctorId.trim() } : {}),
+                doctorId: form.doctorId.trim(),
                 appointmentType: form.appointmentType,
-                scheduledStart: start,
-                scheduledEnd: end,
+                scheduledStart: `${form.date}T${form.time}:00Z`,
+                scheduledEnd: new Date(new Date(`${form.date}T${form.time}:00Z`).getTime() + durationMinutes * 60_000).toISOString(),
                 durationMinutes,
                 reason: form.reason,
                 priority: form.priority,
@@ -439,7 +442,7 @@ export default function AppointmentsPage() {
         title="Appointments"
         description="Schedule, confirm and manage clinic appointments."
         actions={
-          <Can anyOf="scheduling:write:schedule">
+          <Can anyOf="scheduling:write:appointment">
             <Button onClick={openModal}>New appointment</Button>
           </Can>
         }
@@ -504,7 +507,7 @@ export default function AppointmentsPage() {
                     </TableCell>
                     <TableCell>{appointment.reason || '-'}</TableCell>
                     <TableCell>
-                      <Can anyOf="scheduling:write:schedule">
+                      <Can anyOf="scheduling:write:appointment">
                         <div style={{ display: 'flex', gap: 8 }}>
                           {appointment.status === 'scheduled' ? (
                             <Button size="sm" variant="outline" onClick={() => void updateStatus(appointment, 'confirmed')}>
@@ -560,9 +563,10 @@ export default function AppointmentsPage() {
       >
         {modalOpen ? (
           <Stack gap={12}>
+            {error ? <StatusIndicator tone="critical" label={error} /> : null}
             <PatientPicker apiFetch={apiFetch} value={selectedPatient} onSelect={setSelectedPatient} />
             <Input
-              label="Doctor ID (optional)"
+              label="Doctor ID"
               placeholder="UUID of the doctor"
               value={form.doctorId}
               onChange={(e) => setForm({ ...form, doctorId: e.target.value })}
@@ -678,6 +682,7 @@ export default function AppointmentsPage() {
       >
         {rescheduleTarget ? (
           <Stack gap={12}>
+            {error ? <StatusIndicator tone="critical" label={error} /> : null}
             <Input
               label="Doctor ID"
               placeholder="UUID of the doctor"

@@ -18,6 +18,7 @@ import {
 import type { BadgeVariant } from '@squamed/ui';
 import { useApi } from '../../../../lib/use-api';
 import { useShellStore } from '@/lib/shell-store';
+import { Can } from '@/components/can';
 
 interface Allergy {
   id: string;
@@ -80,8 +81,7 @@ interface PatientDetail {
   photoUrl?: string | null;
   allergies: Allergy[];
   notes: PatientNote[];
-  // Not in the detail DTO yet (backend sends no medical history field);
-  // optional until the API grows it.
+  conditions?: MedicalHistoryEntry[];
   medicalHistory?: MedicalHistoryEntry[];
   identifiers?: PatientIdentifier[];
   relationships?: PatientRelationship[];
@@ -261,6 +261,7 @@ export default function PatientDetailPage() {
   }
 
   async function openRelationshipModal() {
+    setError(null);
     setRelationshipOpen(true);
   }
 
@@ -366,6 +367,7 @@ export default function PatientDetailPage() {
   }
 
   const fullName = patient ? `${patient.firstName} ${patient.lastName}` : 'Patient';
+  const medicalHistory = patient?.conditions ?? patient?.medicalHistory ?? [];
 
   function patientName(patientId: string): string {
     const entry = patientOptions.find((p) => p.id === patientId);
@@ -407,9 +409,11 @@ export default function PatientDetailPage() {
                 e.target.value = '';
               }}
             />
-            <Button variant="outline" loading={uploadingPhoto} onClick={() => photoInputRef.current?.click()}>
-              Upload photo
-            </Button>
+            <Can anyOf="patient:write:patient">
+              <Button variant="outline" loading={uploadingPhoto} onClick={() => photoInputRef.current?.click()}>
+                Upload photo
+              </Button>
+            </Can>
           </>
         }
       />
@@ -441,9 +445,17 @@ export default function PatientDetailPage() {
             }}
           >
             <strong style={{ fontSize: 14 }}>Identifiers</strong>
-            <Button size="sm" onClick={() => setIdentifierOpen(true)}>
-              Add identifier
-            </Button>
+            <Can anyOf="patient:write:patient">
+              <Button
+                size="sm"
+                onClick={() => {
+                  setError(null);
+                  setIdentifierOpen(true);
+                }}
+              >
+                Add identifier
+              </Button>
+            </Can>
           </div>
           {!patient || (patient.identifiers ?? []).length === 0 ? (
             <div style={{ fontSize: 13, color: 'var(--sq-fg-muted)' }}>No identifiers recorded.</div>
@@ -460,9 +472,11 @@ export default function PatientDetailPage() {
                 >
                   <Badge variant="neutral">{identifier.idType}</Badge>
                   <span style={{ fontSize: 14, fontFamily: 'monospace' }}>{identifier.idValue}</span>
-                  <Button variant="ghost" size="sm" onClick={() => void deleteIdentifier(identifier.id)}>
-                    Remove
-                  </Button>
+                  <Can anyOf="patient:write:patient">
+                    <Button variant="ghost" size="sm" onClick={() => void deleteIdentifier(identifier.id)}>
+                      Remove
+                    </Button>
+                  </Can>
                 </Stack>
               ))}
             </Stack>
@@ -479,9 +493,11 @@ export default function PatientDetailPage() {
             }}
           >
             <strong style={{ fontSize: 14 }}>Relationships &amp; guardians</strong>
-            <Button size="sm" onClick={() => void openRelationshipModal()}>
-              Add relationship
-            </Button>
+            <Can anyOf="patient:write:patient">
+              <Button size="sm" onClick={() => void openRelationshipModal()}>
+                Add relationship
+              </Button>
+            </Can>
           </div>
           {!patient || (patient.relationships ?? []).length === 0 ? (
             <div style={{ fontSize: 13, color: 'var(--sq-fg-muted)' }}>No relationships recorded.</div>
@@ -503,9 +519,11 @@ export default function PatientDetailPage() {
                     {patientName(relationship.reverse ? relationship.patientId : relationship.relatedPatientId)}
                   </span>
                   <span style={{ fontSize: 13, color: 'var(--sq-fg-muted)' }}>{relationship.relationshipType}</span>
-                  <Button variant="ghost" size="sm" onClick={() => void deleteRelationship(relationship.id)}>
-                    Remove
-                  </Button>
+                  <Can anyOf="patient:write:patient">
+                    <Button variant="ghost" size="sm" onClick={() => void deleteRelationship(relationship.id)}>
+                      Remove
+                    </Button>
+                  </Can>
                 </Stack>
               ))}
             </Stack>
@@ -522,14 +540,22 @@ export default function PatientDetailPage() {
             }}
           >
             <strong style={{ fontSize: 14 }}>Allergies</strong>
-            <Stack direction="row" gap={8}>
-              <Button size="sm" variant="outline" onClick={() => void addNka()} disabled={savingAllergy}>
-                No known allergies
-              </Button>
-              <Button size="sm" onClick={() => setAllergyOpen(true)}>
-                Add allergy
-              </Button>
-            </Stack>
+            <Can anyOf="patient:write:patient">
+              <Stack direction="row" gap={8}>
+                <Button size="sm" variant="outline" onClick={() => void addNka()} disabled={savingAllergy}>
+                  No known allergies
+                </Button>
+                <Button
+                  size="sm"
+                  onClick={() => {
+                    setError(null);
+                    setAllergyOpen(true);
+                  }}
+                >
+                  Add allergy
+                </Button>
+              </Stack>
+            </Can>
           </div>
           {!patient || patient.allergies.length === 0 ? (
             <div style={{ fontSize: 13, color: 'var(--sq-fg-muted)' }}>No allergies recorded.</div>
@@ -565,15 +591,23 @@ export default function PatientDetailPage() {
             }}
           >
             <strong style={{ fontSize: 14 }}>Medical History</strong>
-            <Button size="sm" onClick={() => setHistoryOpen(true)}>
-              Add condition
-            </Button>
+            <Can anyOf="patient:write:patient">
+              <Button
+                size="sm"
+                onClick={() => {
+                  setError(null);
+                  setHistoryOpen(true);
+                }}
+              >
+                Add condition
+              </Button>
+            </Can>
           </div>
-          {!patient || (patient.medicalHistory ?? []).length === 0 ? (
+          {!patient || medicalHistory.length === 0 ? (
             <div style={{ fontSize: 13, color: 'var(--sq-fg-muted)' }}>No medical history recorded.</div>
           ) : (
             <Stack gap={8}>
-              {(patient.medicalHistory ?? []).map((entry) => (
+              {medicalHistory.map((entry) => (
                 <Stack
                   key={entry.id}
                   direction="row"
@@ -605,9 +639,17 @@ export default function PatientDetailPage() {
             }}
           >
             <strong style={{ fontSize: 14 }}>Notes</strong>
-            <Button size="sm" onClick={() => setNoteOpen(true)}>
-              Add note
-            </Button>
+            <Can anyOf="patient:write:patient">
+              <Button
+                size="sm"
+                onClick={() => {
+                  setError(null);
+                  setNoteOpen(true);
+                }}
+              >
+                Add note
+              </Button>
+            </Can>
           </div>
           {!patient || patient.notes.length === 0 ? (
             <div style={{ fontSize: 13, color: 'var(--sq-fg-muted)' }}>No notes yet.</div>
@@ -650,6 +692,7 @@ export default function PatientDetailPage() {
         }
       >
         <Stack gap={12}>
+          {error ? <StatusIndicator tone="critical" label={error} /> : null}
           <Input
             label="Allergen"
             required
@@ -695,6 +738,7 @@ export default function PatientDetailPage() {
         }
       >
         <Stack gap={12}>
+          {error ? <StatusIndicator tone="critical" label={error} /> : null}
           <Input
             label="Condition name"
             required
@@ -732,6 +776,7 @@ export default function PatientDetailPage() {
         }
       >
         <Stack gap={12}>
+          {error ? <StatusIndicator tone="critical" label={error} /> : null}
           <Input
             label="Title"
             value={noteForm.title}
@@ -766,6 +811,7 @@ export default function PatientDetailPage() {
         }
       >
         <Stack gap={12}>
+          {error ? <StatusIndicator tone="critical" label={error} /> : null}
           <Select
             label="Identifier type"
             value={identifierForm.idType}
@@ -807,6 +853,7 @@ export default function PatientDetailPage() {
         }
       >
         <Stack gap={12}>
+          {error ? <StatusIndicator tone="critical" label={error} /> : null}
           <Select
             label="Related patient"
             required

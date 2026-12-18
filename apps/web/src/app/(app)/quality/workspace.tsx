@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { DpdpPanel } from './dpdp-panel';
+import { Can } from '@/components/can';
 import { Button, ContentPanel, Input, PageHeader, Select, Stack, StatusIndicator, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@squamed/ui';
 
 type Row = Record<string, unknown>;
@@ -219,20 +220,22 @@ export function QualityWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Re
           </div>
 
           {fields[tab].length > 0 ? (
-            <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end', flexWrap: 'wrap', marginBottom: 12 }}>
-              {fields[tab].map(([key, label]) => (
-                <div key={key} style={{ width: 240 }}>
-                  <Input
-                    label={label}
-                    value={form[key] ?? ''}
-                    onChange={(e) => setForm({ ...form, [key]: e.target.value })}
-                  />
-                </div>
-              ))}
-              <Button loading={busy} onClick={() => void file()}>
-                File entry
-              </Button>
-            </div>
+            <Can anyOf="qms:write:qms">
+              <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end', flexWrap: 'wrap', marginBottom: 12 }}>
+                {fields[tab].map(([key, label]) => (
+                  <div key={key} style={{ width: 240 }}>
+                    <Input
+                      label={label}
+                      value={form[key] ?? ''}
+                      onChange={(e) => setForm({ ...form, [key]: e.target.value })}
+                    />
+                  </div>
+                ))}
+                <Button loading={busy} onClick={() => void file()}>
+                  File entry
+                </Button>
+              </div>
+            </Can>
           ) : (
             <StatusIndicator tone="information" label="Derived from dispensations of Schedule H / H1 / X drugs." />
           )}

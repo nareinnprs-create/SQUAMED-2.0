@@ -9,7 +9,10 @@ import { DataTable } from '@/components/data-table';
 type Row = Record<string, unknown>;
 
 export function FinanceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: RequestInit) => Promise<T> }) {
-  const [period, setPeriod] = useState(new Date().toISOString().slice(0, 7));
+  const [period, setPeriod] = useState(() => {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  });
   const [trialBalance, setTrialBalance] = useState<Row[] | Row | null>(null);
   const [pnl, setPnl] = useState<Row[] | Row | null>(null);
   const [balanceSheet, setBalanceSheet] = useState<Row[] | Row | null>(null);
@@ -18,6 +21,7 @@ export function FinanceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Re
   const [closes, setCloses] = useState<Row[]>([]);
   const [gst, setGst] = useState<Row[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
@@ -54,8 +58,10 @@ export function FinanceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Re
   async function closePeriod() {
     setBusy(true);
     setError(null);
+    setNotice(null);
     try {
       await apiFetch(`/finance/close/${period}`, { method: 'POST', body: '{}' });
+      setNotice(`Period ${period} closed`);
       await load();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to close the period');
@@ -87,6 +93,7 @@ export function FinanceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Re
       />
 
       {error ? <StatusIndicator tone="critical" label={error} /> : null}
+      {notice ? <StatusIndicator tone="success" label={notice} /> : null}
 
       <Stack gap={16}>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(380px, 1fr))', gap: 16 }}>

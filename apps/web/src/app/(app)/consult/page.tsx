@@ -21,6 +21,8 @@ import {
   Textarea,
 } from '@squamed/ui';
 import type { BadgeVariant, StatusTone } from '@squamed/ui';
+import { useOptionalAuth } from '@squamed/auth';
+import { Can } from '@/components/can';
 import { useApi } from '../../../lib/use-api';
 
 const TABS = ['Overview', 'Vitals', 'Note', 'Orders', 'Rx', 'Procedures', 'Referrals'];
@@ -191,6 +193,9 @@ function formatDateTime(value: string | null | undefined): string {
 
 export default function ConsultBoardPage() {
   const { apiFetch, isReady } = useApi();
+  const auth = useOptionalAuth();
+  const permissions = auth?.user?.permissions ?? [];
+  const canWriteEncounter = permissions.length === 0 || permissions.includes('encounter:write:encounter');
   const router = useRouter();
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<PatientSummary[]>([]);
@@ -325,6 +330,10 @@ export default function ConsultBoardPage() {
         await loadDetail(ctx.openEncounterId);
         await loadTemplates();
         setNotice({ tone: 'information', label: 'Resumed the open encounter' });
+        return;
+      }
+      if (!canWriteEncounter) {
+        setError('Your role cannot start an encounter.');
         return;
       }
       const encounter = await apiFetch<EncounterView>('/encounters', {
@@ -624,12 +633,16 @@ export default function ConsultBoardPage() {
               <Button variant="outline" onClick={() => router.push('/appointments')}>
                 Book follow-up
               </Button>
-              <Button variant="outline" onClick={() => setAdmissionOpen(true)}>
-                Request admission
-              </Button>
-              <Button variant="outline" loading={completing} onClick={() => void completeEncounter()}>
-                Complete encounter
-              </Button>
+              <Can anyOf="ipd:request:admission">
+                <Button variant="outline" onClick={() => setAdmissionOpen(true)}>
+                  Request admission
+                </Button>
+              </Can>
+              <Can anyOf="encounter:write:encounter">
+                <Button variant="outline" loading={completing} onClick={() => void completeEncounter()}>
+                  Complete encounter
+                </Button>
+              </Can>
             </>
           ) : null
         }
@@ -834,9 +847,11 @@ export default function ConsultBoardPage() {
             <Stack gap={12}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <strong>Vitals history</strong>
-                <Button size="sm" onClick={() => setVitalsOpen(true)}>
-                  Record vitals
-                </Button>
+                <Can anyOf="clinical:write:vital">
+                  <Button size="sm" onClick={() => setVitalsOpen(true)}>
+                    Record vitals
+                  </Button>
+                </Can>
               </div>
               <ContentPanel>
                 <Table>
@@ -922,9 +937,11 @@ export default function ConsultBoardPage() {
                     onChange={(e) => setSoap({ ...soap, plan: e.target.value })}
                   />
                   <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-                    <Button loading={savingNote} onClick={() => void saveAndSignNote()}>
-                      Save &amp; sign
-                    </Button>
+                    <Can anyOf="clinical:write:note">
+                      <Button loading={savingNote} onClick={() => void saveAndSignNote()}>
+                        Save &amp; sign
+                      </Button>
+                    </Can>
                   </div>
                 </Stack>
               </ContentPanel>
@@ -956,9 +973,11 @@ export default function ConsultBoardPage() {
             <Stack gap={12}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <strong>Orders</strong>
-                <Button size="sm" onClick={() => setOrderOpen(true)}>
-                  New order
-                </Button>
+                <Can anyOf="encounter:write:encounter">
+                  <Button size="sm" onClick={() => setOrderOpen(true)}>
+                    New order
+                  </Button>
+                </Can>
               </div>
               <ContentPanel>
                 <Table>
@@ -1004,9 +1023,11 @@ export default function ConsultBoardPage() {
             <Stack gap={12}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <strong>Prescriptions</strong>
-                <Button size="sm" onClick={() => setRxOpen(true)}>
-                  Prescribe
-                </Button>
+                <Can anyOf="clinical:write:prescription">
+                  <Button size="sm" onClick={() => setRxOpen(true)}>
+                    Prescribe
+                  </Button>
+                </Can>
               </div>
               <ContentPanel>
                 {detail.prescriptions.length === 0 ? (
@@ -1047,9 +1068,11 @@ export default function ConsultBoardPage() {
             <Stack gap={12}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <strong>Procedures</strong>
-                <Button size="sm" onClick={() => setProcedureOpen(true)}>
-                  Record procedure
-                </Button>
+                <Can anyOf="clinical:write:note">
+                  <Button size="sm" onClick={() => setProcedureOpen(true)}>
+                    Record procedure
+                  </Button>
+                </Can>
               </div>
               <ContentPanel>
                 <Table>
@@ -1092,9 +1115,11 @@ export default function ConsultBoardPage() {
             <Stack gap={12}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <strong>Referrals</strong>
-                <Button size="sm" onClick={() => setReferralOpen(true)}>
-                  New referral
-                </Button>
+                <Can anyOf="clinical:manage:referral">
+                  <Button size="sm" onClick={() => setReferralOpen(true)}>
+                    New referral
+                  </Button>
+                </Can>
               </div>
               <ContentPanel>
                 {detail.referrals.length === 0 ? (
@@ -1145,6 +1170,7 @@ export default function ConsultBoardPage() {
         }
       >
         <Stack gap={12}>
+          {error ? <StatusIndicator tone="critical" label={error} /> : null}
           <Input
             label="Reason for admission"
             value={admissionReason}
@@ -1174,6 +1200,7 @@ export default function ConsultBoardPage() {
         }
       >
         <Stack gap={12}>
+          {error ? <StatusIndicator tone="critical" label={error} /> : null}
           <Input
             label="Heart rate (bpm)"
             type="number"
@@ -1245,6 +1272,7 @@ export default function ConsultBoardPage() {
         }
       >
         <Stack gap={12}>
+          {error ? <StatusIndicator tone="critical" label={error} /> : null}
           <Select
             label="Order type"
             value={orderForm.orderType}
@@ -1383,6 +1411,7 @@ export default function ConsultBoardPage() {
         }
       >
         <Stack gap={12}>
+          {error ? <StatusIndicator tone="critical" label={error} /> : null}
           <Input
             label="Procedure name"
             value={procedureForm.procedureName}
@@ -1425,13 +1454,18 @@ export default function ConsultBoardPage() {
             <Button variant="outline" onClick={() => setReferralOpen(false)}>
               Cancel
             </Button>
-            <Button loading={savingReferral} onClick={() => void saveReferral()}>
+            <Button
+              loading={savingReferral}
+              disabled={referralForm.toSpecialty.trim() === '' && referralForm.targetFacility.trim() === ''}
+              onClick={() => void saveReferral()}
+            >
               Create referral
             </Button>
           </>
         }
       >
         <Stack gap={12}>
+          {error ? <StatusIndicator tone="critical" label={error} /> : null}
           <Stack direction="row" gap={12}>
             <Input
               label="To specialty"
@@ -1481,12 +1515,15 @@ export default function ConsultBoardPage() {
           </>
         }
       >
-        <Input
-          label="Signing PIN"
-          type="password"
-          value={signPin}
-          onChange={(e) => setSignPin(e.target.value)}
-        />
+        <Stack gap={12}>
+          {error ? <StatusIndicator tone="critical" label={error} /> : null}
+          <Input
+            label="Signing PIN"
+            type="password"
+            value={signPin}
+            onChange={(e) => setSignPin(e.target.value)}
+          />
+        </Stack>
       </Modal>
     </div>
   );

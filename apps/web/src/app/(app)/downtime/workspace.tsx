@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useOptionalAuth } from '@squamed/auth';
 import { ApiError } from '@/lib/use-api';
+import { Can } from '@/components/can';
 import {
   Badge,
   Button,
@@ -150,6 +151,7 @@ export function DowntimeWorkspace({
       return;
     }
     setBusy(true);
+    setError(null);
     try {
       await apiFetch('/downtime/windows', { method: 'POST', body: JSON.stringify({ reason: reason.trim(), hospitalId }) });
       setReason('');
@@ -164,6 +166,7 @@ export function DowntimeWorkspace({
 
   async function closeWindow(id: string) {
     setBusy(true);
+    setError(null);
     try {
       await apiFetch(`/downtime/windows/${id}/close`, { method: 'PATCH', body: '{}' });
       setMessage('Downtime window closed — run the re-entry tool before the next surge.');
@@ -273,19 +276,21 @@ export function DowntimeWorkspace({
 
         <TabsContent value="log">
           <ContentPanel>
-            <Stack direction="row" gap={12} wrap>
-              <div style={{ flex: 1, minWidth: 240 }}>
-                <Input
-                  label="Downtime reason"
-                  placeholder="e.g. PG outage drill"
-                  value={reason}
-                  onChange={(e) => setReason(e.target.value)}
-                />
-              </div>
-              <Button loading={busy} onClick={() => void openWindow()}>
-                Open downtime window
-              </Button>
-            </Stack>
+            <Can anyOf="queue:manage:queue">
+              <Stack direction="row" gap={12} wrap>
+                <div style={{ flex: 1, minWidth: 240 }}>
+                  <Input
+                    label="Downtime reason"
+                    placeholder="e.g. PG outage drill"
+                    value={reason}
+                    onChange={(e) => setReason(e.target.value)}
+                  />
+                </div>
+                <Button loading={busy} onClick={() => void openWindow()}>
+                  Open downtime window
+                </Button>
+              </Stack>
+            </Can>
             <div style={{ height: 12 }} />
             <Table>
               <TableHeader>
@@ -313,9 +318,11 @@ export function DowntimeWorkspace({
                       </TableCell>
                       <TableCell>
                         {w.open ? (
-                          <Button size="sm" variant="outline" loading={busy} onClick={() => void closeWindow(w.id)}>
-                            Close window
-                          </Button>
+                          <Can anyOf="queue:manage:queue">
+                            <Button size="sm" variant="outline" loading={busy} onClick={() => void closeWindow(w.id)}>
+                              Close window
+                            </Button>
+                          </Can>
                         ) : (
                           '—'
                         )}
@@ -345,9 +352,11 @@ export function DowntimeWorkspace({
               onChange={(e) => setVisitText(e.target.value)}
             />
             <div style={{ height: 12 }} />
-            <Button loading={busy} onClick={() => void submitReentry()}>
-              Re-enter paper records
-            </Button>
+            <Can anyOf="queue:manage:queue">
+              <Button loading={busy} onClick={() => void submitReentry()}>
+                Re-enter paper records
+              </Button>
+            </Can>
           </ContentPanel>
         </TabsContent>
 

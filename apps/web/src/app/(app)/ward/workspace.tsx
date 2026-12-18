@@ -416,14 +416,16 @@ export function WardWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
                   <Badge variant={bedTone(bed.status)}>{bed.status}</Badge>
                 </div>
                 <div style={{ fontSize: 13, minHeight: 18 }}>{bed.patientId ? names[bed.patientId] ?? bed.patientId.slice(0, 8) : '—'}</div>
-                <div style={{ display: 'flex', gap: 6 }}>
-                  <Button size="sm" variant="outline" disabled={busy || bed.status === 'cleaning'} onClick={() => void setBedStatus(bed, 'cleaning')}>
-                    Clean
-                  </Button>
-                  <Button size="sm" variant="outline" disabled={busy || bed.status === 'available'} onClick={() => void setBedStatus(bed, 'available')}>
-                    Ready
-                  </Button>
-                </div>
+                <Can anyOf="ipd:write:admission">
+                  <div style={{ display: 'flex', gap: 6 }}>
+                    <Button size="sm" variant="outline" disabled={busy || bed.status === 'cleaning'} onClick={() => void setBedStatus(bed, 'cleaning')}>
+                      Clean
+                    </Button>
+                    <Button size="sm" variant="outline" disabled={busy || bed.status === 'available'} onClick={() => void setBedStatus(bed, 'available')}>
+                      Ready
+                    </Button>
+                  </div>
+                </Can>
               </div>
             ))}
           </div>
@@ -463,14 +465,16 @@ export function WardWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
                       </Select>
                     </TableCell>
                     <TableCell>
-                      <div style={{ display: 'flex', gap: 6 }}>
-                        <Button size="sm" disabled={busy} onClick={() => void completeRequest(request)}>
-                          Admit
-                        </Button>
-                        <Button size="sm" variant="outline" disabled={busy} onClick={() => void cancelRequest(request)}>
-                          Cancel
-                        </Button>
-                      </div>
+                      <Can anyOf="ipd:write:admission">
+                        <div style={{ display: 'flex', gap: 6 }}>
+                          <Button size="sm" disabled={busy} onClick={() => void completeRequest(request)}>
+                            Admit
+                          </Button>
+                          <Button size="sm" variant="outline" disabled={busy} onClick={() => void cancelRequest(request)}>
+                            Cancel
+                          </Button>
+                        </div>
+                      </Can>
                     </TableCell>
                   </TableRow>
                 ))}
@@ -553,6 +557,7 @@ export function WardWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
         }
       >
         <Stack gap={12}>
+          {error ? <StatusIndicator tone="critical" label={error} /> : null}
           <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end' }}>
             <div style={{ flex: 1 }}>
               <Input label="Patient search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Name, MRN or phone" />
@@ -605,6 +610,7 @@ export function WardWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
         }
       >
         <Stack gap={12}>
+          {error ? <StatusIndicator tone="critical" label={error} /> : null}
           <Select label="To bed" value={transferBed} onChange={(e) => setTransferBed(e.target.value)}>
             <option value="">Choose a bed</option>
             {availableBeds.map((bed) => (
@@ -709,6 +715,7 @@ export function WardWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
         }
       >
         <Stack gap={12}>
+          {error ? <StatusIndicator tone="critical" label={error} /> : null}
           <Select label="Diet type" value={dietType} onChange={(e) => setDietType(e.target.value)}>
             <option value="regular">Regular</option>
             <option value="diabetic">Diabetic</option>

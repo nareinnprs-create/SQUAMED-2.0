@@ -63,7 +63,7 @@ class EncounterController(
   fun patientContext(
     @PathVariable patientId: UUID,
     @AuthenticationPrincipal principal: SquamedPrincipal,
-  ): ApiResponse<PatientConsultContextView> = ApiResponse.ok(encounterService.patientContext(patientId, principal.hospitalId))
+  ): ApiResponse<PatientConsultContextView> = ApiResponse.ok(encounterService.patientContext(patientId, principal.hospitalId, principal))
 
   @PatchMapping("/{id}/complete")
   @RequiresPermission("encounter:write:encounter")

@@ -160,9 +160,9 @@ export default function LaboratoryPage() {
       setError('Select a patient first.');
       return;
     }
-    const validTests = tests.filter((t) => t.testName.trim() !== '');
+    const validTests = tests.filter((t) => t.testCode.trim() !== '' && t.testName.trim() !== '');
     if (validTests.length === 0) {
-      setError('Add at least one test.');
+      setError('Add at least one test with a code and name.');
       return;
     }
     setSubmitting(true);
@@ -174,7 +174,7 @@ export default function LaboratoryPage() {
         body: JSON.stringify({
           patientId: selectedPatient.id,
           priority,
-          tests: validTests.map((t) => ({ testCode: t.testCode.trim() || undefined, testName: t.testName.trim() })),
+          tests: validTests.map((t) => ({ testCode: t.testCode.trim(), testName: t.testName.trim() })),
         }),
       });
       setNotice({ tone: 'success', label: 'Lab order created' });
@@ -195,6 +195,7 @@ export default function LaboratoryPage() {
   async function openDetail(order: LabOrderView) {
     setDetailOpen(true);
     setDetail(null);
+    setError(null);
     setRejectReason('');
     setResultsDrafts({});
     try {
@@ -378,6 +379,7 @@ export default function LaboratoryPage() {
         }
       >
         <Stack gap={12}>
+          {error ? <StatusIndicator tone="critical" label={error} /> : null}
           <Stack direction="row" gap={8} align="flex-end" wrap>
             <div style={{ flex: 1, minWidth: 220 }}>
               <Input
@@ -498,6 +500,7 @@ export default function LaboratoryPage() {
         footer={null}
       >
         <Stack gap={14}>
+          {error ? <StatusIndicator tone="critical" label={error} /> : null}
           {detail ? (
             <>
               <Table>
@@ -534,28 +537,36 @@ export default function LaboratoryPage() {
 
               <Stack direction="row" gap={8} wrap>
                 {orderStatus === 'ordered' ? (
-                  <Button size="sm" loading={working === 'collect'} onClick={() => void runWorkflow('collect')}>
-                    Collect
-                  </Button>
+                  <Can anyOf="laboratory:collect:lab">
+                    <Button size="sm" loading={working === 'collect'} onClick={() => void runWorkflow('collect')}>
+                      Collect
+                    </Button>
+                  </Can>
                 ) : null}
                 {orderStatus === 'ordered' || orderStatus === 'collected' ? (
-                  <Button size="sm" loading={working === 'receive'} onClick={() => void runWorkflow('receive')}>
-                    Receive
-                  </Button>
+                  <Can anyOf="laboratory:write:lab">
+                    <Button size="sm" loading={working === 'receive'} onClick={() => void runWorkflow('receive')}>
+                      Receive
+                    </Button>
+                  </Can>
                 ) : null}
                 {orderStatus === 'received' ? (
-                  <Button size="sm" loading={working === 'start'} onClick={() => void runWorkflow('start')}>
-                    Start
-                  </Button>
+                  <Can anyOf="laboratory:write:lab">
+                    <Button size="sm" loading={working === 'start'} onClick={() => void runWorkflow('start')}>
+                      Start
+                    </Button>
+                  </Can>
                 ) : null}
                 {orderStatus === 'processing' ? (
-                  <Button
-                    size="sm"
-                    loading={working === 'results'}
-                    onClick={() => void saveResults()}
-                  >
-                    Save results
-                  </Button>
+                  <Can anyOf="laboratory:write:lab">
+                    <Button
+                      size="sm"
+                      loading={working === 'results'}
+                      onClick={() => void saveResults()}
+                    >
+                      Save results
+                    </Button>
+                  </Can>
                 ) : null}
                 {orderStatus === 'resulted' ? (
                   <Can anyOf="laboratory:verify:lab">
@@ -573,23 +584,25 @@ export default function LaboratoryPage() {
                 ) : null}
                 <div style={{ flex: 1 }} />
                 {orderStatus === 'ordered' || orderStatus === 'collected' ? (
-                  <Stack direction="row" gap={8} align="flex-end" wrap>
-                    <div style={{ width: 180 }}>
-                      <Input
-                        label="Reject reason"
-                        value={rejectReason}
-                        onChange={(e) => setRejectReason(e.target.value)}
-                      />
-                    </div>
-                    <Button
-                      size="sm"
-                      variant="danger"
-                      loading={working === 'reject'}
-                      onClick={() => void rejectOrder()}
-                    >
-                      Reject
-                    </Button>
-                  </Stack>
+                  <Can anyOf="laboratory:write:lab">
+                    <Stack direction="row" gap={8} align="flex-end" wrap>
+                      <div style={{ width: 180 }}>
+                        <Input
+                          label="Reject reason"
+                          value={rejectReason}
+                          onChange={(e) => setRejectReason(e.target.value)}
+                        />
+                      </div>
+                      <Button
+                        size="sm"
+                        variant="danger"
+                        loading={working === 'reject'}
+                        onClick={() => void rejectOrder()}
+                      >
+                        Reject
+                      </Button>
+                    </Stack>
+                  </Can>
                 ) : null}
               </Stack>
 
@@ -633,7 +646,7 @@ export default function LaboratoryPage() {
                 </Stack>
               ) : null}
             </>
-          ) : (
+          ) : error ? null : (
             <StatusIndicator tone="information" label="Loading order..." />
           )}
         </Stack>

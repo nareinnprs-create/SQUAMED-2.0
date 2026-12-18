@@ -50,10 +50,10 @@ export function CxWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Request
   // Realtime: another seat's write repaints this screen without waiting for a reload.
   useRealtimeRefresh(['patient', 'encounter', 'notification'], load);
 
-  async function act(path: string, key: string) {
+  async function act(path: string, key: string, body: Record<string, unknown> = {}) {
     setBusy(key);
     try {
-      await apiFetch(path, { method: 'POST', body: '{}' });
+      await apiFetch(path, { method: 'POST', body: JSON.stringify(body) });
       await load();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed');
@@ -103,18 +103,26 @@ export function CxWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Request
                   <TableCell>{row.category}</TableCell>
                   <TableCell>{row.comment ?? '—'}</TableCell>
                   <TableCell>
-                    <Badge variant={row.status === 'resolved' ? 'success' : row.status === 'acknowledged' ? 'information' : 'warning'}>{row.status}</Badge>
+                    <Badge variant={String(row.status).toUpperCase() === 'RESOLVED' ? 'success' : String(row.status).toUpperCase() === 'ACKNOWLEDGED' ? 'information' : 'warning'}>{row.status}</Badge>
                   </TableCell>
                   <TableCell>
                     <Can anyOf="cx:write:cx">
                       <div style={{ display: 'flex', gap: 6 }}>
-                        {row.status === 'open' ? (
+                        {['NEW', 'OPEN'].includes(String(row.status).toUpperCase()) ? (
                           <Button size="sm" variant="outline" disabled={busy === row.id} onClick={() => void act(`/cx/feedback/${row.id}/acknowledge`, row.id)}>
                             Acknowledge
                           </Button>
                         ) : null}
-                        {row.status !== 'resolved' ? (
-                          <Button size="sm" disabled={busy === row.id} onClick={() => void act(`/cx/feedback/${row.id}/resolve`, row.id)}>
+                        {String(row.status).toUpperCase() !== 'RESOLVED' ? (
+                          <Button
+                            size="sm"
+                            disabled={busy === row.id}
+                            onClick={() =>
+                              void act(`/cx/feedback/${row.id}/resolve`, row.id, {
+                                resolution: 'Resolved by the patient experience team',
+                              })
+                            }
+                          >
                             Resolve
                           </Button>
                         ) : null}

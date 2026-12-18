@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Badge, Button, ContentPanel, Input, Modal, PageHeader, Stack, StatusIndicator, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@squamed/ui';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 import { DataTable } from '@/components/data-table';
+import { Can } from '@/components/can';
 
 type Row = Record<string, unknown>;
 
@@ -44,9 +45,11 @@ export function ImagingAiWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
 
   const [dispatchOpen, setDispatchOpen] = useState(false);
   const [radOrderId, setRadOrderId] = useState('');
+  const [modalError, setModalError] = useState<string | null>(null);
 
   async function createDispatch() {
     setBusy('new');
+    setModalError(null);
     try {
       await apiFetch('/imaging/ai/dispatches', { method: 'POST', body: JSON.stringify({ radOrderId }) });
       setDispatchOpen(false);
@@ -54,7 +57,7 @@ export function ImagingAiWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
       setNotice('Study dispatched to AI');
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to dispatch the study');
+      setModalError(e instanceof Error ? e.message : 'Failed to dispatch the study');
     } finally {
       setBusy(null);
     }
@@ -68,16 +71,19 @@ export function ImagingAiWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
   async function openFindings(dispatch: Row) {
     setFindingsTarget(dispatch);
     setFindings([]);
+    setModalError(null);
     try {
       setFindings((await apiFetch<Finding[]>(`/imaging/ai/dispatches/${String(dispatch.id)}/findings`)) ?? []);
-    } catch {
+    } catch (e) {
       setFindings([]);
+      setModalError(e instanceof Error ? e.message : 'Failed to load findings');
     }
   }
 
   async function addFinding() {
     if (!findingsTarget) return;
     setBusy('finding');
+    setModalError(null);
     try {
       await apiFetch(`/imaging/ai/dispatches/${String(findingsTarget.id)}/findings`, {
         method: 'POST',
@@ -88,7 +94,7 @@ export function ImagingAiWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
       setCritical(false);
       setNotice('Finding recorded');
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to record the finding');
+      setModalError(e instanceof Error ? e.message : 'Failed to record the finding');
     } finally {
       setBusy(null);
     }
@@ -104,7 +110,16 @@ export function ImagingAiWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
             <Button variant="outline" onClick={() => void load()}>
               Refresh
             </Button>
-            <Button onClick={() => setDispatchOpen(true)}>Dispatch a study</Button>
+            <Can anyOf="imaging:manage:ai">
+              <Button
+                onClick={() => {
+                  setModalError(null);
+                  setDispatchOpen(true);
+                }}
+              >
+                Dispatch a study
+              </Button>
+            </Can>
           </div>
         }
       />
@@ -139,7 +154,7 @@ export function ImagingAiWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
                 <TableRow key={String(dispatch.id)}>
                   <TableCell>{String(dispatch.radOrderId ?? dispatch.id).slice(0, 8)}</TableCell>
                   <TableCell>
-                    <Badge variant={dispatch.status === 'completed' ? 'success' : 'warning'}>{String(dispatch.status ?? '—')}</Badge>
+                    <Badge variant={String(dispatch.status).toUpperCase() === 'SENT' ? 'success' : String(dispatch.status).toUpperCase() === 'FAILED' ? 'critical' : 'warning'}>{String(dispatch.status ?? '—')}</Badge>
                   </TableCell>
                   <TableCell>{String(dispatch.detail ?? '—')}</TableCell>
                   <TableCell>
@@ -169,7 +184,10 @@ export function ImagingAiWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
           </>
         }
       >
-        <Input label="Radiology order id" value={radOrderId} onChange={(e) => setRadOrderId(e.target.value)} />
+        <Stack gap={12}>
+          {modalError ? <StatusIndicator tone="critical" label={modalError} /> : null}
+          <Input label="Radiology order id" value={radOrderId} onChange={(e) => setRadOrderId(e.target.value)} />
+        </Stack>
       </Modal>
 
       <Modal
@@ -183,20 +201,23 @@ export function ImagingAiWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
         }
       >
         <Stack gap={12}>
+          {modalError ? <StatusIndicator tone="critical" label={modalError} /> : null}
           {findings.length === 0 ? <span style={{ fontSize: 13, color: 'var(--sq-fg-muted)' }}>No findings yet.</span> : null}
           {findings.map((finding) => (
             <div key={finding.id} style={{ fontSize: 14 }}>
               {finding.critical ? <Badge variant="critical">critical</Badge> : null} {finding.summary}
             </div>
           ))}
-          <Input label="Finding" value={summary} onChange={(e) => setSummary(e.target.value)} />
-          <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 14 }}>
-            <input type="checkbox" checked={critical} onChange={(e) => setCritical(e.target.checked)} />
-            Critical finding
-          </label>
-          <Button loading={busy === 'finding'} disabled={!summary} onClick={() => void addFinding()}>
-            Add finding
-          </Button>
+          <Can anyOf="imaging:manage:ai">
+            <Input label="Finding" value={summary} onChange={(e) => setSummary(e.target.value)} />
+            <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 14 }}>
+              <input type="checkbox" checked={critical} onChange={(e) => setCritical(e.target.checked)} />
+              Critical finding
+            </label>
+            <Button loading={busy === 'finding'} disabled={!summary} onClick={() => void addFinding()}>
+              Add finding
+            </Button>
+          </Can>
         </Stack>
       </Modal>
     </div>

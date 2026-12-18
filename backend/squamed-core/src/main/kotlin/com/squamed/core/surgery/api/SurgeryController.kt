@@ -80,6 +80,16 @@ class SurgeryController(
     @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ApiResponse<SurgeryScheduleView> = ApiResponse.ok(surgeryService.updateStatus(id, dto, principal.userId, principal.hospitalId))
 
+  // 04.06: attach a captured consent so a booked case can pass the start gate.
+  @PostMapping("/schedules/{id}/consent")
+  @RequiresPermission("surgery:write:surgery")
+  @Transactional
+  fun attachConsent(
+    @PathVariable id: UUID,
+    @RequestBody dto: ConsentAttachDto,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<SurgeryScheduleView> = ApiResponse.ok(surgeryService.attachConsent(id, dto, principal.userId, principal.hospitalId))
+
   @PostMapping("/schedules/{id}/ot-allocation")
   @ResponseStatus(HttpStatus.CREATED)
   @RequiresPermission("surgery:write:surgery")

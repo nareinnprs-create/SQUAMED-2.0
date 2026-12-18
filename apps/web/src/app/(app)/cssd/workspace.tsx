@@ -46,9 +46,10 @@ interface Traceability {
 type ApiFetch = <T>(path: string, options?: RequestInit) => Promise<T>;
 
 function trayTone(status: string): BadgeVariant {
-  if (status === 'sterile' || status === 'available') return 'success';
-  if (status === 'in_use' || status === 'issued') return 'warning';
-  if (status === 'contaminated') return 'critical';
+  const s = status.toLowerCase();
+  if (s === 'sterile' || s === 'available') return 'success';
+  if (s === 'in_use' || s === 'issued' || s === 'in_cycle') return 'warning';
+  if (s === 'contaminated') return 'critical';
   return 'neutral';
 }
 
@@ -69,7 +70,7 @@ export function CssdWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
         ),
       );
       setTrays(trayList ?? []);
-      setTraceability(trace.filter((entry): entry is Traceability => entry !== null));
+      setTraceability(trace.filter((entry): entry is Traceability => Boolean(entry?.tray)));
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to load CSSD');
@@ -85,15 +86,17 @@ export function CssdWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
   // Realtime: another seat's write repaints this board without waiting for the poll.
   useRealtimeRefresh(['ops'], load);
 
-  async function act(path: string, body: unknown, key: string, done: string) {
+  async function act(path: string, body: unknown, key: string, done: string): Promise<boolean> {
     setBusy(key);
     setError(null);
     try {
       await apiFetch(path, { method: 'POST', body: JSON.stringify(body) });
       setNotice(done);
       await load();
+      return true;
     } catch (e) {
       setError(e instanceof Error ? e.message : done);
+      return false;
     } finally {
       setBusy(null);
     }
@@ -122,8 +125,8 @@ export function CssdWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
 
   async function completeCycle() {
     if (!completeTarget) return;
-    await act(`/ops/cssd/cycles/${completeTarget.id}/complete`, { result }, completeTarget.id, 'Cycle completed');
-    setCompleteTarget(null);
+    const ok = await act(`/ops/cssd/cycles/${completeTarget.id}/complete`, { result }, completeTarget.id, 'Cycle completed');
+    if (ok) setCompleteTarget(null);
   }
 
   return (
@@ -174,37 +177,45 @@ export function CssdWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
                       <Badge variant={trayTone(tray.status)}>{tray.status}</Badge>
                     </TableCell>
                     <TableCell>
-                      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          disabled={busy === tray.id}
-                          onClick={() => void act(`/ops/cssd/trays/${tray.id}/cycles`, {}, tray.id, 'Cycle started')}
-                        >
-                          Start cycle
-                        </Button>
-                        {latest && latest.status !== 'completed' ? (
-                          <Button size="sm" variant="outline" disabled={busy === latest.id} onClick={() => setCompleteTarget(latest)}>
-                            Complete cycle
-                          </Button>
-                        ) : null}
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          disabled={busy === tray.id}
-                          onClick={() => void act(`/ops/cssd/trays/${tray.id}/issue`, {}, tray.id, 'Tray issued')}
-                        >
-                          Issue
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          disabled={busy === tray.id}
-                          onClick={() => void act(`/ops/cssd/trays/${tray.id}/return`, {}, tray.id, 'Tray returned')}
-                        >
-                          Return
-                        </Button>
-                      </div>
+                      <Can anyOf="ops:write:cssd">
+                        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                          {tray.status.toUpperCase() === 'AVAILABLE' ? (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              disabled={busy === tray.id}
+                              onClick={() => void act(`/ops/cssd/trays/${tray.id}/cycles`, {}, tray.id, 'Cycle started')}
+                            >
+                              Start cycle
+                            </Button>
+                          ) : null}
+                          {latest && latest.status.toUpperCase() === 'RUNNING' ? (
+                            <Button size="sm" variant="outline" disabled={busy === latest.id} onClick={() => setCompleteTarget(latest)}>
+                              Complete cycle
+                            </Button>
+                          ) : null}
+                          {tray.status.toUpperCase() === 'AVAILABLE' ? (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              disabled={busy === tray.id}
+                              onClick={() => void act(`/ops/cssd/trays/${tray.id}/issue`, {}, tray.id, 'Tray issued')}
+                            >
+                              Issue
+                            </Button>
+                          ) : null}
+                          {tray.status.toUpperCase() === 'ISSUED' ? (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              disabled={busy === tray.id}
+                              onClick={() => void act(`/ops/cssd/trays/${tray.id}/return`, {}, tray.id, 'Tray returned')}
+                            >
+                              Return
+                            </Button>
+                          ) : null}
+                        </div>
+                      </Can>
                     </TableCell>
                   </TableRow>
                 );
@@ -262,6 +273,7 @@ export function CssdWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
         }
       >
         <Stack gap={12}>
+          {error ? <StatusIndicator tone="critical" label={error} /> : null}
           <Input label="Code" value={trayForm.code} onChange={(e) => setTrayForm({ ...trayForm, code: e.target.value })} />
           <Input label="Name" value={trayForm.name} onChange={(e) => setTrayForm({ ...trayForm, name: e.target.value })} />
         </Stack>
@@ -283,6 +295,7 @@ export function CssdWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
         }
       >
         <Stack gap={12}>
+          {error ? <StatusIndicator tone="critical" label={error} /> : null}
           <Select label="Result" value={result} onChange={(e) => setResult(e.target.value)}>
             <option value="pass">Pass</option>
             <option value="fail">Fail</option>

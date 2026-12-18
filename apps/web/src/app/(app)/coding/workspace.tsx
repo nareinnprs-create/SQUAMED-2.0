@@ -53,6 +53,7 @@ export function CodingWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Req
   async function sendAnswer() {
     if (!answerTarget) return;
     setBusy(true);
+    setError(null);
     try {
       await apiFetch(`/him/queries/${answerTarget.id}/answer`, { method: 'POST', body: JSON.stringify({ answer }) });
       setAnswerTarget(null);
@@ -115,13 +116,21 @@ export function CodingWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Req
                   <TableCell>{query.encounterId.slice(0, 8)}</TableCell>
                   <TableCell>{query.question}</TableCell>
                   <TableCell>
-                    <Badge variant={query.status === 'answered' ? 'success' : 'warning'}>{query.status}</Badge>
+                    <Badge variant={String(query.status).toUpperCase() === 'ANSWERED' ? 'success' : 'warning'}>{query.status}</Badge>
                   </TableCell>
                   <TableCell>{query.answer ?? '—'}</TableCell>
                   <TableCell>
-                    {query.status !== 'answered' ? (
+                    {String(query.status).toUpperCase() !== 'ANSWERED' ? (
                       <Can anyOf="him:answer:query">
-                        <Button size="sm" variant="outline" disabled={busy} onClick={() => setAnswerTarget(query)}>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          disabled={busy}
+                          onClick={() => {
+                            setError(null);
+                            setAnswerTarget(query);
+                          }}
+                        >
                           Answer
                         </Button>
                       </Can>
@@ -150,7 +159,10 @@ export function CodingWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Req
           </>
         }
       >
-        <Input label="Answer" value={answer} onChange={(e) => setAnswer(e.target.value)} />
+        <Stack gap={12}>
+          {error ? <StatusIndicator tone="critical" label={error} /> : null}
+          <Input label="Answer" value={answer} onChange={(e) => setAnswer(e.target.value)} />
+        </Stack>
       </Modal>
     </div>
   );

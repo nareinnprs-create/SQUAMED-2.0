@@ -33,6 +33,10 @@ data class SurgeryStatusDto(
   val status: String? = null,
 )
 
+data class ConsentAttachDto(
+  val consentId: UUID,
+)
+
 data class OtRoomCreateDto(
   val hospitalId: UUID? = null,
   val name: String? = null,

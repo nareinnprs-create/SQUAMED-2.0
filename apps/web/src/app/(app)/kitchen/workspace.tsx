@@ -19,6 +19,7 @@ import {
 } from '@squamed/ui';
 import type { BadgeVariant } from '@squamed/ui';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
+import { Can } from '@/components/can';
 
 interface MenuItem {
   id: string;
@@ -32,8 +33,10 @@ interface Production {
   id: string;
   meal: string;
   productionDate: string;
+  dietType?: string;
+  plannedCount?: number | null;
   status: string;
-  portions: number | null;
+  portions?: number | null;
 }
 
 interface Tray {
@@ -53,8 +56,9 @@ interface DietRow {
 type ApiFetch = <T>(path: string, options?: RequestInit) => Promise<T>;
 
 function productionTone(status: string): BadgeVariant {
-  if (status === 'ready' || status === 'delivered') return 'success';
-  if (status === 'in_progress' || status === 'started') return 'warning';
+  const s = status.toLowerCase();
+  if (s === 'ready' || s === 'delivered') return 'success';
+  if (s === 'in_prep' || s === 'in_progress' || s === 'started') return 'warning';
   return 'neutral';
 }
 
@@ -143,18 +147,20 @@ export function KitchenWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
                 ))}
               </Select>
             </div>
-            <Button
-              variant="outline"
-              loading={planning}
-              onClick={() => {
-                setPlanning(true);
-                void post('/kitchen/production/plan', { productionDate: date, meal }, 'Production plan created').finally(() =>
-                  setPlanning(false),
-                );
-              }}
-            >
-              Plan production
-            </Button>
+            <Can anyOf="kitchen:write:kitchen">
+              <Button
+                variant="outline"
+                loading={planning}
+                onClick={() => {
+                  setPlanning(true);
+                  void post('/kitchen/production/plan', { productionDate: date, meal }, 'Production plan created').finally(() =>
+                    setPlanning(false),
+                  );
+                }}
+              >
+                Plan production
+              </Button>
+            </Can>
           </div>
         </ContentPanel>
 
@@ -180,19 +186,25 @@ export function KitchenWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
                 <TableRow key={plan.id}>
                   <TableCell>{plan.productionDate}</TableCell>
                   <TableCell>{plan.meal}</TableCell>
-                  <TableCell>{plan.portions ?? '—'}</TableCell>
+                  <TableCell>{plan.plannedCount ?? plan.portions ?? '—'}</TableCell>
                   <TableCell>
                     <Badge variant={productionTone(plan.status)}>{plan.status}</Badge>
                   </TableCell>
                   <TableCell>
-                    <div style={{ display: 'flex', gap: 6 }}>
-                      <Button size="sm" variant="outline" disabled={busy === plan.id} onClick={() => void post(`/kitchen/production/${plan.id}/start`, {}, 'Production started')}>
-                        Start
-                      </Button>
-                      <Button size="sm" variant="outline" disabled={busy === plan.id} onClick={() => void post(`/kitchen/production/${plan.id}/ready`, {}, 'Production ready')}>
-                        Ready
-                      </Button>
-                    </div>
+                    <Can anyOf="kitchen:write:kitchen">
+                      <div style={{ display: 'flex', gap: 6 }}>
+                        {plan.status.toUpperCase() === 'PLANNED' ? (
+                          <Button size="sm" variant="outline" disabled={busy === plan.id} onClick={() => void post(`/kitchen/production/${plan.id}/start`, {}, 'Production started')}>
+                            Start
+                          </Button>
+                        ) : null}
+                        {plan.status.toUpperCase() === 'IN_PREP' ? (
+                          <Button size="sm" variant="outline" disabled={busy === plan.id} onClick={() => void post(`/kitchen/production/${plan.id}/ready`, {}, 'Production ready')}>
+                            Ready
+                          </Button>
+                        ) : null}
+                      </div>
+                    </Can>
                   </TableCell>
                 </TableRow>
               ))}
@@ -242,16 +254,18 @@ export function KitchenWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
             <div style={{ width: 180 }}>
               <Input label="Allergens" value={itemForm.allergens} onChange={(e) => setItemForm({ ...itemForm, allergens: e.target.value })} />
             </div>
-            <Button
-              variant="outline"
-              disabled={!itemForm.name || Boolean(busy)}
-              onClick={() => {
-                void post('/kitchen/menu-items', { dietType: itemForm.dietType, meal, name: itemForm.name, allergens: itemForm.allergens || undefined }, 'Menu item added');
-                setItemForm({ ...itemForm, name: '', allergens: '' });
-              }}
-            >
-              Add item
-            </Button>
+            <Can anyOf="kitchen:write:kitchen">
+              <Button
+                variant="outline"
+                disabled={!itemForm.name || Boolean(busy)}
+                onClick={() => {
+                  void post('/kitchen/menu-items', { dietType: itemForm.dietType, meal, name: itemForm.name, allergens: itemForm.allergens || undefined }, 'Menu item added');
+                  setItemForm({ ...itemForm, name: '', allergens: '' });
+                }}
+              >
+                Add item
+              </Button>
+            </Can>
           </div>
         </ContentPanel>
 
@@ -278,9 +292,13 @@ export function KitchenWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
                   <TableCell>{tray.dietOrderId ? tray.dietOrderId.slice(0, 8) : '—'}</TableCell>
                   <TableCell>{tray.status}</TableCell>
                   <TableCell>
-                    <Button size="sm" variant="outline" disabled={busy === tray.id} onClick={() => void post(`/kitchen/trays/${tray.id}/deliver`, {}, 'Tray delivered')}>
-                      Deliver
-                    </Button>
+                    <Can anyOf="kitchen:write:kitchen">
+                      {tray.status.toUpperCase() !== 'DELIVERED' ? (
+                        <Button size="sm" variant="outline" disabled={busy === tray.id} onClick={() => void post(`/kitchen/trays/${tray.id}/deliver`, {}, 'Tray delivered')}>
+                          Deliver
+                        </Button>
+                      ) : null}
+                    </Can>
                   </TableCell>
                 </TableRow>
               ))}

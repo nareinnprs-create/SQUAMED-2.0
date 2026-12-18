@@ -16,8 +16,10 @@ import {
   TableHeader,
   TableRow,
 } from '@squamed/ui';
+import { useOptionalAuth } from '@squamed/auth';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 import { useApi } from '../../../lib/use-api';
+import { Can } from '@/components/can';
 
 interface EmpiReview {
   id: string;
@@ -26,6 +28,7 @@ interface EmpiReview {
   score: number;
   matchedOn: string[];
   status: string;
+  submittedBy?: string;
   decidedAt?: string | null;
   mergeId?: string | null;
   createdAt?: string | null;
@@ -46,6 +49,8 @@ const statusOptions = ['PENDING', 'APPROVED', 'REJECTED'];
 
 export default function EmpiPage() {
   const { apiFetch, isReady } = useApi();
+  const auth = useOptionalAuth();
+  const currentUserId = auth?.user?.userId ?? null;
   const [statusFilter, setStatusFilter] = useState('PENDING');
   const [reviews, setReviews] = useState<EmpiReview[]>([]);
   const [merges, setMerges] = useState<MergeLog[]>([]);
@@ -154,12 +159,18 @@ export default function EmpiPage() {
                     <TableCell>
                       {review.status === 'PENDING' ? (
                         <Stack direction="row" gap={8}>
-                          <Button size="sm" onClick={() => void decide(review.id, 'approve')} loading={busyId === review.id}>
-                            Approve
-                          </Button>
-                          <Button variant="outline" size="sm" onClick={() => void decide(review.id, 'reject')} loading={busyId === review.id}>
-                            Reject
-                          </Button>
+                          <Can anyOf="patient:merge:cosign">
+                            {!currentUserId || review.submittedBy !== currentUserId ? (
+                              <Button size="sm" onClick={() => void decide(review.id, 'approve')} loading={busyId === review.id}>
+                                Approve
+                              </Button>
+                            ) : null}
+                          </Can>
+                          <Can anyOf="patient:merge:patient">
+                            <Button variant="outline" size="sm" onClick={() => void decide(review.id, 'reject')} loading={busyId === review.id}>
+                              Reject
+                            </Button>
+                          </Can>
                         </Stack>
                       ) : review.mergeId ? (
                         <span style={{ fontSize: 12, color: 'var(--sq-fg-muted)' }}>merge {review.mergeId.slice(0, 8)}</span>
@@ -210,9 +221,11 @@ export default function EmpiPage() {
                     </TableCell>
                     <TableCell>
                       {log.status === 'MERGED' ? (
-                        <Button variant="outline" size="sm" onClick={() => void unmerge(log.id)} loading={busyId === log.id}>
-                          Unmerge
-                        </Button>
+                        <Can anyOf="patient:merge:patient">
+                          <Button variant="outline" size="sm" onClick={() => void unmerge(log.id)} loading={busyId === log.id}>
+                            Unmerge
+                          </Button>
+                        </Can>
                       ) : (
                         <span style={{ fontSize: 12, color: 'var(--sq-fg-muted)' }}>reversed</span>
                       )}

@@ -150,7 +150,15 @@ export default function PatientsPage() {
         description="Search the patient registry and register new patients."
         actions={
         <Can anyOf="patient:write:patient">
-          <Button onClick={() => setRegisterOpen(true)}>Register patient</Button>
+          <Button
+            onClick={() => {
+              setMatches([]);
+              setError(null);
+              setRegisterOpen(true);
+            }}
+          >
+            Register patient
+          </Button>
         </Can>
       }
       />
@@ -254,6 +262,7 @@ export default function PatientsPage() {
         }
       >
         <Stack gap={12}>
+          {error ? <StatusIndicator tone="critical" label={error} /> : null}
           <Checkbox
             checked={unknownPatient}
             onCheckedChange={setUnknownPatient}

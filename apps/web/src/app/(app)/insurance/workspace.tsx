@@ -8,6 +8,11 @@ import { Can } from '@/components/can';
 
 type Row = Record<string, unknown>;
 
+// Local calendar date: toISOString() is UTC and slips a day for IST evenings/mornings.
+function localDate(date: Date): string {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+}
+
 export function InsuranceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: RequestInit) => Promise<T> }) {
   const [payers, setPayers] = useState<Row[]>([]);
   const [policies, setPolicies] = useState<Row[]>([]);
@@ -67,6 +72,7 @@ export function InsuranceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
   async function post(path: string, body: unknown, done: string) {
     setBusy(true);
     setError(null);
+    setNotice(null);
     try {
       await apiFetch(path, { method: 'POST', body: JSON.stringify(body) });
       setNotice(done);
@@ -79,7 +85,7 @@ export function InsuranceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
   }
 
   const [payer, setPayer] = useState({ code: '', name: '', payerType: 'TPA' });
-  const [policy, setPolicy] = useState({ patientId: '', payerId: '', policyNumber: '', validFrom: new Date().toISOString().slice(0, 10), coverageLimit: '50000' });
+  const [policy, setPolicy] = useState({ patientId: '', payerId: '', policyNumber: '', validFrom: localDate(new Date()), coverageLimit: '50000' });
   const [preauthForm, setPreauthForm] = useState({ policyId: '', requestedAmount: '5000' });
   const [claimForm, setClaimForm] = useState({ policyId: '', invoiceId: '', encounterId: '' });
 
@@ -121,6 +127,7 @@ export function InsuranceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
                 <option value="CORPORATE">Corporate</option>
                 <option value="GOVERNMENT">Government</option>
                 <option value="PMJAY">PMJAY</option>
+                <option value="CGHS">CGHS</option>
               </Select>
             </div>
             <Can anyOf="insurance:manage:claim">
@@ -153,7 +160,7 @@ export function InsuranceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
             <Can anyOf="insurance:manage:claim">
               <Button
                 variant="outline"
-                disabled={busy || !policy.patientId || !policy.payerId || !policy.policyNumber}
+                disabled={busy || !policy.patientId || !policy.payerId || !policy.policyNumber || !policy.validFrom || !(Number(policy.coverageLimit) > 0)}
                 onClick={() =>
                   void post(
                     '/insurance/policies',
@@ -187,7 +194,7 @@ export function InsuranceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
             <Can anyOf="insurance:manage:claim">
               <Button
                 variant="outline"
-                disabled={busy || !preauthForm.policyId}
+                disabled={busy || !preauthForm.policyId || !(Number(preauthForm.requestedAmount) > 0)}
                 onClick={() => void post('/insurance/preauth', { policyId: preauthForm.policyId, requestedAmount: Number(preauthForm.requestedAmount) }, 'Pre-authorisation requested')}
               >
                 Request
@@ -232,14 +239,14 @@ export function InsuranceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
               >
                 Assemble claim
               </Button>
-              <Button
-                variant="outline"
-                disabled={busy || !claimForm.policyId || !claimForm.invoiceId}
-                onClick={() => void checkRisk()}
-              >
-                Check denial risk
-              </Button>
             </Can>
+            <Button
+              variant="outline"
+              disabled={busy || !claimForm.policyId || !claimForm.invoiceId}
+              onClick={() => void checkRisk()}
+            >
+              Check denial risk
+            </Button>
           </div>
           {risk ? (
             <StatusIndicator

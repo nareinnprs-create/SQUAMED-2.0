@@ -17,6 +17,7 @@ import {
   TableRow,
 } from '@squamed/ui';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
+import { Can } from '@/components/can';
 import { useApi } from '../../../lib/use-api';
 
 interface AuditLogView {
@@ -55,6 +56,7 @@ export default function AuditPage() {
   const [limit, setLimit] = useState('50');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -101,6 +103,19 @@ export default function AuditPage() {
     }
   }
 
+  async function runExport() {
+    setBusy(true);
+    try {
+      const data = await apiFetch<{ exported: number; objectKey: string | null }>('/audit/export', { method: 'POST' });
+      setNotice(`Exported ${data.exported} audit row(s)${data.objectKey ? ` to ${data.objectKey}` : ''}.`);
+      setError(null);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Audit export failed');
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <div style={{ padding: 24 }}>
       <PageHeader
@@ -123,6 +138,11 @@ export default function AuditPage() {
             <Button variant="outline" size="sm" onClick={() => void runEvidence()} loading={busy}>
               Evidence pack
             </Button>
+            <Can anyOf="audit:export:audit">
+              <Button variant="outline" size="sm" onClick={() => void runExport()} loading={busy}>
+                Export now
+              </Button>
+            </Can>
             <Button variant="outline" size="sm" onClick={() => void load()}>
               Refresh
             </Button>
@@ -131,6 +151,7 @@ export default function AuditPage() {
       />
 
       {error ? <StatusIndicator tone="critical" label={error} /> : null}
+      {notice ? <StatusIndicator tone="success" label={notice} /> : null}
 
       <Stack gap={16}>
         {evidence ? (

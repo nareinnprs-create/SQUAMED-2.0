@@ -27,7 +27,9 @@ const TABS = ['Charges', 'Invoices', 'Tariffs'];
 
 const invoiceStatusVariants: Record<string, BadgeVariant> = {
   draft: 'neutral',
+  unpaid: 'information',
   issued: 'information',
+  partial: 'warning',
   partially_paid: 'warning',
   paid: 'success',
   cancelled: 'critical',
@@ -72,8 +74,7 @@ interface InvoiceView {
 }
 
 interface InvoiceLine {
-  id: string;
-  chargeName: string;
+  description: string;
   quantity: number;
   unitPriceQar: number;
   totalQar: number;
@@ -115,7 +116,7 @@ export default function BillingPage() {
   const [searchingChargePatient, setSearchingChargePatient] = useState(false);
   const [chargeOpen, setChargeOpen] = useState(false);
   const [submittingCharge, setSubmittingCharge] = useState(false);
-  const [chargeForm, setChargeForm] = useState({ chargeCode: '', chargeName: '', quantity: '', unitPriceQar: '' });
+  const [chargeForm, setChargeForm] = useState({ chargeCode: '', chargeName: '', quantity: '', unitPriceQar: '', reason: '' });
 
   const [invoicePatient, setInvoicePatient] = useState<PatientSummary | null>(null);
   const [invoices, setInvoices] = useState<InvoiceView[]>([]);
@@ -126,6 +127,7 @@ export default function BillingPage() {
   const [invoiceType, setInvoiceType] = useState('OP');
   const [submittingInvoice, setSubmittingInvoice] = useState(false);
   const [discountQar, setDiscountQar] = useState('');
+  const [discountReason, setDiscountReason] = useState('');
 
   const [detailOpen, setDetailOpen] = useState(false);
   const [detail, setDetail] = useState<InvoiceDetail | null>(null);
@@ -239,11 +241,12 @@ export default function BillingPage() {
           chargeName: chargeForm.chargeName,
           quantity: Number(chargeForm.quantity),
           unitPriceQar: Number(chargeForm.unitPriceQar),
+          reason: chargeForm.reason.trim(),
         }),
       });
       setNotice({ tone: 'success', label: 'Charge posted' });
       setChargeOpen(false);
-      setChargeForm({ chargeCode: '', chargeName: '', quantity: '', unitPriceQar: '' });
+      setChargeForm({ chargeCode: '', chargeName: '', quantity: '', unitPriceQar: '', reason: '' });
       await loadCharges();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to post charge');
@@ -267,11 +270,13 @@ export default function BillingPage() {
           patientId: invoicePatient.id,
           invoiceType,
           discountQar: discountQar.trim() !== '' ? Number(discountQar) : undefined,
+          discountReason: discountReason.trim() || undefined,
         }),
       });
       setNotice({ tone: 'success', label: 'Invoice created' });
       setInvoiceOpen(false);
       setDiscountQar('');
+      setDiscountReason('');
       setDetail(data);
       setPaymentAmount(data.invoice.amountDueQar ? String(data.invoice.amountDueQar) : '0');
       setPaymentMethod('card');
@@ -314,6 +319,7 @@ export default function BillingPage() {
     setDetailOpen(true);
     setDetail(null);
     setCancelReason('');
+    setError(null);
     try {
       const data = await apiFetch<InvoiceDetail>(`/billing/invoices/${invoice.id}`);
       setDetail(data);
@@ -375,10 +381,10 @@ export default function BillingPage() {
         description="Manage charges, invoices and tariff master data."
         actions={
           <Can anyOf="billing:write:invoice">
-            <Button size="sm" variant="outline" onClick={() => setChargeOpen(true)}>
+            <Button size="sm" variant="outline" onClick={() => { setError(null); setChargeOpen(true); }}>
               New charge
             </Button>
-            <Button size="sm" onClick={() => setInvoiceOpen(true)}>
+            <Button size="sm" onClick={() => { setError(null); setInvoiceOpen(true); }}>
               New invoice
             </Button>
           </Can>
@@ -636,7 +642,9 @@ export default function BillingPage() {
             </div>
             <Button variant="outline" onClick={() => void loadTariffs()}>Search</Button>
             <div style={{ flex: 1 }} />
-            <Button onClick={() => setTariffOpen(true)}>Add tariff</Button>
+            <Can anyOf="billing:write:invoice">
+              <Button onClick={() => { setError(null); setTariffOpen(true); }}>Add tariff</Button>
+            </Can>
           </Stack>
 
           <ContentPanel>
@@ -680,13 +688,25 @@ export default function BillingPage() {
         footer={
           <>
             <Button variant="outline" onClick={() => setChargeOpen(false)}>Cancel</Button>
-            <Button loading={submittingCharge} onClick={() => void createCharge()} disabled={!chargePatient}>
+            <Button
+              loading={submittingCharge}
+              onClick={() => void createCharge()}
+              disabled={
+                !chargePatient ||
+                !chargeForm.chargeName.trim() ||
+                !chargeForm.reason.trim() ||
+                !(Number(chargeForm.quantity) > 0) ||
+                chargeForm.unitPriceQar === '' ||
+                Number(chargeForm.unitPriceQar) < 0
+              }
+            >
               Post charge
             </Button>
           </>
         }
       >
         <Stack gap={12}>
+          {error ? <StatusIndicator tone="critical" label={error} /> : null}
           <Input
             label="Charge code"
             value={chargeForm.chargeCode}
@@ -702,6 +722,7 @@ export default function BillingPage() {
               <Input
                 label="Quantity"
                 type="number"
+                min={1}
                 value={chargeForm.quantity}
                 onChange={(e) => setChargeForm({ ...chargeForm, quantity: e.target.value })}
               />
@@ -710,11 +731,17 @@ export default function BillingPage() {
               <Input
                 label="Unit price (₹)"
                 type="number"
+                min={0}
                 value={chargeForm.unitPriceQar}
                 onChange={(e) => setChargeForm({ ...chargeForm, unitPriceQar: e.target.value })}
               />
             </div>
           </Stack>
+          <Input
+            label="Reason"
+            value={chargeForm.reason}
+            onChange={(e) => setChargeForm({ ...chargeForm, reason: e.target.value })}
+          />
         </Stack>
       </Modal>
 
@@ -726,13 +753,18 @@ export default function BillingPage() {
         footer={
           <>
             <Button variant="outline" onClick={() => setInvoiceOpen(false)}>Cancel</Button>
-            <Button loading={submittingInvoice} onClick={() => void createInvoice()} disabled={!invoicePatient}>
+            <Button
+              loading={submittingInvoice}
+              onClick={() => void createInvoice()}
+              disabled={!invoicePatient || Number(discountQar) > 0 && !discountReason.trim()}
+            >
               Create invoice
             </Button>
           </>
         }
       >
         <Stack gap={12}>
+          {error ? <StatusIndicator tone="critical" label={error} /> : null}
           <StatusIndicator tone="success" label={invoicePatient ? fullName(invoicePatient) : 'No patient selected'} />
           <Select label="Invoice type" value={invoiceType} onChange={(e) => setInvoiceType(e.target.value)}>
             <option value="OP">Outpatient (OP)</option>
@@ -741,9 +773,17 @@ export default function BillingPage() {
           <Input
             label="Discount (₹)"
             type="number"
+            min={0}
             value={discountQar}
             onChange={(e) => setDiscountQar(e.target.value)}
           />
+          {Number(discountQar) > 0 ? (
+            <Input
+              label="Discount reason"
+              value={discountReason}
+              onChange={(e) => setDiscountReason(e.target.value)}
+            />
+          ) : null}
         </Stack>
       </Modal>
 
@@ -755,6 +795,7 @@ export default function BillingPage() {
         size="lg"
         footer={null}
       >
+        {error ? <StatusIndicator tone="critical" label={error} /> : null}
         {detail ? (
           <Stack gap={14}>
             <Stack direction="row" gap={16} wrap>
@@ -781,9 +822,9 @@ export default function BillingPage() {
                       <TableCell>No lines.</TableCell>
                     </TableRow>
                   ) : (
-                    detail.lines.map((line) => (
-                      <TableRow key={line.id}>
-                        <TableCell>{line.chargeName}</TableCell>
+                    detail.lines.map((line, index) => (
+                      <TableRow key={`${line.description}-${index}`}>
+                        <TableCell>{line.description}</TableCell>
                         <TableCell>{line.quantity}</TableCell>
                         <TableCell>₹ {line.unitPriceQar}</TableCell>
                         <TableCell>₹ {line.totalQar}</TableCell>
@@ -822,7 +863,7 @@ export default function BillingPage() {
               </Table>
             </div>
 
-            {detail.invoice.amountDueQar > 0 ? (
+            {detail.invoice.status !== 'cancelled' && detail.invoice.amountDueQar > 0 ? (
               <Stack gap={10}>
                 <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--sq-fg-muted)' }}>RECORD PAYMENT</div>
                 <Stack direction="row" gap={8} wrap>
@@ -839,30 +880,37 @@ export default function BillingPage() {
                     <Input
                       label="Amount (₹)"
                       type="number"
+                      min={0}
                       value={paymentAmount}
                       onChange={(e) => setPaymentAmount(e.target.value)}
                     />
                   </div>
                   <div style={{ alignSelf: 'flex-end' }}>
                     <Can anyOf="billing:collect:payment">
-                      <Button loading={recordingPayment} onClick={() => void recordPayment()}>
+                      <Button
+                        loading={recordingPayment}
+                        disabled={!(Number(paymentAmount) > 0) || Number(paymentAmount) > detail.invoice.amountDueQar}
+                        onClick={() => void recordPayment()}
+                      >
                         Record payment
-                      </Button>
-                    </Can>
-                  </div>
-                  <div style={{ flex: 1 }} />
-                  <div style={{ alignSelf: 'flex-end' }}>
-                    <Can anyOf="billing:write:invoice">
-                      <Button variant="danger" loading={cancelling} onClick={() => void cancelInvoice()}>
-                        Cancel
                       </Button>
                     </Can>
                   </div>
                 </Stack>
               </Stack>
             ) : null}
+
+            {detail.invoice.status !== 'cancelled' && detail.invoice.amountPaidQar === 0 ? (
+              <Can anyOf="billing:write:invoice">
+                <div>
+                  <Button variant="danger" loading={cancelling} onClick={() => void cancelInvoice()}>
+                    Cancel invoice
+                  </Button>
+                </div>
+              </Can>
+            ) : null}
           </Stack>
-        ) : (
+        ) : error ? null : (
           <StatusIndicator tone="information" label="Loading invoice..." />
         )}
       </Modal>
@@ -875,11 +923,18 @@ export default function BillingPage() {
         footer={
           <>
             <Button variant="outline" onClick={() => setTariffOpen(false)}>Cancel</Button>
-            <Button loading={submittingTariff} onClick={() => void addTariff()}>Add</Button>
+            <Button
+              loading={submittingTariff}
+              disabled={!tariffForm.code.trim() || !tariffForm.name.trim() || tariffForm.priceQar === '' || Number(tariffForm.priceQar) < 0}
+              onClick={() => void addTariff()}
+            >
+              Add
+            </Button>
           </>
         }
       >
         <Stack gap={12}>
+          {error ? <StatusIndicator tone="critical" label={error} /> : null}
           <Input
             label="Code"
             value={tariffForm.code}
@@ -898,6 +953,7 @@ export default function BillingPage() {
           <Input
             label="Price (₹)"
             type="number"
+            min={0}
             value={tariffForm.priceQar}
             onChange={(e) => setTariffForm({ ...tariffForm, priceQar: e.target.value })}
           />

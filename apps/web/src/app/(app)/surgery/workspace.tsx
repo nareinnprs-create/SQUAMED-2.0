@@ -39,6 +39,7 @@ interface Schedule {
   status: string;
   scheduledStartAt: string | null;
   scheduledEndAt: string | null;
+  consentId?: string | null;
 }
 
 interface ChecklistItem {
@@ -143,6 +144,38 @@ export function SurgeryWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
       cancelled = true;
     };
   }, [apiFetch, schedules, names, canReadPatients]);
+
+  const [consentTarget, setConsentTarget] = useState<Schedule | null>(null);
+  const [consentSignedBy, setConsentSignedBy] = useState('');
+
+  async function recordConsent() {
+    if (!consentTarget || !consentSignedBy.trim()) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const consent = await apiFetch<{ id: string }>('/consents', {
+        method: 'POST',
+        body: JSON.stringify({
+          patientId: consentTarget.patientId,
+          purpose: 'treatment',
+          scope: 'surgery',
+          signedByName: consentSignedBy.trim(),
+        }),
+      });
+      await apiFetch(`/surgery/schedules/${consentTarget.id}/consent`, {
+        method: 'POST',
+        body: JSON.stringify({ consentId: consent.id }),
+      });
+      setConsentTarget(null);
+      setConsentSignedBy('');
+      setNotice('Surgical consent attached');
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to record the consent');
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function setStatus(schedule: Schedule, status: string) {
     setBusy(true);
@@ -406,9 +439,7 @@ export function SurgeryWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
               Refresh
             </Button>
             <Can anyOf="surgery:write:surgery">
-              <Can anyOf="surgery:write:surgery">
-            <Button onClick={() => setNewOpen(true)}>Book a case</Button>
-          </Can>
+              <Button onClick={() => setNewOpen(true)}>Book a case</Button>
             </Can>
           </div>
         }
@@ -459,25 +490,36 @@ export function SurgeryWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
                     <Badge variant={statusTone(schedule.status)}>{schedule.status.replace('_', ' ')}</Badge>
                   </TableCell>
                   <TableCell>
-                    <Can anyOf={['surgery:write:surgery', 'anaesthesia:write:anaesthesia']}>
-                      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                        {schedule.status === 'scheduled' ? (
+                    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                      {schedule.status === 'scheduled' ? (
+                        <Can anyOf="surgery:write:surgery">
                           <Button size="sm" variant="outline" disabled={busy} onClick={() => void setStatus(schedule, 'confirmed')}>
                             Confirm
                           </Button>
-                        ) : null}
-                        <Button size="sm" variant="outline" disabled={busy} onClick={() => void openChecklist(schedule)}>
-                          Checklist
-                        </Button>
-                        <Button size="sm" variant="outline" disabled={busy} onClick={() => void openConsumables(schedule)}>
-                          Consumables
-                        </Button>
-                        {schedule.status === 'checklist_done' ? (
+                        </Can>
+                      ) : null}
+                      {!schedule.consentId && schedule.status !== 'completed' && schedule.status !== 'cancelled' ? (
+                        <Can anyOf="surgery:write:surgery">
+                          <Button size="sm" variant="outline" disabled={busy} onClick={() => { setConsentSignedBy(''); setConsentTarget(schedule); }}>
+                            Consent
+                          </Button>
+                        </Can>
+                      ) : null}
+                      <Button size="sm" variant="outline" disabled={busy} onClick={() => void openChecklist(schedule)}>
+                        Checklist
+                      </Button>
+                      <Button size="sm" variant="outline" disabled={busy} onClick={() => void openConsumables(schedule)}>
+                        Consumables
+                      </Button>
+                      {schedule.status === 'confirmed' || schedule.status === 'checklist_done' ? (
+                        <Can anyOf="surgery:write:surgery">
                           <Button size="sm" disabled={busy} onClick={() => void setStatus(schedule, 'started')}>
                             Start
                           </Button>
-                        ) : null}
-                        {schedule.status === 'started' ? (
+                        </Can>
+                      ) : null}
+                      {schedule.status === 'started' ? (
+                        <Can anyOf="surgery:write:surgery">
                           <>
                             <Button size="sm" variant="outline" disabled={busy} onClick={() => openNote(schedule, 'intra')}>
                               Intra-op
@@ -486,17 +528,21 @@ export function SurgeryWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
                               Complete
                             </Button>
                           </>
-                        ) : null}
-                        {schedule.status === 'completed' ? (
+                        </Can>
+                      ) : null}
+                      {schedule.status === 'completed' ? (
+                        <Can anyOf="surgery:write:surgery">
                           <Button size="sm" variant="outline" disabled={busy} onClick={() => openNote(schedule, 'post')}>
                             Post-op
                           </Button>
-                        ) : null}
+                        </Can>
+                      ) : null}
+                      <Can anyOf="anaesthesia:write:anaesthesia">
                         <Button size="sm" variant="outline" disabled={busy} onClick={() => setAnaesthesiaTarget(schedule)}>
                           Anaesthesia
                         </Button>
-                      </div>
-                    </Can>
+                      </Can>
+                    </div>
                   </TableCell>
                 </TableRow>
               ))}
@@ -566,6 +612,7 @@ export function SurgeryWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
         }
       >
         <Stack gap={14}>
+          {error ? <StatusIndicator tone="critical" label={error} /> : null}
           {stages.map((stage) => (
             <div key={stage.key}>
               <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 6 }}>{stage.label}</div>
@@ -573,30 +620,37 @@ export function SurgeryWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
               <div style={{ display: 'grid', gap: 6 }}>
                 {stage.items.map((item) => (
                   <label key={item.id} style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 14 }}>
-                    <input type="checkbox" checked={item.checked} disabled={item.checked || busy} onChange={() => void checkItem(item)} />
+                    <input
+                      type="checkbox"
+                      checked={item.checked}
+                      disabled={item.checked || busy || !canWriteSurgery}
+                      onChange={() => void checkItem(item)}
+                    />
                     {item.checklistItem}
                   </label>
                 ))}
               </div>
             </div>
           ))}
-          <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end' }}>
-            <div style={{ width: 200 }}>
-              <Select label="Stage" value={newStage} onChange={(e) => setNewStage(e.target.value)}>
-                {CHECKLIST_STAGES.map((stage) => (
-                  <option key={stage.key} value={stage.key}>
-                    {stage.label}
-                  </option>
-                ))}
-              </Select>
+          <Can anyOf="surgery:write:surgery">
+            <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end' }}>
+              <div style={{ width: 200 }}>
+                <Select label="Stage" value={newStage} onChange={(e) => setNewStage(e.target.value)}>
+                  {CHECKLIST_STAGES.map((stage) => (
+                    <option key={stage.key} value={stage.key}>
+                      {stage.label}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+              <div style={{ flex: 1 }}>
+                <Input label="Item" value={newItem} onChange={(e) => setNewItem(e.target.value)} placeholder="e.g. Antibiotic prophylaxis given" />
+              </div>
+              <Button variant="outline" disabled={!newItem || busy} onClick={() => void addChecklistItem()}>
+                Add
+              </Button>
             </div>
-            <div style={{ flex: 1 }}>
-              <Input label="Item" value={newItem} onChange={(e) => setNewItem(e.target.value)} placeholder="e.g. Antibiotic prophylaxis given" />
-            </div>
-            <Button variant="outline" disabled={!newItem || busy} onClick={() => void addChecklistItem()}>
-              Add
-            </Button>
-          </div>
+          </Can>
         </Stack>
       </Modal>
 
@@ -612,23 +666,26 @@ export function SurgeryWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
         }
       >
         <Stack gap={12}>
+          {error ? <StatusIndicator tone="critical" label={error} /> : null}
           {consumables.length === 0 ? <span style={{ fontSize: 13, color: 'var(--sq-fg-muted)' }}>None recorded.</span> : null}
           {consumables.map((c) => (
             <div key={c.id} style={{ fontSize: 14 }}>
               {c.name} × {c.quantity}
             </div>
           ))}
-          <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end' }}>
-            <div style={{ flex: 1 }}>
-              <Input label="Item" value={consumableName} onChange={(e) => setConsumableName(e.target.value)} />
+          <Can anyOf="surgery:write:surgery">
+            <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end' }}>
+              <div style={{ flex: 1 }}>
+                <Input label="Item" value={consumableName} onChange={(e) => setConsumableName(e.target.value)} />
+              </div>
+              <div style={{ width: 100 }}>
+                <Input label="Qty" type="number" value={consumableQty} onChange={(e) => setConsumableQty(e.target.value)} />
+              </div>
+              <Button variant="outline" disabled={!consumableName || busy} onClick={() => void addConsumable()}>
+                Add
+              </Button>
             </div>
-            <div style={{ width: 100 }}>
-              <Input label="Qty" type="number" value={consumableQty} onChange={(e) => setConsumableQty(e.target.value)} />
-            </div>
-            <Button variant="outline" disabled={!consumableName || busy} onClick={() => void addConsumable()}>
-              Add
-            </Button>
-          </div>
+          </Can>
         </Stack>
       </Modal>
 
@@ -648,6 +705,7 @@ export function SurgeryWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
           </>
         }
       >
+        {error ? <StatusIndicator tone="critical" label={error} /> : null}
         {noteMode === 'intra' ? (
           <Stack gap={12}>
             <Input label="Event" value={eventName} onChange={(e) => setEventName(e.target.value)} placeholder="e.g. Incision, specimen sent" />
@@ -692,6 +750,7 @@ export function SurgeryWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
         }
       >
         <Stack gap={12}>
+          {error ? <StatusIndicator tone="critical" label={error} /> : null}
           {!anaesthesiaRecordId ? (
             <>
               <Select label="Airway" value={airway} onChange={(e) => setAirway(e.target.value)}>
@@ -720,6 +779,32 @@ export function SurgeryWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
               </Button>
             </>
           )}
+        </Stack>
+      </Modal>
+
+      <Modal
+        open={Boolean(consentTarget)}
+        onClose={() => setConsentTarget(null)}
+        title="Record surgical consent"
+        description={consentTarget?.procedureName}
+        footer={
+          <>
+            <Button variant="outline" onClick={() => setConsentTarget(null)}>
+              Cancel
+            </Button>
+            <Button loading={busy} disabled={!consentSignedBy.trim()} onClick={() => void recordConsent()}>
+              Attach consent
+            </Button>
+          </>
+        }
+      >
+        <Stack gap={12}>
+          {error ? <StatusIndicator tone="critical" label={error} /> : null}
+          <Input
+            label="Signed by (patient or guardian)"
+            value={consentSignedBy}
+            onChange={(e) => setConsentSignedBy(e.target.value)}
+          />
         </Stack>
       </Modal>
     </div>

@@ -99,7 +99,9 @@ class ImagingAiController(
   @RequiresPermission("imaging:read:ai")
   fun findings(
     @PathVariable id: UUID,
-  ): ApiResponse<List<com.squamed.core.imaging.service.FindingView>> = ApiResponse.ok(imagingAiService.findings(id))
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<List<com.squamed.core.imaging.service.FindingView>> =
+    ApiResponse.ok(imagingAiService.findings(id, tenantResolver.pinOrDefault(principal, null)))
 
   @PostMapping("/dispatches/{id}/findings")
   @RequiresPermission("imaging:manage:ai")

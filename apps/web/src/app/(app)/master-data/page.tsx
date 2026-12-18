@@ -2,10 +2,12 @@
 
 import { ContentPanel, PageHeader, StatusIndicator } from '@squamed/ui';
 import { useApi } from '@/lib/use-api';
+import { useShellStore } from '@/lib/shell-store';
 import { MasterDataWorkspace } from './workspace';
 
 export default function MasterDataPage() {
   const { apiFetch, isReady } = useApi();
+  const hospitalId = useShellStore((state) => state.hospitalId);
 
   if (!isReady) {
     return (
@@ -18,5 +20,5 @@ export default function MasterDataPage() {
     );
   }
 
-  return <MasterDataWorkspace apiFetch={apiFetch} />;
+  return <MasterDataWorkspace apiFetch={apiFetch} hospitalId={hospitalId} />;
 }

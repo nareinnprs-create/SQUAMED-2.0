@@ -76,7 +76,7 @@ interface PatientSummary {
 type ApiFetch = <T>(path: string, options?: RequestInit) => Promise<T>;
 
 const GROUPS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
-const COMPONENTS = ['whole_blood', 'prbc', 'platelets', 'ffp', 'cryo'];
+const COMPONENTS = ['whole_blood', 'prbc', 'platelets', 'ffp', 'cryoprecipitate'];
 
 const fullName = (p: PatientSummary | null | undefined) =>
   p ? [p.firstName, p.lastName].filter(Boolean).join(' ') || p.mrn || p.id : '';
@@ -435,9 +435,11 @@ export function BloodBankWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
         <ContentPanel>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
             <h2 style={{ margin: 0, fontSize: 16 }}>Crossmatch</h2>
-            <Button size="sm" variant="outline" onClick={() => setCrossOpen(true)}>
-              Request crossmatch
-            </Button>
+            <Can anyOf="bloodbank:write:bloodbank">
+              <Button size="sm" variant="outline" onClick={() => setCrossOpen(true)}>
+                Request crossmatch
+              </Button>
+            </Can>
           </div>
           <Table>
             <TableHead>
@@ -469,9 +471,11 @@ export function BloodBankWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
         <ContentPanel>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
             <h2 style={{ margin: 0, fontSize: 16 }}>Issued units</h2>
-            <Button size="sm" variant="outline" onClick={() => setIssueOpen(true)}>
-              Issue a unit
-            </Button>
+            <Can anyOf="bloodbank:write:bloodbank">
+              <Button size="sm" variant="outline" onClick={() => setIssueOpen(true)}>
+                Issue a unit
+              </Button>
+            </Can>
           </div>
           <Table>
             <TableHead>
@@ -496,9 +500,11 @@ export function BloodBankWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
                   <TableCell>{issue.issuedAt ? new Date(issue.issuedAt).toLocaleString() : '—'}</TableCell>
                   <TableCell>{issue.status}</TableCell>
                   <TableCell>
-                    <Button size="sm" disabled={busy} onClick={() => setTransfuseTarget(issue)}>
-                      Transfuse
-                    </Button>
+                    <Can anyOf="bloodbank:write:bloodbank">
+                      <Button size="sm" disabled={busy} onClick={() => setTransfuseTarget(issue)}>
+                        Transfuse
+                      </Button>
+                    </Can>
                   </TableCell>
                 </TableRow>
               ))}
@@ -531,9 +537,11 @@ export function BloodBankWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
                   <TableCell>{transfusion.startedAt ? new Date(transfusion.startedAt).toLocaleString() : '—'}</TableCell>
                   <TableCell>{transfusion.volumeMl ?? '—'}</TableCell>
                   <TableCell>
-                    <Button size="sm" variant="outline" disabled={busy} onClick={() => setReactionTarget(transfusion)}>
-                      Reaction
-                    </Button>
+                    <Can anyOf="bloodbank:write:bloodbank">
+                      <Button size="sm" variant="outline" disabled={busy} onClick={() => setReactionTarget(transfusion)}>
+                        Reaction
+                      </Button>
+                    </Can>
                   </TableCell>
                 </TableRow>
               ))}
@@ -551,13 +559,14 @@ export function BloodBankWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
             <Button variant="outline" onClick={() => setUnitOpen(false)}>
               Cancel
             </Button>
-            <Button loading={busy} disabled={!unitForm.unitNumber} onClick={() => void addUnit()}>
+            <Button loading={busy} disabled={!unitForm.unitNumber || !unitForm.expiryDate} onClick={() => void addUnit()}>
               Add
             </Button>
           </>
         }
       >
         <Stack gap={12}>
+          {error ? <StatusIndicator tone="critical" label={error} /> : null}
           <Input label="Unit number" value={unitForm.unitNumber} onChange={(e) => setUnitForm({ ...unitForm, unitNumber: e.target.value })} />
           <Select label="Blood group" value={unitForm.bloodGroup} onChange={(e) => setUnitForm({ ...unitForm, bloodGroup: e.target.value })}>
             {GROUPS.map((group) => (
@@ -594,6 +603,7 @@ export function BloodBankWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
         }
       >
         <Stack gap={12}>
+          {error ? <StatusIndicator tone="critical" label={error} /> : null}
           <Input label="Donor number" value={donorForm.donorNumber} onChange={(e) => setDonorForm({ ...donorForm, donorNumber: e.target.value })} />
           <Input label="Full name" value={donorForm.fullName} onChange={(e) => setDonorForm({ ...donorForm, fullName: e.target.value })} />
           <Select label="Blood group" value={donorForm.bloodGroup} onChange={(e) => setDonorForm({ ...donorForm, bloodGroup: e.target.value })}>
@@ -623,6 +633,7 @@ export function BloodBankWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
         }
       >
         <Stack gap={12}>
+          {error ? <StatusIndicator tone="critical" label={error} /> : null}
           {patientPicker}
           {patientResults.length > 0 ? (
             <div style={{ display: 'grid', gap: 6 }}>
@@ -643,8 +654,8 @@ export function BloodBankWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
           </Select>
           <Select label="Technique" value={crossTechnique} onChange={(e) => setCrossTechnique(e.target.value)}>
             <option value="gel">Gel</option>
-            <option value="tube">Tube</option>
-            <option value="electronic">Electronic</option>
+            <option value="saline">Saline</option>
+            <option value="antiglobulin">Antiglobulin</option>
           </Select>
         </Stack>
       </Modal>
@@ -659,13 +670,18 @@ export function BloodBankWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
             <Button variant="outline" onClick={() => setIssueOpen(false)}>
               Cancel
             </Button>
-            <Button loading={busy} disabled={!patient || !issueUnit} onClick={() => void issueUnitAction()}>
+            <Button
+              loading={busy}
+              disabled={!patient || !issueUnit || !issueBarcode.trim() || !issueName.trim()}
+              onClick={() => void issueUnitAction()}
+            >
               Issue
             </Button>
           </>
         }
       >
         <Stack gap={12}>
+          {error ? <StatusIndicator tone="critical" label={error} /> : null}
           {patientPicker}
           {patientResults.length > 0 ? (
             <div style={{ display: 'grid', gap: 6 }}>
@@ -708,6 +724,7 @@ export function BloodBankWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
         }
       >
         <Stack gap={12}>
+          {error ? <StatusIndicator tone="critical" label={error} /> : null}
           <Input label="Start rate ml/h" type="number" value={transfuseRate} onChange={(e) => setTransfuseRate(e.target.value)} />
           <Input label="Volume ml" type="number" value={transfuseVolume} onChange={(e) => setTransfuseVolume(e.target.value)} />
         </Stack>
@@ -729,12 +746,14 @@ export function BloodBankWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
         }
       >
         <Stack gap={12}>
+          {error ? <StatusIndicator tone="critical" label={error} /> : null}
           <Select label="Reaction" value={reactionType} onChange={(e) => setReactionType(e.target.value)}>
             <option value="febrile">Febrile</option>
             <option value="allergic">Allergic</option>
-            <option value="haemolytic">Haemolytic</option>
+            <option value="hemolytic">Hemolytic</option>
+            <option value="tac">TAC</option>
             <option value="taco">TACO</option>
-            <option value="trali">TRALI</option>
+            <option value="other">Other</option>
           </Select>
           <Select label="Severity" value={reactionSeverity} onChange={(e) => setReactionSeverity(e.target.value)}>
             <option value="mild">Mild</option>

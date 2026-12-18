@@ -186,6 +186,25 @@ class SurgeryService(
   }
 
   @Transactional
+  fun attachConsent(
+    id: UUID,
+    dto: com.squamed.core.surgery.api.ConsentAttachDto,
+    actorId: UUID,
+    hospitalId: UUID?,
+  ): SurgeryScheduleView {
+    val schedule = findSchedule(id, hospitalId)
+    if (schedule.status == "completed" || schedule.status == "cancelled") throw IllegalArgumentException("SURGERY_STATUS_LOCKED")
+    val consent = consentRepository.findById(dto.consentId).orElseThrow { IllegalArgumentException("SURGERY_CONSENT_REQUIRED") }
+    if (consent.patientId != schedule.patientId) throw IllegalArgumentException("SURGERY_CONSENT_REQUIRED")
+    if (consent.status != "granted" || consent.withdrawnAt != null) throw IllegalArgumentException("SURGERY_CONSENT_WITHDRAWN")
+    if (consent.expiresAt != null && !consent.expiresAt!!.isAfter(Instant.now())) throw IllegalArgumentException("SURGERY_CONSENT_WITHDRAWN")
+    schedule.consentId = consent.id
+    schedule.updatedBy = actorId
+    scheduleRepository.save(schedule)
+    return SurgeryScheduleView.from(schedule)
+  }
+
+  @Transactional
   fun allocateOt(
     id: UUID,
     dto: OtAllocationCreateDto,

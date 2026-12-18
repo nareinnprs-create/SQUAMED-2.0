@@ -91,14 +91,16 @@ class ScribeController(
   @RequiresPermission("ai:manage:agent")
   fun startRecording(
     @PathVariable id: UUID,
-  ): ApiResponse<Map<String, Any?>> = ApiResponse.ok(scribeService.startRecording(id).toView(segmentCodec))
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<Map<String, Any?>> = ApiResponse.ok(scribeService.startRecording(id, principal.hospitalId).toView(segmentCodec))
 
   @PostMapping("/sessions/{id}/stop-recording")
   @RequiresPermission("ai:manage:agent")
   fun stopRecording(
     @PathVariable id: UUID,
     @RequestBody req: ScribeStopRecordingRequest,
-  ): ApiResponse<Map<String, Any?>> = ApiResponse.ok(scribeService.stopRecording(id, req.transcriptText, req.durationSeconds).toView(segmentCodec))
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<Map<String, Any?>> = ApiResponse.ok(scribeService.stopRecording(id, principal.hospitalId, req.transcriptText, req.durationSeconds).toView(segmentCodec))
 
   @PostMapping("/sessions/{id}/audio", consumes = ["multipart/form-data"])
   @RequiresPermission("ai:manage:agent")
@@ -106,9 +108,10 @@ class ScribeController(
     @PathVariable id: UUID,
     @RequestParam("file") file: MultipartFile,
     @RequestParam("contentType", required = false) contentType: String?,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ApiResponse<Map<String, Any?>> =
     ApiResponse.ok(
-      scribeService.processAudio(id, file.bytes, contentType ?: file.contentType).toView(segmentCodec),
+      scribeService.processAudio(id, principal.hospitalId, file.bytes, contentType ?: file.contentType).toView(segmentCodec),
     )
 
   @PostMapping("/sessions/{id}/transcript")
@@ -116,16 +119,18 @@ class ScribeController(
   fun setTranscript(
     @PathVariable id: UUID,
     @RequestBody req: ScribeTranscriptRequest,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ApiResponse<Map<String, Any?>> {
     val segments = req.segments?.map { ScribeSegment(it.speaker, it.text) }
-    return ApiResponse.ok(scribeService.setTranscript(id, req.text, segments).toView(segmentCodec))
+    return ApiResponse.ok(scribeService.setTranscript(id, principal.hospitalId, req.text, segments).toView(segmentCodec))
   }
 
   @PostMapping("/sessions/{id}/generate")
   @RequiresPermission("ai:manage:agent")
   fun generate(
     @PathVariable id: UUID,
-  ): ApiResponse<Map<String, Any?>> = ApiResponse.ok(scribeService.generateDraft(id).toView(segmentCodec))
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<Map<String, Any?>> = ApiResponse.ok(scribeService.generateDraft(id, principal.hospitalId).toView(segmentCodec))
 
   @PostMapping("/sessions/{id}/draft")
   @RequiresPermission("ai:manage:agent")
@@ -133,21 +138,22 @@ class ScribeController(
     @AuthenticationPrincipal principal: SquamedPrincipal,
     @PathVariable id: UUID,
     @RequestBody req: ScribeDraftRequest,
-  ): ApiResponse<Map<String, Any?>> = ApiResponse.ok(scribeService.updateDraft(id, req.draft, principal.userId).toView(segmentCodec))
+  ): ApiResponse<Map<String, Any?>> = ApiResponse.ok(scribeService.updateDraft(id, principal.hospitalId, req.draft, principal.userId).toView(segmentCodec))
 
   @PostMapping("/sessions/{id}/sign")
   @RequiresPermission("ai:manage:agent")
   fun sign(
     @PathVariable id: UUID,
     @AuthenticationPrincipal principal: SquamedPrincipal,
-  ): ApiResponse<Map<String, Any?>> = ApiResponse.ok(scribeService.sign(id, principal.userId).toView(segmentCodec))
+  ): ApiResponse<Map<String, Any?>> = ApiResponse.ok(scribeService.sign(id, principal.hospitalId, principal.userId).toView(segmentCodec))
 
   @DeleteMapping("/sessions/{id}")
   @RequiresPermission("ai:manage:agent")
   fun delete(
     @PathVariable id: UUID,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ApiResponse<Map<String, Any?>> {
-    scribeService.delete(id)
+    scribeService.delete(id, principal.hospitalId)
     return ApiResponse.ok(mapOf("deleted" to true))
   }
 

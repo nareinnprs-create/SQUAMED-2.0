@@ -198,6 +198,8 @@ class BillingService(
       packageVersionId = version.id
     }
     val quantity = dto.quantity ?: 1
+    if (quantity <= 0) throw IllegalArgumentException("CHARGE_QUANTITY_INVALID")
+    if (unitPrice.compareTo(BigDecimal.ZERO) < 0) throw IllegalArgumentException("CHARGE_UNIT_PRICE_INVALID")
     val taxCategory = dto.taxCategory?.trim()?.uppercase() ?: defaultTaxCategory(dto.category)
     if (taxCategory !in setOf("EXEMPT_SERVICE", "GOODS_GST_5", "GOODS_GST_12")) {
       throw IllegalArgumentException("TAX_CATEGORY_INVALID")
@@ -282,6 +284,7 @@ class BillingService(
     val now = Instant.now()
     val subtotal = priced.fold(BigDecimal.ZERO) { acc, (charge, unit, _) -> acc.add(unit.multiply(BigDecimal.valueOf(charge.quantity.toLong()))) }
     val discount = discountQar ?: BigDecimal.ZERO
+    if (discount.compareTo(BigDecimal.ZERO) < 0) throw IllegalArgumentException("DISCOUNT_INVALID")
     val reason = discountReason?.trim()
     if (discount.compareTo(BigDecimal.ZERO) > 0) {
       if (reason.isNullOrEmpty()) throw IllegalArgumentException("DISCOUNT_REASON_REQUIRED")
@@ -406,11 +409,13 @@ class BillingService(
     hospitalId: UUID?,
   ): PaymentView {
     val invoice = findInvoice(invoiceId, hospitalId)
+    if (invoice.status == "cancelled") throw IllegalArgumentException("INVOICE_CANCELLED")
     val method = dto.method ?: throw IllegalArgumentException("PAYMENT_METHOD_REQUIRED")
     val amount = dto.amountQar ?: throw IllegalArgumentException("PAYMENT_AMOUNT_REQUIRED")
     if (amount.compareTo(BigDecimal.ZERO) <= 0) {
       throw IllegalArgumentException("INVALID_PAYMENT_AMOUNT")
     }
+    if (amount.compareTo(invoice.amountDueQar) > 0) throw IllegalArgumentException("PAYMENT_EXCEEDS_DUE")
     val payment =
       paymentRepository.save(
         Payment(
@@ -879,7 +884,7 @@ class BillingService(
       lines += JournalLineView(at.toString().take(10), account, debit, credit)
     }
 
-    val methods = listOf("cash", "upi", "card")
+    val methods = listOf("cash", "upi", "card", "insurance", "transfer")
     methods.forEach { method ->
       val account = "CASH_" + method.uppercase() + "_IN"
       paymentRepository.findForPeriod(hospitalId, method, from, to).forEach { payment ->

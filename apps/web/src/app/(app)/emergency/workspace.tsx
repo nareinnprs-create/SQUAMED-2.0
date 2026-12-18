@@ -217,6 +217,7 @@ export function EmergencyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
   const [acuity, setAcuity] = useState('');
 
   function openTriage(registration: Registration) {
+    setError(null);
     setTriageTarget(registration);
     setEsi('3');
     setCategory('urgent');
@@ -328,10 +329,11 @@ export function EmergencyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
   }
 
   // --- mass casualty --------------------------------------------------------
-  const activeMassCasualty = useMemo(() => massCasualties.find((m) => m.status === 'active') ?? null, [massCasualties]);
+  const activeMassCasualty = useMemo(() => massCasualties.find((m) => m.status?.toLowerCase() === 'active') ?? null, [massCasualties]);
 
   async function declareMassCasualty() {
     setBusy(true);
+    setError(null);
     try {
       await apiFetch('/ops/ed/mass-casualty', { method: 'POST', body: JSON.stringify({ note: 'Declared from the ED board' }) });
       setNotice('Mass casualty declared');
@@ -346,6 +348,7 @@ export function EmergencyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
   async function standDown() {
     if (!activeMassCasualty) return;
     setBusy(true);
+    setError(null);
     try {
       await apiFetch(`/ops/ed/mass-casualty/${activeMassCasualty.id}/stand-down`, { method: 'POST', body: '{}' });
       setNotice('Mass casualty stood down');
@@ -370,7 +373,14 @@ export function EmergencyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
               Refresh
             </Button>
             <Can anyOf="emergency:write:emergency">
-              <Button onClick={() => setArrivalOpen(true)}>Register arrival</Button>
+              <Button
+                onClick={() => {
+                  setError(null);
+                  setArrivalOpen(true);
+                }}
+              >
+                Register arrival
+              </Button>
             </Can>
           </div>
         }
@@ -428,24 +438,26 @@ export function EmergencyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
                   </TableCell>
                   <TableCell>{r.status.replace('_', ' ')}</TableCell>
                   <TableCell>
-                    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                      {!r.triageEsi ? (
-                        <Button size="sm" disabled={busy} onClick={() => openTriage(r)}>
-                          Triage
+                    <Can anyOf="emergency:write:emergency">
+                      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                        {!r.triageEsi ? (
+                          <Button size="sm" disabled={busy} onClick={() => openTriage(r)}>
+                            Triage
+                          </Button>
+                        ) : null}
+                        {r.status === 'triaged' ? (
+                          <Button size="sm" variant="outline" disabled={busy} onClick={() => void setStatus(r, 'in_treatment')}>
+                            Start treatment
+                          </Button>
+                        ) : null}
+                        <Button size="sm" variant="outline" disabled={busy} onClick={() => void requestAdmission(r)}>
+                          Admit
                         </Button>
-                      ) : null}
-                      {r.status === 'triaged' ? (
-                        <Button size="sm" variant="outline" disabled={busy} onClick={() => void setStatus(r, 'in_treatment')}>
-                          Start treatment
+                        <Button size="sm" variant="outline" disabled={busy} onClick={() => void setStatus(r, 'discharged')}>
+                          Discharge
                         </Button>
-                      ) : null}
-                      <Button size="sm" variant="outline" disabled={busy} onClick={() => void requestAdmission(r)}>
-                        Admit
-                      </Button>
-                      <Button size="sm" variant="outline" disabled={busy} onClick={() => void setStatus(r, 'discharged')}>
-                        Discharge
-                      </Button>
-                    </div>
+                      </div>
+                    </Can>
                   </TableCell>
                 </TableRow>
               ))}
@@ -491,48 +503,52 @@ export function EmergencyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
             {bays.length === 0 ? <span style={{ fontSize: 13, color: 'var(--sq-fg-muted)' }}>No bays configured.</span> : null}
             {bays.map((b) => (
-              <Badge key={b.id} variant={b.status === 'occupied' ? 'warning' : 'success'}>
+              <Badge key={b.id} variant={b.status?.toLowerCase() === 'occupied' ? 'warning' : 'success'}>
                 {b.name} · {b.status}
               </Badge>
             ))}
           </div>
-          <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end', flexWrap: 'wrap' }}>
-            <div style={{ width: 260 }}>
-              <Select label="ED encounter" value={bayEncounterId} onChange={(e) => setBayEncounterId(e.target.value)}>
-                <option value="">Choose an encounter</option>
-                {encounters.map((e) => (
-                  <option key={e.id} value={e.id}>
-                    {names[e.patientId] ?? e.patientId.slice(0, 8)} · {e.chiefComplaint}
-                  </option>
-                ))}
-              </Select>
+          <Can anyOf="ops:write:ed">
+            <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end', flexWrap: 'wrap' }}>
+              <div style={{ width: 260 }}>
+                <Select label="ED encounter" value={bayEncounterId} onChange={(e) => setBayEncounterId(e.target.value)}>
+                  <option value="">Choose an encounter</option>
+                  {encounters.map((e) => (
+                    <option key={e.id} value={e.id}>
+                      {names[e.patientId] ?? e.patientId.slice(0, 8)} · {e.chiefComplaint}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+              <div style={{ width: 200 }}>
+                <Select label="Bay" value={bayId} onChange={(e) => setBayId(e.target.value)}>
+                  <option value="">Choose a bay</option>
+                  {bays.map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {b.name}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+              <Button disabled={busy || !bayEncounterId || !bayId} onClick={() => void assignBay()}>
+                Allocate
+              </Button>
             </div>
-            <div style={{ width: 200 }}>
-              <Select label="Bay" value={bayId} onChange={(e) => setBayId(e.target.value)}>
-                <option value="">Choose a bay</option>
-                {bays.map((b) => (
-                  <option key={b.id} value={b.id}>
-                    {b.name}
-                  </option>
-                ))}
-              </Select>
-            </div>
-            <Button disabled={busy || !bayEncounterId || !bayId} onClick={() => void assignBay()}>
-              Allocate
-            </Button>
-          </div>
+          </Can>
         </ContentPanel>
 
         <ContentPanel>
           <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Mass casualty</h2>
-          <div style={{ display: 'flex', gap: 8 }}>
-            <Button variant="outline" disabled={busy || Boolean(activeMassCasualty)} onClick={() => void declareMassCasualty()}>
-              Declare
-            </Button>
-            <Button variant="outline" disabled={busy || !activeMassCasualty} onClick={() => void standDown()}>
-              Stand down
-            </Button>
-          </div>
+          <Can anyOf="ops:write:ed">
+            <div style={{ display: 'flex', gap: 8 }}>
+              <Button variant="outline" disabled={busy || Boolean(activeMassCasualty)} onClick={() => void declareMassCasualty()}>
+                Declare
+              </Button>
+              <Button variant="outline" disabled={busy || !activeMassCasualty} onClick={() => void standDown()}>
+                Stand down
+              </Button>
+            </div>
+          </Can>
         </ContentPanel>
       </Stack>
 
@@ -553,6 +569,7 @@ export function EmergencyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
         }
       >
         <Stack gap={12}>
+          {error ? <StatusIndicator tone="critical" label={error} /> : null}
           <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end' }}>
             <div style={{ flex: 1 }}>
               <Input
@@ -610,6 +627,7 @@ export function EmergencyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
         }
       >
         <Stack gap={12}>
+          {error ? <StatusIndicator tone="critical" label={error} /> : null}
           <Select label="ESI level" value={esi} onChange={(e) => setEsi(e.target.value)}>
             {[1, 2, 3, 4, 5].map((level) => (
               <option key={level} value={String(level)}>

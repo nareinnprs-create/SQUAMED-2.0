@@ -20,7 +20,7 @@ const NAV_PERMISSION: Record<string, string | string[]> = {
   // A wallboard is a read of the floor: any clinical or bed-management seat may open it.
   wallboard: ['emergency:read:emergency', 'ipd:read:admission', 'surgery:read:surgery'],
   patients: 'patient:read:patient',
-  empi: 'patient:merge:patient',
+  empi: ['patient:merge:patient', 'patient:merge:cosign'],
   tasks: 'task:manage:task',
   quality: 'qms:read:qms',
   audit: 'audit:read:audit',

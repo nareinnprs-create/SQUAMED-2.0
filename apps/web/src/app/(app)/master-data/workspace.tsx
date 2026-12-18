@@ -23,6 +23,7 @@ import {
   TabsTrigger,
 } from '@squamed/ui';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
+import { Can } from '@/components/can';
 
 export type CatalogKey =
   | 'drugs'
@@ -260,15 +261,26 @@ export interface CatalogCreateFormProps {
   apiFetch: ApiFetch;
   onCreated: () => void;
   onError: (message: string) => void;
+  hospitalId?: string | null;
 }
 
-export function CatalogCreateForm({ catalog, apiFetch, onCreated, onError }: CatalogCreateFormProps) {
+const HOSPITAL_SCOPED_CATALOGS: CatalogKey[] = ['vendors', 'equipment', 'employees', 'price-lists'];
+
+export function CatalogCreateForm({ catalog, apiFetch, onCreated, onError, hospitalId }: CatalogCreateFormProps) {
   const spec = CATALOGS.find((entry) => entry.key === catalog);
   if (!spec) {
     onError('Unknown catalog.');
     return null;
   }
-  return <CatalogCreateFields spec={spec} apiFetch={apiFetch} onCreated={onCreated} onError={onError} />;
+  return (
+    <CatalogCreateFields
+      spec={spec}
+      apiFetch={apiFetch}
+      onCreated={onCreated}
+      onError={onError}
+      hospitalId={hospitalId}
+    />
+  );
 }
 
 function CatalogCreateFields({
@@ -276,11 +288,13 @@ function CatalogCreateFields({
   apiFetch,
   onCreated,
   onError,
+  hospitalId,
 }: {
   spec: CatalogSpec;
   apiFetch: ApiFetch;
   onCreated: () => void;
   onError: (message: string) => void;
+  hospitalId?: string | null;
 }) {
   const [values, setValues] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
@@ -295,13 +309,17 @@ function CatalogCreateFields({
     setSubmitting(true);
     setValidationError(null);
     try {
+      const payload = buildCreatePayload(spec.key, values);
+      if (hospitalId && HOSPITAL_SCOPED_CATALOGS.includes(spec.key)) payload.hospitalId = hospitalId;
       await apiFetch(`/master-data/${spec.key}`, {
         method: 'POST',
-        body: JSON.stringify(buildCreatePayload(spec.key, values)),
+        body: JSON.stringify(payload),
       });
       onCreated();
     } catch (e) {
-      onError(e instanceof Error ? e.message : 'Failed to create entry');
+      const message = e instanceof Error ? e.message : 'Failed to create entry';
+      setValidationError(message);
+      onError(message);
     } finally {
       setSubmitting(false);
     }
@@ -328,9 +346,10 @@ function CatalogCreateFields({
 
 export interface MasterDataWorkspaceProps {
   apiFetch: ApiFetch;
+  hospitalId?: string | null;
 }
 
-export function MasterDataWorkspace({ apiFetch }: MasterDataWorkspaceProps) {
+export function MasterDataWorkspace({ apiFetch, hospitalId }: MasterDataWorkspaceProps) {
   const [catalog, setCatalog] = useState<CatalogKey>('drugs');
   const [search, setSearch] = useState('');
   const [appliedSearch, setAppliedSearch] = useState('');
@@ -397,7 +416,11 @@ export function MasterDataWorkspace({ apiFetch }: MasterDataWorkspaceProps) {
       <PageHeader
         title="Master data"
         description="Clinical catalogs used across orders, prescriptions and billing."
-        actions={<Button size="sm" onClick={() => setCreateOpen(true)}>New entry</Button>}
+        actions={
+          <Can anyOf="master-data:write:catalog">
+            <Button size="sm" onClick={() => { setError(null); setCreateOpen(true); }}>New entry</Button>
+          </Can>
+        }
       />
 
       {notice ? <StatusIndicator tone="success" label={notice} /> : null}
@@ -480,9 +503,11 @@ export function MasterDataWorkspace({ apiFetch }: MasterDataWorkspaceProps) {
                             <Badge variant={row.isActive ? 'success' : 'neutral'}>{row.isActive ? 'Active' : 'Inactive'}</Badge>
                           </TableCell>
                           <TableCell>
-                            <Button size="sm" variant="outline" onClick={() => void toggleActive(row)}>
-                              {row.isActive ? 'Deactivate' : 'Activate'}
-                            </Button>
+                            <Can anyOf="master-data:write:catalog">
+                              <Button size="sm" variant="outline" onClick={() => void toggleActive(row)}>
+                                {row.isActive ? 'Deactivate' : 'Activate'}
+                              </Button>
+                            </Can>
                           </TableCell>
                         </TableRow>
                       ))
@@ -515,6 +540,7 @@ export function MasterDataWorkspace({ apiFetch }: MasterDataWorkspaceProps) {
         <CatalogCreateForm
           catalog={catalog}
           apiFetch={apiFetch}
+          hospitalId={hospitalId}
           onCreated={() => {
             setCreateOpen(false);
             setNotice('Entry created.');

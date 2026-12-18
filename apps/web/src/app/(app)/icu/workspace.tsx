@@ -34,10 +34,13 @@ interface FlowsheetRow {
 interface Alert {
   id: string;
   patientId: string;
-  kind: string | null;
+  alertType?: string | null;
+  kind?: string | null;
+  severity?: string | null;
   message: string | null;
   status: string;
-  raisedAt: string | null;
+  triggeredAt?: string | null;
+  raisedAt?: string | null;
 }
 
 interface PatientSummary {
@@ -157,7 +160,15 @@ export function IcuWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
     peep: '',
     drugName: '',
     rate: '',
-    score: '',
+    pao2: '',
+    severityFio2: '',
+    platelets: '',
+    bilirubin: '',
+    map: '',
+    gcs: '',
+    creatinine: '',
+    vasopressor: '',
+    ventilated: false,
   });
 
   async function saveChart() {
@@ -208,7 +219,18 @@ export function IcuWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
       } else {
         await apiFetch('/icu/severity-scores', {
           method: 'POST',
-          body: JSON.stringify({ patientId: patient.id, score: chart.score ? Number(chart.score) : undefined }),
+          body: JSON.stringify({
+            patientId: patient.id,
+            pao2: chart.pao2 ? Number(chart.pao2) : undefined,
+            fio2: chart.severityFio2 ? Number(chart.severityFio2) : undefined,
+            platelets: chart.platelets ? Number(chart.platelets) : undefined,
+            bilirubin: chart.bilirubin ? Number(chart.bilirubin) : undefined,
+            map: chart.map ? Number(chart.map) : undefined,
+            gcs: chart.gcs ? Number(chart.gcs) : undefined,
+            creatinine: chart.creatinine ? Number(chart.creatinine) : undefined,
+            vasopressor: chart.vasopressor || undefined,
+            ventilated: chart.ventilated,
+          }),
         });
       }
       setNotice(`${kind} charted`);
@@ -257,7 +279,7 @@ export function IcuWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
               {alerts.map((alert) => (
                 <TableRow key={alert.id}>
                   <TableCell>{names[alert.patientId] ?? alert.patientId.slice(0, 8)}</TableCell>
-                  <TableCell>{alert.kind ?? '—'}</TableCell>
+                  <TableCell>{alert.alertType ?? alert.kind ?? '—'}</TableCell>
                   <TableCell>{alert.message ?? '—'}</TableCell>
                   <TableCell>
                     <Badge variant={alertTone(alert.status)}>{alert.status}</Badge>
@@ -378,7 +400,35 @@ export function IcuWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
                   </>
                 ) : null}
                 {kind === 'severity' ? (
-                  <Input label="Score" type="number" value={chart.score} onChange={(e) => setChart({ ...chart, score: e.target.value })} />
+                  <>
+                    <Input label="PaO2" type="number" value={chart.pao2} onChange={(e) => setChart({ ...chart, pao2: e.target.value })} />
+                    <Input
+                      label="FiO2 (fraction)"
+                      type="number"
+                      step="0.01"
+                      value={chart.severityFio2}
+                      onChange={(e) => setChart({ ...chart, severityFio2: e.target.value })}
+                    />
+                    <Input label="Platelets" type="number" value={chart.platelets} onChange={(e) => setChart({ ...chart, platelets: e.target.value })} />
+                    <Input label="Bilirubin" type="number" step="0.1" value={chart.bilirubin} onChange={(e) => setChart({ ...chart, bilirubin: e.target.value })} />
+                    <Input label="MAP" type="number" value={chart.map} onChange={(e) => setChart({ ...chart, map: e.target.value })} />
+                    <Input label="GCS" type="number" value={chart.gcs} onChange={(e) => setChart({ ...chart, gcs: e.target.value })} />
+                    <Input label="Creatinine" type="number" step="0.1" value={chart.creatinine} onChange={(e) => setChart({ ...chart, creatinine: e.target.value })} />
+                    <Select label="Vasopressor" value={chart.vasopressor} onChange={(e) => setChart({ ...chart, vasopressor: e.target.value })}>
+                      <option value="">None</option>
+                      <option value="low">Low</option>
+                      <option value="moderate">Moderate</option>
+                      <option value="high">High</option>
+                    </Select>
+                    <label style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 14 }}>
+                      <input
+                        type="checkbox"
+                        checked={chart.ventilated}
+                        onChange={(e) => setChart({ ...chart, ventilated: e.target.checked })}
+                      />
+                      Ventilated
+                    </label>
+                  </>
                 ) : null}
                 <Can anyOf="icu:write:icu">
                   <Button loading={busy} onClick={() => void saveChart()}>

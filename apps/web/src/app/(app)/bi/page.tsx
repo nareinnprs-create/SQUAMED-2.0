@@ -5,7 +5,7 @@ import { useApi } from '../../../lib/use-api';
 import { BiWorkspace } from './workspace';
 
 export default function Page() {
-  const { apiFetch, isReady } = useApi();
+  const { apiFetch, apiFetchRaw, isReady } = useApi();
 
   if (!isReady) {
     return (
@@ -18,5 +18,5 @@ export default function Page() {
     );
   }
 
-  return <BiWorkspace apiFetch={apiFetch} />;
+  return <BiWorkspace apiFetch={apiFetch} apiFetchRaw={apiFetchRaw} />;
 }

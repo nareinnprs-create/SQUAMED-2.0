@@ -204,8 +204,7 @@ class EncounterService(
           it.status == "in-progress" &&
             (hospitalId == null || it.hospitalId == hospitalId) &&
             (!doctorOnly || it.doctorId == principal.userId)
-        }
-        .maxByOrNull { it.startedAt ?: it.createdAt ?: Instant.EPOCH }
+        }.maxByOrNull { it.startedAt ?: it.createdAt ?: Instant.EPOCH }
     val activeVisit =
       visitRegistrationRepository
         .findByPatientId(patientId)

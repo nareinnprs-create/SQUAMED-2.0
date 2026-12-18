@@ -100,7 +100,8 @@ class ScribeController(
     @PathVariable id: UUID,
     @RequestBody req: ScribeStopRecordingRequest,
     @AuthenticationPrincipal principal: SquamedPrincipal,
-  ): ApiResponse<Map<String, Any?>> = ApiResponse.ok(scribeService.stopRecording(id, principal.hospitalId, req.transcriptText, req.durationSeconds).toView(segmentCodec))
+  ): ApiResponse<Map<String, Any?>> =
+    ApiResponse.ok(scribeService.stopRecording(id, principal.hospitalId, req.transcriptText, req.durationSeconds).toView(segmentCodec))
 
   @PostMapping("/sessions/{id}/audio", consumes = ["multipart/form-data"])
   @RequiresPermission("ai:manage:agent")

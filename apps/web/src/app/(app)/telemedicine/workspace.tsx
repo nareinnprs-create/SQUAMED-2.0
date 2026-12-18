@@ -147,7 +147,7 @@ export function TelemedicineWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o
                             Complete
                           </Button>
                         ) : null}
-                        {['SCHEDULED', 'IN_PROGRESS'].includes(String(consult.status).toUpperCase()) ? (
+                        {String(consult.status).toUpperCase() === 'SCHEDULED' ? (
                           <Button size="sm" variant="outline" disabled={busy === consult.id} onClick={() => void act(consult, 'cancel')}>
                             Cancel
                           </Button>

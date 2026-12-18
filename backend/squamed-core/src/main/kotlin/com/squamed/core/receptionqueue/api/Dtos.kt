@@ -58,31 +58,35 @@ data class VisitDto(
   val feeWaived: Boolean = false,
   val followUpOf: UUID? = null,
   val createdAt: Instant?,
+  val patientName: String? = null,
 ) {
   companion object {
-    fun from(entity: VisitRegistration) =
-      VisitDto(
-        id = entity.id,
-        hospitalId = entity.hospitalId,
-        patientId = entity.patientId,
-        appointmentId = entity.appointmentId,
-        visitNumber = entity.visitNumber,
-        visitType = entity.visitType,
-        departmentId = entity.departmentId,
-        doctorId = entity.doctorId,
-        specialtyId = entity.specialtyId,
-        reason = entity.reason,
-        priority = entity.priority,
-        source = entity.source,
-        status = entity.status,
-        insuranceVerification = entity.insuranceVerification,
-        insuranceVerifiedAt = entity.insuranceVerifiedAt,
-        registrationStartedAt = entity.registrationStartedAt,
-        registeredAt = entity.registeredAt,
-        feeWaived = entity.feeWaived,
-        followUpOf = entity.followUpOf,
-        createdAt = entity.createdAt,
-      )
+    fun from(
+      entity: VisitRegistration,
+      patientName: String? = null,
+    ) = VisitDto(
+      id = entity.id,
+      hospitalId = entity.hospitalId,
+      patientId = entity.patientId,
+      appointmentId = entity.appointmentId,
+      visitNumber = entity.visitNumber,
+      visitType = entity.visitType,
+      departmentId = entity.departmentId,
+      doctorId = entity.doctorId,
+      specialtyId = entity.specialtyId,
+      reason = entity.reason,
+      priority = entity.priority,
+      source = entity.source,
+      status = entity.status,
+      insuranceVerification = entity.insuranceVerification,
+      insuranceVerifiedAt = entity.insuranceVerifiedAt,
+      registrationStartedAt = entity.registrationStartedAt,
+      registeredAt = entity.registeredAt,
+      feeWaived = entity.feeWaived,
+      followUpOf = entity.followUpOf,
+      createdAt = entity.createdAt,
+      patientName = patientName,
+    )
   }
 }
 

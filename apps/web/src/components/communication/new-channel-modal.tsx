@@ -63,7 +63,11 @@ export function NewChannelModal({ open, onClose, onCreated }: NewChannelModalPro
           <Button variant="outline" onClick={onClose}>
             Cancel
           </Button>
-          <Button loading={creating} disabled={!name.trim()} onClick={() => void handleCreate()}>
+          <Button
+            loading={creating}
+            disabled={!name.trim() || (type !== 'hospital' && memberIds.split(',').every((value) => !value.trim()))}
+            onClick={() => void handleCreate()}
+          >
             Create channel
           </Button>
         </>
@@ -94,6 +98,7 @@ export function NewChannelModal({ open, onClose, onCreated }: NewChannelModalPro
         />
         <Input
           label="Member IDs"
+          required={type !== 'hospital'}
           value={memberIds}
           onChange={(e) => setMemberIds(e.target.value)}
           placeholder="Comma-separated user IDs, e.g. 3f2c…,9a1b…"

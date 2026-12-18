@@ -366,7 +366,11 @@ class SurgeryService(
   ): PreOpChecklistView {
     val schedule = findSchedule(id, hospitalId)
     val item = dto.checklistItem ?: throw IllegalArgumentException("SURGERY_CHECKLIST_ITEM_REQUIRED")
-    val stage = dto.stage?.trim()?.uppercase()?.takeIf { it in WHO_ITEMS.keys }
+    val stage =
+      dto.stage
+        ?.trim()
+        ?.uppercase()
+        ?.takeIf { it in WHO_ITEMS.keys }
     return PreOpChecklistView.from(
       checklistRepository.save(
         PreOpChecklist(

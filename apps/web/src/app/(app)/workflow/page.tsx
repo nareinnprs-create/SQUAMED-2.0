@@ -95,6 +95,7 @@ interface WorkflowPendingApproval {
 interface StepDraft {
   stepKey: string
   stepType: string
+  config?: string
 }
 
 const STEP_TYPES = ['TASK', 'APPROVAL', 'NOTIFICATION', 'ESCALATION', 'ACTION', 'CONDITION', 'WAIT']
@@ -149,7 +150,7 @@ const emptyCreateForm = {
   name: '',
   description: '',
   triggerType: 'MANUAL',
-  steps: [{ stepKey: '', stepType: 'TASK' }] as StepDraft[],
+  steps: [{ stepKey: '', stepType: 'TASK', config: '' }] as StepDraft[],
 }
 
 const emptyTriggerForm = { definitionId: '', payload: '' }
@@ -398,6 +399,21 @@ export default function WorkflowPage() {
     setCreating(true)
     setCreateError(null)
     setDefinitionsError(null)
+    let steps: Array<{ stepKey: string; stepType: string; sequenceOrder: number; config?: Record<string, unknown> }>
+    try {
+      steps = createForm.steps
+        .filter((step) => step.stepKey.trim())
+        .map((step, index) => ({
+          stepKey: step.stepKey.trim(),
+          stepType: step.stepType,
+          sequenceOrder: index,
+          ...(step.config?.trim() ? { config: JSON.parse(step.config) as Record<string, unknown> } : {}),
+        }))
+    } catch {
+      setCreateError('Step config must be valid JSON')
+      setCreating(false)
+      return
+    }
     try {
       await apiFetch<WorkflowDefinition>('/workflow/definitions', {
         method: 'POST',
@@ -406,13 +422,7 @@ export default function WorkflowPage() {
           name: createForm.name,
           description: createForm.description || undefined,
           triggerType: 'MANUAL',
-          steps: createForm.steps
-            .filter((step) => step.stepKey.trim())
-            .map((step, index) => ({
-              stepKey: step.stepKey.trim(),
-              stepType: step.stepType,
-              sequenceOrder: index,
-            })),
+          steps,
         }),
       })
       setCreateOpen(false)
@@ -1027,7 +1037,7 @@ export default function WorkflowPage() {
                 onClick={() =>
                   setCreateForm({
                     ...createForm,
-                    steps: [...createForm.steps, { stepKey: '', stepType: 'TASK' }],
+                    steps: [...createForm.steps, { stepKey: '', stepType: 'TASK', config: '' }],
                   })
                 }
               >
@@ -1054,6 +1064,14 @@ export default function WorkflowPage() {
                         <option key={type} value={type}>{type}</option>
                       ))}
                     </Select>
+                  </div>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <Input
+                      label={`Step ${index + 1} config (JSON)`}
+                      placeholder='{"approvers":["…"]}'
+                      value={step.config ?? ''}
+                      onChange={(e) => updateStep(index, { ...step, config: e.target.value })}
+                    />
                   </div>
                   <Button size="sm" variant="outline" onClick={() => removeStep(index)}>
                     Remove

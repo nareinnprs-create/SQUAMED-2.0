@@ -164,7 +164,7 @@ export function MarketplaceWorkspace({
     try {
       const [published, installed, devs] = await Promise.all([
         apiFetch<ListingDto[]>('/marketplace/listings'),
-        apiFetch<InstallDto[]>('/marketplace/installs'),
+        apiFetch<InstallDto[]>(`/marketplace/installs${hospitalId ? `?hospitalId=${encodeURIComponent(hospitalId)}` : ''}`),
         apiFetch<DeveloperDto[]>('/developer/accounts'),
       ]);
       setListings(published);
@@ -175,7 +175,7 @@ export function MarketplaceWorkspace({
     } finally {
       setLoading(false);
     }
-  }, [apiFetch]);
+  }, [apiFetch, hospitalId]);
 
   useEffect(() => {
     void load();

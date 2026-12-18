@@ -86,7 +86,8 @@ class TaskService(
         else -> taskRepository.findAll()
       }
     // ADR-13 stage 1: hospital users only see their own hospital's tasks (admins see all).
-    val scoped = if (hospitalId == null) tasks else tasks.filter { it.hospitalId == hospitalId }
+    val scoped =
+      tasks.filter { (hospitalId == null || it.hospitalId == hospitalId) && (status == null || it.status == status) }
     return scoped
       .sortedByDescending { it.createdAt ?: Instant.EPOCH }
       .map { TaskView.from(it, taskLinkRepository.findByTaskId(it.id!!)) }
@@ -216,12 +217,16 @@ class TaskService(
 
   /** Monitor visibility: open tasks whose due date has passed. */
   @Transactional(readOnly = true)
-  fun overdueTasks(hospitalId: UUID?): List<TaskView> {
+  fun overdueTasks(
+    hospitalId: UUID?,
+    assigneeId: UUID? = null,
+  ): List<TaskView> {
     val now = Instant.now()
     return taskRepository
       .findByStatusNotIn(CLOSED_STATUSES)
       .filter { it.dueAt != null && it.dueAt!!.isBefore(now) }
       .filter { hospitalId == null || it.hospitalId == hospitalId }
+      .filter { assigneeId == null || it.assigneeId == assigneeId }
       .map { TaskView.from(it, taskLinkRepository.findByTaskId(it.id!!)) }
   }
 

@@ -568,14 +568,14 @@ export default function LaboratoryPage() {
                     </Button>
                   </Can>
                 ) : null}
-                {orderStatus === 'resulted' ? (
+                {orderStatus === 'resulted' && order?.resultStatus !== 'verified' && order?.resultStatus !== 'released' ? (
                   <Can anyOf="laboratory:verify:lab">
                     <Button size="sm" loading={working === 'verify'} onClick={() => void runWorkflow('verify')}>
                       Verify
                     </Button>
                   </Can>
                 ) : null}
-                {orderStatus === 'verified' ? (
+                {orderStatus === 'resulted' && order?.resultStatus === 'verified' ? (
                   <Can anyOf="laboratory:verify:lab">
                     <Button size="sm" loading={working === 'release'} onClick={() => void runWorkflow('release')}>
                       Release

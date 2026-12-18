@@ -94,7 +94,7 @@ describe('MarketplaceWorkspace', () => {
   it('lists published and in-review listings, and disables install for the latter', async () => {
     const { apiFetch } = fixtureApi((path) => {
       if (path === '/marketplace/listings') return [listing, draft];
-      if (path === '/marketplace/installs') return [];
+      if (path.startsWith('/marketplace/installs')) return [];
       if (path === '/developer/accounts') return [{ id: 'dev-1', name: 'Northwind', status: 'ACTIVE' }];
       return null;
     });
@@ -116,7 +116,7 @@ describe('MarketplaceWorkspace', () => {
   it('installs a published listing for the hospital', async () => {
     const { apiFetch, calls } = fixtureApi((path) => {
       if (path === '/marketplace/listings') return [listing];
-      if (path === '/marketplace/installs') return [];
+      if (path.startsWith('/marketplace/installs')) return [];
       if (path === '/developer/accounts') return [];
       return null;
     });
@@ -134,7 +134,7 @@ describe('MarketplaceWorkspace', () => {
   it('shows the fee charged and upgrades an active install', async () => {
     const { apiFetch, calls } = fixtureApi((path) => {
       if (path === '/marketplace/listings') return [listing];
-      if (path === '/marketplace/installs') return [install];
+      if (path.startsWith('/marketplace/installs')) return [install];
       if (path === '/developer/accounts') return [];
       return null;
     });
@@ -152,7 +152,7 @@ describe('MarketplaceWorkspace', () => {
   it('submits a listing with the parsed payload', async () => {
     const { apiFetch, calls } = fixtureApi((path) => {
       if (path === '/marketplace/listings') return [];
-      if (path === '/marketplace/installs') return [];
+      if (path.startsWith('/marketplace/installs')) return [];
       if (path === '/developer/accounts') return [{ id: 'dev-1', name: 'Northwind', status: 'ACTIVE' }];
       return null;
     });

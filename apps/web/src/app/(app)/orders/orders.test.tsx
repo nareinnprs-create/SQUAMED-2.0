@@ -198,6 +198,35 @@ describe('PlaceOrderForm', () => {
     mounted.unmount();
   });
 
+  it('submits to the first encounter when encounters arrive after the modal mounted', async () => {
+    const fixture = fixtureApi((path) => {
+      if (path === '/master-data/lab-tests?active=true&size=200') return [];
+      return { id: 'o9' };
+    });
+    const mounted = mount(
+      <PlaceOrderForm apiFetch={fixture.apiFetch} encounters={[]} onPlaced={() => {}} onCancel={() => {}} onError={() => {}} />,
+    );
+    await flush();
+    mounted.rerender(
+      <PlaceOrderForm
+        apiFetch={fixture.apiFetch}
+        encounters={[encounter({ encounterId: 'e1' })]}
+        onPlaced={() => {}}
+        onCancel={() => {}}
+        onError={() => {}}
+      />,
+    );
+    await flush();
+
+    await typeInto(mounted.container, 'Name / Description', 'Complete blood count');
+    await clickButton(mounted.container, 'Submit');
+    await flush();
+
+    const submit = fixture.calls.find((call) => call.path === '/encounters/e1/orders');
+    expect(submit?.options?.method).toBe('POST');
+    mounted.unmount();
+  });
+
   it('shows an honest empty state when the patient has no encounters', async () => {
     const fixture = fixtureApi(() => []);
     const mounted = mount(

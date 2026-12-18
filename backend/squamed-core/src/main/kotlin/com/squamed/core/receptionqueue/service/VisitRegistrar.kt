@@ -1,6 +1,7 @@
 package com.squamed.core.receptionqueue.service
 
 import com.squamed.core.common.tenant.requireSameHospital
+import com.squamed.core.patient.repository.PatientRecordRepository
 import com.squamed.core.receptionqueue.api.ConsultReceiptDto
 import com.squamed.core.receptionqueue.api.ConsultReceiptIssueDto
 import com.squamed.core.receptionqueue.api.VisitCreateDto
@@ -28,7 +29,13 @@ class VisitRegistrar(
   private val queueService: QueueService,
   private val visitPassRepository: VisitPassRepository,
   private val consultReceiptRepository: ConsultReceiptRepository,
+  private val patientRecordRepository: PatientRecordRepository,
 ) {
+  private fun patientName(patientId: UUID): String? =
+    patientRecordRepository.findById(patientId).orElse(null)?.let { p ->
+      listOfNotNull(p.firstName, p.lastName).filter { it.isNotBlank() }.joinToString(" ").ifBlank { p.mrn }
+    }
+
   @Transactional
   fun createVisit(
     patientId: UUID,
@@ -68,12 +75,13 @@ class VisitRegistrar(
         ),
       )
     val visitId = visit.id ?: throw IllegalStateException("VISIT_ID_MISSING")
+    val displayName = patientName(patientId)
     val queueEntry =
       if (dto.addToQueue == true) {
         queueService.addToQueue(
           queueType = dto.queueType ?: throw IllegalArgumentException("QUEUE_TYPE_REQUIRED"),
           patientId = patientId,
-          patientName = null,
+          patientName = displayName,
           visitId = visitId,
           priority = dto.priority,
           servicePointId = null,
@@ -84,14 +92,14 @@ class VisitRegistrar(
       } else {
         null
       }
-    return VisitCreateResult(visit = VisitDto.from(visit), queueEntry = queueEntry)
+    return VisitCreateResult(visit = VisitDto.from(visit, displayName), queueEntry = queueEntry)
   }
 
   @Transactional(readOnly = true)
   fun getVisit(
     id: UUID,
     hospitalId: UUID?,
-  ): VisitDto = VisitDto.from(findVisit(id, hospitalId))
+  ): VisitDto = findVisit(id, hospitalId).let { VisitDto.from(it, patientName(it.patientId)) }
 
   @Transactional(readOnly = true)
   fun listVisits(
@@ -109,7 +117,7 @@ class VisitRegistrar(
     return visits
       .filter { (it.createdAt ?: Instant.EPOCH) >= from }
       .sortedByDescending { it.createdAt ?: Instant.EPOCH }
-      .map { VisitDto.from(it) }
+      .map { VisitDto.from(it, patientName(it.patientId)) }
   }
 
   @Transactional
@@ -120,7 +128,7 @@ class VisitRegistrar(
     val visit = findVisit(visitId, hospitalId)
     visit.status = "checked-in"
     visitRegistrationRepository.save(visit)
-    return VisitDto.from(visit)
+    return VisitDto.from(visit, patientName(visit.patientId))
   }
 
   @Transactional
@@ -131,7 +139,7 @@ class VisitRegistrar(
     val visit = findVisit(visitId, hospitalId)
     visit.status = "completed"
     visitRegistrationRepository.save(visit)
-    return VisitDto.from(visit)
+    return VisitDto.from(visit, patientName(visit.patientId))
   }
 
   @Transactional
@@ -146,7 +154,7 @@ class VisitRegistrar(
       visit.reason = if (visit.reason.isNullOrBlank()) reason else "${visit.reason} | CANCELLED: $reason"
     }
     visitRegistrationRepository.save(visit)
-    return VisitDto.from(visit)
+    return VisitDto.from(visit, patientName(visit.patientId))
   }
 
   private fun nextVisitNumber(): String {

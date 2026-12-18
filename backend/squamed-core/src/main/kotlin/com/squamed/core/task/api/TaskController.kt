@@ -39,8 +39,9 @@ class TaskController(
   @RequiresPermission("task:manage:task")
   @Transactional(readOnly = true)
   fun overdueTasks(
+    @RequestParam(name = "assigneeId", required = false) assigneeId: UUID?,
     @AuthenticationPrincipal principal: SquamedPrincipal,
-  ): ApiResponse<List<TaskView>> = ApiResponse.ok(taskService.overdueTasks(tenantResolver.pin(principal, null)))
+  ): ApiResponse<List<TaskView>> = ApiResponse.ok(taskService.overdueTasks(tenantResolver.pin(principal, null), assigneeId))
 
   @GetMapping("/subject")
   @RequiresPermission("task:manage:task")

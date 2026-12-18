@@ -140,7 +140,8 @@ class MarketplaceController(
     @PathVariable id: UUID,
     @RequestBody req: ListingUpgradeRequest,
     @AuthenticationPrincipal principal: SquamedPrincipal,
-  ): ApiResponse<InstallView> = ApiResponse.ok(marketplaceService.upgrade(id, req.listingId, tenantResolver.pinOrDefault(principal, req.hospitalId), principal.userId))
+  ): ApiResponse<InstallView> =
+    ApiResponse.ok(marketplaceService.upgrade(id, req.listingId, tenantResolver.pinOrDefault(principal, req.hospitalId), principal.userId))
 
   @PostMapping("/listings/{id}/revoke")
   @RequiresPermission("marketplace:manage:listing")

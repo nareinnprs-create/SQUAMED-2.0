@@ -106,6 +106,8 @@ export default function RadiologyPage() {
     ]);
     setOrders(worklist);
     setCritical(findingsRows);
+    // Keep the open study in sync so draft/sign/critical actions see the new report status.
+    setSelected((current) => (current ? worklist.find((order) => order.id === current.id) ?? current : current));
   }, [apiFetch]);
 
   useEffect(() => {

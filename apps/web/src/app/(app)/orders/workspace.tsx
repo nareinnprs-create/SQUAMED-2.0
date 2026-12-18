@@ -184,6 +184,13 @@ export interface PlaceOrderFormProps {
 export function PlaceOrderForm({ apiFetch, encounters, patientMrn, onPlaced, onCancel, onError }: PlaceOrderFormProps) {
   const usable = encounters.filter((encounter) => encounter.encounterId !== null);
   const [encounterId, setEncounterId] = useState<string>(usable[0]?.encounterId ?? '');
+  // The modal stays mounted before a patient is selected, so the first encounter arrives after mount.
+  const firstEncounterId = usable[0]?.encounterId ?? '';
+  useEffect(() => {
+    if (firstEncounterId && !usable.some((encounter) => encounter.encounterId === encounterId)) {
+      setEncounterId(firstEncounterId);
+    }
+  }, [firstEncounterId, encounterId, usable]);
   const [type, setType] = useState<OrderEntryType>('lab');
   const [submitting, setSubmitting] = useState(false);
   const [catalogOptions, setCatalogOptions] = useState<{ label: string; value: string }[]>([]);

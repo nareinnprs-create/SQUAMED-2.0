@@ -374,7 +374,7 @@ export function SurgeryWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
   // --- anaesthesia ----------------------------------------------------------
   const [anaesthesiaTarget, setAnaesthesiaTarget] = useState<Schedule | null>(null);
   const [anaesthesiaRecordId, setAnaesthesiaRecordId] = useState<string | null>(null);
-  const [airway, setAirway] = useState('ETT');
+  const [airway, setAirway] = useState('ett');
   const [monitoring, setMonitoring] = useState({ systolic: '', diastolic: '', heartRate: '', spo2: '' });
 
   async function startAnaesthesia() {
@@ -754,10 +754,10 @@ export function SurgeryWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
           {!anaesthesiaRecordId ? (
             <>
               <Select label="Airway" value={airway} onChange={(e) => setAirway(e.target.value)}>
-                <option value="ETT">Endotracheal tube</option>
-                <option value="LMA">Laryngeal mask</option>
+                <option value="ett">Endotracheal tube</option>
+                <option value="lma">Laryngeal mask</option>
                 <option value="mask">Face mask</option>
-                <option value="spinal">Spinal</option>
+                <option value="double_lumen">Double-lumen tube</option>
               </Select>
               <Button loading={busy} onClick={() => void startAnaesthesia()}>
                 Start anaesthesia record

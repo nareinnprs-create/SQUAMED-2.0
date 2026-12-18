@@ -104,8 +104,19 @@ async function internal(
   if (url.pathname === '/internal/db/reset' && request.method === 'POST') {
     const deleted = await deleteAllObjects(env.DB_SNAPSHOTS);
     const at = new Date().toISOString();
-    console.log(JSON.stringify({ event: 'internal.db.reset', deleted: deleted.length, at }));
-    return Response.json({ ok: true, deleted, count: deleted.length, at });
+    let restarted = false;
+    try {
+      const stub = env.SQUAMED_API.get(env.SQUAMED_API.idFromName('api'));
+      const response = await stub.fetch('https://container.internal/__container/restart', {
+        method: 'POST',
+        headers: { 'x-squamed-internal': env.INTERNAL_TOKEN ?? '' },
+      });
+      restarted = response.ok;
+    } catch (error) {
+      console.log(JSON.stringify({ event: 'internal.db.reset.restart_failed', error: String(error) }));
+    }
+    console.log(JSON.stringify({ event: 'internal.db.reset', deleted: deleted.length, at, restarted }));
+    return Response.json({ ok: true, deleted, count: deleted.length, at, restarted });
   }
 
   if (url.pathname === '/internal/health' && request.method === 'GET') {
@@ -253,6 +264,19 @@ export class SquamedApi extends DurableObject<Env> {
       return new Response(null, { status: 204, headers: corsHeaders(request) });
     }
 
+    const url = new URL(request.url);
+    if (url.pathname === '/__container/restart') {
+      if (!this.env.INTERNAL_TOKEN || request.headers.get('x-squamed-internal') !== this.env.INTERNAL_TOKEN) {
+        return new Response('Not found', { status: 404 });
+      }
+      try {
+        await this.ctx.container?.destroy('operator reset');
+      } catch {
+        // A stopped container is already in the state we want.
+      }
+      return Response.json({ ok: true, destroyed: true });
+    }
+
     const container = this.ctx.container;
     if (!container) return new Response('No container is configured', { status: 500 });
 
@@ -278,7 +302,6 @@ export class SquamedApi extends DurableObject<Env> {
     }
 
     // The container port speaks HTTP only; the incoming URL is https on the public hostname.
-    const url = new URL(request.url);
     url.protocol = 'http:';
     url.host = 'container';
 

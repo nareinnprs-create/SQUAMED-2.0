@@ -81,12 +81,13 @@ done
 # Without an internal token the export stays off (the local S3 server has no object lock).
 if [ -n "$INTERNAL_TOKEN" ]; then
   java \
+    -Duser.timezone=Asia/Kolkata \
     -Dsquamed.audit-worm.enabled=true \
     -Dsquamed.audit-worm.http-url="$INTERNAL_URL/internal/audit/archive" \
     -Dsquamed.audit-worm.http-token="$INTERNAL_TOKEN" \
     -jar /app/app.jar &
 else
-  java -Dsquamed.audit-worm.enabled=false -jar /app/app.jar &
+  java -Duser.timezone=Asia/Kolkata -Dsquamed.audit-worm.enabled=false -jar /app/app.jar &
 fi
 APP_PID=$!
 

@@ -223,3 +223,11 @@ touches have a measured number.
   - Reception's doctor picker hit /queue/doctors, which required queue:read:queue and 403'd for contact centre and hospital admin -> endpoint now rides reception:read:visit (its only caller).
   - radiology.tech appeared to have no sidebar links only because the sweep read the nav before the shell finished loading; the sweep now waits for the sidebar and drops the /dashboard probe for seats without that link.
 - Deployed API 7a42689f and web 6ca1eaf0. verify-audit-fixes.mjs still 23/23.
+
+### Session 20 - tabs, modals and buttons swept across all 35 seats; interactions clean
+- scripts/verify-ui-interactions.mjs logs in as every seat, opens each sidebar page, clicks every tab (236) and one button per unique visible action label (470), with all non-GET API calls aborted at the browser so nothing on the server changes. Final pass: zero failed GETs, zero page errors, zero console errors across all 35 seats.
+- First pass found two real bugs, both fixed:
+  - Surgery WHO checklist: the screen called GET /surgery/schedules/{id}/checklist/who but only a POST seed endpoint existed (500), the UI never seeded the standard WHO items, and added items sent category instead of stage so they never appeared in the staged view. Added the GET endpoint, stage grouping (with category fallback), stage on ChecklistCreateDto, writer opens now seed idempotently, readers GET; verified hosted (nurse GET 200, doctor POST seed 201, staged item shows under time_out).
+  - Downtime print pack: "Load pack data" called /appointments?limit=200 for kiosk and nurse, who have queue/patient read but not scheduling:read:appointment (403 logged though swallowed); the pack now skips the appointments query (and patient lookups) without the permission.
+- Contract regenerated from live /api-docs (949 operations) with api-client and sdk codegen; both package suites pass.
+- Deployed API 8bd818a0 and web e23724dc. Note: one web build had silently failed on a transient wrangler module-load error and the deploy-only step shipped the previous bundle; caught by the sweep and rebuilt.

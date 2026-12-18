@@ -939,7 +939,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        get: operations["getWhoChecklist"];
         put?: never;
         post: operations["seedWhoChecklist"];
         delete?: never;
@@ -13217,6 +13217,7 @@ export interface components {
         ChecklistCreateDto: {
             checklistItem?: string;
             category?: string;
+            stage?: string;
         };
         ApiResponsePreOpChecklistView: {
             data?: components["schemas"]["PreOpChecklistView"];
@@ -25579,6 +25580,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponsePreOpChecklistView"];
+                };
+            };
+        };
+    };
+    getWhoChecklist: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseWhoChecklistView"];
                 };
             };
         };
@@ -45569,4 +45592,4 @@ export interface operations {
         };
     };
 }
-// openapi snapshot sha256: 508b2c58ac58b56a7f9d8e8ac0efef92e8d1a20be0ae002ca930aa78b0f30a99
+// openapi snapshot sha256: 8021b175caa6d07126094e3fdddeb6199e70b5961939f890ae1c264f94eb74b2

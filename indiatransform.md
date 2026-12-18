@@ -231,3 +231,14 @@ touches have a measured number.
   - Downtime print pack: "Load pack data" called /appointments?limit=200 for kiosk and nurse, who have queue/patient read but not scheduling:read:appointment (403 logged though swallowed); the pack now skips the appointments query (and patient lookups) without the permission.
 - Contract regenerated from live /api-docs (949 operations) with api-client and sdk codegen; both package suites pass.
 - Deployed API 8bd818a0 and web e23724dc. Note: one web build had silently failed on a transient wrangler module-load error and the deploy-only step shipped the previous bundle; caught by the sweep and rebuilt.
+
+### Session 21 - modal/form write audit across all 35 seats (multi-agent sweep)
+- Five parallel subagents audited write actions and modal form submissions by domain (front desk, clinical/diagnostics, revenue/group, platform/governance) plus a hosted verify-role-writes run (36/36). Fixed 55 files:
+  - Billing: charge reason required by UI, discount reason field, invoice line shape (description), tariff gate, cancel/payment controls, status badges, in-modal errors; backend quantity/price/discount/payment guards and GL export payment methods.
+  - Insurance/finance: CGHS payer, local dates, validation guards, denial-risk gate, period feedback.
+  - Front desk: appointment permission gate (scheduling:write:appointment) and slot crash/doctor validation; reception/patient-detail/emergency/downtime/EMPI write gating and in-modal errors; mass-casualty ACTIVE casing; patient conditions field; EMPI nav allows patient:merge:cosign.
+  - Clinical: orders MRN, consult gating/own-encounter context/referral validation, nursing PRN + high-alert second checker, ward gating, surgery consent attach endpoint + start flow, ICU alert/SOFA fields, lab/radiology/therapy/blood-bank/CSSD/kitchen enum/status/validation fixes; V167 grants patient:write:patient to clinicians (NKA/allergies) and consent:manage:consent to therapist.
+  - Platform: agent suspend reason, marketplace upgrade payload, CX/telemedicine/AI/coding status casing, BI CSV export + sync, audit export action, master-data/quality/scribe gating, tenant scoping for scribe and imaging-AI, in-modal errors.
+- Deployed API 745c2958 and web c914970e; contract regenerated from live /api-docs (950 operations) with api-client + sdk codegen.
+- Hosted verification after deploy: verify-role-writes 36/36, verify-audit-fixes 23/23, proof-demo 13/13, verify-ui-hosted 17/17, interaction sweep 35 seats (236 tabs, 385 buttons) PASS, targeted write probes pass (doctor NKA 201, therapist consent 200, billing charge/discount validation, surgery WHO checklist, hospital.admin EMPI nav visible).
+- Known residual noted by platform audit (pre-existing, not part of write forms): audit log list endpoint is not tenant-filtered for non-platform audit seats (V145 note); task status filter is handled client-side now.

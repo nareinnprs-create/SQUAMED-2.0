@@ -916,6 +916,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/surgery/schedules/{id}/consent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["attachConsent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/surgery/schedules/{id}/checklist": {
         parameters: {
             query?: never;
@@ -13214,6 +13230,10 @@ export interface components {
             /** Format: date-time */
             recordedAt?: string;
         };
+        ConsentAttachDto: {
+            /** Format: uuid */
+            consentId: string;
+        };
         ChecklistCreateDto: {
             checklistItem?: string;
             category?: string;
@@ -15778,7 +15798,9 @@ export interface components {
         };
         ListingUpgradeRequest: {
             /** Format: uuid */
-            listingId: string;
+            listingId?: string;
+            /** Format: uuid */
+            hospitalId?: string;
         };
         DeliverReportDto: {
             via: string;
@@ -25532,6 +25554,32 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseConsumableView"];
+                };
+            };
+        };
+    };
+    attachConsent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsentAttachDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseSurgeryScheduleView"];
                 };
             };
         };
@@ -45592,4 +45640,4 @@ export interface operations {
         };
     };
 }
-// openapi snapshot sha256: 8021b175caa6d07126094e3fdddeb6199e70b5961939f890ae1c264f94eb74b2
+// openapi snapshot sha256: ce435e8cbdbfce8b6a866b7620d8323200c135c148f3b44195fa8fb5b8bd4e4a

@@ -49,14 +49,15 @@ class AuditController(
     @RequestParam(name = "actor", required = false) actor: UUID?,
     @RequestParam(name = "limit", defaultValue = "50") limit: Int,
     @RequestParam(name = "cursor", required = false) cursor: String?,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ApiResponse<List<AuditLogView>> {
     val effectiveLimit = if (limit in 1..500) limit else 50
     // limit+1 probe decides hasNext without a count query (append-only streams have no total).
     val pageRequest = PageRequest.of(0, effectiveLimit + 1)
     val rows =
       decodeCursor(cursor)?.let { (cursorAt, cursorId) ->
-        auditLogRepository.listLogsAfter(entityType, entityId, actor, cursorAt, cursorId, pageRequest)
-      } ?: auditLogRepository.listLogsFirst(entityType, entityId, actor, pageRequest)
+        auditLogRepository.listLogsAfter(entityType, entityId, actor, principal.hospitalId, cursorAt, cursorId, pageRequest)
+      } ?: auditLogRepository.listLogsFirst(entityType, entityId, actor, principal.hospitalId, pageRequest)
     val hasNext = rows.size > effectiveLimit
     val page = if (hasNext) rows.take(effectiveLimit) else rows
     val nextCursor =

@@ -242,3 +242,6 @@ touches have a measured number.
 - Deployed API 745c2958 and web c914970e; contract regenerated from live /api-docs (950 operations) with api-client + sdk codegen.
 - Hosted verification after deploy: verify-role-writes 36/36, verify-audit-fixes 23/23, proof-demo 13/13, verify-ui-hosted 17/17, interaction sweep 35 seats (236 tabs, 385 buttons) PASS, targeted write probes pass (doctor NKA 201, therapist consent 200, billing charge/discount validation, surgery WHO checklist, hospital.admin EMPI nav visible).
 - Known residual noted by platform audit (pre-existing, not part of write forms): audit log list endpoint is not tenant-filtered for non-platform audit seats (V145 note); task status filter is handled client-side now.
+
+### Session 22 - audit log tenant scoping
+- Fixed the residual cross-tenant read noted in Session 21: GET /audit/logs now filters by the caller's hospital (platform admin with no hospital still sees all). Deployed API c70cdeef; sysadmin GET /audit/logs 200 after boot.

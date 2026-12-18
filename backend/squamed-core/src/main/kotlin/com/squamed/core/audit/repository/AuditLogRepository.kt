@@ -21,6 +21,7 @@ interface AuditLogRepository : JpaRepository<AuditLog, UUID> {
     where (:entityType is null or a.entityType = :entityType)
       and (:entityId is null or a.entityId = :entityId)
       and (:actor is null or a.actorUserId = :actor)
+      and (:hospitalId is null or a.hospitalId = :hospitalId)
     order by a.occurredAt desc, a.id desc
     """,
   )
@@ -28,6 +29,7 @@ interface AuditLogRepository : JpaRepository<AuditLog, UUID> {
     @Param("entityType") entityType: String?,
     @Param("entityId") entityId: String?,
     @Param("actor") actor: UUID?,
+    @Param("hospitalId") hospitalId: UUID?,
     pageable: Pageable,
   ): List<AuditLog>
 
@@ -42,6 +44,7 @@ interface AuditLogRepository : JpaRepository<AuditLog, UUID> {
     where (:entityType is null or a.entityType = :entityType)
       and (:entityId is null or a.entityId = :entityId)
       and (:actor is null or a.actorUserId = :actor)
+      and (:hospitalId is null or a.hospitalId = :hospitalId)
       and (a.occurredAt < :cursorAt or (a.occurredAt = :cursorAt and a.id < :cursorId))
     order by a.occurredAt desc, a.id desc
     """,
@@ -50,6 +53,7 @@ interface AuditLogRepository : JpaRepository<AuditLog, UUID> {
     @Param("entityType") entityType: String?,
     @Param("entityId") entityId: String?,
     @Param("actor") actor: UUID?,
+    @Param("hospitalId") hospitalId: UUID?,
     @Param("cursorAt") cursorAt: Instant,
     @Param("cursorId") cursorId: UUID,
     pageable: Pageable,

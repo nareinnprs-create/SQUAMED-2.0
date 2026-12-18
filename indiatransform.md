@@ -205,3 +205,10 @@ touches have a measured number.
 - Incident: the first V165 insert violated the unique (hospital_id, type) department index and crash-looped the container; fixed by giving each demo department a distinct type and testing the SQL against the restored snapshot. Deployed API version f491a89e (container app version 50) and web 7fee626a.
 - Verified hosted: scripts/verify-audit-fixes.mjs 23/23 (visit/token link, resume, order->lab/rad, triage, Rx dispensed, encounter close, discharge packet invoice, BI fallback, all permission grants, claims/agents paths, seeded departments) and scripts/proof-demo.mjs 13/13 (registration to signed discharge in 0.3 min).
 - Contract regenerated from live /api-docs (948 operations) with api-client and sdk codegen in the same commit; both package test suites pass. The original 123-finding sweep still lists stale/expected entries (pages that intentionally hide governance tabs, audit script paths since corrected); the 25 approved items are the ones closed here.
+
+### Session 18 - hosted UI pass: three more defects found and closed
+- Playwright smoke against the hosted app (scripts/verify-ui-hosted.mjs, 17/17): CSSD per-tray traceability, pharmacy prescription link, consult visit/token badges, patients pager, ward discharge gating vs read-only viewer, billing write gating, insurance claims path, developer path, AI governance hidden from reception - all pages with zero failed API calls.
+- Found in the pass: CSSD called /ops/cssd/traceability without the required trayId (400, swallowed); now loads one traceability per tray so the cycles table populates.
+- Found in the pass: the app shell calls GET /entitlements on every page load, but V113 granted entitlement:read:plan only to SYSTEM_ADMIN/HOSPITAL_ADMIN, so 35 seats got a 403 console error on every page. V166 grants read to every role; reception /entitlements now 200.
+- Found in the pass: the AI screen fetched /agent-sdk/agents for every seat (403 for non-developer seats); the fetch is now gated by agent-sdk:read:agent.
+- Deployed API 4166057f and web 74543243. Contract unchanged (no endpoint/DTO change). UI smoke re-run 17/17 with no filtered errors.

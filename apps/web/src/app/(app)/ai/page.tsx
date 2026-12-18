@@ -1,7 +1,7 @@
 'use client';
 
 import { ContentPanel, PageHeader, StatusIndicator } from '@squamed/ui';
-import { useAuth } from '@squamed/auth';
+import { useAuth, usePermission } from '@squamed/auth';
 import { useApi } from '../../../lib/use-api';
 import { AiWorkspace } from './workspace';
 
@@ -9,6 +9,7 @@ export default function AiPage() {
   const { apiFetch, isReady } = useApi();
   const { user } = useAuth();
   const canGovern = user?.permissions?.includes('ai:governance:read') ?? false;
+  const canReadExternalAgents = usePermission('agent-sdk:read:agent');
 
   if (!isReady) {
     return (
@@ -21,5 +22,5 @@ export default function AiPage() {
     );
   }
 
-  return <AiWorkspace apiFetch={apiFetch} canGovern={canGovern} />;
+  return <AiWorkspace apiFetch={apiFetch} canGovern={canGovern} canReadExternalAgents={canReadExternalAgents} />;
 }

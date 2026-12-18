@@ -50,10 +50,12 @@ type Tab = (typeof TABS)[number];
 export function AiWorkspace({
   apiFetch,
   canGovern = false,
+  canReadExternalAgents = false,
 }: {
   apiFetch: <T>(p: string, o?: RequestInit) => Promise<T>;
   // Governance is admin-only; everyone else gets the assistant, approvals, agents and voice.
   canGovern?: boolean;
+  canReadExternalAgents?: boolean;
 }) {
   // Governance is admin-only; everyone else gets the assistant, approvals, agents and voice.
   const tabs = canGovern ? TABS : TABS.filter((entry) => entry !== 'Governance');
@@ -126,12 +128,12 @@ export function AiWorkspace({
 
   const loadAgents = useCallback(async () => {
     const [external, builtIn] = await Promise.all([
-      apiFetch<Row[]>('/agent-sdk/agents').catch(() => [] as Row[]),
+      canReadExternalAgents ? apiFetch<Row[]>('/agent-sdk/agents').catch(() => [] as Row[]) : Promise.resolve([] as Row[]),
       apiFetch<Row[]>('/ai/agents').catch(() => [] as Row[]),
     ]);
     setAgents(Array.isArray(external) ? external : []);
     setPersonas(Array.isArray(builtIn) ? builtIn : []);
-  }, [apiFetch]);
+  }, [apiFetch, canReadExternalAgents]);
 
   async function agentAction(agent: Row, action: 'activate' | 'suspend') {
     const id = String(agent.id);

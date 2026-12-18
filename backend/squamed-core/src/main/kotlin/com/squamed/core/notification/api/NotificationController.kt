@@ -28,6 +28,7 @@ class NotificationController(
   private val providerService: NotificationProviderService,
   private val templateService: NotificationTemplateService,
   private val tenantResolver: TenantResolver,
+  private val patientRecordRepository: com.squamed.core.patient.repository.PatientRecordRepository,
 ) {
   @GetMapping
   @RequiresPermission("notification:read:notification")
@@ -66,8 +67,17 @@ class NotificationController(
   fun send(
     @RequestBody dto: NotificationDispatchDto,
     @AuthenticationPrincipal principal: SquamedPrincipal,
-  ): ApiResponse<NotificationRequestView> =
-    ApiResponse.ok(dispatchService.dispatch(dto.copy(hospitalId = tenantResolver.pinOrDefault(principal, dto.hospitalId)), principal.userId))
+  ): ApiResponse<NotificationRequestView> {
+    // A platform admin has no tenant claim: derive the hospital from the patient when not explicit.
+    val hospitalId =
+      if (principal.hospitalId == null && dto.hospitalId == null && dto.patientId != null) {
+        patientRecordRepository.findById(dto.patientId).orElse(null)?.hospitalId
+          ?: tenantResolver.pinOrDefault(principal, null)
+      } else {
+        tenantResolver.pinOrDefault(principal, dto.hospitalId)
+      }
+    return ApiResponse.ok(dispatchService.dispatch(dto.copy(hospitalId = hospitalId), principal.userId))
+  }
 
   /** Dispatch ledger: every outbound attempt with its gate outcome (consent/DND/provider). */
   @GetMapping("/requests")

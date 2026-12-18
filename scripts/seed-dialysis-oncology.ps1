@@ -20,16 +20,25 @@ $ApiBase = "$Base/api/v1"
 function Api($method, $path, $body, $token) {
   $headers = @{}
   if ($token) { $headers['Authorization'] = "Bearer $token" }
-  try {
-    $params = @{ Method = $method; Uri = "$ApiBase$path"; Headers = $headers; TimeoutSec = 120 }
-    if ($null -ne $body) {
-      $params['ContentType'] = 'application/json'
-      $params['Body'] = ($body | ConvertTo-Json -Depth 10 -Compress)
+  for ($attempt = 1; $attempt -le 3; $attempt++) {
+    try {
+      $params = @{ Method = $method; Uri = "$ApiBase$path"; Headers = $headers; TimeoutSec = 120 }
+      if ($null -ne $body) {
+        $params['ContentType'] = 'application/json'
+        $params['Body'] = ($body | ConvertTo-Json -Depth 10 -Compress)
+      }
+      return Invoke-RestMethod @params
+    } catch {
+      $status = 0
+      try { $status = [int]$_.Exception.Response.StatusCode } catch {}
+      if (($status -eq 0 -or $status -eq 429 -or $status -ge 500) -and $attempt -lt 3) {
+        Start-Sleep -Milliseconds 700
+        continue
+      }
+      return $null
     }
-    return Invoke-RestMethod @params
-  } catch {
-    return $null
   }
+  return $null
 }
 
 function Iso($dt) { return $dt.ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ') }
@@ -50,8 +59,8 @@ $hospital = $hospitals | Where-Object { $_.code -eq 'DEMO' } | Select-Object -Fi
 if (-not $hospital) { throw 'Demo hospital DEMO not found - run scripts/seed-demo-data.ps1 first.' }
 $hospitalId = $hospital.id
 
-$script:created = 0
-$script:skipped = 0
+$script:createdCount = 0
+$script:skippedCount = 0
 
 function EnsurePatient($spec) {
   $found = (Api GET "/patients?query=$($spec.phone)&hospitalId=$hospitalId&size=10" $null $adminToken).data |
@@ -70,11 +79,11 @@ function EnsurePatient($spec) {
     hospitalId = $hospitalId
   } $patientToken
   if ($created -and $created.data.patient) {
-    $script:created++
-    Write-Output "Created patient $($spec.firstName) $($spec.lastName) ($($spec.phone))"
+    $script:createdCount = [int]$script:createdCount + 1
+    Write-Host "Created patient $($spec.firstName) $($spec.lastName) ($($spec.phone))"
     return $created.data.patient.id
   }
-  Write-Output "  ! failed to create patient $($spec.firstName) $($spec.lastName)"
+  Write-Host "  ! failed to create patient $($spec.firstName) $($spec.lastName)"
   return $null
 }
 
@@ -124,6 +133,7 @@ foreach ($p in $dialysisPatients) {
   $profile = $existingProfiles | Where-Object { $_.patientId -eq $patientId } | Select-Object -First 1
   if (-not $profile) {
     $profile = (Api POST '/dialysis/patients' @{
+      hospitalId = $hospitalId
       patientId = $patientId
       accessType = $p.accessType
       dryWeightKg = $p.dryWeightKg
@@ -135,10 +145,10 @@ foreach ($p in $dialysisPatients) {
       nephrologistName = 'Dr. Anil Kulkarni'
       notes = 'seed-dialysis-oncology'
     } $doctorToken).data
-    if ($profile) { $script:created++; Write-Output "Registered dialysis patient $($p.firstName) $($p.lastName)" }
+    if ($profile) { $script:createdCount = [int]$script:createdCount + 1; Write-Output "Registered dialysis patient $($p.firstName) $($p.lastName)" }
     else { Write-Output "  ! failed to register dialysis patient $($p.firstName) $($p.lastName)"; continue }
   } else {
-    $script:skipped++
+    $script:skippedCount = [int]$script:skippedCount + 1
   }
   $dialysisProfileIds[$p.key] = $profile.id
   $sessions = (Api GET '/dialysis/sessions' $null $doctorToken).data
@@ -149,6 +159,7 @@ foreach ($p in $dialysisPatients) {
   $completed = $sessions | Where-Object { $_.patientId -eq $patientId -and $_.notes -eq $completedMarker } | Select-Object -First 1
   if (-not $completed) {
     $completed = (Api POST '/dialysis/sessions' @{
+      hospitalId = $hospitalId
       patientId = $patientId
       profileId = $profile.id
       scheduledStartAt = (Iso ($today.AddHours(7)))
@@ -158,8 +169,8 @@ foreach ($p in $dialysisPatients) {
       ufGoalMl = $p.ufGoalMl
       notes = $completedMarker
     } $doctorToken).data
-    if ($completed) { $script:created++; Write-Output "Scheduled completed dialysis session for $($p.firstName)" }
-  } else { $script:skipped++ }
+    if ($completed) { $script:createdCount = [int]$script:createdCount + 1; Write-Output "Scheduled completed dialysis session for $($p.firstName)" }
+  } else { $script:skippedCount = [int]$script:skippedCount + 1 }
 
   if ($completed -and $completed.status -ne 'completed') {
     $sid = $completed.id
@@ -221,6 +232,7 @@ foreach ($p in $dialysisPatients) {
   $scheduled = $sessions | Where-Object { $_.patientId -eq $patientId -and $_.notes -eq $scheduledMarker } | Select-Object -First 1
   if (-not $scheduled) {
     $scheduled = (Api POST '/dialysis/sessions' @{
+      hospitalId = $hospitalId
       patientId = $patientId
       profileId = $profile.id
       scheduledStartAt = (Iso ($tomorrow.AddHours(7)))
@@ -230,8 +242,8 @@ foreach ($p in $dialysisPatients) {
       ufGoalMl = $p.ufGoalMl
       notes = $scheduledMarker
     } $doctorToken).data
-    if ($scheduled) { $script:created++; Write-Output "Scheduled upcoming dialysis session for $($p.firstName)" }
-  } else { $script:skipped++ }
+    if ($scheduled) { $script:createdCount = [int]$script:createdCount + 1; Write-Output "Scheduled upcoming dialysis session for $($p.firstName)" }
+  } else { $script:skippedCount = [int]$script:skippedCount + 1 }
 }
 
 # =============================================================================
@@ -376,6 +388,7 @@ foreach ($p in $oncologyPatients) {
   $diagnosis = $diagnoses | Where-Object { $_.notes -eq 'seed-dialysis-oncology' } | Select-Object -First 1
   if (-not $diagnosis) {
     $diagnosis = (Api POST '/oncology/diagnoses' @{
+      hospitalId = $hospitalId
       patientId = $patientId
       cancerType = $p.cancerType
       primarySite = $p.primarySite
@@ -391,13 +404,13 @@ foreach ($p in $oncologyPatients) {
       oncologistName = $p.oncologist
       notes = 'seed-dialysis-oncology'
     } $doctorToken).data
-    if ($diagnosis) { $oncologyCounts.diagnoses++; Write-Output "Recorded cancer diagnosis for $($p.firstName) $($p.lastName): $($p.cancerType)" }
+    if ($diagnosis) { $oncologyCounts['diagnoses'] = [int]$oncologyCounts['diagnoses'] + 1; Write-Output "Recorded cancer diagnosis for $($p.firstName) $($p.lastName): $($p.cancerType)" }
     else { Write-Output "  ! failed to record diagnosis for $($p.firstName)"; continue }
   }
 
   $orders = (Api GET "/oncology/orders?patientId=$patientId" $null $doctorToken).data
   $order = $orders | Where-Object { $_.notes -eq 'seed-dialysis-oncology' } | Select-Object -First 1
-  if ($order) { $script:skipped++ }
+  if ($order) { $script:skippedCount = [int]$script:skippedCount + 1 }
   if (-not $order) {
     $drugs = @()
     foreach ($d in $p.drugs) {
@@ -407,6 +420,7 @@ foreach ($p in $oncologyPatients) {
       $drugs += $drug
     }
     $order = (Api POST '/oncology/orders' @{
+      hospitalId = $hospitalId
       patientId = $patientId
       diagnosisId = $diagnosis.id
       regimenName = $p.regimenName
@@ -420,7 +434,7 @@ foreach ($p in $oncologyPatients) {
       notes = 'seed-dialysis-oncology'
       drugs = @($drugs)
     } $doctorToken).data
-    if ($order) { $oncologyCounts.orders++; Write-Output "Ordered $($p.regimenName) cycle $($p.cycle) for $($p.firstName) (BSA $([Math]::Round($order.bsaM2, 3)) m2)" }
+    if ($order) { $oncologyCounts['orders'] = [int]$oncologyCounts['orders'] + 1; Write-Output "Ordered $($p.regimenName) cycle $($p.cycle) for $($p.firstName) (BSA $([Math]::Round($order.bsaM2, 3)) m2)" }
     else { Write-Output "  ! failed to order chemotherapy for $($p.firstName)"; continue }
   }
 
@@ -449,6 +463,7 @@ foreach ($p in $oncologyPatients) {
   $admission = $admissions | Where-Object { $_.chemoOrderId -eq $order.id } | Select-Object -First 1
   if (-not $admission -and $p.resourceLabel) {
     $admission = (Api POST '/oncology/daycare/admissions' @{
+      hospitalId = $hospitalId
       patientId = $patientId
       chemoOrderId = $order.id
       unitName = 'Day Care'
@@ -457,7 +472,7 @@ foreach ($p in $oncologyPatients) {
       attendingDoctor = $p.oncologist
       notes = 'seed-dialysis-oncology'
     } $doctorToken).data
-    if ($admission) { $oncologyCounts.admissions++; Write-Output "Admitted $($p.firstName) to day care ($($p.resourceType) $($p.resourceLabel))" }
+    if ($admission) { $oncologyCounts['admissions'] = [int]$oncologyCounts['admissions'] + 1; Write-Output "Admitted $($p.firstName) to day care ($($p.resourceType) $($p.resourceLabel))" }
   }
 
   # Infusion administration records.
@@ -466,6 +481,7 @@ foreach ($p in $oncologyPatients) {
     if (-not $existingInfusions -or @($existingInfusions).Count -eq 0) {
       foreach ($inf in $p.infusions) {
         $started = (Api POST '/oncology/infusions' @{
+          hospitalId = $hospitalId
           patientId = $patientId
           chemoOrderId = $order.id
           daycareAdmissionId = if ($admission) { $admission.id } else { $null }
@@ -475,7 +491,7 @@ foreach ($p in $oncologyPatients) {
           route = $inf.route
         } $doctorToken).data
         if (-not $started) { Write-Output "  ! failed to start $($inf.drugName) infusion for $($p.firstName)"; continue }
-        $oncologyCounts.infusions++
+        $oncologyCounts['infusions'] = [int]$oncologyCounts['infusions'] + 1
         if ($inf.end) {
           $patch = @{ status = 'completed' }
           if ($inf.reactionSeverity) {
@@ -499,6 +515,7 @@ foreach ($p in $oncologyPatients) {
   if (-not $existingSupp -or @($existingSupp).Count -eq 0) {
     foreach ($med in $p.supportive) {
       $created = (Api POST '/oncology/supportive-meds' @{
+        hospitalId = $hospitalId
         patientId = $patientId
         chemoOrderId = $order.id
         drugName = $med.drugName
@@ -507,7 +524,7 @@ foreach ($p in $oncologyPatients) {
         frequency = $med.frequency
         status = if ($med.administered) { 'administered' } else { 'planned' }
       } $doctorToken).data
-      if ($created) { $oncologyCounts.supportive++ }
+      if ($created) { $oncologyCounts['supportive'] = [int]$oncologyCounts['supportive'] + 1 }
     }
     Write-Output "Added supportive medications for $($p.firstName)"
   }
@@ -517,6 +534,7 @@ foreach ($p in $oncologyPatients) {
   $followUp = $existingFollowUps | Where-Object { $_.notes -eq 'seed-dialysis-oncology' } | Select-Object -First 1
   if (-not $followUp) {
     $created = (Api POST '/oncology/follow-ups' @{
+      hospitalId = $hospitalId
       patientId = $patientId
       diagnosisId = $diagnosis.id
       chemoOrderId = $order.id
@@ -525,13 +543,13 @@ foreach ($p in $oncologyPatients) {
       clinicianName = $p.oncologist
       notes = 'seed-dialysis-oncology'
     } $doctorToken).data
-    if ($created) { $oncologyCounts.followups++ }
+    if ($created) { $oncologyCounts['followups'] = [int]$oncologyCounts['followups'] + 1 }
   }
 }
 
 Write-Output ''
 Write-Output ("Dialysis/Oncology seed complete for hospital {0} ({1})" -f $hospital.name, $hospital.code)
-Write-Output ("Patients: {0} created, {1} existing records skipped" -f $script:created, $script:skipped)
+Write-Output ("Patients: {0} created, {1} existing records skipped" -f $script:createdCount, $script:skippedCount)
 Write-Output ("Oncology: {0} diagnoses, {1} chemo orders, {2} day-care admissions, {3} infusions, {4} supportive meds, {5} follow-ups created" -f `
     $oncologyCounts.diagnoses, $oncologyCounts.orders, $oncologyCounts.admissions, $oncologyCounts.infusions, $oncologyCounts.supportive, $oncologyCounts.followups)
 Write-Output 'Seeded dialysis patients: Ramesh Kulkarni (AVF), Sunita Deshmukh (AVG, HBsAg+), Imran Shaikh (CVC, HCV+), Lakshmi Nair (Permcath).'

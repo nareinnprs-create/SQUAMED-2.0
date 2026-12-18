@@ -468,7 +468,9 @@ export default function CommunicationPage() {
         </ContentPanel>
       </div>
 
-      <NotificationConsole apiFetch={apiFetch} />
+      <Can anyOf="notification:send:notification">
+        <NotificationConsole apiFetch={apiFetch} />
+      </Can>
 
       <NewChannelModal
         open={modalOpen}

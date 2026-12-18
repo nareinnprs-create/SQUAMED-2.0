@@ -49,18 +49,20 @@ class ImagingAiController(
   @GetMapping("/routes")
   @RequiresPermission("imaging:read:ai")
   fun routes(
+    @RequestParam(name = "hospitalId", required = false) hospitalId: UUID?,
     @AuthenticationPrincipal principal: SquamedPrincipal,
-  ): ApiResponse<List<RouteView>> = ApiResponse.ok(imagingAiService.routes(tenantResolver.pinOrDefault(principal, null)))
+  ): ApiResponse<List<RouteView>> = ApiResponse.ok(imagingAiService.routes(tenantResolver.pinOrDefault(principal, hospitalId)))
 
   @PostMapping("/routes")
   @RequiresPermission("imaging:manage:ai")
   fun configureRoute(
+    @RequestParam(name = "hospitalId", required = false) hospitalId: UUID?,
     @RequestBody req: RouteConfigureRequest,
     @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ApiResponse<RouteView> =
     ApiResponse.ok(
       imagingAiService.configureRoute(
-        tenantResolver.pinOrDefault(principal, null),
+        tenantResolver.pinOrDefault(principal, hospitalId),
         req.listingId,
         req.modality,
         req.destinationAe,
@@ -74,46 +76,51 @@ class ImagingAiController(
   @RequiresPermission("imaging:read:ai")
   fun dispatches(
     @RequestParam(name = "status", required = false) status: String?,
+    @RequestParam(name = "hospitalId", required = false) hospitalId: UUID?,
     @AuthenticationPrincipal principal: SquamedPrincipal,
-  ): ApiResponse<List<DispatchView>> = ApiResponse.ok(imagingAiService.dispatches(tenantResolver.pinOrDefault(principal, null), status))
+  ): ApiResponse<List<DispatchView>> = ApiResponse.ok(imagingAiService.dispatches(tenantResolver.pinOrDefault(principal, hospitalId), status))
 
   @PostMapping("/dispatches")
   @RequiresPermission("imaging:manage:ai")
   fun dispatch(
+    @RequestParam(name = "hospitalId", required = false) hospitalId: UUID?,
     @RequestBody req: DispatchRequest,
     @AuthenticationPrincipal principal: SquamedPrincipal,
-  ): ApiResponse<DispatchView> = ApiResponse.ok(imagingAiService.dispatch(tenantResolver.pinOrDefault(principal, null), req.radOrderId, principal.userId))
+  ): ApiResponse<DispatchView> = ApiResponse.ok(imagingAiService.dispatch(tenantResolver.pinOrDefault(principal, hospitalId), req.radOrderId, principal.userId))
 
   @PostMapping("/dispatches/{id}/result")
   @RequiresPermission("imaging:manage:ai")
   fun recordResult(
     @PathVariable id: UUID,
+    @RequestParam(name = "hospitalId", required = false) hospitalId: UUID?,
     @RequestBody req: DispatchResultRequest,
     @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ApiResponse<DispatchView> =
     ApiResponse.ok(
-      imagingAiService.recordResult(id, tenantResolver.pinOrDefault(principal, null), req.status, req.detail, principal.userId),
+      imagingAiService.recordResult(id, tenantResolver.pinOrDefault(principal, hospitalId), req.status, req.detail, principal.userId),
     )
 
   @GetMapping("/dispatches/{id}/findings")
   @RequiresPermission("imaging:read:ai")
   fun findings(
     @PathVariable id: UUID,
+    @RequestParam(name = "hospitalId", required = false) hospitalId: UUID?,
     @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ApiResponse<List<com.squamed.core.imaging.service.FindingView>> =
-    ApiResponse.ok(imagingAiService.findings(id, tenantResolver.pinOrDefault(principal, null)))
+    ApiResponse.ok(imagingAiService.findings(id, tenantResolver.pinOrDefault(principal, hospitalId)))
 
   @PostMapping("/dispatches/{id}/findings")
   @RequiresPermission("imaging:manage:ai")
   fun recordFinding(
     @PathVariable id: UUID,
+    @RequestParam(name = "hospitalId", required = false) hospitalId: UUID?,
     @RequestBody req: FindingRequest,
     @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ApiResponse<com.squamed.core.imaging.service.FindingView> =
     ApiResponse.ok(
       imagingAiService.recordFinding(
         id,
-        tenantResolver.pinOrDefault(principal, null),
+        tenantResolver.pinOrDefault(principal, hospitalId),
         req.summary,
         req.confidence,
         req.critical,

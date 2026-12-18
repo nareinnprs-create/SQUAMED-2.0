@@ -162,6 +162,8 @@ export function PaediatricsWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
   const auth = useOptionalAuth();
   const permissions = auth?.user?.permissions ?? [];
   const canReadPatients = permissions.length === 0 || permissions.includes('patient:read:patient');
+  const canReadIpd = permissions.length === 0 || permissions.includes('ipd:read:admission');
+  const canReadWard = permissions.length === 0 || permissions.includes('hospital-config:read:ward');
 
   const [tab, setTab] = useState<'opd' | 'immunisation' | 'admissions' | 'followup'>('opd');
   const [visits, setVisits] = useState<PaediatricOpdVisit[]>([]);
@@ -186,9 +188,13 @@ export function PaediatricsWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
         apiFetch<ImmunisationRecord[]>('/paediatrics/immunisation').catch(() => [] as ImmunisationRecord[]),
         apiFetch<PaediatricAdmission[]>('/paediatrics/admissions').catch(() => [] as PaediatricAdmission[]),
         apiFetch<NewbornFollowup[]>('/paediatrics/newborn-followups').catch(() => [] as NewbornFollowup[]),
-        apiFetch<Array<{ id: string; patientId: string; patientName?: string | null }>>('/admissions?status=admitted').catch(() => []),
-        apiFetch<Array<{ id: string; name: string }>>('/beds/wards').catch(() => []),
-        apiFetch<Array<{ bedId: string; label: string; status: string; wardId?: string | null }>>('/beds/board').catch(() => []),
+        canReadIpd
+          ? apiFetch<Array<{ id: string; patientId: string; patientName?: string | null }>>('/admissions?status=admitted').catch(() => [])
+          : Promise.resolve([]),
+        canReadWard ? apiFetch<Array<{ id: string; name: string }>>('/beds/wards').catch(() => []) : Promise.resolve([]),
+        canReadIpd
+          ? apiFetch<Array<{ bedId: string; label: string; status: string; wardId?: string | null }>>('/beds/board').catch(() => [])
+          : Promise.resolve([]),
         apiFetch<Array<{ id: string; babyName?: string | null; motherPatientId?: string | null }>>('/maternity/newborns').catch(() => []),
       ]);
       setVisits(v ?? []);
@@ -202,7 +208,7 @@ export function PaediatricsWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to load paediatric records');
     }
-  }, [apiFetch]);
+  }, [apiFetch, canReadIpd, canReadWard]);
 
   useEffect(() => {
     void load();

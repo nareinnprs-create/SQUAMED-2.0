@@ -34,8 +34,8 @@ const install = { id: 'i1', listingId: 'l1', status: 'ACTIVE' };
 const order = { id: 'order-1', accession: 'RAD-20261201-0001', modality: 'CT', bodyPart: 'Chest', priority: 'routine' };
 
 function fixtures(path: string): unknown {
-  if (path === '/imaging/ai/routes') return [route];
-  if (path === '/imaging/ai/dispatches') return [{ id: 'd1', radOrderId: 'order-1', status: 'QUEUED', detail: null }];
+  if (path === '/imaging/ai/routes' || path.startsWith('/imaging/ai/routes?')) return [route];
+  if (path === '/imaging/ai/dispatches' || path.startsWith('/imaging/ai/dispatches?')) return [{ id: 'd1', radOrderId: 'order-1', status: 'QUEUED', detail: null }];
   if (path === '/marketplace/listings?type=IMAGING_AI') return [listing];
   if (path.startsWith('/marketplace/installs')) return [install];
   if (path === '/radiology/worklist') return [order];
@@ -58,7 +58,7 @@ describe('ImagingAiWorkspace', () => {
 
   it('configures a route with modality, organization and target', async () => {
     const { apiFetch, calls } = fixtureApi((path, options) => {
-      if (path === '/imaging/ai/routes' && options?.method === 'POST') return route;
+      if (path.startsWith('/imaging/ai/routes') && options?.method === 'POST') return route;
       return fixtures(path);
     });
     const mounted = mount(<ImagingAiWorkspace apiFetch={apiFetch} hospitalId="h-1" />);
@@ -77,7 +77,7 @@ describe('ImagingAiWorkspace', () => {
     await flush();
     await flush();
 
-    const post = calls.find((call) => call.path === '/imaging/ai/routes' && call.options?.method === 'POST');
+    const post = calls.find((call) => call.path.startsWith('/imaging/ai/routes') && call.options?.method === 'POST');
     expect(post).toBeDefined();
     expect(JSON.parse(String(post?.options?.body))).toEqual({
       listingId: 'l1',
@@ -91,7 +91,7 @@ describe('ImagingAiWorkspace', () => {
 
   it('shows a duplicate-route conflict inside the modal instead of failing the page', async () => {
     const { apiFetch } = fixtureApi((path, options) => {
-      if (path === '/imaging/ai/routes' && options?.method === 'POST') {
+      if (path.startsWith('/imaging/ai/routes') && options?.method === 'POST') {
         throw new Error('IMAGING_AI_ROUTE_EXISTS');
       }
       return fixtures(path);
@@ -117,20 +117,20 @@ describe('ImagingAiWorkspace', () => {
     let status = 'QUEUED';
     const findings: Array<Record<string, unknown>> = [];
     const { apiFetch, calls } = fixtureApi((path, options) => {
-      if (path === '/imaging/ai/dispatches/d1/result' && options?.method === 'POST') {
+      if (path.startsWith('/imaging/ai/dispatches/d1/result') && options?.method === 'POST') {
         status = 'SENT';
         return { id: 'd1', radOrderId: 'order-1', status: 'SENT' };
       }
-      if (path === '/imaging/ai/dispatches') {
+      if (path === '/imaging/ai/dispatches' || path.startsWith('/imaging/ai/dispatches?')) {
         return [{ id: 'd1', radOrderId: 'order-1', status, detail: status === 'SENT' ? 'accepted' : null }];
       }
-      if (path === '/imaging/ai/dispatches/d1/findings' && options?.method === 'POST') {
+      if (path.startsWith('/imaging/ai/dispatches/d1/findings') && options?.method === 'POST') {
         const body = JSON.parse(String(options.body));
         const saved = { id: `f${findings.length + 1}`, ...body };
         findings.push(saved);
         return saved;
       }
-      if (path === '/imaging/ai/dispatches/d1/findings') return findings;
+      if (path.startsWith('/imaging/ai/dispatches/d1/findings')) return findings;
       return fixtures(path);
     });
     const mounted = mount(<ImagingAiWorkspace apiFetch={apiFetch} hospitalId="h-1" />);
@@ -145,7 +145,7 @@ describe('ImagingAiWorkspace', () => {
     await clickButton(resultDialog, 'Save result');
     await flush();
     await flush();
-    const resultCall = calls.find((call) => call.path === '/imaging/ai/dispatches/d1/result');
+    const resultCall = calls.find((call) => call.path.startsWith('/imaging/ai/dispatches/d1/result'));
     expect(JSON.parse(String(resultCall?.options?.body))).toEqual({
       status: 'SENT',
       detail: 'C-STORE accepted',
@@ -160,7 +160,7 @@ describe('ImagingAiWorkspace', () => {
     await clickButton(findingsDialog, 'Add finding');
     await flush();
     await flush();
-    const findingCall = calls.find((call) => call.path === '/imaging/ai/dispatches/d1/findings' && call.options?.method === 'POST');
+    const findingCall = calls.find((call) => call.path.startsWith('/imaging/ai/dispatches/d1/findings') && call.options?.method === 'POST');
     expect(JSON.parse(String(findingCall?.options?.body))).toEqual({
       summary: 'No acute abnormality.',
       critical: false,

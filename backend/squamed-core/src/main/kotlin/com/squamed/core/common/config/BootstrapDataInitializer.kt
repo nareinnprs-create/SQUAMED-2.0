@@ -88,10 +88,20 @@ class BootstrapDataInitializer(
     if (hospitalRepository.findFirstByOrderByCreatedAtAsc() != null) return
     hospitalRepository.save(
       Hospital(
-        name = "SQUAMED General Hospital",
+        name = "Squamed Health Group Corporate",
         code = "SQUAMED-MAIN",
-        country = "Qatar",
-        city = "Doha",
+        legalName = "Squamed Healthcare Private Limited",
+        country = "India",
+        region = "Maharashtra",
+        city = "Pune",
+        addressLine1 = "Survey No. 12, Baner Road, Baner",
+        postalCode = "411045",
+        phone = "+91 20 6720 4500",
+        email = "corporate@squamed.in",
+        licenseNumber = "NABH-2024-0451 / MMCHS Reg 2019-1187",
+        timezone = "Asia/Kolkata",
+        currency = "INR",
+        benchmarksOptIn = false,
       ),
     )
     logger.info { "Bootstrap hospital created: SQUAMED-MAIN" }

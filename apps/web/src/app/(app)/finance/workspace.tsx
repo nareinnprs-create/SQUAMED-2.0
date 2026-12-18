@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Button, ContentPanel, Input, PageHeader, Select, Stack, StatusIndicator,
   t,
 } from '@squamed/ui';
+import { useOptionalAuth } from '@squamed/auth';
 import { Can } from '@/components/can';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 import { DataTable } from '@/components/data-table';
@@ -43,6 +44,9 @@ const emptyJournalLine = (): JournalLineForm => ({
 });
 
 export function FinanceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: RequestInit) => Promise<T> }) {
+  const auth = useOptionalAuth();
+  const permissions = auth?.user?.permissions ?? [];
+  const canReadConsolidation = permissions.length === 0 || permissions.includes('finance:read:consolidation');
   const [period, setPeriod] = useState(() => localMonth());
   const [trialBalance, setTrialBalance] = useState<Row[] | Row | null>(null);
   const [pnl, setPnl] = useState<Row[] | Row | null>(null);
@@ -107,7 +111,7 @@ export function FinanceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Re
         apiFetch<Row[]>(`/finance/journals?period=${encodeURIComponent(period)}`).catch(() => [] as Row[]),
         apiFetch<Row[]>('/finance/accounts').catch(() => [] as Row[]),
         apiFetch<Row[]>('/finance/cost-centres').catch(() => [] as Row[]),
-        apiFetch<Row[]>('/finance/fx-rates').catch(() => [] as Row[]),
+        canReadConsolidation ? apiFetch<Row[]>('/finance/fx-rates').catch(() => [] as Row[]) : Promise.resolve([] as Row[]),
       ]);
       setTrialBalance(tb);
       setPnl(p);
@@ -124,7 +128,7 @@ export function FinanceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Re
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to load finance');
     }
-  }, [apiFetch, period]);
+  }, [apiFetch, period, canReadConsolidation]);
 
   useEffect(() => {
     void load();

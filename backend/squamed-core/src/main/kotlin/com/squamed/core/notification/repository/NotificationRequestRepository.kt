@@ -12,7 +12,7 @@ interface NotificationRequestRepository : JpaRepository<NotificationRequest, UUI
     """
     select r from NotificationRequest r
     where (:patientId is null or r.patientId = :patientId)
-      and ((:hospitalId is null and r.hospitalId is null) or r.hospitalId = :hospitalId)
+      and (:hospitalId is null or r.hospitalId = :hospitalId)
     order by r.createdAt desc
     """,
   )

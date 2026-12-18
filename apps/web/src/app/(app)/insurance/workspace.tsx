@@ -27,6 +27,32 @@ function fullName(patient: PatientSummary | null): string {
   return [patient.firstName, patient.lastName].filter(Boolean).join(' ') || patient.mrn || patient.id;
 }
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function withoutIds(rows: Row[]): Row[] {
+  return rows.map((row) => {
+    const out: Row = {};
+    for (const [key, value] of Object.entries(row)) {
+      if (value === null || value === undefined) continue;
+      if (typeof value === 'string' && UUID_RE.test(value)) continue;
+      if (Array.isArray(value)) {
+        out[key] = value.map((item) =>
+          item && typeof item === 'object'
+            ? Object.fromEntries(
+                Object.entries(item as Row).filter(
+                  ([, v]) => !(typeof v === 'string' && UUID_RE.test(v)),
+                ),
+              )
+            : item,
+        );
+        continue;
+      }
+      out[key] = value;
+    }
+    return out;
+  });
+}
+
 function downloadFile(name: string, content: string, type: string) {
   if (typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') return;
   const blob = new Blob([content], { type });
@@ -247,7 +273,12 @@ export function InsuranceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
   };
   const invoiceLabel = (row: Row) =>
     `${String(row.invoiceNumber ?? row.id)} — ${formatInr(row.totalInr as number | undefined)} (due ${formatInr(row.amountDueInr as number | undefined)}, ${String(row.status ?? '')})`;
-  const claimLabel = (row: Row) => `${String(row.claimNumber ?? row.id)} — ${String(row.status ?? '')}`;
+  const claimLabel = (row: Row) => `${String(row.claimNumber ?? 'Claim')} - ${String(row.status ?? '')}`;
+  const preauthLabel = (row: Row) => {
+    const policy = policies.find((p) => String(p.id) === String(row.policyId));
+    const base = policy ? policyLabel(policy) : 'Pre-authorisation';
+    return `${base} - ${String(row.status ?? '')} - ${formatInr(row.requestedAmount as number | undefined)}`;
+  };
 
   const policyInvoices = useMemo(() => {
     const found = policies.find((p) => String(p.id) === claimForm.policyId);
@@ -303,13 +334,13 @@ export function InsuranceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
             </div>
           ) : null}
           <div style={{ marginTop: 10 }}>
-            <DataTable rows={filteredPackages} empty="No scheme packages loaded." />
+            <DataTable rows={withoutIds(filteredPackages)} empty="No scheme packages loaded." />
           </div>
         </ContentPanel>
 
         <ContentPanel>
           <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Payers</h2>
-          <DataTable rows={payers} empty="No payers." />
+          <DataTable rows={withoutIds(payers)} empty="No payers." />
           <Can anyOf="insurance:manage:claim">
             <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end', marginTop: 12, flexWrap: 'wrap' }}>
               <div style={{ width: 120 }}>
@@ -343,7 +374,7 @@ export function InsuranceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
 
         <ContentPanel>
           <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Policies</h2>
-          <DataTable rows={policies} empty="No policies." />
+          <DataTable rows={withoutIds(policies)} empty="No policies." />
           <Can anyOf="insurance:manage:claim">
             <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end', marginTop: 12, flexWrap: 'wrap' }}>
               <div style={{ flex: 1, minWidth: 200 }}>
@@ -457,7 +488,7 @@ export function InsuranceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
 
         <ContentPanel>
           <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>{t('Pre-authorisation')}</h2>
-          <DataTable rows={preauth} empty="No pre-authorisation requests." />
+          <DataTable rows={withoutIds(preauth)} empty="No pre-authorisation requests." />
           <Can anyOf="insurance:manage:claim">
             <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end', marginTop: 12, flexWrap: 'wrap' }}>
               <div style={{ width: 300 }}>
@@ -489,7 +520,7 @@ export function InsuranceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
                     <option value="">Select request</option>
                     {preauth.map((row) => (
                       <option key={String(row.id)} value={String(row.id)}>
-                        {String(row.id)} — {String(row.status ?? '')} — {formatInr(row.requestedAmount as number | undefined)}
+                        {preauthLabel(row)}
                       </option>
                     ))}
                   </Select>
@@ -524,7 +555,7 @@ export function InsuranceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
 
         <ContentPanel>
           <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Claims</h2>
-          <DataTable rows={claims} empty="No claims." />
+          <DataTable rows={withoutIds(claims)} empty="No claims." />
           <Can anyOf="insurance:manage:claim">
             <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end', marginTop: 12, flexWrap: 'wrap' }}>
               <div style={{ width: 300 }}>

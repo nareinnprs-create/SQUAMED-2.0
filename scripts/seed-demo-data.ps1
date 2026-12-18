@@ -659,6 +659,54 @@ if ($patientToken -and $PatientMap.ContainsKey('P01')) {
   }
 }
 
+# --- QMS incidents/meetings and statutory registers (need patients) -----------
+$qmsSeedToken = DemoToken 'qms'
+if ($qmsSeedToken) {
+  $incidents = @(GetList '/qms/incidents' $qmsSeedToken)
+  if ($incidents.Count -eq 0) {
+    Api POST '/qms/incidents' @{
+      title = 'Fall in medical ward'; description = 'Patient slipped near bathroom; no injury sustained'
+      incidentType = 'fall'; severity = 'MEDIUM'; location = 'Medical Ward A'; patientId = $PatientMap['P09'].Id
+    } $qmsSeedToken | Out-Null
+    Bump 'qmsIncidentsCreated'
+  }
+  $meetings = @(GetList '/qms/meetings' $qmsSeedToken)
+  if ($meetings.Count -eq 0) {
+    Api POST '/qms/meetings' @{
+      title = 'Monthly Quality & Safety Committee'; committee = 'Quality & Safety'
+      scheduledOn = (Get-Date).AddDays(-5).ToString('yyyy-MM-dd'); agenda = 'NABH indicators, incidents and CAPA review'
+    } $qmsSeedToken | Out-Null
+    Bump 'qmsMeetingsCreated'
+  }
+  $mlcs = @(GetList '/statutory/mlc' $qmsSeedToken)
+  if ($mlcs.Count -eq 0 -and $PatientMap.ContainsKey('P03')) {
+    Api POST '/statutory/mlc' @{
+      patientId = $PatientMap['P03'].Id; caseNumber = 'MLC-2026-01'; policeStation = 'Baner Police Station'
+      firNumber = 'FIR-2026-014'; broughtBy = 'Police constable'; injuryType = 'Road traffic accident - blunt trauma'
+      informedPoliceAt = (Get-Date).AddDays(-1).ToUniversalTime().ToString('o'); notes = 'Patient brought by ambulance after RTA'
+    } $qmsSeedToken | Out-Null
+    Bump 'statutoryMlcCreated'
+  }
+  $births = @(GetList '/statutory/births' $qmsSeedToken)
+  if ($births.Count -eq 0 -and $PatientMap.ContainsKey('P04')) {
+    Api POST '/statutory/births' @{
+      motherPatientId = $PatientMap['P04'].Id; registrationNumber = 'BR-2026-001'; babySex = 'FEMALE'
+      birthAt = (Get-Date).AddDays(-2).ToUniversalTime().ToString('o'); weightGrams = 2800
+      deliveryType = 'Normal vaginal delivery'; informant = 'Mother'
+    } $qmsSeedToken | Out-Null
+    Bump 'statutoryBirthsCreated'
+  }
+  $deaths = @(GetList '/statutory/deaths' $qmsSeedToken)
+  if ($deaths.Count -eq 0 -and $PatientMap.ContainsKey('P07')) {
+    Api POST '/statutory/deaths' @{
+      patientId = $PatientMap['P07'].Id; registrationNumber = 'DR-2026-001'
+      deathAt = (Get-Date).AddDays(-4).ToUniversalTime().ToString('o'); immediateCause = 'Acute respiratory failure'
+      antecedentCause = 'COPD exacerbation'; manner = 'Natural'; informant = 'Spouse'
+    } $qmsSeedToken | Out-Null
+    Bump 'statutoryDeathsCreated'
+  }
+}
+
 # --- Pune OPD journeys --------------------------------------------------------
 if ($PatientMap.ContainsKey('P01')) {
   $p = $PatientMap['P01']; $c = $CtxMap['DEMO']
@@ -1280,7 +1328,8 @@ if ($kitchenToken) {
       if ($r) { Bump 'menuItemsCreated' }
     }
   }
-  $todayIso = (Get-Date).ToString('yyyy-MM-dd')
+  # IST date: the kitchen UI defaults to the browser's local (Asia/Kolkata) date.
+  $todayIso = [DateTime]::UtcNow.AddHours(5).AddMinutes(30).ToString('yyyy-MM-dd')
   foreach ($meal in @('LUNCH', 'DINNER')) {
     $prod = @(GetList "/kitchen/production?productionDate=$todayIso&meal=$meal" $kitchenToken)
     if ($prod.Count -eq 0) {
@@ -1462,6 +1511,37 @@ if ($listing) {
     }
   }
 }
+# --- Developer app + agent with eval (tenant-bound to DEMO) -------------------
+if ($developer) {
+  $devApps = @(GetList "/developer/apps?developerId=$($developer.id)" $script:AdminToken)
+  $devApp = $devApps | Where-Object { $_.name -eq 'Squamed Imaging Lab App' } | Select-Object -First 1
+  if (-not $devApp) {
+    $devApp = Api POST '/developer/apps' @{
+      developerId = $developer.id; hospitalId = $demoHospitalId; name = 'Squamed Imaging Lab App'
+      description = 'Reference app for chest X-ray AI triage'; scopes = @('patient:read:patient', 'imaging:read:ai', 'imaging:manage:ai')
+    } $script:AdminToken
+    if ($devApp) { Bump 'developerAppsCreated' }
+  }
+  if ($devApp) {
+    $agents = @(GetList "/agent-sdk/agents?appId=$($devApp.id)" $script:AdminToken)
+    $agent = $agents | Where-Object { $_.code -eq 'CHEST-TRIAGE-AGENT' } | Select-Object -First 1
+    if (-not $agent) {
+      $agent = Api POST '/agent-sdk/agents' @{
+        appId = $devApp.id; code = 'CHEST-TRIAGE-AGENT'; name = 'Chest X-ray Triage Agent'
+        description = 'Reviews chest X-ray dispatches and drafts findings'; tools = @('ping', 'create_task')
+      } $script:AdminToken
+    }
+    if ($agent) {
+      $evals = @(GetList "/agent-sdk/agents/$($agent.id)/evals" $script:AdminToken)
+      if ($evals.Count -eq 0) {
+        Api POST "/agent-sdk/agents/$($agent.id)/evals" @{ casesPassed = 20; casesTotal = 20; suiteName = 'seed-chest-ai'; notes = 'Seed evaluation' } $script:AdminToken | Out-Null
+      }
+      if ($agent.status -ne 'ACTIVE') { Api POST "/agent-sdk/agents/$($agent.id)/activate" @{} $script:AdminToken | Out-Null }
+      Bump 'developerAgentsSeeded'
+    }
+  }
+}
+
 $dataset = @(GetList '/ai/evals/datasets' $script:AdminToken) | Where-Object { $_.code -eq 'COMMAND-SMOKE' } | Select-Object -First 1
 if (-not $dataset) {
   $created = Api POST '/ai/evals/datasets' @{

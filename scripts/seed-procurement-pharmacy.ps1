@@ -9,8 +9,8 @@
 
 param(
   [string]$Base = 'http://localhost:8080',
-  [string]$AdminEmail = 'admin@squamed.local',
-  [string]$AdminPassword = 'Admin@12345'
+  [string]$AdminEmail = 'procurement@demo.squamed.local',
+  [string]$AdminPassword = 'Demo@12345'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -40,28 +40,17 @@ if (-not $vendor) {
       contactPerson = 'Demo Desk'
       phone = '020-00000000'
       email = 'vendor@demo.squamed.local'
-      taxId = 'DEMO-GSTIN'
+      taxId = '27AABCV1234C1Z5'
     } $token).data
   Write-Output "Created vendor $($vendor.code)"
 } else {
   Write-Output "Vendor $($vendor.code) already exists"
 }
 
-$drugs = (Api GET '/master-data/drugs?search=PARA-DEMO&size=10' $null $token).data
-$drug = $drugs | Where-Object { $_.code -eq 'PARA-DEMO' } | Select-Object -First 1
-if (-not $drug) {
-  $drug = (Api POST '/master-data/drugs' @{
-      code = 'PARA-DEMO'
-      name = 'Paracetamol 500mg'
-      category = 'General'
-      unit = 'tab'
-      schedule = 'OTC'
-      isActive = $true
-    } $token).data
-  Write-Output "Created drug $($drug.code)"
-} else {
-  Write-Output "Drug $($drug.code) already exists"
-}
+$drugs = (Api GET '/master-data/drugs?search=PARA-500&size=10' $null $token).data
+$drug = $drugs | Where-Object { $_.code -eq 'PARA-500' } | Select-Object -First 1
+if (-not $drug) { throw 'Master drug PARA-500 not found - run scripts/seed-demo-master.ps1 first.' }
+Write-Output "Using drug $($drug.code) - $($drug.name)"
 
 $requisitions = (Api GET '/ops/procurement/requisitions' $null $token).data
 $existing = $requisitions | Where-Object { $_.notes -eq 'Seed: pharmacy GRN demo' } | Select-Object -First 1

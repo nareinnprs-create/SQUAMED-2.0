@@ -13,6 +13,7 @@ import { MarketplaceWorkspace } from './workspace';
 interface HospitalOption {
   id: string;
   name: string;
+  code?: string;
 }
 
 export default function MarketplacePage() {
@@ -31,7 +32,8 @@ export default function MarketplacePage() {
     apiFetch<HospitalOption[]>('/hospital-config/hospitals')
       .then((hospitals) => {
         if (!cancelled && Array.isArray(hospitals) && hospitals.length > 0) {
-          setHospitalId(hospitals[0].id);
+          const preferred = hospitals.find((h) => h.code === 'DEMO') ?? hospitals[0];
+          setHospitalId(preferred.id);
         }
       })
       .catch(() => undefined);

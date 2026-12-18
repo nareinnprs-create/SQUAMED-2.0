@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Button, ContentPanel, Input, PageHeader, Select, Stack, StatusIndicator,
   t,
 } from '@squamed/ui';
+import { useOptionalAuth } from '@squamed/auth';
 import { Can } from '@/components/can';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 import { DataTable } from '@/components/data-table';
@@ -42,6 +43,9 @@ function asRows(value: unknown): Row[] {
 }
 
 export function GroupWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: RequestInit) => Promise<T> }) {
+  const auth = useOptionalAuth();
+  const permissions = auth?.user?.permissions ?? [];
+  const canManageGroup = permissions.length === 0 || permissions.includes('group:manage:group');
   const [groups, setGroups] = useState<Row[]>([]);
   const [groupId, setGroupId] = useState('');
   const [from, setFrom] = useState(() => `${localMonth()}-01`);
@@ -95,18 +99,20 @@ export function GroupWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Requ
         if (current && list.some((g) => String(g.id) === current)) return current;
         return list.length > 0 ? String(list[0].id ?? '') : '';
       });
-      const groupDirectory = await apiFetch<Row[]>('/group/hospitals').catch(() => [] as Row[]);
-      const all = asRows(groupDirectory);
-      if (all.length > 0) {
-        setAllHospitals(all);
-      } else {
-        const fallback = await apiFetch<Row[]>('/hospital-config/hospitals').catch(() => [] as Row[]);
-        setAllHospitals(asRows(fallback));
+      if (canManageGroup) {
+        const groupDirectory = await apiFetch<Row[]>('/group/hospitals').catch(() => [] as Row[]);
+        const all = asRows(groupDirectory);
+        if (all.length > 0) {
+          setAllHospitals(all);
+        } else {
+          const fallback = await apiFetch<Row[]>('/hospital-config/hospitals').catch(() => [] as Row[]);
+          setAllHospitals(asRows(fallback));
+        }
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to load groups');
     }
-  }, [apiFetch]);
+  }, [apiFetch, canManageGroup]);
 
   useEffect(() => {
     void loadGroups();

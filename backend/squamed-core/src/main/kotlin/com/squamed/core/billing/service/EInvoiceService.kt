@@ -138,7 +138,7 @@ class EInvoiceService(
         .digest("${invoice.invoiceNumber}|${profile?.gstin ?: ""}|$now".toByteArray())
         .joinToString("") { "%02x".format(it.toInt() and 0xff) }
         .uppercase()
-    val irn = digest + digest.take(32)
+    val irn = digest
     val ackNo = "SANDBOX-" + digest.take(12)
     val responseJson =
       objectMapper.valueToTree<JsonNode>(

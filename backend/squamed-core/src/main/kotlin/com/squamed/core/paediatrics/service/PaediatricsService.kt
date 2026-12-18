@@ -98,7 +98,13 @@ class PaediatricsService(
   fun listOpdVisits(
     patientId: UUID?,
     hospitalId: UUID?,
-  ): List<PaediatricOpdVisitView> = opdVisitRepository.list(hospitalId, patientId).map { PaediatricOpdVisitView.from(it) }
+  ): List<PaediatricOpdVisitView> =
+    opdVisitRepository.list(hospitalId, patientId).map { entity ->
+      val view = PaediatricOpdVisitView.from(entity)
+      val hid = view.hospitalId
+      val pid = view.patientId
+      if (hid != null && pid != null) view.copy(immunisationSummary = immunisationSummary(pid, hid)) else view
+    }
 
   // --- Immunisation ----------------------------------------------------------
 

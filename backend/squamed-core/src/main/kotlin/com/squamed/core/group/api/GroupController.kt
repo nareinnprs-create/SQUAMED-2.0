@@ -30,7 +30,11 @@ class GroupController(
   private val referralService: GroupReferralService,
   private val intelligence: com.squamed.core.group.service.GroupIntelligenceService,
   private val tenantResolver: TenantResolver,
+  private val permissionEvaluator: com.squamed.core.identity.security.SquamedPermissionEvaluator,
 ) {
+  private fun isGroupAdmin(principal: SquamedPrincipal): Boolean =
+    permissionEvaluator.hasRole(principal, "GROUP_ADMIN") || permissionEvaluator.hasRole(principal, "SYSTEM_ADMIN")
+
   // H4.1: capacity across the group, and where a patient should go next.
   @GetMapping("/groups/{id}/intelligence")
   @RequiresPermission("group:read:group")
@@ -106,7 +110,9 @@ class GroupController(
   ): ApiResponse<ConfigResolveView> {
     val own = principal.hospitalId
     val effective =
-      if (own != null && hospitalId != null && hospitalId != own) {
+      if (isGroupAdmin(principal) && hospitalId != null) {
+        hospitalId
+      } else if (own != null && hospitalId != null && hospitalId != own) {
         val context = groupService.contextForHospital(own)
         if (context?.hospitalIds?.contains(hospitalId) != true) {
           throw AccessDeniedException("GROUP_ACCESS_DENIED: hospital not in group")
@@ -166,7 +172,15 @@ class GroupController(
     @PathVariable id: UUID,
     @RequestBody dto: ReferralStatusDto,
     @AuthenticationPrincipal principal: SquamedPrincipal,
-  ): ApiResponse<ReferralView> = ApiResponse.ok(referralService.decide(id, dto.status, principal.userId, principal.hospitalId))
+  ): ApiResponse<ReferralView> =
+    ApiResponse.ok(
+      referralService.decide(
+        id,
+        dto.status,
+        principal.userId,
+        if (isGroupAdmin(principal)) null else principal.hospitalId,
+      ),
+    )
 
   @GetMapping("/referrals")
   @RequiresPermission("group:read:group")

@@ -124,6 +124,32 @@ if (-not $group) {
 foreach ($key in $H.Keys) {
   Api POST "/group/groups/$($group.id)/hospitals/$($H[$key].Id)" @{} $adminToken | Out-Null
 }
+# Default group policy documents so the group screen can resolve a config out of the box.
+if ($group) {
+  $groupConfigs = @(
+    @{ type = 'working-hours'; content = @{ timezone = 'Asia/Kolkata'; days = @(
+          @{ day = 'mon'; open = '09:00'; close = '17:00' },
+          @{ day = 'tue'; open = '09:00'; close = '17:00' },
+          @{ day = 'wed'; open = '09:00'; close = '17:00' },
+          @{ day = 'thu'; open = '09:00'; close = '17:00' },
+          @{ day = 'fri'; open = '09:00'; close = '17:00' },
+          @{ day = 'sat'; open = '09:00'; close = '14:00' }
+        ) } },
+    @{ type = 'holidays'; content = @{ year = 2026; holidays = @(
+          @{ date = '2026-01-26'; name = 'Republic Day' },
+          @{ date = '2026-08-15'; name = 'Independence Day' },
+          @{ date = '2026-10-02'; name = 'Gandhi Jayanti' }
+        ) } },
+    @{ type = 'shifts'; content = @{ shifts = @(
+          @{ name = 'Morning'; start = '08:00'; end = '16:00' },
+          @{ name = 'Evening'; start = '16:00'; end = '00:00' },
+          @{ name = 'Night'; start = '00:00'; end = '08:00' }
+        ) } }
+  )
+  foreach ($cfg in $groupConfigs) {
+    Api PUT "/group/groups/$($group.id)/config" $cfg $adminToken | Out-Null
+  }
+}
 
 # --- branch staff logins (role-scoped tenants so branch data is created in the branch) ----
 $branchUserSpecs = @(
@@ -544,7 +570,20 @@ $diagSpecs = @(
   @{ Code = 'S72.0'; Name = 'Fracture of neck of femur'; Chapter = 'Injury' },
   @{ Code = 'E11.65'; Name = 'Type 2 diabetes mellitus with hyperglycaemia'; Chapter = 'Endocrine' },
   @{ Code = 'C50.9'; Name = 'Malignant neoplasm of breast, unspecified'; Chapter = 'Neoplasms' },
-  @{ Code = 'K80.2'; Name = 'Calculus of gallbladder without cholecystitis'; Chapter = 'Digestive' }
+  @{ Code = 'K80.2'; Name = 'Calculus of gallbladder without cholecystitis'; Chapter = 'Digestive' },
+  @{ Code = 'I10'; Name = 'Essential (primary) hypertension'; Chapter = 'Circulatory' },
+  @{ Code = 'I25.9'; Name = 'Chronic ischaemic heart disease, unspecified'; Chapter = 'Circulatory' },
+  @{ Code = 'E11.9'; Name = 'Type 2 diabetes mellitus without complications'; Chapter = 'Endocrine' },
+  @{ Code = 'E03.9'; Name = 'Hypothyroidism, unspecified'; Chapter = 'Endocrine' },
+  @{ Code = 'G43.909'; Name = 'Migraine, unspecified, without status migrainosus'; Chapter = 'Nervous' },
+  @{ Code = 'H66.90'; Name = 'Otitis media, unspecified'; Chapter = 'Ear' },
+  @{ Code = 'J02.9'; Name = 'Acute pharyngitis, unspecified'; Chapter = 'Respiratory' },
+  @{ Code = 'J06.9'; Name = 'Acute upper respiratory infection, unspecified'; Chapter = 'Respiratory' },
+  @{ Code = 'J44.9'; Name = 'Chronic obstructive pulmonary disease, unspecified'; Chapter = 'Respiratory' },
+  @{ Code = 'J45.909'; Name = 'Unspecified asthma, uncomplicated'; Chapter = 'Respiratory' },
+  @{ Code = 'R50.9'; Name = 'Fever, unspecified'; Chapter = 'Symptoms' },
+  @{ Code = 'Z00.0'; Name = 'Encounter for general adult medical examination'; Chapter = 'Factors' },
+  @{ Code = 'Z33.1'; Name = 'Pregnant state, incidental'; Chapter = 'Factors' }
 )
 $existingDiag = @(GetList '/master-data/diagnosis-codes?size=500' $adminToken)
 $diagCodes = @{}; foreach ($d in $existingDiag) { if ($d.code) { $diagCodes[$d.code] = $true } }
@@ -658,7 +697,7 @@ foreach ($key in $H.Keys) {
   $tariffCodes = @{}; foreach ($t in $tariffs) { if ($t.code) { $tariffCodes[$t.code] = $t } }
   foreach ($t in $tariffSpecs) {
     if (-not $tariffCodes.ContainsKey($t.Code)) {
-      $r = Api POST '/billing/tariffs' @{ hospitalId = $hosp.Id; code = $t.Code; name = $t.Name; category = $t.Cat; priceInr = $t.Price; insuranceApplicable = $true } $billToken
+      $r = Api POST '/billing/tariffs' @{ hospitalId = $hosp.Id; code = $t.Code; name = $t.Name; category = $t.Cat; priceInr = $t.Price; insuranceApplicable = $true; hsnCode = $(if ($t.Cat -eq 'room') { '9963' } elseif ($t.Cat -eq 'lab') { '9993' } else { '9993' }) } $billToken
       if ($r) { Bump 'tariffsCreated' }
     }
   }

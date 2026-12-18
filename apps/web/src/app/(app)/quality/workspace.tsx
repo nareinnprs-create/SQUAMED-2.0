@@ -457,7 +457,9 @@ export function QualityWorkspace({
       <Stack gap={16}>
         <DpdpPanel apiFetch={apiFetch} />
 
-        <AbdmPanel apiFetch={apiFetch} />
+        <Can anyOf="abdm:read:abdm">
+          <AbdmPanel apiFetch={apiFetch} />
+        </Can>
 
         <ContentPanel>
           <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end', marginBottom: 12, flexWrap: 'wrap' }}>

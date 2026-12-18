@@ -90,6 +90,8 @@ export function ImagingAiWorkspace({
   apiFetch: <T>(p: string, o?: RequestInit) => Promise<T>;
   hospitalId?: string;
 }) {
+  const withHospital = (path: string) =>
+    hospitalId ? `${path}${path.includes('?') ? '&' : '?'}hospitalId=${encodeURIComponent(hospitalId)}` : path;
   const [routes, setRoutes] = useState<RouteDto[]>([]);
   const [dispatches, setDispatches] = useState<DispatchDto[]>([]);
   const [listings, setListings] = useState<ListingDto[]>([]);
@@ -101,8 +103,8 @@ export function ImagingAiWorkspace({
   const load = useCallback(async () => {
     try {
       const [routeList, dispatchList, listingList, orderList, installList] = await Promise.all([
-        apiFetch<RouteDto[]>('/imaging/ai/routes').catch(() => [] as RouteDto[]),
-        apiFetch<DispatchDto[]>('/imaging/ai/dispatches').catch(() => [] as DispatchDto[]),
+        apiFetch<RouteDto[]>(withHospital('/imaging/ai/routes')).catch(() => [] as RouteDto[]),
+        apiFetch<DispatchDto[]>(withHospital('/imaging/ai/dispatches')).catch(() => [] as DispatchDto[]),
         apiFetch<ListingDto[]>('/marketplace/listings?type=IMAGING_AI').catch(() => [] as ListingDto[]),
         apiFetch<RadOrder[]>('/radiology/worklist').catch(() => [] as RadOrder[]),
         hospitalId
@@ -182,7 +184,7 @@ export function ImagingAiWorkspace({
     setRouteBusy(true);
     setRouteError(null);
     try {
-      await apiFetch('/imaging/ai/routes', {
+      await apiFetch(withHospital('/imaging/ai/routes'), {
         method: 'POST',
         body: JSON.stringify({
           listingId: routeForm.listingId,
@@ -227,7 +229,7 @@ export function ImagingAiWorkspace({
     setDispatchBusy(true);
     setDispatchError(null);
     try {
-      await apiFetch('/imaging/ai/dispatches', { method: 'POST', body: JSON.stringify({ radOrderId }) });
+      await apiFetch(withHospital('/imaging/ai/dispatches'), { method: 'POST', body: JSON.stringify({ radOrderId }) });
       setDispatchOpen(false);
       setRadOrderId('');
       setNotice('Study dispatched to AI');
@@ -256,7 +258,7 @@ export function ImagingAiWorkspace({
     setResultBusy(true);
     setResultError(null);
     try {
-      await apiFetch(`/imaging/ai/dispatches/${encodeURIComponent(resultTarget.id)}/result`, {
+      await apiFetch(withHospital(`/imaging/ai/dispatches/${encodeURIComponent(resultTarget.id)}/result`), {
         method: 'POST',
         body: JSON.stringify({
           status: resultForm.status,
@@ -290,7 +292,7 @@ export function ImagingAiWorkspace({
     setCritical(false);
     setFindingsError(null);
     try {
-      const result = await apiFetch<Finding[]>(`/imaging/ai/dispatches/${encodeURIComponent(dispatch.id)}/findings`);
+      const result = await apiFetch<Finding[]>(withHospital(`/imaging/ai/dispatches/${encodeURIComponent(dispatch.id)}/findings`));
       setFindings(Array.isArray(result) ? result : []);
     } catch (e) {
       setFindings([]);
@@ -315,7 +317,7 @@ export function ImagingAiWorkspace({
     setFindingBusy(true);
     setFindingsError(null);
     try {
-      await apiFetch(`/imaging/ai/dispatches/${encodeURIComponent(findingsTarget.id)}/findings`, {
+      await apiFetch(withHospital(`/imaging/ai/dispatches/${encodeURIComponent(findingsTarget.id)}/findings`), {
         method: 'POST',
         body: JSON.stringify({
           summary: summary.trim(),
@@ -324,7 +326,7 @@ export function ImagingAiWorkspace({
         }),
       });
       const refreshed = await apiFetch<Finding[]>(
-        `/imaging/ai/dispatches/${encodeURIComponent(findingsTarget.id)}/findings`,
+        withHospital(`/imaging/ai/dispatches/${encodeURIComponent(findingsTarget.id)}/findings`),
       );
       setFindings(Array.isArray(refreshed) ? refreshed : []);
       setSummary('');

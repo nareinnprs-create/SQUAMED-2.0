@@ -34,9 +34,9 @@ class Hospital(
   @Column(name = "license_number", length = 150)
   var licenseNumber: String? = null,
   @Column(name = "timezone", nullable = false, length = 50)
-  var timezone: String = "UTC",
+  var timezone: String = "Asia/Kolkata",
   @Column(name = "currency", nullable = false, length = 10)
-  var currency: String = "USD",
+  var currency: String = "INR",
   @Column(name = "status", nullable = false, length = 20)
   var status: String = "active",
   // H4.2: a hospital opts in before its numbers appear on the anonymised benchmark board.

@@ -249,6 +249,7 @@ export function MaternityWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
   const auth = useOptionalAuth();
   const permissions = auth?.user?.permissions ?? [];
   const canReadPatients = permissions.length === 0 || permissions.includes('patient:read:patient');
+  const canReadIpd = permissions.length === 0 || permissions.includes('ipd:read:admission');
 
   const [tab, setTab] = useState<'anc' | 'labour' | 'postnatal' | 'nicu'>('anc');
   const [registrations, setRegistrations] = useState<AncRegistration[]>([]);
@@ -275,7 +276,9 @@ export function MaternityWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
         apiFetch<PostnatalRecord[]>('/maternity/postnatal-care').catch(() => [] as PostnatalRecord[]),
         apiFetch<MaternityDischarge[]>('/maternity/discharges').catch(() => [] as MaternityDischarge[]),
         apiFetch<NicuAdmission[]>('/maternity/nicu-admissions').catch(() => [] as NicuAdmission[]),
-        apiFetch<Array<{ id: string; patientId: string; patientName?: string | null }>>('/admissions?status=admitted').catch(() => []),
+        canReadIpd
+          ? apiFetch<Array<{ id: string; patientId: string; patientName?: string | null }>>('/admissions?status=admitted').catch(() => [])
+          : Promise.resolve([]),
       ]);
       setRegistrations(regs ?? []);
       setLabours(labs ?? []);
@@ -288,7 +291,7 @@ export function MaternityWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to load maternity records');
     }
-  }, [apiFetch]);
+  }, [apiFetch, canReadIpd]);
 
   useEffect(() => {
     void load();

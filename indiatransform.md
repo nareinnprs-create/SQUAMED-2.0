@@ -212,3 +212,14 @@ touches have a measured number.
 - Found in the pass: the app shell calls GET /entitlements on every page load, but V113 granted entitlement:read:plan only to SYSTEM_ADMIN/HOSPITAL_ADMIN, so 35 seats got a 403 console error on every page. V166 grants read to every role; reception /entitlements now 200.
 - Found in the pass: the AI screen fetched /agent-sdk/agents for every seat (403 for non-developer seats); the fetch is now gated by agent-sdk:read:agent.
 - Deployed API 4166057f and web 74543243. Contract unchanged (no endpoint/DTO change). UI smoke re-run 17/17 with no filtered errors.
+
+### Session 19 - all 35 seats swept in the hosted browser; every visible page clean
+- scripts/verify-ui-all-seats.mjs logs in as each of the 35 demo seats, reads that seat's own sidebar links and opens every page (384 page loads): zero failed API calls, zero page errors, zero console errors, zero broken/redirected pages after the fixes below.
+- Found and fixed on the first pass (23 real findings, plus one sweep race):
+  - Group screen called /group/{id}/directory|intelligence|benchmarks instead of /group/groups/{id}/...; consolidation asked for QAR with no FX rate -> now asks for INR, and the date range uses local dates (no UTC day slip).
+  - BI screen requested /bi/dashboards/{ROLE} for admin/auditor roles that have no dashboard definition -> non-executive roles fall back to the CEO dashboard; default period uses local month.
+  - Ward and theatre looked up patient names for every row, giving CSSD and kitchen 403s -> the lookup is skipped unless the seat has patient:read:patient (falls back to the short patient id).
+  - Wallboard fetched the ED and theatre panels for seats without ops/surgery read -> each panel is fetched only with its own permission.
+  - Reception's doctor picker hit /queue/doctors, which required queue:read:queue and 403'd for contact centre and hospital admin -> endpoint now rides reception:read:visit (its only caller).
+  - radiology.tech appeared to have no sidebar links only because the sweep read the nav before the shell finished loading; the sweep now waits for the sidebar and drops the /dashboard probe for seats without that link.
+- Deployed API 7a42689f and web 6ca1eaf0. verify-audit-fixes.mjs still 23/23.

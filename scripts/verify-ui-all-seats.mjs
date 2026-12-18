@@ -11,6 +11,7 @@ import { chromium } from '@playwright/test';
 const WEB = 'https://squamed-2.opraiz.com';
 const API = 'https://api.squamed-2.opraiz.com/api/v1';
 const PASSWORD = 'Demo@12345';
+const CONCURRENCY = 3;
 
 const SEATS = [
   'hospital.admin@demo.squamed.local',
@@ -99,17 +100,20 @@ function addFinding(key, seat, page) {
 let pagesChecked = 0;
 const seatSummaries = [];
 
-for (const seat of seats) {
+async function sweepSeat(seat) {
   const label = seat.split('@')[0];
   let session;
   try {
     session = await login(seat);
   } catch (e) {
     addFinding(`LOGIN FAILED: ${e.message}`, label, '/');
-    continue;
+    console.log(`[fail] ${label}: login`);
+    return;
   }
   const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
   const page = await context.newPage();
+  page.setDefaultTimeout(15000);
+  page.setDefaultNavigationTimeout(45000);
   let current = { route: '/dashboard', api: [], console: [], pageErrors: [] };
   page.on('response', (r) => {
     if (!r.url().includes('/api/v1/')) return;
@@ -139,14 +143,15 @@ for (const seat of seats) {
       await page.goto(`${WEB}/dashboard`, { waitUntil: 'domcontentloaded', timeout: 60000 });
     }
     await page.locator('nav[aria-label="Sidebar navigation"]').waitFor({ timeout: 20000 }).catch(() => {});
-    await page.waitForTimeout(500);
+    await page.waitForTimeout(400);
     const hrefs = await page
       .locator('nav[aria-label="Sidebar navigation"] a[href]')
       .evaluateAll((els) => [...new Set(els.map((el) => el.getAttribute('href')).filter(Boolean))]);
     const routes = [...new Set(hrefs)];
     if (routes.length === 0) {
       addFinding('NO SIDEBAR LINKS', label, '/dashboard');
-      continue;
+      console.log(`[fail] ${label}: no sidebar links`);
+      return;
     }
 
     for (const route of routes) {
@@ -161,9 +166,9 @@ for (const seat of seats) {
           resp = await page.goto(`${WEB}${route}`, { waitUntil: 'domcontentloaded', timeout: 45000 });
         }
         status = resp?.status() ?? 0;
-        await page.waitForTimeout(900);
-        await page.waitForLoadState('networkidle', { timeout: 4000 }).catch(() => {});
-        await page.waitForTimeout(250);
+        await page.waitForTimeout(700);
+        await page.waitForLoadState('networkidle', { timeout: 2500 }).catch(() => {});
+        await page.waitForTimeout(150);
       } catch (e) {
         addFinding(`NAV ERROR: ${e.message.split('\n')[0].slice(0, 120)}`, label, route);
         continue;
@@ -180,12 +185,24 @@ for (const seat of seats) {
       for (const err of new Set(current.console)) addFinding(`CONSOLE ${err}`, label, route);
     }
     seatSummaries.push(`${label}: ${routes.length} page(s)`);
+    console.log(`[done] ${label}: ${routes.length} page(s)`);
   } catch (e) {
     addFinding(`SEAT ERROR: ${e.message.split('\n')[0].slice(0, 120)}`, label, '/');
+    console.log(`[fail] ${label}: ${e.message.split('\n')[0].slice(0, 80)}`);
   } finally {
     await context.close();
   }
 }
+
+const queue = [...seats];
+await Promise.all(
+  Array.from({ length: Math.min(CONCURRENCY, queue.length) }, async () => {
+    while (queue.length > 0) {
+      const seat = queue.shift();
+      await sweepSeat(seat);
+    }
+  }),
+);
 
 await browser.close();
 
@@ -198,7 +215,7 @@ if (findings.size === 0) {
   for (const [key, entry] of [...findings.entries()].sort((a, b) => b[1].seats.size - a[1].seats.size)) {
     const seatList = [...entry.seats].sort();
     const pageList = [...entry.pages].sort();
-    console.log(`  ${key} — ${seatList.length} seat(s): ${seatList.join(',')} — page(s): ${pageList.join(',')}`);
+    console.log(`  ${key} - ${seatList.length} seat(s): ${seatList.join(',')} - page(s): ${pageList.join(',')}`);
   }
   process.exitCode = 1;
 }

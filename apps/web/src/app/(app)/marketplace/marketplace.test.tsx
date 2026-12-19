@@ -159,6 +159,21 @@ describe('MarketplaceWorkspace', () => {
     view.unmount();
   });
 
+  it('skips the developer-accounts call for seats without developer access', async () => {
+    const { apiFetch, calls } = fixtureApi((path) => {
+      if (path === '/marketplace/listings') return [listing];
+      if (path.startsWith('/marketplace/installs')) return [];
+      if (path === '/developer/accounts') return [{ id: 'dev-1', name: 'Northwind', status: 'ACTIVE' }];
+      return null;
+    });
+    const view = mount(<MarketplaceWorkspace apiFetch={apiFetch} hospitalId="h-1" canReadDevelopers={false} />);
+    await flush();
+
+    expect(textIncludes(view.container, 'Ward agent')).toBe(true);
+    expect(calls.some((call) => call.path === '/developer/accounts')).toBe(false);
+    view.unmount();
+  });
+
   it('installs a published listing for the hospital and refreshes the installed list', async () => {
     let installed: InstallDto[] = [];
     const { apiFetch, calls } = fixtureApi((path, options) => {

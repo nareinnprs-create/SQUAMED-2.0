@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 import { ContentPanel, PageHeader, StatusIndicator,
   t,
 } from '@squamed/ui';
-import { useAuth } from '@squamed/auth';
+import { useAuth, usePermission } from '@squamed/auth';
 import { useApi } from '@/lib/use-api';
 import { useShellStore } from '@/lib/shell-store';
 import { hospitalIdFromToken } from '@/components/shell/hospital-selector';
@@ -19,6 +19,7 @@ interface HospitalOption {
 export default function MarketplacePage() {
   const { apiFetch, isReady } = useApi();
   const { accessToken } = useAuth();
+  const canReadDevelopers = usePermission('developer:read:app');
   const storeHospitalId = useShellStore((state) => state.hospitalId);
   const setHospitalId = useShellStore((state) => state.setHospitalId);
   const pinnedHospitalId = hospitalIdFromToken(accessToken);
@@ -62,7 +63,7 @@ export default function MarketplacePage() {
         title={t('Marketplace')}
         description={t('Certified listings a hospital can install: agents, connectors, packs.')}
       />
-      <MarketplaceWorkspace apiFetch={apiFetch} hospitalId={hospitalId} />
+      <MarketplaceWorkspace apiFetch={apiFetch} hospitalId={hospitalId} canReadDevelopers={canReadDevelopers} />
     </div>
   );
 }

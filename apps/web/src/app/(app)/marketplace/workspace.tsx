@@ -206,9 +206,11 @@ function Panel({
 export function MarketplaceWorkspace({
   apiFetch,
   hospitalId,
+  canReadDevelopers = true,
 }: {
   apiFetch: ApiFetch;
   hospitalId: string;
+  canReadDevelopers?: boolean;
 }) {
   const [listings, setListings] = useState<ListingDto[]>([]);
   const [installs, setInstalls] = useState<InstallDto[]>([]);
@@ -230,7 +232,7 @@ export function MarketplaceWorkspace({
           hospitalId
             ? apiFetch<InstallDto[]>(`/marketplace/installs?hospitalId=${encodeURIComponent(hospitalId)}`)
             : Promise.resolve([] as InstallDto[]),
-          apiFetch<DeveloperDto[]>('/developer/accounts'),
+          canReadDevelopers ? apiFetch<DeveloperDto[]>('/developer/accounts') : Promise.resolve([] as DeveloperDto[]),
         ]);
         setListings(Array.isArray(published) ? published : []);
         setInstalls(Array.isArray(installed) ? installed : []);
@@ -242,7 +244,7 @@ export function MarketplaceWorkspace({
         if (!silent) setLoading(false);
       }
     },
-    [apiFetch, hospitalId],
+    [apiFetch, hospitalId, canReadDevelopers],
   );
 
   useEffect(() => {
@@ -448,9 +450,11 @@ export function MarketplaceWorkspace({
         title="Listings"
         action={
           <Can anyOf="marketplace:manage:listing">
-            <Button variant="secondary" onClick={() => openSubmit()}>
-              Submit listing
-            </Button>
+            {canReadDevelopers ? (
+              <Button variant="secondary" onClick={() => openSubmit()}>
+                Submit listing
+              </Button>
+            ) : null}
           </Can>
         }
       >

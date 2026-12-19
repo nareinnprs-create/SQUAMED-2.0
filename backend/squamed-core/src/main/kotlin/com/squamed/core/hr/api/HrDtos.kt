@@ -80,6 +80,7 @@ data class AttendanceDto(
   val checkInAt: Instant? = null,
   val checkOutAt: Instant? = null,
   val status: String? = null,
+  val wardId: UUID? = null,
 )
 
 data class AttendanceView(
@@ -89,10 +90,23 @@ data class AttendanceView(
   val checkInAt: Instant?,
   val checkOutAt: Instant?,
   val status: String,
+  val wardId: UUID? = null,
+  val rosterId: UUID? = null,
+  val shiftId: UUID? = null,
 ) {
   companion object {
     fun from(entity: com.squamed.core.hr.domain.Attendance) =
-      AttendanceView(entity.id, entity.employeeId, entity.workDate, entity.checkInAt, entity.checkOutAt, entity.status)
+      AttendanceView(
+        entity.id,
+        entity.employeeId,
+        entity.workDate,
+        entity.checkInAt,
+        entity.checkOutAt,
+        entity.status,
+        entity.wardId,
+        entity.rosterId,
+        entity.shiftId,
+      )
   }
 }
 
@@ -150,6 +164,10 @@ data class EmployeeView(
   val licenseNumber: String?,
   val licenseExpiry: LocalDate?,
   val isActive: Boolean,
+  val email: String? = null,
+  val phone: String? = null,
+  val userId: UUID? = null,
+  val gender: String? = null,
 ) {
   companion object {
     fun from(entity: com.squamed.core.masterdata.domain.Employee) =
@@ -162,6 +180,10 @@ data class EmployeeView(
         licenseNumber = entity.licenseNumber,
         licenseExpiry = entity.licenseExpiry,
         isActive = entity.isActive,
+        email = entity.email,
+        phone = entity.phone,
+        userId = entity.userId,
+        gender = entity.gender,
       )
   }
 }
@@ -184,6 +206,7 @@ data class AttendancePunchDto(
   val employeeId: UUID,
   val at: Instant? = null,
   val workDate: LocalDate? = null,
+  val wardId: UUID? = null,
 )
 
 data class LeaveBalanceUpsertDto(

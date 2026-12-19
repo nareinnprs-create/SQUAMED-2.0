@@ -115,6 +115,10 @@ class DpArchivalRule(
   var archivedCount: Long = 0,
   @Column(name = "notes")
   var notes: String? = null,
+  @Column(name = "archive_mode", nullable = false, length = 20)
+  var archiveMode: String = "DRY_RUN",
+  @Column(name = "deleted_count", nullable = false)
+  var deletedCount: Long = 0,
 ) : BaseEntity()
 
 @Entity

@@ -24,6 +24,7 @@ import { Can } from '@/components/can';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 import { formatInr, formatIndianDateTime } from '@/lib/format-inr';
 import { ProcurementDepthPanel } from './ProcurementDepthPanel';
+import { ProcurementIndiaPanel } from './ProcurementIndiaPanel';
 
 type ApiFetch = <T>(path: string, options?: RequestInit) => Promise<T>;
 
@@ -118,8 +119,9 @@ interface Notice {
   label: string;
 }
 
-const TABS = ['Requisitions', 'Purchase orders', 'Goods receipts', 'Vendors', 'Vendor payments', 'Stock', 'Invoices', 'Scorecards', 'Rate contracts', 'Tenders', 'Stock transfers', 'Barcode / RFID', 'Analytics'];
+const TABS = ['Requisitions', 'Purchase orders', 'Goods receipts', 'Vendors', 'Vendor payments', 'Stock', 'Invoices', 'GST / ITC', 'Scorecards', 'Rate contracts', 'Tenders', 'Stock transfers', 'Bin stock', 'Vendor portal', 'Barcode / RFID', 'Analytics'];
 const DEPTH_TABS = new Set(['Invoices', 'Scorecards', 'Rate contracts', 'Tenders', 'Stock transfers', 'Barcode / RFID', 'Analytics']);
+const INDIA_TABS = new Set(['GST / ITC', 'Bin stock', 'Vendor portal']);
 
 const statusVariants: Record<string, BadgeVariant> = {
   DRAFT: 'neutral',
@@ -525,6 +527,7 @@ export function ProcurementWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
       <div style={{ height: 16 }} />
 
       {DEPTH_TABS.has(tab) ? <ProcurementDepthPanel apiFetch={apiFetch} tab={tab} /> : null}
+      {INDIA_TABS.has(tab) ? <ProcurementIndiaPanel apiFetch={apiFetch} tab={tab} /> : null}
 
       {tab === 'Requisitions' ? (
         <ContentPanel>
@@ -637,15 +640,18 @@ export function ProcurementWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
                     </TableCell>
                     <TableCell>{formatDate(order.issuedAt)}</TableCell>
                     <TableCell>
-                      {order.status === 'ISSUED' ? (
-                        <Can anyOf="ops:write:procurement">
-                          <Button size="sm" onClick={() => openReceipt(order)}>
-                            {t('Receive GRN')}
-                          </Button>
-                        </Can>
-                      ) : (
-                        '-'
-                      )}
+                      <Stack direction="row" gap={6} wrap>
+                        {order.status === 'ISSUED' ? (
+                          <Can anyOf="ops:write:procurement">
+                            <Button size="sm" onClick={() => openReceipt(order)}>
+                              {t('Receive GRN')}
+                            </Button>
+                          </Can>
+                        ) : null}
+                        <a href={`/procurement/print/po/${order.id}`} target="_blank" rel="noreferrer" style={{ fontSize: 13 }}>
+                          Print PO
+                        </a>
+                      </Stack>
                     </TableCell>
                   </TableRow>
                 ))
@@ -665,6 +671,7 @@ export function ProcurementWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
                 <TableHead>{t('Lines')}</TableHead>
                 <TableHead>{t('Notes')}</TableHead>
                 <TableHead>{t('Received')}</TableHead>
+                <TableHead>{t('Actions')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -686,6 +693,11 @@ export function ProcurementWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
                     </TableCell>
                     <TableCell>{receipt.notes ?? '-'}</TableCell>
                     <TableCell>{formatDate(receipt.receivedAt)}</TableCell>
+                    <TableCell>
+                      <a href={`/procurement/print/grn/${receipt.id}`} target="_blank" rel="noreferrer" style={{ fontSize: 13 }}>
+                        Print GRN
+                      </a>
+                    </TableCell>
                   </TableRow>
                 ))
               )}

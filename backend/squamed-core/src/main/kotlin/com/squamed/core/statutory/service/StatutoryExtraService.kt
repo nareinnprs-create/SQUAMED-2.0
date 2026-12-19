@@ -30,6 +30,13 @@ data class PcpndtCreateDto(
   val performedAt: Instant? = null,
   val declaredBy: String? = null,
   val notes: String? = null,
+  val patientAge: Int? = null,
+  val spouseName: String? = null,
+  val address: String? = null,
+  val indication: String? = null,
+  val referredDoctorRegistration: String? = null,
+  val clinicRegistration: String? = null,
+  val priorScan: Boolean? = null,
 )
 
 data class RadiationCreateDto(
@@ -42,6 +49,15 @@ data class RadiationCreateDto(
   val doseValue: BigDecimal? = null,
   val doseUnit: String? = null,
   val notes: String? = null,
+  val licenseNo: String? = null,
+  val equipmentSerial: String? = null,
+  val roomNo: String? = null,
+  val installationDate: LocalDate? = null,
+  val lastQaDate: LocalDate? = null,
+  val nextQaDue: LocalDate? = null,
+  val qaStatus: String? = null,
+  val shieldedRoom: Boolean? = null,
+  val formType: String? = null,
 )
 
 data class ClinicalEstablishmentCreateDto(
@@ -66,6 +82,10 @@ data class NdpsCreateDto(
   val witnessName: String? = null,
   val recordedAt: Instant? = null,
   val notes: String? = null,
+  val prescriptionNo: String? = null,
+  val patientName: String? = null,
+  val witnessDesignation: String? = null,
+  val disposalMethod: String? = null,
 )
 
 data class FireSafetyCreateDto(
@@ -76,6 +96,9 @@ data class FireSafetyCreateDto(
   val status: String? = null,
   val observations: String? = null,
   val notes: String? = null,
+  val nocNumber: String? = null,
+  val nocValidUntil: LocalDate? = null,
+  val agency: String? = null,
 )
 
 data class OrganDonationCreateDto(
@@ -88,6 +111,21 @@ data class OrganDonationCreateDto(
   val status: String? = null,
   val occurredAt: Instant? = null,
   val notes: String? = null,
+  val donorAge: Int? = null,
+  val donorSex: String? = null,
+  val donorAddress: String? = null,
+  val nextOfKin: String? = null,
+  val nextOfKinRelation: String? = null,
+  val brainStemDeathCertifiedAt: Instant? = null,
+  val certifiedBy: String? = null,
+  val transplantLicenceId: UUID? = null,
+  val coordinatorId: UUID? = null,
+  val authorizationNo: String? = null,
+)
+
+data class PcpndtAuditDto(
+  val auditStatus: String? = null,
+  val auditNotes: String? = null,
 )
 
 @Service
@@ -106,6 +144,8 @@ class StatutoryExtraService(
     actorId: UUID?,
   ): PcpndtRegister {
     val procedure = dto.procedureName?.trim()?.ifEmpty { null } ?: throw IllegalArgumentException("PCPNDT_PROCEDURE_REQUIRED")
+    val indication = dto.indication?.trim()?.ifEmpty { null } ?: throw IllegalArgumentException("PCPNDT_INDICATION_REQUIRED")
+    val referringDoctor = dto.referringDoctor?.trim()?.ifEmpty { null } ?: throw IllegalArgumentException("PCPNDT_REFERRING_DOCTOR_REQUIRED")
     val registration =
       dto.registrationNumber?.trim()?.ifEmpty { null } ?: (
         "PCPNDT-" +
@@ -126,12 +166,20 @@ class StatutoryExtraService(
         registrationNumber = registration,
         patientId = dto.patientId,
         patientName = dto.patientName?.trim()?.ifEmpty { null },
-        referringDoctor = dto.referringDoctor?.trim()?.ifEmpty { null },
+        referringDoctor = referringDoctor,
         procedureName = procedure,
         gestationalWeeks = dto.gestationalWeeks,
         performedAt = dto.performedAt ?: Instant.now(),
         declaredBy = dto.declaredBy?.trim()?.ifEmpty { null },
         notes = dto.notes?.trim()?.ifEmpty { null },
+        patientAge = dto.patientAge,
+        spouseName = dto.spouseName?.trim()?.ifEmpty { null },
+        address = dto.address?.trim()?.ifEmpty { null },
+        indication = indication,
+        referredDoctorRegistration = dto.referredDoctorRegistration?.trim()?.ifEmpty { null },
+        clinicRegistration = dto.clinicRegistration?.trim()?.ifEmpty { null },
+        priorScan = dto.priorScan ?: false,
+        auditStatus = "PENDING",
       ).also { it.createdBy = actorId },
     )
   }
@@ -162,6 +210,23 @@ class StatutoryExtraService(
         doseValue = dto.doseValue,
         doseUnit = dto.doseUnit?.trim()?.ifEmpty { null } ?: "mGy",
         notes = dto.notes?.trim()?.ifEmpty { null },
+        licenseNo = dto.licenseNo?.trim()?.ifEmpty { null },
+        equipmentSerial = dto.equipmentSerial?.trim()?.ifEmpty { null },
+        roomNo = dto.roomNo?.trim()?.ifEmpty { null },
+        installationDate = dto.installationDate,
+        lastQaDate = dto.lastQaDate,
+        nextQaDue = dto.nextQaDue,
+        qaStatus =
+          dto.qaStatus
+            ?.trim()
+            ?.uppercase()
+            ?.ifEmpty { null },
+        shieldedRoom = dto.shieldedRoom ?: true,
+        formType =
+          dto.formType
+            ?.trim()
+            ?.uppercase()
+            ?.ifEmpty { null } ?: "AERB_FORM_A",
       ).also { it.createdBy = actorId },
     )
   }
@@ -236,6 +301,10 @@ class StatutoryExtraService(
         witnessName = dto.witnessName?.trim()?.ifEmpty { null },
         recordedAt = dto.recordedAt ?: Instant.now(),
         notes = dto.notes?.trim()?.ifEmpty { null },
+        prescriptionNo = dto.prescriptionNo?.trim()?.ifEmpty { null },
+        patientName = dto.patientName?.trim()?.ifEmpty { null },
+        witnessDesignation = dto.witnessDesignation?.trim()?.ifEmpty { null },
+        disposalMethod = dto.disposalMethod?.trim()?.ifEmpty { null },
       ).also { it.createdBy = actorId },
     )
   }
@@ -269,6 +338,9 @@ class StatutoryExtraService(
         status = status,
         observations = dto.observations?.trim()?.ifEmpty { null },
         notes = dto.notes?.trim()?.ifEmpty { null },
+        nocNumber = dto.nocNumber?.trim()?.ifEmpty { null },
+        nocValidUntil = dto.nocValidUntil,
+        agency = dto.agency?.trim()?.ifEmpty { null },
       ).also { it.createdBy = actorId },
     )
   }
@@ -307,6 +379,17 @@ class StatutoryExtraService(
         status = status,
         occurredAt = dto.occurredAt ?: Instant.now(),
         notes = dto.notes?.trim()?.ifEmpty { null },
+        donorAge = dto.donorAge,
+        donorSex = dto.donorSex?.trim()?.ifEmpty { null },
+        donorAddress = dto.donorAddress?.trim()?.ifEmpty { null },
+        nextOfKin = dto.nextOfKin?.trim()?.ifEmpty { null },
+        nextOfKinRelation = dto.nextOfKinRelation?.trim()?.ifEmpty { null },
+        brainStemDeathCertifiedAt = dto.brainStemDeathCertifiedAt,
+        certifiedBy = dto.certifiedBy?.trim()?.ifEmpty { null },
+        transplantLicenceId = dto.transplantLicenceId,
+        coordinatorId = dto.coordinatorId,
+        authorizationNo = dto.authorizationNo?.trim()?.ifEmpty { null },
+        workflowStatus = status,
       ).also { it.createdBy = actorId },
     )
   }

@@ -43,6 +43,16 @@ interface AiProvider {
     userMessage: String,
     hospitalId: UUID?,
   ): AiCompletion
+
+  /** Structured (JSON) completion: providers that support response_format enforce it; others fall back. */
+  fun completeStructured(
+    model: ModelConfig,
+    systemPrompt: String?,
+    messages: List<AiChatMessage>,
+    intent: AiIntent,
+    userMessage: String,
+    hospitalId: UUID?,
+  ): AiCompletion = complete(model, systemPrompt, messages, intent, userMessage, hospitalId)
 }
 
 @Component
@@ -72,15 +82,23 @@ class EchoAiProvider(
   }
 }
 
+/**
+ * Configurable HTTP provider for OpenAI-compatible chat endpoints (OpenAI, Azure gateway, Ollama,
+ * vLLM, on-prem LLM). ModelConfig fields win; env keys are the deployment fallback:
+ * SQUAMED_AI_PROVIDER, SQUAMED_AI_BASE_URL, SQUAMED_AI_API_KEY, SQUAMED_AI_MODEL.
+ */
 @Component
 class OpenAiCompatibleProvider(
   private val objectMapper: ObjectMapper,
 ) : AiProvider {
-  override fun id() = "openai"
+  private val providerCode: String = (System.getenv("SQUAMED_AI_PROVIDER") ?: "OPENAI").trim().uppercase()
 
-  override fun name() = "OpenAI-compatible Chat Completions"
+  override fun id() = if (providerCode == "ECHO") "openai" else providerCode.lowercase()
 
-  override fun supports(providerCode: String) = providerCode.equals("OPENAI", ignoreCase = true) || providerCode.equals("LOCAL", ignoreCase = true)
+  override fun name() = "OpenAI-compatible Chat Completions (${id()})"
+
+  override fun supports(providerCode: String): Boolean =
+    providerCode.trim().uppercase() in setOf("OPENAI", "LOCAL", "HTTP", "CUSTOM", "OLLAMA", "VLLM", "AZURE_OPENAI")
 
   override fun complete(
     model: ModelConfig,
@@ -89,18 +107,51 @@ class OpenAiCompatibleProvider(
     intent: AiIntent,
     userMessage: String,
     hospitalId: UUID?,
+  ): AiCompletion = completeInternal(model, systemPrompt, messages, structured = false)
+
+  override fun completeStructured(
+    model: ModelConfig,
+    systemPrompt: String?,
+    messages: List<AiChatMessage>,
+    intent: AiIntent,
+    userMessage: String,
+    hospitalId: UUID?,
+  ): AiCompletion = completeInternal(model, systemPrompt, messages, structured = true)
+
+  private fun completeInternal(
+    model: ModelConfig,
+    systemPrompt: String?,
+    messages: List<AiChatMessage>,
+    structured: Boolean,
   ): AiCompletion {
-    val baseUrl = model.baseUrl?.trim()?.removeSuffix("/") ?: "https://api.openai.com/v1"
+    val baseUrl =
+      model.baseUrl?.trim()?.removeSuffix("/")
+        ?: System.getenv("SQUAMED_AI_BASE_URL")?.trim()?.removeSuffix("/")
+        ?: "https://api.openai.com/v1"
+    val provider = model.provider.trim().uppercase()
     val apiKey =
-      model.apiKey
-        ?: System.getenv("SQUAMED_AI_API_KEY")
-        ?: throw IllegalArgumentException("AI_API_KEY_NOT_CONFIGURED")
-    val url = "$baseUrl/chat/completions"
+      model.apiKey?.takeIf { it.isNotBlank() }
+        ?: System.getenv("SQUAMED_AI_API_KEY")?.takeIf { it.isNotBlank() }
+        ?: System.getenv("SQUAMED_OPENAI_API_KEY")?.takeIf { it.isNotBlank() }
+        ?: if (provider in setOf("LOCAL", "OLLAMA", "VLLM") && (baseUrl.contains("localhost") || baseUrl.contains("127.0.0.1"))) {
+          "local"
+        } else {
+          null
+            ?: throw IllegalArgumentException("AI_API_KEY_NOT_CONFIGURED")
+        }
+    val modelName =
+      model.modelName?.takeIf { it.isNotBlank() }
+        ?: System.getenv("SQUAMED_AI_MODEL")?.takeIf { it.isNotBlank() }
+        ?: model.name
+    val url = if (baseUrl.endsWith("/chat/completions")) baseUrl else "$baseUrl/chat/completions"
     val body =
       objectMapper.createObjectNode().apply {
-        put("model", model.modelName ?: model.name)
+        put("model", modelName)
         put("temperature", model.temperature)
         put("max_tokens", model.maxTokens)
+        if (structured) {
+          putObject("response_format").put("type", "json_object")
+        }
         val arr = putArray("messages")
         if (!systemPrompt.isNullOrBlank()) {
           arr.addObject().put("role", "system").put("content", systemPrompt)
@@ -109,10 +160,11 @@ class OpenAiCompatibleProvider(
           arr.addObject().put("role", m.role).put("content", m.content)
         }
       }
+    val timeoutSeconds = (System.getenv("SQUAMED_AI_TIMEOUT_SECONDS") ?: "60").toLongOrNull()?.coerceIn(5, 180) ?: 60
     val request =
       HttpRequest
         .newBuilder(URI.create(url))
-        .timeout(Duration.ofSeconds(60))
+        .timeout(Duration.ofSeconds(timeoutSeconds))
         .header("Content-Type", "application/json")
         .header("Authorization", "Bearer $apiKey")
         .POST(HttpRequest.BodyPublishers.ofString(body.toString()))
@@ -161,4 +213,9 @@ class AiModelRouter(
       ?: throw IllegalArgumentException("UNSUPPORTED_AI_PROVIDER: $providerCode")
 
   fun providerById(id: String): AiProvider = providers.firstOrNull { it.id() == id } ?: providers.first()
+
+  fun activeProviderId(): String =
+    (System.getenv("SQUAMED_AI_PROVIDER") ?: "ECHO").trim().uppercase().let { code ->
+      providers.firstOrNull { it.supports(code) }?.id() ?: "echo"
+    }
 }

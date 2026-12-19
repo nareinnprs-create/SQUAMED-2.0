@@ -256,6 +256,14 @@ class OpsKmsRotation(
   var nextRotationAt: Instant? = null,
   @Column(name = "notes")
   var notes: String? = null,
+  @Column(name = "kms_key_id", length = 200)
+  var kmsKeyId: String? = null,
+  @Column(name = "rotation_mechanism", nullable = false, length = 60)
+  var rotationMechanism: String = "MANUAL",
+  @Column(name = "last_verified_at")
+  var lastVerifiedAt: Instant? = null,
+  @Column(name = "external_ref", length = 200)
+  var externalRef: String? = null,
 ) : BaseEntity()
 
 @Entity

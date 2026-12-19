@@ -39,4 +39,16 @@ class CriticalResult(
   var ackedBy: UUID? = null,
   @Column(name = "acked_at")
   var ackedAt: Instant? = null,
+  @Column(name = "treating_consultant_id")
+  var treatingConsultantId: UUID? = null,
+  @Column(name = "consultant_notified_at")
+  var consultantNotifiedAt: Instant? = null,
+  @Column(name = "patient_informed_at")
+  var patientInformedAt: Instant? = null,
+  @Column(name = "closed_at")
+  var closedAt: Instant? = null,
+  @Column(name = "closed_by")
+  var closedBy: UUID? = null,
+  @Column(name = "documentation_note", length = 1000)
+  var documentationNote: String? = null,
 ) : BaseEntity()

@@ -4,6 +4,7 @@ import com.squamed.core.ipd.domain.Admission
 import com.squamed.core.ipd.domain.AdmissionTransfer
 import com.squamed.core.ipd.domain.Attendant
 import com.squamed.core.ipd.domain.DischargeSummary
+import java.math.BigDecimal
 import java.time.Instant
 import java.util.UUID
 
@@ -19,6 +20,32 @@ data class AdmissionCreateDto(
   val source: String? = null,
   // 04.01 IPC isolation requirement for allocation.
   val isolationType: String? = null,
+  // Indian admission RCM: payer/scheme, policy/preauth, package, deposit/credit, consultants, consent.
+  val payerType: String? = null,
+  val payerName: String? = null,
+  val policyId: UUID? = null,
+  val policyNumber: String? = null,
+  val memberId: String? = null,
+  val preauthId: UUID? = null,
+  val preauthNumber: String? = null,
+  val packageId: UUID? = null,
+  val packageVersionId: UUID? = null,
+  val packageCode: String? = null,
+  val packageDays: Int? = null,
+  val roomCategory: String? = null,
+  val allowedRoomCategories: String? = null,
+  val estimatedCost: BigDecimal? = null,
+  val advanceDeposit: BigDecimal? = null,
+  val advanceDepositMethod: String? = null,
+  val advanceDepositReference: String? = null,
+  val creditLimit: BigDecimal? = null,
+  val admittingConsultantId: UUID? = null,
+  val treatingConsultantId: UUID? = null,
+  val admissionConsentSigned: Boolean? = null,
+  val admissionConsentByName: String? = null,
+  val admissionConsentRelationship: String? = null,
+  val admissionConsentWitness: String? = null,
+  val admissionConsentLanguage: String? = null,
 )
 
 data class AdmissionTransferDto(
@@ -71,6 +98,25 @@ data class AdmissionView(
   val createdAt: Instant?,
   val updatedAt: Instant?,
   val patientName: String? = null,
+  val payerType: String = "cash",
+  val payerName: String? = null,
+  val policyId: UUID? = null,
+  val policyNumber: String? = null,
+  val memberId: String? = null,
+  val preauthId: UUID? = null,
+  val preauthNumber: String? = null,
+  val packageId: UUID? = null,
+  val packageVersionId: UUID? = null,
+  val packageCode: String? = null,
+  val estimatedCost: BigDecimal = BigDecimal.ZERO,
+  val advanceDeposit: BigDecimal = BigDecimal.ZERO,
+  val creditLimit: BigDecimal = BigDecimal.ZERO,
+  val admittingConsultantId: UUID? = null,
+  val treatingConsultantId: UUID? = null,
+  val roomCategory: String? = null,
+  val admissionConsentSigned: Boolean = false,
+  val admissionConsentAt: Instant? = null,
+  val admissionConsentByName: String? = null,
 ) {
   companion object {
     fun from(
@@ -98,6 +144,25 @@ data class AdmissionView(
       createdAt = entity.createdAt,
       updatedAt = entity.updatedAt,
       patientName = patientName,
+      payerType = entity.payerType,
+      payerName = entity.payerName,
+      policyId = entity.policyId,
+      policyNumber = entity.policyNumber,
+      memberId = entity.memberId,
+      preauthId = entity.preauthId,
+      preauthNumber = entity.preauthNumber,
+      packageId = entity.packageId,
+      packageVersionId = entity.packageVersionId,
+      packageCode = entity.packageCode,
+      estimatedCost = entity.estimatedCost,
+      advanceDeposit = entity.advanceDeposit,
+      creditLimit = entity.creditLimit,
+      admittingConsultantId = entity.admittingConsultantId,
+      treatingConsultantId = entity.treatingConsultantId,
+      roomCategory = entity.roomCategory,
+      admissionConsentSigned = entity.admissionConsentSigned,
+      admissionConsentAt = entity.admissionConsentAt,
+      admissionConsentByName = entity.admissionConsentByName,
     )
   }
 }
@@ -138,6 +203,8 @@ data class DischargeSummaryView(
   val icdCodes: List<String>,
   val signedBy: UUID?,
   val signedAt: Instant?,
+  val submittedBy: UUID? = null,
+  val submittedAt: Instant? = null,
 ) {
   companion object {
     fun from(entity: DischargeSummary) =
@@ -158,6 +225,8 @@ data class DischargeSummaryView(
             ?.filter { it.isNotEmpty() } ?: emptyList(),
         signedBy = entity.signedBy,
         signedAt = entity.signedAt,
+        submittedBy = entity.submittedBy,
+        submittedAt = entity.submittedAt,
       )
   }
 }
@@ -201,6 +270,24 @@ data class DischargeChecklistView(
   val finalBillVerified: Boolean,
   val completedBy: UUID?,
   val completedAt: Instant?,
+  val preauthClosureDone: Boolean = false,
+  val preauthClosureAt: Instant? = null,
+  val summarySubmitted: Boolean = false,
+  val summarySubmittedAt: Instant? = null,
+  val claimPacketAssembled: Boolean = false,
+  val claimPacketAt: Instant? = null,
+  val shareSplitDone: Boolean = false,
+  val shareSplitAt: Instant? = null,
+  val finalBillReconciled: Boolean = false,
+  val finalBillReconciledAt: Instant? = null,
+  val riskConsentDone: Boolean = false,
+  val riskConsentAt: Instant? = null,
+  val deathSummaryDone: Boolean = false,
+  val deathSummaryAt: Instant? = null,
+  val bodyHandoverDone: Boolean = false,
+  val bodyHandoverAt: Instant? = null,
+  val attendantPassReturned: Boolean = false,
+  val attendantPassReturnedAt: Instant? = null,
 ) {
   companion object {
     fun from(entity: com.squamed.core.ipd.domain.DischargeChecklist) =
@@ -211,6 +298,24 @@ data class DischargeChecklistView(
         entity.finalBillVerified,
         entity.completedBy,
         entity.completedAt,
+        entity.preauthClosureDone,
+        entity.preauthClosureAt,
+        entity.summarySubmitted,
+        entity.summarySubmittedAt,
+        entity.claimPacketAssembled,
+        entity.claimPacketAt,
+        entity.shareSplitDone,
+        entity.shareSplitAt,
+        entity.finalBillReconciled,
+        entity.finalBillReconciledAt,
+        entity.riskConsentDone,
+        entity.riskConsentAt,
+        entity.deathSummaryDone,
+        entity.deathSummaryAt,
+        entity.bodyHandoverDone,
+        entity.bodyHandoverAt,
+        entity.attendantPassReturned,
+        entity.attendantPassReturnedAt,
       )
   }
 }
@@ -233,6 +338,8 @@ data class BedBoardRowView(
   val patientId: UUID?,
   val admittedAt: Instant?,
   val patientName: String? = null,
+  val roomCategory: String? = null,
+  val bedType: String? = null,
 )
 
 // 04.08 IPD billing + dietary.
@@ -300,6 +407,31 @@ data class AdmissionRequestCompleteDto(
   val admissionDiagnosis: String? = null,
   val isolationType: String? = null,
   val note: String? = null,
+  val payerType: String? = null,
+  val payerName: String? = null,
+  val policyId: UUID? = null,
+  val policyNumber: String? = null,
+  val memberId: String? = null,
+  val preauthId: UUID? = null,
+  val preauthNumber: String? = null,
+  val packageId: UUID? = null,
+  val packageVersionId: UUID? = null,
+  val packageCode: String? = null,
+  val packageDays: Int? = null,
+  val roomCategory: String? = null,
+  val allowedRoomCategories: String? = null,
+  val estimatedCost: BigDecimal? = null,
+  val advanceDeposit: BigDecimal? = null,
+  val advanceDepositMethod: String? = null,
+  val advanceDepositReference: String? = null,
+  val creditLimit: BigDecimal? = null,
+  val admittingConsultantId: UUID? = null,
+  val treatingConsultantId: UUID? = null,
+  val admissionConsentSigned: Boolean? = null,
+  val admissionConsentByName: String? = null,
+  val admissionConsentRelationship: String? = null,
+  val admissionConsentWitness: String? = null,
+  val admissionConsentLanguage: String? = null,
 )
 
 data class AdmissionRequestView(

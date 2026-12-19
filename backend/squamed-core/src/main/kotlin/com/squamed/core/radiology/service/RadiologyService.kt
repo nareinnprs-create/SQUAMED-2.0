@@ -24,12 +24,14 @@ import com.squamed.core.radiology.api.ReportTemplateView
 import com.squamed.core.radiology.api.StudyCompleteDto
 import com.squamed.core.radiology.api.StudyLinkView
 import com.squamed.core.radiology.api.StudyViewerTokenView
+import com.squamed.core.radiology.domain.CriticalFindingCommunication
 import com.squamed.core.radiology.domain.RadOrder
 import com.squamed.core.radiology.domain.RadiologyCriticalFinding
 import com.squamed.core.radiology.domain.RadiologyCriticalFindingAck
 import com.squamed.core.radiology.domain.RadiologyReport
 import com.squamed.core.radiology.domain.RadiologyReportTemplate
 import com.squamed.core.radiology.domain.RadiologyStudy
+import com.squamed.core.radiology.repository.CriticalFindingCommunicationRepository
 import com.squamed.core.radiology.repository.RadOrderRepository
 import com.squamed.core.radiology.repository.RadiologyCriticalFindingAckRepository
 import com.squamed.core.radiology.repository.RadiologyCriticalFindingRepository
@@ -60,6 +62,9 @@ class RadiologyService(
   private val eventPublisher: DomainEventPublisher,
   private val jwtService: JwtService,
   private val entityManager: EntityManager,
+  private val radiologyIndiaService: RadiologyIndiaService,
+  private val criticalFindingCommunicationRepository: CriticalFindingCommunicationRepository,
+  private val notificationEventService: com.squamed.core.notification.service.NotificationEventService,
   @Value("\${squamed.radiology.ohif-url:}") private val ohifUrl: String,
 ) {
   private val accessionDate = DateTimeFormatter.ofPattern("yyyyMMdd")
@@ -90,6 +95,12 @@ class RadiologyService(
           priority = dto.priority ?: "routine",
           clinicalNote = dto.clinicalNote,
           orderedBy = principal.userId,
+          contrastRequired = dto.contrastRequired,
+          contrastAgent =
+            dto.contrastAgent
+              ?.trim()
+              ?.take(120)
+              ?.ifEmpty { null },
         ),
       )
     return RadOrderView.from(saved)
@@ -159,6 +170,9 @@ class RadiologyService(
       throw IllegalArgumentException("RAD_ORDER_ALREADY_COMPLETED")
     }
     if (dto.studyInstanceUid.isBlank()) throw IllegalArgumentException("STUDY_UID_REQUIRED")
+    // India audit gates: contrast consent for contrast orders and AERB licence/equipment registration.
+    radiologyIndiaService.requireContrastConsentIfNeeded(order.id!!, order.contrastRequired)
+    radiologyIndiaService.requireAerbCompliance(order.hospitalId, order.modality)
     val uid = dto.studyInstanceUid.trim()
     // 08.07: one UID is one study. Two orders claiming it means the worklists disagree, and guessing
     // which one is right would attach images to the wrong patient.
@@ -391,6 +405,8 @@ class RadiologyService(
     if (report.status != "signed") throw IllegalArgumentException("RAD_REPORT_NOT_SIGNED")
     if (dto.severity !in setOf("critical", "urgent")) throw IllegalArgumentException("CRITICAL_SEVERITY_INVALID")
     if (dto.finding.isBlank()) throw IllegalArgumentException("CRITICAL_FINDING_REQUIRED")
+    val order = radOrderRepository.findById(report.orderId).orElse(null)
+    val now = Instant.now()
     val saved =
       criticalFindingRepository.save(
         RadiologyCriticalFinding(
@@ -400,9 +416,56 @@ class RadiologyService(
           finding = dto.finding.trim(),
           slaMinutes = dto.slaMinutes ?: 60,
           raisedBy = principal.userId,
-          raisedAt = Instant.now(),
+          raisedAt = now,
+          treatingConsultantId = order?.orderedBy,
+          consultantNotifiedAt = order?.orderedBy?.let { now },
         ),
       )
+    val findingId = saved.id!!
+    if (order?.orderedBy != null) {
+      criticalFindingCommunicationRepository.save(
+        CriticalFindingCommunication(
+          hospitalId = report.hospitalId,
+          criticalFindingId = findingId,
+          recipientType = "CONSULTANT",
+          recipientId = order.orderedBy,
+          channel = "IN_APP",
+          status = "NOTIFIED",
+          message = "Critical imaging finding (${dto.severity}): ${dto.finding.trim().take(400)}",
+          attemptedBy = principal.userId,
+          attemptedAt = now,
+        ).also { it.createdBy = principal.userId },
+      )
+    }
+    val patientId = order?.patientId
+    if (patientId != null) {
+      val patientNotification =
+        notificationEventService.notifyPatient(
+          patientId = patientId,
+          hospitalId = report.hospitalId,
+          templateCode = "radiology_critical_alert",
+          variables = mapOf("finding" to dto.finding.trim().take(200)),
+          actorId = principal.userId,
+        )
+      criticalFindingCommunicationRepository.save(
+        CriticalFindingCommunication(
+          hospitalId = report.hospitalId,
+          criticalFindingId = findingId,
+          recipientType = "PATIENT",
+          recipientId = patientId,
+          channel = "SMS",
+          status = if (patientNotification != null) "NOTIFIED" else "FAILED",
+          message = "Critical imaging finding: ${dto.finding.trim().take(400)}",
+          attemptedBy = principal.userId,
+          attemptedAt = now,
+          notes = if (patientNotification == null) "No patient contact channel configured" else "Notification ${patientNotification.id}",
+        ).also { it.createdBy = principal.userId },
+      )
+      if (patientNotification != null) {
+        saved.patientInformedAt = now
+        criticalFindingRepository.save(saved)
+      }
+    }
     return CriticalFindingView.from(saved)
   }
 

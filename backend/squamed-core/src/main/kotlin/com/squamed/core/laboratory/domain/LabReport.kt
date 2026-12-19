@@ -29,4 +29,8 @@ class LabReport(
   var deliveredTo: UUID? = null,
   @Column(name = "delivered_at")
   var deliveredAt: Instant? = null,
+  @Column(name = "language", nullable = false, length = 10)
+  var language: String = "en",
+  @Column(name = "delivery_channel", length = 30)
+  var deliveryChannel: String? = null,
 ) : BaseEntity()

@@ -25,6 +25,17 @@ class TraumaRegistry(
   @Column(name = "disposition", length = 60) var disposition: String? = null,
   @Column(name = "notes") var notes: String? = null,
   @Column(name = "recorded_by") var recordedBy: UUID? = null,
+  @Column(name = "mass_casualty_incident_id") var massCasualtyIncidentId: UUID? = null,
+  @Column(name = "triage_color", length = 10) var triageColor: String? = null,
+  @Column(name = "bed_id") var bedId: UUID? = null,
+  @Column(name = "admission_id") var admissionId: UUID? = null,
+  @Column(name = "ot_schedule_id") var otScheduleId: UUID? = null,
+  @Column(name = "ot_requested", nullable = false) var otRequested: Boolean = false,
+  @Column(name = "blood_group", length = 5) var bloodGroup: String? = null,
+  @Column(name = "blood_units_required") var bloodUnitsRequired: Int? = null,
+  @Column(name = "blood_reservation_id") var bloodReservationId: UUID? = null,
+  @Column(name = "billing_activated", nullable = false) var billingActivated: Boolean = false,
+  @Column(name = "billing_charge_id") var billingChargeId: UUID? = null,
 ) : BaseEntity()
 
 @Entity
@@ -68,6 +79,9 @@ class EmsHandover(
   @Column(name = "status", nullable = false, length = 20) var status: String = "incoming",
   @Column(name = "notes") var notes: String? = null,
   @Column(name = "recorded_by") var recordedBy: UUID? = null,
+  @Column(name = "dispatch_id") var dispatchId: UUID? = null,
+  @Column(name = "ambulance_id") var ambulanceId: UUID? = null,
+  @Column(name = "emt_id") var emtId: UUID? = null,
 ) : BaseEntity()
 
 @Entity
@@ -90,4 +104,23 @@ class MlcRecord(
   @Column(name = "status", nullable = false, length = 20) var status: String = "open",
   @Column(name = "notes") var notes: String? = null,
   @Column(name = "recorded_by") var recordedBy: UUID? = null,
+  @Column(name = "admission_id") var admissionId: UUID? = null,
+  @Column(name = "police_officer_name", length = 120) var policeOfficerName: String? = null,
+  @Column(name = "police_officer_phone", length = 40) var policeOfficerPhone: String? = null,
+  @Column(name = "police_station_address", length = 300) var policeStationAddress: String? = null,
+  @Column(name = "age_estimation_years") var ageEstimationYears: Int? = null,
+  @Column(name = "age_estimation_basis", length = 200) var ageEstimationBasis: String? = null,
+  @Column(name = "age_estimation_notes") var ageEstimationNotes: String? = null,
+  @Column(name = "age_estimated_by") var ageEstimatedBy: UUID? = null,
+  @Column(name = "age_estimated_at") var ageEstimatedAt: Instant? = null,
+  @Column(name = "injury_report") var injuryReport: String? = null,
+  @Column(name = "injury_report_by") var injuryReportBy: UUID? = null,
+  @Column(name = "injury_report_at") var injuryReportAt: Instant? = null,
+  @Column(name = "fir_copy_file_name", length = 255) var firCopyFileName: String? = null,
+  @Column(name = "fir_copy_content_type", length = 100) var firCopyContentType: String? = null,
+  @Column(name = "fir_copy_size_bytes") var firCopySizeBytes: Long? = null,
+  @Column(name = "fir_copy_checksum", length = 64) var firCopyChecksum: String? = null,
+  @Column(name = "fir_copy_data", columnDefinition = "BYTEA") var firCopyData: ByteArray? = null,
+  @Column(name = "fir_copy_uploaded_at") var firCopyUploadedAt: Instant? = null,
+  @Column(name = "fir_copy_uploaded_by") var firCopyUploadedBy: UUID? = null,
 ) : BaseEntity()

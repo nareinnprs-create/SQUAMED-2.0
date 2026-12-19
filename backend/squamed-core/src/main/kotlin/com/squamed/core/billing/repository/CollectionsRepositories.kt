@@ -9,6 +9,11 @@ import org.springframework.data.repository.query.Param
 import java.util.UUID
 
 interface ShiftCashupRepository : JpaRepository<ShiftCashup, UUID> {
+  fun findByIdAndHospitalId(
+    id: UUID,
+    hospitalId: UUID,
+  ): ShiftCashup?
+
   @Query("select c from ShiftCashup c where (:hid is null or c.hospitalId = :hid) and c.cashierId = :cashierId and c.status = 'OPEN'")
   fun findOpenForCashier(
     @Param("hid") hospitalId: UUID?,

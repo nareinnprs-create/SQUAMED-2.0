@@ -55,6 +55,14 @@ class PharmacyDepthController(
     @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ApiResponse<IpdMedicationOrderView> = ApiResponse.ok(service.dispenseIpdOrder(id, tenantResolver.pinOrDefault(principal, null), principal.userId))
 
+  @PostMapping("/ipd-orders/{id}/bill")
+  @RequiresPermission("pharmacy:write:stock")
+  @Transactional
+  fun billIpdOrder(
+    @PathVariable id: UUID,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<IpdMedicationOrderView> = ApiResponse.ok(service.billIpdOrder(id, tenantResolver.pinOrDefault(principal, null), principal.userId))
+
   @PostMapping("/ipd-orders/{id}/cancel")
   @RequiresPermission("pharmacy:write:stock")
   @Transactional

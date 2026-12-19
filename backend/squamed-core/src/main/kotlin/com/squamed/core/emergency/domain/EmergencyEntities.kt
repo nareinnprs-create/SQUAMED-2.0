@@ -29,6 +29,7 @@ class EmergencyRegistration(
   @Column(name = "mlc_flag", nullable = false) var mlcFlag: Boolean = false,
   @Column(name = "mlc_notes", length = 400) var mlcNotes: String? = null,
   @Column(name = "police_intimated_at") var policeIntimatedAt: Instant? = null,
+  @Column(name = "brought_dead", nullable = false) var broughtDead: Boolean = false,
 ) : BaseEntity()
 
 @Entity

@@ -4,6 +4,7 @@ import com.squamed.core.common.domain.BaseEntity
 import jakarta.persistence.Column
 import jakarta.persistence.Entity
 import jakarta.persistence.Table
+import java.math.BigDecimal
 import java.time.Instant
 import java.util.UUID
 
@@ -47,4 +48,17 @@ class VisitRegistration(
   var feeWaived: Boolean = false,
   @Column(name = "follow_up_of")
   var followUpOf: UUID? = null,
+  // V266 Indian OPD counter: new/old/follow-up case fee snapshot and session binding.
+  @Column(name = "case_type", nullable = false, length = 20)
+  var caseType: String = "new_case",
+  @Column(name = "consultation_fee_inr", nullable = false, precision = 12, scale = 2)
+  var consultationFeeInr: BigDecimal = BigDecimal.ZERO,
+  @Column(name = "case_paper_fee_inr", nullable = false, precision = 12, scale = 2)
+  var casePaperFeeInr: BigDecimal = BigDecimal.ZERO,
+  @Column(name = "total_fee_inr", nullable = false, precision = 12, scale = 2)
+  var totalFeeInr: BigDecimal = BigDecimal.ZERO,
+  @Column(name = "fee_rule_id")
+  var feeRuleId: UUID? = null,
+  @Column(name = "opd_session_id")
+  var opdSessionId: UUID? = null,
 ) : BaseEntity()

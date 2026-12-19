@@ -53,4 +53,23 @@ class Prescription(
   var overrideReason: String? = null,
   @Column(name = "allergy_status", length = 20)
   var allergyStatus: String? = null,
+  // India prescription print + drug safety: generic/brand, Schedule H class, stewardship and double-check.
+  @Column(name = "generic_name", length = 255)
+  var genericName: String? = null,
+  @Column(name = "brand_name", length = 255)
+  var brandName: String? = null,
+  @Column(name = "schedule_class", length = 10)
+  var scheduleClass: String? = null,
+  @Column(name = "indication", length = 400)
+  var indication: String? = null,
+  @Column(name = "duration_days")
+  var durationDays: Int? = null,
+  @Column(name = "high_alert", nullable = false)
+  var highAlert: Boolean = false,
+  @Column(name = "chemo", nullable = false)
+  var chemo: Boolean = false,
+  @Column(name = "second_checker_id")
+  var secondCheckerId: UUID? = null,
+  @Column(name = "second_checked_at")
+  var secondCheckedAt: Instant? = null,
 ) : BaseEntity()

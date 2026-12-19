@@ -69,6 +69,24 @@ interface DoctorPayoutRepository : JpaRepository<DoctorPayout, UUID> {
     hospitalId: UUID,
     period: String,
   ): List<DoctorPayout>
+
+  fun findByHospitalIdAndSourceTypeAndSourceIdAndDoctorId(
+    hospitalId: UUID,
+    sourceType: String,
+    sourceId: UUID,
+    doctorId: UUID,
+  ): DoctorPayout?
+
+  fun findByHospitalIdAndChargeIdAndDoctorId(
+    hospitalId: UUID,
+    chargeId: UUID,
+    doctorId: UUID,
+  ): List<DoctorPayout>
+
+  fun findByHospitalIdAndDoctorIdOrderByCreatedAtDesc(
+    hospitalId: UUID,
+    doctorId: UUID,
+  ): List<DoctorPayout>
 }
 
 interface SplitBillAllocationRepository : JpaRepository<SplitBillAllocation, UUID> {

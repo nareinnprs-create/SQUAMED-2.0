@@ -11,6 +11,11 @@ data class MedSafetyCheckDto(
   val doseMgPerDay: Double? = null,
   // Active prescription to leave out of duplicate/interaction context (dispense self-fire guard).
   val excludePrescriptionId: UUID? = null,
+  // India stewardship/double-check context (optional; supplied by prescribing and dispensing hooks).
+  val indication: String? = null,
+  val durationDays: Int? = null,
+  val secondCheckerId: UUID? = null,
+  val prescriberId: UUID? = null,
 )
 
 data class MedSafetyFindingView(
@@ -25,10 +30,28 @@ data class MedSafetyFindingView(
   val ruleId: UUID? = null,
 )
 
+data class ResolvedDrugView(
+  val id: UUID?,
+  val code: String,
+  val name: String,
+  val genericName: String?,
+  val brandName: String?,
+  val strength: String?,
+  val form: String?,
+  val route: String?,
+  val scheduleClass: String,
+  val aliases: List<String> = emptyList(),
+  val isAntibiotic: Boolean = false,
+  val restrictedAntibiotic: Boolean = false,
+  val isHighAlert: Boolean = false,
+  val isChemo: Boolean = false,
+)
+
 data class MedSafetyResultView(
   val patientId: UUID,
   val findings: List<MedSafetyFindingView>,
   val highestSeverity: String,
+  val resolvedDrugs: List<ResolvedDrugView> = emptyList(),
 )
 
 data class MedSafetyOverrideDto(
@@ -75,6 +98,10 @@ data class CpoeCheckDto(
   val drugNames: List<String> = emptyList(),
   val doseMgPerDay: Double? = null,
   val excludePrescriptionId: UUID? = null,
+  val indication: String? = null,
+  val durationDays: Int? = null,
+  val secondCheckerId: UUID? = null,
+  val prescriberId: UUID? = null,
 )
 
 data class RenalDoseAdjustmentView(
@@ -105,4 +132,23 @@ data class CpoeCheckResultView(
   val ageYears: Int? = null,
   val weightKg: Double? = null,
   val checkedAt: Instant,
+  val resolvedDrugs: List<ResolvedDrugView> = emptyList(),
+)
+
+data class DrugSearchView(
+  val id: UUID?,
+  val code: String,
+  val name: String,
+  val genericName: String?,
+  val brandName: String?,
+  val strength: String?,
+  val form: String?,
+  val route: String?,
+  val scheduleClass: String,
+  val aliases: List<String> = emptyList(),
+  val isAntibiotic: Boolean = false,
+  val restrictedAntibiotic: Boolean = false,
+  val isHighAlert: Boolean = false,
+  val isChemo: Boolean = false,
+  val matchReason: String? = null,
 )

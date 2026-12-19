@@ -44,11 +44,13 @@ import com.squamed.core.pharmacy.domain.ReorderProposal
 import com.squamed.core.pharmacy.domain.StockLedger
 import com.squamed.core.pharmacy.repository.ControlledRegisterRepository
 import com.squamed.core.pharmacy.repository.DispensationRepository
+import com.squamed.core.pharmacy.repository.DrugLicenceRepository
 import com.squamed.core.pharmacy.repository.FormularyEntryRepository
 import com.squamed.core.pharmacy.repository.IndentRepository
 import com.squamed.core.pharmacy.repository.PharmacyStockRepository
 import com.squamed.core.pharmacy.repository.ReorderProposalRepository
 import com.squamed.core.pharmacy.repository.StockLedgerRepository
+import com.squamed.core.pharmacy.repository.SubstitutionApprovalRepository
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.math.BigDecimal
@@ -72,6 +74,8 @@ class PharmacyService(
   private val medicationSafetyService: MedicationSafetyService, // 02.07 safety gate
   private val userAccountRepository: UserAccountRepository,
   private val userProfileRepository: UserProfileRepository,
+  private val drugLicenceRepository: DrugLicenceRepository,
+  private val substitutionApprovalRepository: SubstitutionApprovalRepository,
 ) {
   // 02.06: near-expiry BLOCK window for dispensing (days).
   private val nearExpiryDays = 30L
@@ -154,6 +158,13 @@ class PharmacyService(
           location = dto.location,
           schedule = (dto.schedule ?: "OTC").uppercase(),
           isActive = dto.isActive ?: true,
+          ward = dto.ward?.trim()?.ifEmpty { null },
+          binCode = dto.binCode?.trim()?.ifEmpty { null },
+          barcode = dto.barcode?.trim()?.ifEmpty { null },
+          vendorId = dto.vendorId,
+          consignment = dto.consignment ?: false,
+          gstRate = dto.gstRate ?: BigDecimal("5.00"),
+          hsnCode = dto.hsnCode?.trim()?.ifEmpty { null },
         ),
       )
     recordLedger(stock, "INTAKE", stock.quantityOnHand, "stock", null, null, principal.userId)
@@ -216,6 +227,13 @@ class PharmacyService(
     stock.location = dto.location ?: stock.location
     stock.schedule = dto.schedule?.uppercase() ?: stock.schedule
     stock.isActive = dto.isActive ?: stock.isActive
+    stock.ward = dto.ward?.trim()?.ifEmpty { null } ?: stock.ward
+    stock.binCode = dto.binCode?.trim()?.ifEmpty { null } ?: stock.binCode
+    stock.barcode = dto.barcode?.trim()?.ifEmpty { null } ?: stock.barcode
+    stock.vendorId = dto.vendorId ?: stock.vendorId
+    stock.consignment = dto.consignment ?: stock.consignment
+    stock.gstRate = dto.gstRate ?: stock.gstRate
+    stock.hsnCode = dto.hsnCode?.trim()?.ifEmpty { null } ?: stock.hsnCode
     val saved = pharmacyStockRepository.saveAndFlush(stock)
     if (quantity != null && quantity != oldQuantity) {
       recordLedger(saved, "ADJUST", quantity - oldQuantity, "stock", stockId, null, null)
@@ -232,9 +250,22 @@ class PharmacyService(
   ): PharmacyStock =
     pharmacyStockRepository
       .findByDrugId(drugId)
-      .filter { it.isActive && (hospitalId == null || it.hospitalId == hospitalId) && it.quantityOnHand >= quantity }
+      .filter { it.isActive && it.ward == null && (hospitalId == null || it.hospitalId == hospitalId) && it.quantityOnHand >= quantity }
       .minWithOrNull(compareBy({ it.expiryDate == null }, { it.expiryDate }))
       ?: throw IllegalArgumentException("INSUFFICIENT_STOCK")
+
+  private fun requireValidDrugLicence(
+    hospitalId: UUID?,
+    schedule: String,
+  ) {
+    if (schedule !in setOf("H", "H1", "X")) return
+    val hid = hospitalId ?: throw IllegalArgumentException("HOSPITAL_REQUIRED")
+    val today = LocalDate.now()
+    val licences = drugLicenceRepository.findByHospitalIdOrderByValidToDesc(hid)
+    if (licences.isEmpty()) throw IllegalArgumentException("DRUG_LICENCE_REQUIRED")
+    val valid = licences.any { it.status == "ACTIVE" && !today.isBefore(it.validFrom) && !today.isAfter(it.validTo) }
+    if (!valid) throw IllegalArgumentException("DRUG_LICENCE_EXPIRED")
+  }
 
   // 02.06: dispensing a near-expiry (or expired) batch is blocked outright.
   private fun requireNotNearExpiry(stock: PharmacyStock) {
@@ -254,20 +285,64 @@ class PharmacyService(
     if ((dto.substitutedDrugId != null || dto.substitutedDrugName != null) && dto.substitutionReason.isNullOrBlank()) {
       throw IllegalArgumentException("SUBSTITUTION_REASON_REQUIRED")
     }
+    val scannedCode = dto.barcode?.trim()?.ifEmpty { null }
+    val scannedStock =
+      scannedCode?.let { code ->
+        pharmacyStockRepository
+          .findAllForHospital(hospitalId)
+          .firstOrNull { it.isActive && it.barcode == code }
+          ?: throw IllegalArgumentException("BARCODE_NOT_FOUND")
+      }
     val requestedStock =
       dto.stockId?.let {
         val s = pharmacyStockRepository.findById(it).orElseThrow { IllegalArgumentException("STOCK_NOT_FOUND") }
         requireSameHospital(hospitalId, s.hospitalId) // 00.04 tenant sweep (D8)
         s
       }
-    val effectiveDrugId = dto.drugId ?: requestedStock?.drugId
+    if (requestedStock != null && scannedStock != null && requestedStock.id != scannedStock.id) {
+      throw IllegalArgumentException("BARCODE_MISMATCH")
+    }
+    val resolvedStock = requestedStock ?: scannedStock
+    if (resolvedStock?.barcode != null && !resolvedStock.barcode.isNullOrBlank() && dto.barcode?.trim() != resolvedStock.barcode) {
+      throw IllegalArgumentException(if (dto.barcode.isNullOrBlank()) "BARCODE_REQUIRED" else "BARCODE_MISMATCH")
+    }
+    val effectiveDrugId = dto.drugId ?: resolvedStock?.drugId
     val drug = effectiveDrugId?.let { requireActiveDrug(it) } // 02.06 drug-master activation gate
-    val schedule = (requestedStock?.schedule ?: drug?.schedule ?: "OTC").uppercase()
+    val schedule = (resolvedStock?.schedule ?: drug?.schedule ?: "OTC").uppercase()
+    if (schedule in setOf("H", "H1", "X")) {
+      val hasPrescription = dto.prescriptionId != null
+      val hasPrescriptionDetails =
+        !dto.prescriptionNumber.isNullOrBlank() && !dto.prescriberName.isNullOrBlank() && !dto.prescriberRegNo.isNullOrBlank()
+      if (!hasPrescription && !hasPrescriptionDetails) throw IllegalArgumentException("PRESCRIPTION_REQUIRED_FOR_SCHEDULE")
+    }
+    requireValidDrugLicence(hospitalId, schedule)
     val controlled = drug?.isControlled == true || schedule == "X"
     // 02.06 / CS-04 pharmacist leg: controlled drugs need a second authorized user.
     if (controlled && dto.secondAuthorizerId == null) {
       throw IllegalArgumentException("SECOND_AUTHORIZER_REQUIRED")
     }
+    // Indian formulary: Jan Aushadhi / generic substitution needs a doctor-approved substitution record.
+    val substitutedId = dto.substitutedDrugId
+    val substitutedDrug =
+      substitutedId?.let { drugRepository.findById(it).orElse(null) }
+        ?: dto.substitutedDrugName?.trim()?.takeIf { it.isNotEmpty() }?.let { name ->
+          drugRepository.findByIsActiveTrue().firstOrNull { it.name.equals(name, ignoreCase = true) || it.brandName.equals(name, ignoreCase = true) }
+        }
+    val legacyFreeTextSubstitution = substitutedId == null && !dto.substitutedDrugName.isNullOrBlank() && substitutedDrug == null
+    val requiresDoctorApproval =
+      substitutedId != null || (substitutedDrug != null && (substitutedDrug.isJanAushadhi || !substitutedDrug.genericName.isNullOrBlank()))
+    if (requiresDoctorApproval) {
+      val hid = hospitalId ?: throw IllegalArgumentException("HOSPITAL_REQUIRED")
+      val approval =
+        dto.doctorApprovalId?.let { substitutionApprovalRepository.findByIdAndHospitalId(it, hid) }
+          ?: throw IllegalArgumentException("DOCTOR_APPROVAL_REQUIRED")
+      if (approval.status != "APPROVED") throw IllegalArgumentException("DOCTOR_APPROVAL_REQUIRED")
+      if (approval.patientId != dto.patientId) throw IllegalArgumentException("DOCTOR_APPROVAL_MISMATCH")
+      if (approval.toDrugId != null && substitutedId != null && approval.toDrugId != substitutedId) {
+        throw IllegalArgumentException("DOCTOR_APPROVAL_MISMATCH")
+      }
+    }
+    val janAushadhi = substitutedDrug?.isJanAushadhi ?: drug?.isJanAushadhi ?: false
     // 02.07 medication safety gate: BLOCK hard-fails unless an audited override reason is recorded.
     if (drug != null) {
       val screen = medicationSafetyService.screenForDispense(dto.patientId, drug.id!!, dto.prescriptionId)
@@ -301,13 +376,19 @@ class PharmacyService(
       }
     }
     val stock =
-      if (requestedStock != null) {
-        requestedStock
+      if (resolvedStock != null) {
+        resolvedStock
       } else if (drug != null) {
         pickFefoStock(drug.id!!, hospitalId, dto.quantity)
       } else {
         null
       }
+    if (resolvedStock != null && effectiveDrugId != null && resolvedStock.ward == null && !legacyFreeTextSubstitution) {
+      val fefo = runCatching { pickFefoStock(effectiveDrugId, hospitalId, dto.quantity) }.getOrNull()
+      if (fefo != null && fefo.id != resolvedStock.id && dto.fefoOverrideReason.isNullOrBlank()) {
+        throw IllegalArgumentException("FEFO_VIOLATION")
+      }
+    }
     stock?.let {
       requireNotNearExpiry(it)
       if (it.quantityOnHand < dto.quantity) {
@@ -337,6 +418,15 @@ class PharmacyService(
           substitutedDrugName = dto.substitutedDrugName,
           substitutionReason = dto.substitutionReason,
           schedule = schedule,
+          prescriptionNumber = dto.prescriptionNumber,
+          prescriberName = dto.prescriberName,
+          prescriberRegNo = dto.prescriberRegNo,
+          patientName = dto.patientName,
+          patientAddress = dto.patientAddress,
+          barcode = dto.barcode?.trim()?.ifEmpty { null } ?: stock?.barcode,
+          fefoOverrideReason = dto.fefoOverrideReason,
+          doctorApprovalId = dto.doctorApprovalId,
+          isJanAushadhi = janAushadhi,
         ),
       )
     stock?.let {
@@ -518,7 +608,18 @@ class PharmacyService(
     if (formularyEntryRepository.findByHospitalIdAndDrugId(hospitalId, dto.drugId) != null) {
       throw IllegalArgumentException("FORMULARY_ENTRY_EXISTS")
     }
-    val entry = formularyEntryRepository.save(FormularyEntry(hospitalId = hospitalId, drugId = dto.drugId, notes = dto.notes))
+    val entry =
+      formularyEntryRepository.save(
+        FormularyEntry(
+          hospitalId = hospitalId,
+          drugId = dto.drugId,
+          notes = dto.notes,
+          isGenericSubstituteAllowed = dto.isGenericSubstituteAllowed ?: true,
+          janAushadhiAvailable = dto.janAushadhiAvailable ?: drug.isJanAushadhi,
+          substitutionRequiresDoctorApproval = dto.substitutionRequiresDoctorApproval ?: true,
+          brandPreferred = dto.brandPreferred,
+        ),
+      )
     return FormularyEntryView.from(entry, drug)
   }
 
@@ -556,6 +657,8 @@ class PharmacyService(
           note = dto.note,
           requestedBy = principal.userId,
           ward = dto.ward?.trim()?.ifEmpty { null },
+          binCode = dto.binCode?.trim()?.ifEmpty { null },
+          stockId = dto.stockId,
         ),
       )
     return IndentView.from(indent)
@@ -577,9 +680,10 @@ class PharmacyService(
     val qty = dto.quantity ?: remaining
     if (qty <= 0 || qty > remaining) throw IllegalArgumentException("INDENT_QUANTITY_INVALID")
     val drugId = indent.drugId ?: throw IllegalArgumentException("INDENT_DRUG_REQUIRED")
+    val requestedStockId = dto.stockId ?: indent.stockId
     val stock =
-      if (dto.stockId != null) {
-        val s = pharmacyStockRepository.findById(dto.stockId).orElseThrow { IllegalArgumentException("STOCK_NOT_FOUND") }
+      if (requestedStockId != null) {
+        val s = pharmacyStockRepository.findById(requestedStockId).orElseThrow { IllegalArgumentException("STOCK_NOT_FOUND") }
         requireSameHospital(hospitalId, s.hospitalId)
         if (s.drugId != drugId) throw IllegalArgumentException("STOCK_DRUG_MISMATCH")
         if (s.quantityOnHand < qty) throw IllegalArgumentException("INSUFFICIENT_STOCK")
@@ -590,6 +694,37 @@ class PharmacyService(
     stock.quantityOnHand -= qty
     val savedStock = pharmacyStockRepository.saveAndFlush(stock)
     recordLedger(savedStock, "ISSUE", -qty, "indent", indent.id, dto.note ?: indent.note, principal.userId)
+    val ward = indent.ward?.trim()?.ifEmpty { null }
+    if (ward != null) {
+      val bin = dto.binCode?.trim()?.ifEmpty { null } ?: indent.binCode?.trim()?.ifEmpty { null } ?: "BIN-1"
+      val wardStock =
+        pharmacyStockRepository
+          .findByDrugId(drugId)
+          .firstOrNull { it.hospitalId == indent.hospitalId && it.ward == ward && it.binCode == bin && it.batchNumber == stock.batchNumber }
+          ?: PharmacyStock(
+            hospitalId = indent.hospitalId,
+            drugId = drugId,
+            drugCode = stock.drugCode,
+            drugName = stock.drugName,
+            batchNumber = stock.batchNumber,
+            expiryDate = stock.expiryDate,
+            quantityOnHand = 0,
+            reorderLevel = stock.reorderLevel,
+            unitPrice = stock.unitPrice,
+            location = ward,
+            schedule = stock.schedule,
+            ward = ward,
+            binCode = bin,
+            barcode = null,
+            vendorId = stock.vendorId,
+            consignment = stock.consignment,
+            gstRate = stock.gstRate,
+            hsnCode = stock.hsnCode,
+          ).also { it.createdBy = principal.userId }
+      wardStock.quantityOnHand += qty
+      val savedWard = pharmacyStockRepository.saveAndFlush(wardStock)
+      recordLedger(savedWard, "TRANSFER_IN", qty, "indent", indent.id, "Ward sub-store $ward/$bin", principal.userId)
+    }
     indent.quantityIssued += qty
     indent.status = if (indent.quantityIssued >= indent.quantityRequested) "issued" else "partially_issued"
     indent.issuedBy = principal.userId
@@ -613,6 +748,20 @@ class PharmacyService(
     if (dto.quantity <= 0) throw IllegalArgumentException("QUANTITY_POSITIVE_REQUIRED")
     if (dto.quantity > returnable) throw IllegalArgumentException("INDENT_RETURN_EXCEEDS_ISSUED")
     val drugId = indent.drugId ?: throw IllegalArgumentException("INDENT_DRUG_REQUIRED")
+    val ward = indent.ward?.trim()?.ifEmpty { null }
+    if (ward != null) {
+      val bin = indent.binCode?.trim()?.ifEmpty { null }
+      val wardStock =
+        pharmacyStockRepository
+          .findByDrugId(drugId)
+          .filter { it.hospitalId == indent.hospitalId && it.ward == ward && (bin == null || it.binCode == bin) && it.quantityOnHand >= dto.quantity }
+          .firstOrNull()
+      if (wardStock != null) {
+        wardStock.quantityOnHand -= dto.quantity
+        val savedWard = pharmacyStockRepository.saveAndFlush(wardStock)
+        recordLedger(savedWard, "TRANSFER_OUT", -dto.quantity, "indent", indent.id, "Ward return $ward", principal.userId)
+      }
+    }
     val stock =
       if (dto.stockId != null) {
         val s = pharmacyStockRepository.findById(dto.stockId).orElseThrow { IllegalArgumentException("STOCK_NOT_FOUND") }
@@ -620,7 +769,7 @@ class PharmacyService(
         if (s.drugId != drugId) throw IllegalArgumentException("STOCK_DRUG_MISMATCH")
         s
       } else {
-        pharmacyStockRepository.findByDrugId(drugId).firstOrNull { it.hospitalId == indent.hospitalId }
+        pharmacyStockRepository.findByDrugId(drugId).firstOrNull { it.hospitalId == indent.hospitalId && it.ward == null }
           ?: PharmacyStock(hospitalId = indent.hospitalId, drugId = drugId, drugName = indent.drugName)
       }
     stock.quantityOnHand += dto.quantity

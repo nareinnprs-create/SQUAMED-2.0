@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { Badge, Button, ContentPanel, Input, Stack, StatusIndicator, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, Textarea } from '@squamed/ui';
+import { SearchPicker, type PickerOption } from './search-picker';
 
 type Row = Record<string, unknown>;
 
@@ -42,7 +43,7 @@ export function AiProductionPanel({
   const [approvalForm, setApprovalForm] = useState({ subjectType: 'model_release', subjectRef: '', summary: '', riskClass: 'MEDIUM' });
   const [redactText, setRedactText] = useState('');
   const [redactResult, setRedactResult] = useState<Row | null>(null);
-  const [consentPatientId, setConsentPatientId] = useState('');
+  const [consentPatient, setConsentPatient] = useState<PickerOption | null>(null);
   const [consentPurpose, setConsentPurpose] = useState('treatment');
   const [consentResult, setConsentResult] = useState<Row | null>(null);
   const [killReason, setKillReason] = useState('');
@@ -176,13 +177,13 @@ export function AiProductionPanel({
   }
 
   async function checkConsent() {
-    if (!consentPatientId.trim()) {
-      setError('Enter a patient id for the consent check.');
+    if (!consentPatient) {
+      setError('Pick a patient for the consent check.');
       return;
     }
     await run('consent', async () => {
       const result = await apiFetch<Row>(
-        `/ai/governance/consent-check?patientId=${encodeURIComponent(consentPatientId.trim())}&purpose=${encodeURIComponent(consentPurpose)}`,
+        `/ai/governance/consent-check?patientId=${encodeURIComponent(consentPatient.id)}&purpose=${encodeURIComponent(consentPurpose)}`,
       );
       setConsentResult(result);
     });
@@ -510,7 +511,14 @@ export function AiProductionPanel({
             ) : null}
           </Stack>
           <Stack gap={8}>
-            <Input label="Patient id" value={consentPatientId} onChange={(e) => setConsentPatientId(e.target.value)} />
+            <SearchPicker
+              apiFetch={apiFetch}
+              label="Patient"
+              endpoint="/ai/workflows/pickers/patients"
+              value={consentPatient}
+              onChange={setConsentPatient}
+              placeholder="Search patient name, MRN or phone"
+            />
             <label style={{ fontSize: 12 }}>
               Purpose
               <select

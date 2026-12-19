@@ -87,4 +87,18 @@ interface QueueEntryRepository : JpaRepository<QueueEntry, UUID> {
     @Param("statuses") statuses: Collection<String>,
     @Param("queueDate") queueDate: LocalDate,
   ): List<QueueEntry>
+
+  @Query(
+    "select count(e) from QueueEntry e where e.hospitalId = :hid and e.opdSessionId = :sessionId and e.queueDate = :queueDate",
+  )
+  fun countByHospitalIdAndOpdSessionIdAndQueueDate(
+    @Param("hid") hospitalId: UUID,
+    @Param("sessionId") sessionId: UUID,
+    @Param("queueDate") queueDate: LocalDate,
+  ): Long
+
+  @Query("select e from QueueEntry e where e.visitId = :visitId order by e.createdAt desc limit 1")
+  fun findTopByVisitId(
+    @Param("visitId") visitId: UUID,
+  ): QueueEntry?
 }

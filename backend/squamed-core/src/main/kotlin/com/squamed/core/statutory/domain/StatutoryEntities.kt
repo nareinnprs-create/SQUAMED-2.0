@@ -34,6 +34,14 @@ class MlcCase(
   var notes: String? = null,
   @Column(name = "registered_by")
   var registeredBy: UUID? = null,
+  @Column(name = "police_intimation_status", nullable = false, length = 20)
+  var policeIntimationStatus: String = "PENDING",
+  @Column(name = "police_intimation_ref", length = 120)
+  var policeIntimationRef: String? = null,
+  @Column(name = "brought_at")
+  var broughtAt: Instant? = null,
+  @Column(name = "department", length = 120)
+  var department: String? = null,
 ) : BaseEntity()
 
 /** Birth register under the Registration of Births and Deaths Act. */
@@ -58,6 +66,20 @@ class BirthRegister(
   var informant: String? = null,
   @Column(name = "registered_by")
   var registeredBy: UUID? = null,
+  @Column(name = "baby_name", length = 200)
+  var babyName: String? = null,
+  @Column(name = "mother_name", length = 200)
+  var motherName: String? = null,
+  @Column(name = "father_name", length = 200)
+  var fatherName: String? = null,
+  @Column(name = "place_of_birth", length = 200)
+  var placeOfBirth: String? = null,
+  @Column(name = "municipal_registration_no", length = 80)
+  var municipalRegistrationNo: String? = null,
+  @Column(name = "municipal_status", nullable = false, length = 20)
+  var municipalStatus: String = "PENDING",
+  @Column(name = "municipal_reported_at")
+  var municipalReportedAt: Instant? = null,
 ) : BaseEntity()
 
 /** Death register. */
@@ -82,6 +104,18 @@ class DeathRegister(
   var informant: String? = null,
   @Column(name = "registered_by")
   var registeredBy: UUID? = null,
+  @Column(name = "age_at_death", length = 40)
+  var ageAtDeath: String? = null,
+  @Column(name = "sex", length = 20)
+  var sex: String? = null,
+  @Column(name = "place_of_death", length = 200)
+  var placeOfDeath: String? = null,
+  @Column(name = "municipal_registration_no", length = 80)
+  var municipalRegistrationNo: String? = null,
+  @Column(name = "municipal_status", nullable = false, length = 20)
+  var municipalStatus: String = "PENDING",
+  @Column(name = "municipal_reported_at")
+  var municipalReportedAt: Instant? = null,
 ) : BaseEntity()
 
 /** Bio-medical waste log (BMW Management Rules 2016). */
@@ -102,6 +136,20 @@ class BmwLog(
   var collectedAt: Instant,
   @Column(name = "recorded_by")
   var recordedBy: UUID? = null,
+  @Column(name = "bin_color", length = 20)
+  var binColor: String? = null,
+  @Column(name = "department", length = 120)
+  var department: String? = null,
+  @Column(name = "barcode", length = 80)
+  var barcode: String? = null,
+  @Column(name = "cbm_operator", length = 160)
+  var cbmOperator: String? = null,
+  @Column(name = "transport_vehicle", length = 80)
+  var transportVehicle: String? = null,
+  @Column(name = "manifest_status", nullable = false, length = 20)
+  var manifestStatus: String = "OPEN",
+  @Column(name = "manifest_id")
+  var manifestId: UUID? = null,
 ) : BaseEntity()
 
 /** IDSP notification of a notifiable disease. */
@@ -122,4 +170,20 @@ class IdspNotification(
   var notes: String? = null,
   @Column(name = "registered_by")
   var registeredBy: UUID? = null,
+  @Column(name = "patient_name", length = 200)
+  var patientName: String? = null,
+  @Column(name = "age", length = 20)
+  var age: String? = null,
+  @Column(name = "sex", length = 20)
+  var sex: String? = null,
+  @Column(name = "address", length = 400)
+  var address: String? = null,
+  @Column(name = "reporting_week", length = 10)
+  var reportingWeek: String? = null,
+  @Column(name = "facility_code", length = 80)
+  var facilityCode: String? = null,
+  @Column(name = "portal_reference", length = 120)
+  var portalReference: String? = null,
+  @Column(name = "reported_to_portal_at")
+  var reportedToPortalAt: Instant? = null,
 ) : BaseEntity()

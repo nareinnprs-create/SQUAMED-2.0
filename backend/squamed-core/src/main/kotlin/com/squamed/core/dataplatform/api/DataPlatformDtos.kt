@@ -95,6 +95,7 @@ data class ArchivalRuleRequest(
   val tableName: String,
   val archiveAfterDays: Int = 365,
   val archiveTarget: String = "COLD_STORAGE",
+  val archiveMode: String = "DRY_RUN",
   val enabled: Boolean = true,
   val notes: String? = null,
 )
@@ -110,6 +111,8 @@ data class ArchivalRuleView(
   val lastRunAt: Instant?,
   val archivedCount: Long,
   val notes: String?,
+  val archiveMode: String = "DRY_RUN",
+  val deletedCount: Long = 0,
 )
 
 data class ArchivalRunView(
@@ -121,6 +124,19 @@ data class ArchivalRunView(
   val runAt: Instant,
   val dryRun: Boolean,
   val detail: String,
+  val deletedCount: Long = 0,
+  val mode: String = "DRY_RUN",
+)
+
+data class JobRunSummaryView(
+  val runAt: Instant,
+  val datasetsSynced: Int,
+  val syncFailures: Int,
+  val archivalRulesRun: Int,
+  val archivalFailures: Int,
+  val rowsLoaded: Long,
+  val rowsArchived: Long,
+  val rowsDeleted: Long,
 )
 
 data class SearchIndexConfigRequest(

@@ -45,6 +45,7 @@ class QueueController(
         servicePointId = dto.servicePointId,
         departmentId = dto.departmentId,
         doctorId = dto.doctorId,
+        opdSessionId = dto.opdSessionId,
         hospitalId = tenantResolver.pinOrDefault(principal, dto.hospitalId),
       ),
     )

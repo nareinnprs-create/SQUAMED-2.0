@@ -5,7 +5,7 @@ import {
   Badge,
   Button,
   ContentPanel,
-  Input,
+  Select,
   Stack,
   StatusIndicator,
   Table,
@@ -32,8 +32,18 @@ interface ConsultRequest {
   createdAt: string | null;
 }
 
+interface EmployeeOption {
+  id: string | null;
+  code: string;
+  name: string;
+  department: string | null;
+  designation: string | null;
+  isActive: boolean;
+}
+
 export function ConsultRequestsPanel({ apiFetch }: { apiFetch: ApiFetch }) {
   const [rows, setRows] = useState<ConsultRequest[]>([]);
+  const [employees, setEmployees] = useState<EmployeeOption[]>([]);
   const [doctorId, setDoctorId] = useState('');
   const [rmpEmployeeId, setRmpEmployeeId] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
@@ -53,6 +63,12 @@ export function ConsultRequestsPanel({ apiFetch }: { apiFetch: ApiFetch }) {
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    void apiFetch<EmployeeOption[]>('/hr/employees')
+      .then((data) => setEmployees((Array.isArray(data) ? data : []).filter((row) => Boolean(row.id) && row.isActive)))
+      .catch(() => setEmployees([]));
+  }, [apiFetch]);
 
   async function schedule(id: string) {
     setBusy(id);
@@ -95,12 +111,18 @@ export function ConsultRequestsPanel({ apiFetch }: { apiFetch: ApiFetch }) {
         <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>{t('Portal teleconsult requests')}</h2>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 10, marginBottom: 12 }}>
           <DoctorPicker apiFetch={apiFetch} value={doctorId} onChange={setDoctorId} label="Doctor" />
-          <Input
-            label="RMP employee ID"
-            value={rmpEmployeeId}
-            placeholder="Employee UUID"
-            onChange={(e) => setRmpEmployeeId(e.target.value.trim())}
-          />
+          <label style={{ display: 'grid', gap: 4, fontSize: 12 }}>
+            Registered medical practitioner (RMP)
+            <Select aria-label="RMP employee" value={rmpEmployeeId} onChange={(e) => setRmpEmployeeId(e.target.value)}>
+              <option value="">Select RMP employee</option>
+              {employees.map((employee) => (
+                <option key={employee.id ?? employee.code} value={employee.id ?? ''}>
+                  {employee.name} - {employee.code}
+                  {employee.designation ? ` (${employee.designation})` : ''}
+                </option>
+              ))}
+            </Select>
+          </label>
         </div>
         <Table>
           <TableHeader>

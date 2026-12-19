@@ -123,9 +123,37 @@ class StatutoryExtraController(
   ): ResponseEntity<String> =
     csv(
       "pcpndt.csv",
-      listOf("formType", "registrationNumber", "procedureName", "performedAt"),
+      listOf(
+        "formType",
+        "registrationNumber",
+        "clinicRegistration",
+        "patientName",
+        "patientAge",
+        "procedureName",
+        "indication",
+        "referringDoctor",
+        "referredDoctorRegistration",
+        "gestationalWeeks",
+        "performedAt",
+        "declaredBy",
+        "auditStatus",
+      ),
       service.pcpndt(hospitalId(principal)).map {
-        listOf(it.formType, it.registrationNumber, it.procedureName, it.performedAt.toString())
+        listOf(
+          it.formType,
+          it.registrationNumber,
+          it.clinicRegistration,
+          it.patientName,
+          it.patientAge?.toString(),
+          it.procedureName,
+          it.indication,
+          it.referringDoctor,
+          it.referredDoctorRegistration,
+          it.gestationalWeeks?.toString(),
+          it.performedAt.toString(),
+          it.declaredBy,
+          it.auditStatus,
+        )
       },
     )
 
@@ -136,9 +164,33 @@ class StatutoryExtraController(
   ): ResponseEntity<String> =
     csv(
       "radiation.csv",
-      listOf("equipmentName", "modality", "exposureDate", "doseValue"),
+      listOf(
+        "equipmentName",
+        "licenseNo",
+        "equipmentSerial",
+        "modality",
+        "roomNo",
+        "operatorName",
+        "exposureDate",
+        "doseValue",
+        "doseUnit",
+        "qaStatus",
+        "nextQaDue",
+      ),
       service.radiation(hospitalId(principal)).map {
-        listOf(it.equipmentName, it.modality, it.exposureDate.toString(), it.doseValue?.toPlainString())
+        listOf(
+          it.equipmentName,
+          it.licenseNo,
+          it.equipmentSerial,
+          it.modality,
+          it.roomNo,
+          it.operatorName,
+          it.exposureDate.toString(),
+          it.doseValue?.toPlainString(),
+          it.doseUnit,
+          it.qaStatus,
+          it.nextQaDue?.toString(),
+        )
       },
     )
 
@@ -162,9 +214,35 @@ class StatutoryExtraController(
   ): ResponseEntity<String> =
     csv(
       "ndps.csv",
-      listOf("drugName", "transactionType", "quantityIn", "quantityOut", "balance"),
+      listOf(
+        "drugName",
+        "batchNumber",
+        "transactionType",
+        "quantityIn",
+        "quantityOut",
+        "balance",
+        "prescriptionNo",
+        "patientName",
+        "prescriber",
+        "witnessName",
+        "witnessDesignation",
+        "recordedAt",
+      ),
       service.ndps(hospitalId(principal)).map {
-        listOf(it.drugName, it.transactionType, it.quantityIn.toPlainString(), it.quantityOut.toPlainString(), it.balance.toPlainString())
+        listOf(
+          it.drugName,
+          it.batchNumber,
+          it.transactionType,
+          it.quantityIn.toPlainString(),
+          it.quantityOut.toPlainString(),
+          it.balance.toPlainString(),
+          it.prescriptionNo,
+          it.patientName,
+          it.prescriber,
+          it.witnessName,
+          it.witnessDesignation,
+          it.recordedAt.toString(),
+        )
       },
     )
 
@@ -175,9 +253,18 @@ class StatutoryExtraController(
   ): ResponseEntity<String> =
     csv(
       "fire-safety.csv",
-      listOf("checkType", "performedOn", "status", "nextDueOn"),
+      listOf("checkType", "performedOn", "status", "nextDueOn", "performedBy", "agency", "nocNumber", "nocValidUntil"),
       service.fireSafety(hospitalId(principal)).map {
-        listOf(it.checkType, it.performedOn.toString(), it.status, it.nextDueOn?.toString())
+        listOf(
+          it.checkType,
+          it.performedOn.toString(),
+          it.status,
+          it.nextDueOn?.toString(),
+          it.performedBy,
+          it.agency,
+          it.nocNumber,
+          it.nocValidUntil?.toString(),
+        )
       },
     )
 
@@ -188,9 +275,19 @@ class StatutoryExtraController(
   ): ResponseEntity<String> =
     csv(
       "organ-donation.csv",
-      listOf("organ", "status", "recipientRef", "occurredAt"),
+      listOf("organ", "workflowStatus", "donorName", "recipientRef", "consentRef", "authorizationNo", "transplantLicenceId", "coordinatorId", "occurredAt"),
       service.organDonation(hospitalId(principal)).map {
-        listOf(it.organ, it.status, it.recipientRef, it.occurredAt.toString())
+        listOf(
+          it.organ,
+          it.workflowStatus,
+          it.donorName,
+          it.recipientRef,
+          it.consentRef,
+          it.authorizationNo,
+          it.transplantLicenceId?.toString(),
+          it.coordinatorId?.toString(),
+          it.occurredAt.toString(),
+        )
       },
     )
 

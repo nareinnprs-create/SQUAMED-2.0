@@ -41,6 +41,22 @@
     {
       "name": "Patient portal",
       "url": "/portal"
+    },
+    {
+      "name": "Appointments",
+      "url": "/portal/appointments"
+    },
+    {
+      "name": "Documents",
+      "url": "/portal/documents"
+    },
+    {
+      "name": "Bills",
+      "url": "/portal/bills"
+    },
+    {
+      "name": "Rights & requests",
+      "url": "/portal/rights"
     }
   ]
 }

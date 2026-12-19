@@ -25,6 +25,7 @@ import { useApi } from '../../../lib/use-api';
 import { buildRegistrationPayload, registrationRequired, type RegistrationForm } from './register-payload';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 import { Can } from '@/components/can';
+import { PatientCardModal } from './PatientCardModal';
 
 interface PatientSummary {
   id: string;
@@ -83,6 +84,7 @@ export default function PatientsPage() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [page, setPage] = useState(0);
+  const [cardPatientId, setCardPatientId] = useState<string | null>(null);
 
   const loadPatients = useCallback(
     async (search: string, nextPage = 0) => {
@@ -214,9 +216,16 @@ export default function PatientsPage() {
                     <TableCell>{patient.phone ?? '-'}</TableCell>
                     <TableCell>{patient.qid ?? '-'}</TableCell>
                     <TableCell>
-                      <Button variant="outline" size="sm" onClick={() => router.push(`/patients/${patient.id}`)}>
-                        {t('Open')}
-                      </Button>
+                      <Stack direction="row" gap={6}>
+                        <Button variant="outline" size="sm" onClick={() => router.push(`/patients/${patient.id}`)}>
+                          {t('Open')}
+                        </Button>
+                        <Can anyOf="patient:print:card">
+                          <Button variant="ghost" size="sm" onClick={() => setCardPatientId(patient.id)}>
+                            Card
+                          </Button>
+                        </Can>
+                      </Stack>
                     </TableCell>
                   </TableRow>
                 ))
@@ -374,6 +383,8 @@ export default function PatientsPage() {
           ) : null}
         </Stack>
       </Modal>
+
+      <PatientCardModal apiFetch={apiFetch} patientId={cardPatientId} onClose={() => setCardPatientId(null)} />
     </div>
   );
 }

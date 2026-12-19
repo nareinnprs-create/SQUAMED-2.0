@@ -35,6 +35,7 @@ class JwtAuthenticationFilter(
                 sessionId = claims.sessionId,
                 hospitalId = claims.hospitalId,
                 jti = sessionKey,
+                breakGlassScope = claims.breakGlassScope,
               ),
               token,
               listOf(SimpleGrantedAuthority("ROLE_AUTHENTICATED")),
@@ -52,4 +53,5 @@ data class SquamedPrincipal(
   val sessionId: UUID,
   val hospitalId: UUID?,
   val jti: String,
+  val breakGlassScope: String? = null,
 )

@@ -5,6 +5,7 @@ import com.squamed.core.encounter.repository.PrescriptionRepository
 import com.squamed.core.events.DomainEvent
 import com.squamed.core.events.DomainEventPublisher
 import com.squamed.core.masterdata.repository.DrugRepository
+import com.squamed.core.medsafety.domain.IndiaDrugRules
 import com.squamed.core.nursing.api.AssessmentTemplateDto
 import com.squamed.core.nursing.api.BcmaAdministerDto
 import com.squamed.core.nursing.api.BcmaAdministerResultView
@@ -525,10 +526,21 @@ class NursingService(
     if (!isPrn && intervalHours == null && doseCount > 1) throw IllegalArgumentException("MAR_FREQUENCY_UNSCHEDULABLE")
     val start = dto.startAt ?: Instant.now()
     val drug = prescription.drugId?.let { drugRepository.findById(it).orElse(null) }
+    val safetyText =
+      listOfNotNull(
+        prescription.drugName,
+        prescription.genericName,
+        prescription.brandName,
+        drug?.name,
+        drug?.genericName,
+        drug?.brandName,
+        drug?.category,
+        drug?.atcCode,
+      ).joinToString(" ")
     val highAlert =
-      HIGH_ALERT_TOKENS.any { token ->
-        prescription.drugName.lowercase().contains(token) || (drug?.genericName?.lowercase()?.contains(token) == true)
-      }
+      HIGH_ALERT_TOKENS.any { token -> safetyText.lowercase().contains(token) } ||
+        IndiaDrugRules.isHighAlert(safetyText) ||
+        IndiaDrugRules.isChemo(safetyText)
     val rows =
       (0 until doseCount.coerceAtLeast(1)).map { index ->
         marRepository.save(
@@ -1264,7 +1276,24 @@ class NursingService(
     val SHIFTS = setOf("morning", "evening", "night")
     val OMISSION_CODES =
       setOf("PATIENT_REFUSED", "NPO", "VOMITING", "UNAVAILABLE", "HELD_FOR_CLINICAL_REASON", "PATIENT_ABSENT")
-    val HIGH_ALERT_TOKENS = listOf("insulin", "heparin", "warfarin", "morphine", "potassium", "digoxin")
+    val HIGH_ALERT_TOKENS =
+      listOf(
+        "insulin",
+        "heparin",
+        "warfarin",
+        "morphine",
+        "potassium",
+        "digoxin",
+        "methotrexate",
+        "cisplatin",
+        "carboplatin",
+        "doxorubicin",
+        "cyclophosphamide",
+        "paclitaxel",
+        "vincristine",
+        "rituximab",
+        "oxaliplatin",
+      )
     val FREQUENCY_HOURS =
       mapOf("OD" to 24L, "HS" to 24L, "BD" to 12L, "BID" to 12L, "TID" to 8L, "TDS" to 8L, "QID" to 6L, "QDS" to 6L)
   }

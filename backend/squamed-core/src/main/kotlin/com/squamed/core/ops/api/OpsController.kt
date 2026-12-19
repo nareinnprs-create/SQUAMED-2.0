@@ -74,6 +74,20 @@ class OpsController(
     @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ApiResponse<List<OrderView>> = ApiResponse.ok(procurementService.orders(tenantResolver.pinOrDefault(principal, null)))
 
+  @GetMapping("/procurement/orders/{id}")
+  @RequiresPermission("ops:read:ops")
+  fun order(
+    @PathVariable id: UUID,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<OrderView> = ApiResponse.ok(procurementService.order(id, tenantResolver.pinOrDefault(principal, null)))
+
+  @GetMapping("/procurement/receipts/{id}")
+  @RequiresPermission("ops:read:ops")
+  fun receipt(
+    @PathVariable id: UUID,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<ReceiptView> = ApiResponse.ok(procurementService.receipt(id, tenantResolver.pinOrDefault(principal, null)))
+
   @GetMapping("/procurement/stock")
   @RequiresPermission("ops:read:ops")
   fun stock(

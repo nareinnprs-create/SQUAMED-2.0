@@ -20,6 +20,7 @@ import java.util.UUID
 class AbdmService(
   private val consentRepository: ConsentArtefactRepository,
   private val fhirService: FhirService,
+  private val exchangeService: AbdmExchangeService,
 ) {
   @Transactional
   fun request(
@@ -60,6 +61,25 @@ class AbdmService(
           requesterUrl = dto.requesterUrl?.trim()?.ifEmpty { null },
         ).also { it.createdBy = actorId },
       )
+    exchangeService.dispatch(
+      hospitalId = hospitalId,
+      artefactId = saved.id,
+      direction = "INBOUND",
+      action = "CONSENT_REQUEST",
+      payload =
+        mapOf(
+          "requestId" to saved.requestId,
+          "patientId" to saved.patientId.toString(),
+          "requester" to saved.requester,
+          "purpose" to saved.purpose,
+          "hiTypes" to saved.hiTypes,
+          "dateFrom" to saved.dateFrom.toString(),
+          "dateTo" to saved.dateTo.toString(),
+          "requesterUrl" to saved.requesterUrl,
+        ),
+      targetPath = "/consent/request",
+      actorId = actorId,
+    )
     return ConsentArtefactView.from(saved)
   }
 
@@ -83,7 +103,24 @@ class AbdmService(
     artefact.decisionNote = dto.note
     artefact.expiresAt = if (grant) (dto.expiresAt ?: Instant.now().plusSeconds(30L * 24 * 3600)) else null
     artefact.updatedBy = actorId
-    return ConsentArtefactView.from(consentRepository.save(artefact))
+    val saved = consentRepository.save(artefact)
+    exchangeService.dispatch(
+      hospitalId = hospitalId,
+      artefactId = saved.id,
+      direction = "OUTBOUND",
+      action = if (grant) "CONSENT_GRANT" else "CONSENT_DENY",
+      payload =
+        mapOf(
+          "requestId" to saved.requestId,
+          "consentArtefactId" to saved.consentArtefactId,
+          "status" to saved.status,
+          "decisionNote" to saved.decisionNote,
+          "expiresAt" to saved.expiresAt?.toString(),
+        ),
+      targetPath = "/consent/notify",
+      actorId = actorId,
+    )
+    return ConsentArtefactView.from(saved)
   }
 
   @Transactional
@@ -99,7 +136,17 @@ class AbdmService(
     artefact.status = "REVOKED"
     artefact.decidedAt = Instant.now()
     artefact.updatedBy = actorId
-    return ConsentArtefactView.from(consentRepository.save(artefact))
+    val saved = consentRepository.save(artefact)
+    exchangeService.dispatch(
+      hospitalId = hospitalId,
+      artefactId = saved.id,
+      direction = "OUTBOUND",
+      action = "CONSENT_REVOKE",
+      payload = mapOf("requestId" to saved.requestId, "consentArtefactId" to saved.consentArtefactId, "status" to saved.status),
+      targetPath = "/consent/notify",
+      actorId = actorId,
+    )
+    return ConsentArtefactView.from(saved)
   }
 
   /**

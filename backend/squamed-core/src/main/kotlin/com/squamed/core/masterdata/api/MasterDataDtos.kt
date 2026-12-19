@@ -25,6 +25,14 @@ data class DrugDto(
   val isAntibiotic: Boolean?,
   val requiresPrescription: Boolean?,
   val isActive: Boolean?,
+  val saltComposition: String? = null,
+  val manufacturer: String? = null,
+  val marketer: String? = null,
+  val isJanAushadhi: Boolean? = null,
+  val janAushadhiCode: String? = null,
+  val hsnCode: String? = null,
+  val gstRate: BigDecimal? = null,
+  val barcode: String? = null,
 ) {
   companion object {
     fun from(entity: Drug) =
@@ -44,6 +52,14 @@ data class DrugDto(
         isAntibiotic = entity.isAntibiotic,
         requiresPrescription = entity.requiresPrescription,
         isActive = entity.isActive,
+        saltComposition = entity.saltComposition,
+        manufacturer = entity.manufacturer,
+        marketer = entity.marketer,
+        isJanAushadhi = entity.isJanAushadhi,
+        janAushadhiCode = entity.janAushadhiCode,
+        hsnCode = entity.hsnCode,
+        gstRate = entity.gstRate,
+        barcode = entity.barcode,
       )
   }
 }

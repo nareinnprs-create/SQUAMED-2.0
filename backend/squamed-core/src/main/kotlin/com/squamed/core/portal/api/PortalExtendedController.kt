@@ -173,6 +173,10 @@ class PortalExtendedController(
   @RequiresPermission("portal:read:self")
   fun accessibility(): ApiResponse<List<Map<String, Any?>>> = ApiResponse.ok(service.accessibilityAudit())
 
+  @GetMapping("/accessibility/pages")
+  @RequiresPermission("portal:read:self")
+  fun accessibilityPages(): ApiResponse<List<Map<String, Any?>>> = ApiResponse.ok(service.accessibilityPages())
+
   @GetMapping("/locales")
   @RequiresPermission("portal:read:self")
   fun locales(): ApiResponse<List<Map<String, Any?>>> = ApiResponse.ok(service.locales())

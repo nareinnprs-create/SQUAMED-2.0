@@ -47,6 +47,10 @@ class AuditEvidenceService(
   private val deathRepository: DeathRegisterRepository,
   private val bmwRepository: BmwLogRepository,
   private val idspRepository: IdspNotificationRepository,
+  private val licenceRepository: com.squamed.core.statutory.repository.StatutoryLicenceRepository,
+  private val breachRepository: com.squamed.core.dpdp.repository.DpdpBreachRepository,
+  private val retentionRunRepository: com.squamed.core.dpdp.repository.DpdpRetentionRunRepository,
+  private val nabhIndicatorValueRepository: com.squamed.core.qms.repository.NabhIndicatorValueRepository,
 ) {
   @Transactional(readOnly = true)
   fun pack(hospitalId: UUID): EvidencePackView {
@@ -61,6 +65,10 @@ class AuditEvidenceService(
         deathRepository.findAllForHospital(hospitalId).size +
         bmwRepository.findAllForHospital(hospitalId).size +
         idspRepository.findAllForHospital(hospitalId).size
+    val licences = licenceRepository.findByHospitalIdOrderByValidUntilAsc(hospitalId)
+    val breaches = breachRepository.findByHospitalIdOrderByDiscoveredAtDesc(hospitalId)
+    val retentionRuns = retentionRunRepository.findByHospitalIdOrderByRunAtDesc(hospitalId)
+    val nabhValues = nabhIndicatorValueRepository.findByHospitalIdOrderByComputedAtDesc(hospitalId)
 
     val controls =
       listOf(
@@ -108,6 +116,75 @@ class AuditEvidenceService(
           standard = "DPDP Act 2023 s.8(7) / BMW Rules 2016",
           status = if (registers > 0) "SATISFIED" else "MISSING",
           evidence = mapOf("registerEntries" to registers.toLong()),
+        ),
+        EvidenceControl(
+          code = "STATUTORY_LICENCES",
+          title = "Statutory licences are recorded and not expired",
+          standard = "Clinical Establishments Act / PCPNDT / AERB / BMW Rules",
+          status =
+            when {
+              licences.isEmpty() -> "MISSING"
+              licences.any { it.status == "EXPIRED" } -> "PARTIAL"
+              else -> "SATISFIED"
+            },
+          evidence =
+            mapOf(
+              "licences" to licences.size.toLong(),
+              "expired" to licences.count { it.status == "EXPIRED" }.toLong(),
+              "expiringWithinReminder" to
+                licences
+                  .count {
+                    val due = it.validUntil ?: return@count false
+                    val days =
+                      java.time.temporal.ChronoUnit.DAYS
+                        .between(java.time.LocalDate.now(), due)
+                    days <= it.reminderDaysBefore
+                  }.toLong(),
+            ),
+        ),
+        EvidenceControl(
+          code = "DPDP_BREACH_RESPONSE",
+          title = "Privacy breaches are escalated and notified",
+          standard = "DPDP Act 2023 s.8(6) / DPDP Rules breach intimation",
+          status =
+            when {
+              breaches.isEmpty() -> "MISSING"
+              breaches.all { it.status == "CLOSED" } -> "SATISFIED"
+              else -> "PARTIAL"
+            },
+          evidence =
+            mapOf(
+              "breaches" to breaches.size.toLong(),
+              "escalatedToDpo" to breaches.count { it.escalatedToDpoAt != null }.toLong(),
+              "notifiedAuthority" to breaches.count { it.notifiedAuthorityAt != null }.toLong(),
+              "notifiedPrincipals" to breaches.count { it.notifiedPrincipalsAt != null }.toLong(),
+              "open" to breaches.count { it.status != "CLOSED" }.toLong(),
+            ),
+        ),
+        EvidenceControl(
+          code = "DPDP_RETENTION",
+          title = "Retention schedule is executed automatically",
+          standard = "DPDP Act 2023 s.8(7) / s.12",
+          status =
+            if (retentionRuns.any { it.status == "COMPLETED" }) {
+              "SATISFIED"
+            } else if (retentionRuns.isNotEmpty()) {
+              "PARTIAL"
+            } else {
+              "MISSING"
+            },
+          evidence =
+            mapOf(
+              "runs" to retentionRuns.size.toLong(),
+              "recordsProcessed" to retentionRuns.sumOf { it.processed.toLong() },
+            ),
+        ),
+        EvidenceControl(
+          code = "NABH_LIVE_INDICATORS",
+          title = "NABH indicators are computed from live clinical data",
+          standard = "NABH 5th Edition / NABH Digital",
+          status = if (nabhValues.isNotEmpty()) "SATISFIED" else "MISSING",
+          evidence = mapOf("computedIndicatorValues" to nabhValues.size.toLong()),
         ),
       )
 

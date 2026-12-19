@@ -453,7 +453,13 @@ $drugSpecs = @(
   @{ Code = 'ACYCLO-400'; Name = 'Acyclovir'; Generic = 'Acyclovir'; Category = 'Antiviral'; Form = 'Tablet'; Strength = '400 mg'; Unit = 'tablet'; Route = 'oral'; Schedule = 'H'; Batch = 'B-ACYCLO-01'; Expiry = '2028-06-30'; Qty = 90; Reorder = 15; Price = 11.0; Location = 'Pharmacy Main' }
 )
 
-$existingDrugs = @(GetList '/master-data/drugs?size=500' $adminToken)
+$existingDrugs = @()
+for ($pg = 0; $pg -lt 10; $pg++) {
+  $batch = @(GetList "/master-data/drugs?size=200&page=$pg" $adminToken)
+  if ($batch.Count -eq 0) { break }
+  $existingDrugs += $batch
+  if ($batch.Count -lt 200) { break }
+}
 $drugMap = @{}; foreach ($d in $existingDrugs) { if ($d.code) { $drugMap[$d.code] = $d } }
 foreach ($d in $drugSpecs) {
   if (-not $drugMap.ContainsKey($d.Code)) {
@@ -501,7 +507,13 @@ $labSpecs = @(
   @{ Code = 'PSA'; Name = 'Prostate specific antigen'; Cat = 'Tumour marker'; Spec = 'Serum'; Unit = 'ng/mL'; Range = '0-4'; Urgent = $false },
   @{ Code = 'STOOL-RE'; Name = 'Stool routine examination'; Cat = 'Microbiology'; Spec = 'Stool'; Unit = 'hpf'; Range = 'No ova or cysts'; Urgent = $false }
 )
-$existingLabs = @(GetList '/master-data/lab-tests?size=500' $adminToken)
+$existingLabs = @()
+for ($pg = 0; $pg -lt 10; $pg++) {
+  $batch = @(GetList "/master-data/lab-tests?size=200&page=$pg" $adminToken)
+  if ($batch.Count -eq 0) { break }
+  $existingLabs += $batch
+  if ($batch.Count -lt 200) { break }
+}
 $labCodes = @{}; foreach ($l in $existingLabs) { if ($l.code) { $labCodes[$l.code] = $l } }
 foreach ($t in $labSpecs) {
   if (-not $labCodes.ContainsKey($t.Code)) {
@@ -610,7 +622,13 @@ $chargeSpecs = @(
   @{ Code = 'CHG-PROC-OT'; Name = 'Operation Theatre Charges'; Cat = 'procedure'; Price = 8500 },
   @{ Code = 'CHG-PHARM'; Name = 'Pharmacy Charges'; Cat = 'pharmacy'; Price = 250 }
 )
-$existingCharges = @(GetList '/master-data/charge-items?size=500' $adminToken)
+$existingCharges = @()
+for ($pg = 0; $pg -lt 10; $pg++) {
+  $batch = @(GetList "/master-data/charge-items?size=200&page=$pg" $adminToken)
+  if ($batch.Count -eq 0) { break }
+  $existingCharges += $batch
+  if ($batch.Count -lt 200) { break }
+}
 $chargeCodes = @{}; foreach ($c in $existingCharges) { if ($c.code) { $chargeCodes[$c.code] = $true } }
 foreach ($c in $chargeSpecs) {
   if (-not $chargeCodes.ContainsKey($c.Code)) {

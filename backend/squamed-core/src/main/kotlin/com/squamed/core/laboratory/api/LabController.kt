@@ -67,8 +67,14 @@ class LabController(
   @RequiresPermission("laboratory:collect:lab")
   @Transactional(readOnly = true)
   fun phlebotomyWorklist(
+    @RequestParam(required = false) mode: String?,
     @AuthenticationPrincipal principal: SquamedPrincipal,
-  ): ApiResponse<List<LabOrderView>> = ApiResponse.ok(labService.phlebotomyWorklist(hospitalId = principal.hospitalId))
+  ): ApiResponse<List<LabOrderView>> =
+    ApiResponse.ok(
+      labService.phlebotomyWorklist(hospitalId = principal.hospitalId).filter {
+        mode.isNullOrBlank() || it.collectionMode.equals(mode.trim(), ignoreCase = true)
+      },
+    )
 
   @PostMapping("/orders/{id}/collect")
   @RequiresPermission("laboratory:collect:lab")
@@ -179,8 +185,9 @@ class LabController(
   @Transactional
   fun publishReport(
     @PathVariable id: UUID,
+    @RequestParam(required = false, defaultValue = "en") language: String,
     @AuthenticationPrincipal principal: SquamedPrincipal,
-  ): ApiResponse<LabReportView> = ApiResponse.ok(labService.publishReport(id, principal.userId))
+  ): ApiResponse<LabReportView> = ApiResponse.ok(labService.publishReport(id, principal.userId, language))
 
   @GetMapping("/orders/{id}/report")
   @RequiresPermission("laboratory:read:lab")

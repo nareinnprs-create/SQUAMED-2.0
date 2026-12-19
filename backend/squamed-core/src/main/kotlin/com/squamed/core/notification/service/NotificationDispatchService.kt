@@ -13,6 +13,7 @@ import com.squamed.core.notification.repository.NotificationRequestRepository
 import com.squamed.core.patient.domain.PatientRecord
 import com.squamed.core.patient.repository.PatientRecordRepository
 import org.slf4j.LoggerFactory
+import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.Instant
@@ -35,6 +36,7 @@ class NotificationDispatchService(
   private val patientRecordRepository: PatientRecordRepository,
   private val hospitalRepository: HospitalRepository,
   private val preferenceService: NotificationPreferenceService,
+  private val jdbc: JdbcTemplate,
 ) {
   private val logger = LoggerFactory.getLogger(javaClass)
 
@@ -154,6 +156,41 @@ class NotificationDispatchService(
       )
     }
 
+    if (channel == "push" && dto.recipientAddress.isNullOrBlank()) {
+      val endpoints = pushEndpoints(hospitalId, patientId, dto.recipientId)
+      if (endpoints.isEmpty()) throw IllegalArgumentException("NOTIFICATION_RECIPIENT_ADDRESS_REQUIRED")
+      val now = Instant.now()
+      val errors = mutableListOf<String>()
+      var attempts = 0
+      var outcome: ProviderSendOutcome? = null
+      for (endpoint in endpoints) {
+        attempts += 1
+        val attempt = providerService.send(hospitalId, channel, endpoint, finalTitle, body ?: "")
+        if (attempt.status == "SENT" || attempt.status == "SKIPPED_PROVIDER_DISABLED") {
+          outcome = attempt
+          break
+        }
+        errors += "${attempt.provider}: ${attempt.error}"
+      }
+      val finalOutcome = outcome ?: ProviderSendOutcome("FAILED", "push", null, errors.joinToString("; ").take(1000))
+      val status = if (finalOutcome.status == "SKIPPED_PROVIDER_DISABLED") SKIPPED_PROVIDER_DISABLED else finalOutcome.status
+      return record(
+        dto = dto.copy(recipientAddress = endpoints.first().take(255)),
+        hospitalId = hospitalId,
+        actorId = actorId,
+        channel = channel,
+        title = finalTitle,
+        body = body,
+        status = status,
+        providerRef = finalOutcome.providerRef,
+        provider = finalOutcome.provider,
+        errorMessage = finalOutcome.error,
+        templateCode = templateCode,
+        attemptCount = attempts,
+        lastAttemptAt = now,
+        nextAttemptAt = if (status == FAILED) now.plusSeconds(backoffSeconds(attempts)) else null,
+      )
+    }
     val address =
       dto.recipientAddress?.trim()?.ifEmpty { null }
         ?: patient?.let { resolveAddress(it, channel) }
@@ -326,13 +363,44 @@ class NotificationDispatchService(
     }
   }
 
+  private fun pushEndpoints(
+    hospitalId: UUID?,
+    patientId: UUID?,
+    recipientId: UUID?,
+  ): List<String> =
+    jdbc
+      .queryForList(
+        """
+        select s.endpoint
+        from portal.push_subscription s
+        left join portal.patient_account a on a.user_id = s.user_id
+        where s.active = true
+          and (
+            (cast(? as uuid) is not null and s.user_id = ?)
+            or (
+              cast(? as uuid) is not null
+              and a.patient_id = ?
+              and (cast(? as uuid) is null or a.hospital_id = ?)
+            )
+          )
+        order by coalesce(s.last_seen_at, s.created_at) desc
+        limit 10
+        """.trimIndent(),
+        recipientId,
+        recipientId,
+        patientId,
+        patientId,
+        hospitalId,
+        hospitalId,
+      ).mapNotNull { it["endpoint"]?.toString()?.takeIf { endpoint -> endpoint.isNotBlank() } }
+
   private fun resolveAddress(
     patient: PatientRecord,
     channel: String,
   ): String? =
     when (channel) {
       "email" -> patient.email?.trim()?.ifEmpty { null }
-      "sms", "whatsapp", "push" -> patient.phone?.trim()?.ifEmpty { null } ?: patient.alternatePhone?.trim()?.ifEmpty { null }
+      "sms", "whatsapp" -> patient.phone?.trim()?.ifEmpty { null } ?: patient.alternatePhone?.trim()?.ifEmpty { null }
       else -> null
     }
 

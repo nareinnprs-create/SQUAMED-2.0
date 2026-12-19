@@ -4,16 +4,26 @@ import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.databind.ObjectMapper
 import com.squamed.core.billing.repository.EWayBillRepository
 import com.squamed.core.finance.api.AccountingExportRequest
+import com.squamed.core.finance.api.AdapterConfigRequest
+import com.squamed.core.finance.api.StatutorySubmitRequest
 import com.squamed.core.finance.api.TdsDepositRequest
 import com.squamed.core.finance.api.TdsRecordRequest
+import com.squamed.core.finance.domain.AccountingAdapterConfig
 import com.squamed.core.finance.domain.AccountingExport
 import com.squamed.core.finance.domain.TdsRecord
+import com.squamed.core.finance.repository.AccountingAdapterConfigRepository
 import com.squamed.core.finance.repository.AccountingExportRepository
 import com.squamed.core.finance.repository.TdsRecordRepository
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.math.BigDecimal
 import java.math.RoundingMode
+import java.net.URI
+import java.net.http.HttpClient
+import java.net.http.HttpRequest
+import java.net.http.HttpResponse
+import java.security.MessageDigest
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.util.UUID
@@ -32,6 +42,11 @@ data class AccountingExportView(
   val generatedBy: UUID?,
   val generatedAt: Instant,
   val exportedAt: Instant?,
+  val submissionMode: String? = null,
+  val externalReference: String? = null,
+  val responsePayload: JsonNode? = null,
+  val errorMessage: String? = null,
+  val attemptedAt: Instant? = null,
 ) {
   companion object {
     fun from(entity: AccountingExport) =
@@ -49,6 +64,11 @@ data class AccountingExportView(
         entity.generatedBy,
         entity.generatedAt,
         entity.exportedAt,
+        entity.submissionMode,
+        entity.externalReference,
+        entity.responsePayload,
+        entity.errorMessage,
+        entity.attemptedAt,
       )
   }
 }
@@ -98,6 +118,8 @@ class ComplianceService(
   private val accountingExportRepository: AccountingExportRepository,
   private val tdsRecordRepository: TdsRecordRepository,
   private val ewayBillRepository: EWayBillRepository,
+  private val adapterConfigRepository: AccountingAdapterConfigRepository,
+  private val statutorySubmissionService: StatutorySubmissionService,
   private val objectMapper: ObjectMapper,
 ) {
   private val periodRegex = Regex("^\\d{4}-(0[1-9]|1[0-2])$")
@@ -267,6 +289,253 @@ class ComplianceService(
     return AccountingExportView.from(accountingExportRepository.save(export))
   }
 
+  // -- V274 accounting adapter config + live push with sandbox fallback ------------------------
+
+  private fun adapterConfigValue(
+    provider: String,
+    key: String,
+  ): String? =
+    System.getProperty("squamed.accounting.${provider.lowercase()}.${key.lowercase()}")?.takeIf { it.isNotBlank() }
+      ?: System.getenv("SQUAMED_ACCOUNTING_${provider.uppercase()}_${key.uppercase().replace('-', '_')}")?.takeIf { it.isNotBlank() }
+
+  @Transactional(readOnly = true)
+  fun adapterStatus(hospitalId: UUID): List<Map<String, Any?>> {
+    val configs = adapterConfigRepository.findByHospitalIdOrderByProviderAsc(hospitalId).associateBy { it.provider }
+    val exports = accountingExportRepository.findByHospitalIdOrderByGeneratedAtDesc(hospitalId)
+    return providers.sorted().map { provider ->
+      val config = configs[provider]
+      val envUrl = adapterConfigValue(provider, "url")
+      val url = envUrl ?: config?.endpointUrl
+      val configured = !url.isNullOrBlank()
+      val mode = if (envUrl != null || config?.mode == "LIVE") "LIVE" else "SANDBOX"
+      val lastExport = exports.firstOrNull { it.provider == provider }
+      mapOf(
+        "provider" to provider,
+        "mode" to mode,
+        "configured" to configured,
+        "urlConfigured" to !url.isNullOrBlank(),
+        "endpointUrl" to url,
+        "envOverride" to (envUrl != null),
+        "tokenConfigured" to !adapterConfigValue(provider, "token").isNullOrBlank(),
+        "clientId" to (config?.clientId ?: adapterConfigValue(provider, "client-id")),
+        "companyCode" to (config?.companyCode ?: adapterConfigValue(provider, "company-code")),
+        "enabled" to (config?.enabled ?: true),
+        "notes" to config?.notes,
+        "lastExportStatus" to lastExport?.status,
+        "lastExportAt" to lastExport?.generatedAt,
+        "sandboxFallback" to true,
+      )
+    }
+  }
+
+  @Transactional
+  fun upsertAdapter(
+    hospitalId: UUID,
+    request: AdapterConfigRequest,
+    actorId: UUID?,
+  ): Map<String, Any?> {
+    val provider = request.provider.trim().uppercase()
+    if (provider !in providers) throw IllegalArgumentException("ACCOUNTING_PROVIDER_INVALID")
+    val mode = request.mode.trim().uppercase()
+    if (mode !in setOf("SANDBOX", "LIVE")) throw IllegalArgumentException("ACCOUNTING_ADAPTER_MODE_INVALID")
+    val endpoint = request.endpointUrl?.trim()?.ifBlank { null }
+    if (endpoint != null && !endpoint.startsWith("http://") && !endpoint.startsWith("https://")) {
+      throw IllegalArgumentException("ACCOUNTING_ADAPTER_URL_INVALID")
+    }
+    val existing = adapterConfigRepository.findByHospitalIdAndProvider(hospitalId, provider)
+    val row =
+      existing ?: AccountingAdapterConfig(hospitalId = hospitalId, provider = provider).also { it.createdBy = actorId }
+    row.mode = mode
+    row.endpointUrl = endpoint
+    row.clientId =
+      request.clientId
+        ?.trim()
+        ?.ifBlank { null }
+        ?.take(200)
+    row.companyCode =
+      request.companyCode
+        ?.trim()
+        ?.ifBlank { null }
+        ?.take(80)
+    row.enabled = request.enabled
+    row.notes =
+      request.notes
+        ?.trim()
+        ?.ifBlank { null }
+        ?.take(400)
+    row.updatedBy = actorId
+    adapterConfigRepository.save(row)
+    return adapterStatus(hospitalId).first { it["provider"] == provider }
+  }
+
+  private fun fieldText(
+    node: JsonNode?,
+    vararg fields: String,
+  ): String? {
+    if (node == null) return null
+    for (field in fields) {
+      val direct = node.get(field)
+      if (direct != null && !direct.isNull) return direct.asText()
+    }
+    node.fields().forEach { (_, value) ->
+      if (value.isObject) {
+        val nested = fieldText(value, *fields)
+        if (nested != null) return nested
+      }
+    }
+    return null
+  }
+
+  @Transactional
+  fun pushAccountingExport(
+    hospitalId: UUID,
+    exportId: UUID,
+    mode: String?,
+    actorId: UUID?,
+  ): AccountingExportView {
+    val export =
+      accountingExportRepository.findByIdAndHospitalId(exportId, hospitalId)
+        ?: throw IllegalArgumentException("ACCOUNTING_EXPORT_NOT_FOUND")
+    if (export.status == "EXPORTED") return AccountingExportView.from(export)
+    val provider = export.provider.uppercase()
+    val config = adapterConfigRepository.findByHospitalIdAndProvider(hospitalId, provider)
+    val envUrl = adapterConfigValue(provider, "url")
+    val url = envUrl ?: config?.endpointUrl
+    val requested = mode?.trim()?.uppercase()?.ifBlank { null }
+    if (requested != null && requested !in setOf("LIVE", "SANDBOX", "STUB")) {
+      throw IllegalArgumentException("ACCOUNTING_ADAPTER_MODE_INVALID")
+    }
+    val wantsLive = requested == "LIVE" || (requested == null && (config?.mode == "LIVE" || envUrl != null))
+    val useLive = wantsLive && !url.isNullOrBlank() && (config?.enabled != false)
+    val now = Instant.now()
+    export.attemptedAt = now
+    if (useLive) {
+      val client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build()
+      try {
+        val tallyXml = export.payload.get("tallyXml")?.asText()
+        val sendXml = provider == "TALLY" && !tallyXml.isNullOrBlank()
+        val body = if (sendXml) tallyXml!! else objectMapper.writeValueAsString(export.payload)
+        val builder =
+          HttpRequest
+            .newBuilder()
+            .uri(URI.create(url!!))
+            .timeout(Duration.ofSeconds(20))
+            .header("Content-Type", if (sendXml) "application/xml" else "application/json")
+            .header("Accept", "application/json, text/plain, */*")
+            .POST(HttpRequest.BodyPublishers.ofString(body))
+        val token = adapterConfigValue(provider, "token")
+        if (!token.isNullOrBlank()) builder.header("Authorization", "Bearer $token")
+        val clientId = config?.clientId ?: adapterConfigValue(provider, "client-id")
+        if (!clientId.isNullOrBlank()) builder.header("X-Client-Id", clientId)
+        val response = client.send(builder.build(), HttpResponse.BodyHandlers.ofString())
+        val responseJson =
+          runCatching { objectMapper.readTree(response.body()) }.getOrNull()
+            ?: objectMapper.valueToTree<JsonNode>(mapOf("raw" to response.body().take(2000)))
+        val ok = response.statusCode() in 200..299
+        export.submissionMode = "LIVE"
+        export.externalReference =
+          (fieldText(responseJson, "reference", "externalReference", "id", "ackNo") ?: "HTTP-${response.statusCode()}").take(120)
+        export.responsePayload = responseJson
+        export.errorMessage = if (ok) null else "HTTP ${response.statusCode()}: ${response.body().take(300)}".take(400)
+        export.status = if (ok) "EXPORTED" else "FAILED"
+        export.exportedAt = if (ok) now else export.exportedAt
+      } catch (e: Exception) {
+        export.submissionMode = "LIVE"
+        export.status = "FAILED"
+        export.errorMessage = "Accounting push failed: ${e.message ?: e.javaClass.simpleName}".take(400)
+      }
+    } else {
+      val digest =
+        MessageDigest
+          .getInstance("SHA-256")
+          .digest("$provider|${export.period}|${export.id}|$now".toByteArray())
+          .joinToString("") { "%02x".format(it.toInt() and 0xff) }
+          .uppercase()
+      val ref = "SBX-$provider-${digest.take(10)}"
+      val message =
+        if (wantsLive) {
+          "Live $provider endpoint is not configured or disabled; recorded sandbox export."
+        } else {
+          "Sandbox export acknowledgement; no live accounting system was called."
+        }
+      export.submissionMode = "SANDBOX"
+      export.externalReference = ref
+      export.responsePayload = objectMapper.valueToTree<JsonNode>(mapOf("status" to "SANDBOX_EXPORTED", "reference" to ref, "message" to message))
+      export.errorMessage = null
+      export.status = "SANDBOX_EXPORTED"
+      export.exportedAt = now
+    }
+    export.updatedBy = actorId
+    return AccountingExportView.from(accountingExportRepository.save(export))
+  }
+
+  @Transactional
+  fun submitGstPortal(
+    hospitalId: UUID,
+    period: String,
+    mode: String?,
+    actorId: UUID?,
+  ): StatutorySubmissionView {
+    if (!periodRegex.matches(period.trim())) throw IllegalArgumentException("FINANCE_PERIOD_INVALID")
+    val resolved = period.trim()
+    val summary = financeService.gstSummary(hospitalId, resolved)
+    return statutorySubmissionService.submit(
+      hospitalId,
+      StatutorySubmitRequest(
+        submissionType = "GST",
+        referenceType = "GST_RETURN",
+        period = resolved,
+        mode = mode,
+        payload = mapOf("period" to resolved, "gstSummary" to summary),
+      ),
+      actorId,
+    )
+  }
+
+  @Transactional
+  fun submitTdsPortal(
+    hospitalId: UUID,
+    period: String,
+    mode: String?,
+    actorId: UUID?,
+  ): StatutorySubmissionView {
+    if (!periodRegex.matches(period.trim())) throw IllegalArgumentException("FINANCE_PERIOD_INVALID")
+    val resolved = period.trim()
+    val rows = tdsRecordRepository.findByHospitalIdAndPeriodOrderByCreatedAtDesc(hospitalId, resolved)
+    val totalGross = rows.fold(BigDecimal.ZERO) { acc, row -> acc + row.grossAmountInr }.setScale(2, RoundingMode.HALF_UP)
+    val totalTds = rows.fold(BigDecimal.ZERO) { acc, row -> acc + row.tdsAmountInr }.setScale(2, RoundingMode.HALF_UP)
+    return statutorySubmissionService.submit(
+      hospitalId,
+      StatutorySubmitRequest(
+        submissionType = "TDS",
+        referenceType = "TDS_RETURN",
+        period = resolved,
+        mode = mode,
+        payload =
+          mapOf(
+            "period" to resolved,
+            "recordCount" to rows.size,
+            "totalGrossInr" to totalGross,
+            "totalTdsInr" to totalTds,
+            "sections" to rows.map { it.section }.distinct(),
+            "records" to
+              rows.map {
+                mapOf(
+                  "id" to it.id,
+                  "section" to it.section,
+                  "deducteeName" to it.deducteeName,
+                  "deducteePan" to it.deducteePan,
+                  "grossAmountInr" to it.grossAmountInr,
+                  "tdsAmountInr" to it.tdsAmountInr,
+                  "status" to it.status,
+                )
+              },
+          ),
+      ),
+      actorId,
+    )
+  }
+
   @Transactional
   fun createTdsRecord(
     hospitalId: UUID,
@@ -380,6 +649,12 @@ class ComplianceService(
         ),
       "ewayBills" to mapOf("count" to ewayBills.size, "generated" to ewayBills.count { it.status == "GENERATED" }),
       "accountingExports" to mapOf("count" to exports.size, "providers" to exports.map { it.provider }.distinct()),
+      "statutorySubmissions" to
+        statutorySubmissionService
+          .list(hospitalId, null, null)
+          .groupBy { it.submissionType }
+          .mapValues { (_, rows) -> mapOf("count" to rows.size, "lastStatus" to rows.firstOrNull()?.status) },
+      "portalStatus" to statutorySubmissionService.portalStatus(),
     )
   }
 }

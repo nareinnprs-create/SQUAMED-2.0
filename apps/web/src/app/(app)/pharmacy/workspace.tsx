@@ -25,11 +25,13 @@ import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 import { statusLabel } from '@/lib/labels';
 import { formatInr, formatIndianDate, formatIndianDateTime } from '@/lib/format-inr';
 import { PharmacyDepthPanel } from './PharmacyDepthPanel';
+import { PharmacyIndiaPanel } from './PharmacyIndiaPanel';
 
 type ApiFetch = <T>(path: string, options?: RequestInit) => Promise<T>;
 
-const TABS = ['Stock', 'Expiry alerts', 'Dispensing', 'Indents', 'GRN', 'Registers', 'IPD orders', 'IV admixtures', 'NDPS register', 'Cold chain', 'Auto-reorder', 'Substitution', 'Rx audit', 'Analytics'];
+const TABS = ['Stock', 'Expiry alerts', 'Dispensing', 'Indents', 'GRN', 'Registers', 'OPD counter', 'Regulatory', 'Ward bins', 'Substitution approvals', 'IPD orders', 'IV admixtures', 'NDPS register', 'Cold chain', 'Auto-reorder', 'Substitution', 'Rx audit', 'Analytics'];
 const DEPTH_TABS = new Set(['IPD orders', 'IV admixtures', 'NDPS register', 'Cold chain', 'Auto-reorder', 'Substitution', 'Rx audit', 'Analytics']);
+const INDIA_TABS = new Set(['OPD counter', 'Regulatory', 'Ward bins', 'Substitution approvals']);
 
 const dispenseStatusVariants: Record<string, BadgeVariant> = {
   dispensed: 'information',
@@ -231,6 +233,14 @@ export function PharmacyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
   const [dispenseUnitPrice, setDispenseUnitPrice] = useState('');
   const [secondAuthorizerId, setSecondAuthorizerId] = useState('');
   const [notes, setNotes] = useState('');
+  const [dispenseBarcode, setDispenseBarcode] = useState('');
+  const [prescriptionNumber, setPrescriptionNumber] = useState('');
+  const [prescriberName, setPrescriberName] = useState('');
+  const [prescriberRegNo, setPrescriberRegNo] = useState('');
+  const [patientName, setPatientName] = useState('');
+  const [fefoOverrideReason, setFefoOverrideReason] = useState('');
+  const [doctorApprovalId, setDoctorApprovalId] = useState('');
+  const [patientApprovals, setPatientApprovals] = useState<Array<{ id: string; fromDrugName: string; toDrugName: string; status: string }>>([]);
   const [dispensingResult, setDispensingResult] = useState<{ total: number } | null>(null);
   const [dispensing, setDispensing] = useState(false);
 
@@ -252,6 +262,10 @@ export function PharmacyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
     unitPrice: '',
     location: '',
     schedule: 'OTC',
+    barcode: '',
+    ward: '',
+    binCode: '',
+    gstRate: '5',
   });
 
   const [adjustTarget, setAdjustTarget] = useState<PharmacyStockView | null>(null);
@@ -365,6 +379,18 @@ export function PharmacyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
 
   useEffect(() => {
     if (!selectedPatient?.id) {
+      setPatientApprovals([]);
+      return;
+    }
+    void apiFetch<Array<{ id: string; fromDrugName: string; toDrugName: string; status: string }>>(
+      `/pharmacy/substitution-approvals?patientId=${encodeURIComponent(selectedPatient.id)}&status=APPROVED`,
+    )
+      .then((rows) => setPatientApprovals(Array.isArray(rows) ? rows : []))
+      .catch(() => setPatientApprovals([]));
+  }, [apiFetch, selectedPatient]);
+
+  useEffect(() => {
+    if (!selectedPatient?.id) {
       setPatientPrescriptions([]);
       return;
     }
@@ -441,6 +467,10 @@ export function PharmacyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
           unitPrice: newStock.unitPrice.trim() !== '' ? Number(newStock.unitPrice) : undefined,
           location: newStock.location.trim() || undefined,
           schedule: newStock.schedule,
+          barcode: newStock.barcode.trim() || undefined,
+          ward: newStock.ward.trim() || undefined,
+          binCode: newStock.binCode.trim() || undefined,
+          gstRate: newStock.gstRate.trim() === '' ? undefined : Number(newStock.gstRate),
         }),
       });
       setNotice({ tone: 'success', label: 'Stock batch added' });
@@ -456,6 +486,10 @@ export function PharmacyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
         unitPrice: '',
         location: '',
         schedule: 'OTC',
+        barcode: '',
+        ward: '',
+        binCode: '',
+        gstRate: '5',
       });
       await loadStock();
     } catch (e) {
@@ -548,6 +582,13 @@ export function PharmacyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
           unitPrice: dispenseUnitPrice.trim() !== '' ? Number(dispenseUnitPrice) : undefined,
           secondAuthorizerId: secondAuthorizerId || undefined,
           notes: notes.trim() || undefined,
+          barcode: dispenseBarcode.trim() || undefined,
+          prescriptionNumber: prescriptionNumber.trim() || undefined,
+          prescriberName: prescriberName.trim() || undefined,
+          prescriberRegNo: prescriberRegNo.trim() || undefined,
+          patientName: patientName.trim() || undefined,
+          fefoOverrideReason: fefoOverrideReason.trim() || undefined,
+          doctorApprovalId: doctorApprovalId || undefined,
         }),
       });
       setDispensingResult({ total: data.totalPrice });
@@ -557,6 +598,13 @@ export function PharmacyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
       setSecondAuthorizerId('');
       setDrugQuery('');
       setDrugResults([]);
+      setDispenseBarcode('');
+      setPrescriptionNumber('');
+      setPrescriberName('');
+      setPrescriberRegNo('');
+      setPatientName('');
+      setFefoOverrideReason('');
+      setDoctorApprovalId('');
       await loadDispensations();
       await loadStock();
     } catch (e) {
@@ -784,6 +832,7 @@ export function PharmacyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
       <div style={{ height: 16 }} />
 
       {DEPTH_TABS.has(tab) ? <PharmacyDepthPanel apiFetch={apiFetch} tab={tab} /> : null}
+      {INDIA_TABS.has(tab) ? <PharmacyIndiaPanel apiFetch={apiFetch} tab={tab} /> : null}
 
       {tab === 'Stock' ? (
         <Stack gap={12}>
@@ -802,6 +851,9 @@ export function PharmacyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
             <Button variant="outline" onClick={() => void loadStock()}>
               {t('Search')}
             </Button>
+            <a href="/pharmacy/print/stock-statement" target="_blank" rel="noreferrer" style={{ fontSize: 13 }}>
+              Print stock statement
+            </a>
           </Stack>
           <ContentPanel>
             <Table>
@@ -1145,6 +1197,37 @@ export function PharmacyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
                 </div>
                 <div style={{ flex: 1, minWidth: 180 }}>
                   <Input label={t('Notes')} value={notes} onChange={(e) => setNotes(e.target.value)} />
+                </div>
+              </Stack>
+
+              <Stack direction="row" gap={8} wrap align="flex-end">
+                <div style={{ width: 170 }}>
+                  <Input label="Batch barcode (if batch has one)" value={dispenseBarcode} onChange={(e) => setDispenseBarcode(e.target.value)} />
+                </div>
+                <div style={{ width: 150 }}>
+                  <Input label="Patient name" value={patientName} onChange={(e) => setPatientName(e.target.value)} />
+                </div>
+                <div style={{ width: 160 }}>
+                  <Input label="Prescription no. (H/H1/X)" value={prescriptionNumber} onChange={(e) => setPrescriptionNumber(e.target.value)} />
+                </div>
+                <div style={{ width: 160 }}>
+                  <Input label="Prescriber (H/H1/X)" value={prescriberName} onChange={(e) => setPrescriberName(e.target.value)} />
+                </div>
+                <div style={{ width: 160 }}>
+                  <Input label="Prescriber reg no." value={prescriberRegNo} onChange={(e) => setPrescriberRegNo(e.target.value)} />
+                </div>
+                <div style={{ width: 190 }}>
+                  <Input label="FEFO override reason (if choosing a later batch)" value={fefoOverrideReason} onChange={(e) => setFefoOverrideReason(e.target.value)} />
+                </div>
+                <div style={{ width: 240 }}>
+                  <Select label="Doctor approval (generic/Jan Aushadhi substitution)" value={doctorApprovalId} onChange={(e) => setDoctorApprovalId(e.target.value)}>
+                    <option value="">None</option>
+                    {patientApprovals.map((a) => (
+                      <option key={a.id} value={a.id}>
+                        {a.fromDrugName} to {a.toDrugName} ({a.status})
+                      </option>
+                    ))}
+                  </Select>
                 </div>
               </Stack>
 
@@ -1586,6 +1669,20 @@ export function PharmacyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
             </div>
           </Stack>
           <Input label={t('Location')} value={newStock.location} onChange={(e) => setNewStock({ ...newStock, location: e.target.value })} />
+          <Stack direction="row" gap={8}>
+            <div style={{ flex: 1 }}>
+              <Input label="Barcode" value={newStock.barcode} onChange={(e) => setNewStock({ ...newStock, barcode: e.target.value })} />
+            </div>
+            <div style={{ flex: 1 }}>
+              <Input label="Ward sub-store (optional)" value={newStock.ward} onChange={(e) => setNewStock({ ...newStock, ward: e.target.value })} />
+            </div>
+            <div style={{ width: 130 }}>
+              <Input label="Bin code" value={newStock.binCode} onChange={(e) => setNewStock({ ...newStock, binCode: e.target.value })} />
+            </div>
+            <div style={{ width: 110 }}>
+              <Input label="GST %" type="number" value={newStock.gstRate} onChange={(e) => setNewStock({ ...newStock, gstRate: e.target.value })} />
+            </div>
+          </Stack>
         </Stack>
       </Modal>
 

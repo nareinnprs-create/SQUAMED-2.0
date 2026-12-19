@@ -105,3 +105,26 @@ interface RegulatoryPackRepository : JpaRepository<RegulatoryPack, UUID> {
     hospitalId: UUID,
   ): RegulatoryPack?
 }
+
+interface NabhIndicatorValueRepository : JpaRepository<com.squamed.core.qms.domain.NabhIndicatorValue, UUID> {
+  fun findByHospitalIdOrderByComputedAtDesc(hospitalId: UUID): List<com.squamed.core.qms.domain.NabhIndicatorValue>
+
+  fun findByHospitalIdAndIndicatorCodeOrderByComputedAtDesc(
+    hospitalId: UUID,
+    indicatorCode: String,
+  ): List<com.squamed.core.qms.domain.NabhIndicatorValue>
+}
+
+interface NabhEvidenceRepository : JpaRepository<com.squamed.core.qms.domain.NabhEvidence, UUID> {
+  fun findByHospitalIdOrderByCapturedAtDesc(hospitalId: UUID): List<com.squamed.core.qms.domain.NabhEvidence>
+
+  fun findByHospitalIdAndIndicatorCodeOrderByCapturedAtDesc(
+    hospitalId: UUID,
+    indicatorCode: String,
+  ): List<com.squamed.core.qms.domain.NabhEvidence>
+
+  fun findByIdAndHospitalId(
+    id: UUID,
+    hospitalId: UUID,
+  ): com.squamed.core.qms.domain.NabhEvidence?
+}

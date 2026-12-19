@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Badge, Button, Stack } from '@squamed/ui';
 import { Can } from '@/components/can';
 import { DataTable, FormRow, Notice, Panel, RowActions, SelectField, TextField, errorMessage, formatDate, toNumber, type ApiFetch } from '../shared';
+import { AlertEvaluationsPanel } from './AssurancePanels';
 
 interface AlertRule {
   id: string;
@@ -423,6 +424,8 @@ export function ObservabilityTab({ apiFetch }: { apiFetch: ApiFetch }) {
           empty="No metric hooks recorded yet."
         />
       </Panel>
+
+      <AlertEvaluationsPanel apiFetch={apiFetch} />
     </Stack>
   );
 }

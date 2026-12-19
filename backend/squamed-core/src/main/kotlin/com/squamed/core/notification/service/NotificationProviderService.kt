@@ -179,35 +179,37 @@ class NotificationProviderService(
     }
     val primary = deliver(ch, resolved, to, subject, body)
     if (primary.status == "SENT") return primary
-    // Failover: when the primary live provider fails, try the configured secondary before FAILED.
+    // Failover: when the primary live provider fails, try each configured secondary in order
+    // (comma-separated failoverProvider supports a short provider chain) before returning FAILED.
     val row = hospitalId?.let { providerRepository.findByHospitalIdAndChannel(it, ch) }
-    val failoverProvider =
+    val failoverProviders =
       row
         ?.failoverProvider
-        ?.trim()
-        ?.lowercase()
-        ?.takeIf { it.isNotEmpty() && it != resolved.provider }
-    if (failoverProvider != null && failoverProvider in supportedProviders(ch)) {
+        ?.split(',')
+        ?.map { it.trim().lowercase() }
+        ?.filter { it.isNotEmpty() && it != resolved.provider && it in supportedProviders(ch) }
+        ?.distinct()
+        .orEmpty()
+    if (failoverProviders.isNotEmpty()) {
       val effective = linkedMapOf<String, String>()
       effective.putAll(envConfig(ch))
       row?.failoverConfig?.fields()?.forEach { (key, value) -> if (!value.isNull && value.asText().isNotBlank()) effective[key] = value.asText() }
-      val mode =
-        when {
-          failoverProvider == "sandbox" -> "SANDBOX"
-          isLive(ch, failoverProvider, effective) -> "LIVE"
-          else -> "SANDBOX"
+      val errors = mutableListOf("primary(${resolved.provider}): ${primary.error}")
+      for (failoverProvider in failoverProviders) {
+        val mode =
+          when {
+            failoverProvider == "sandbox" -> "SANDBOX"
+            isLive(ch, failoverProvider, effective) -> "LIVE"
+            else -> "SANDBOX"
+          }
+        val secondary = deliver(ch, ResolvedProvider(mode, failoverProvider, effective), to, subject, body)
+        if (secondary.status == "SENT") {
+          logger.info("Notification failover succeeded channel={} primary={} failover={}", ch, resolved.provider, failoverProvider)
+          return secondary
         }
-      val secondary = deliver(ch, ResolvedProvider(mode, failoverProvider, effective), to, subject, body)
-      if (secondary.status == "SENT") {
-        logger.info("Notification failover succeeded channel={} primary={} failover={}", ch, resolved.provider, failoverProvider)
-        return secondary
+        errors += "failover($failoverProvider): ${secondary.error}"
       }
-      return ProviderSendOutcome(
-        "FAILED",
-        secondary.provider,
-        null,
-        "primary(${resolved.provider}): ${primary.error}; failover(${secondary.provider}): ${secondary.error}".take(1000),
-      )
+      return ProviderSendOutcome("FAILED", failoverProviders.last(), null, errors.joinToString("; ").take(1000))
     }
     return primary
   }

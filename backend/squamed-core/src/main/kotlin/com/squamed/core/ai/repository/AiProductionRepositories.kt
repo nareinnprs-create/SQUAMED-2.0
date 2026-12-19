@@ -41,6 +41,12 @@ interface HitlApprovalRepository : JpaRepository<HitlApproval, UUID> {
     id: UUID,
     hospitalId: UUID,
   ): HitlApproval?
+
+  fun findFirstByHospitalIdAndSubjectTypeAndSubjectRefOrderByCreatedAtDesc(
+    hospitalId: UUID,
+    subjectType: String,
+    subjectRef: String,
+  ): HitlApproval?
 }
 
 interface ClinicalValidationRepository : JpaRepository<ClinicalValidation, UUID> {

@@ -41,6 +41,21 @@ class IntlCase(
   @Column(name = "status", nullable = false, length = 20) var status: String = "OPEN",
   @Column(name = "notes", length = 600) var notes: String? = null,
   @Column(name = "closed_at") var closedAt: Instant? = null,
+  @Column(name = "visa_support_needed", nullable = false) var visaSupportNeeded: Boolean = false,
+  @Column(name = "visa_status", nullable = false, length = 30) var visaStatus: String = "NOT_REQUIRED",
+  @Column(name = "visa_notes", length = 600) var visaNotes: String? = null,
+  @Column(name = "translator_language", length = 60) var translatorLanguage: String? = null,
+  @Column(name = "translator_assigned", length = 160) var translatorAssigned: String? = null,
+  @Column(name = "translator_contact", length = 120) var translatorContact: String? = null,
+  @Column(name = "airport_pickup_required", nullable = false) var airportPickupRequired: Boolean = false,
+  @Column(name = "airport_pickup_at") var airportPickupAt: Instant? = null,
+  @Column(name = "airport_pickup_details", length = 400) var airportPickupDetails: String? = null,
+  @Column(name = "package_estimate_needed", nullable = false) var packageEstimateNeeded: Boolean = false,
+  @Column(name = "package_estimate_inr", precision = 12, scale = 2) var packageEstimateInr: java.math.BigDecimal? = null,
+  @Column(name = "package_notes", length = 600) var packageNotes: String? = null,
+  @Column(name = "records_requested") var recordsRequested: String? = null,
+  @Column(name = "records_status", nullable = false, length = 30) var recordsStatus: String = "NOT_REQUESTED",
+  @Column(name = "records_shared_at") var recordsSharedAt: Instant? = null,
 ) : BaseEntity()
 
 @Entity

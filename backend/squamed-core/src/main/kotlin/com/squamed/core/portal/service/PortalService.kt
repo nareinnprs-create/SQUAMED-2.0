@@ -402,23 +402,64 @@ class PortalService(
     endpoint: String,
     p256dh: String,
     auth: String,
+    platform: String? = null,
+    deviceName: String? = null,
+    userAgent: String? = null,
   ): PortalPushSubscriptionView {
-    if (endpoint.isBlank() || p256dh.isBlank() || auth.isBlank()) throw IllegalArgumentException("PUSH_SUBSCRIPTION_INVALID")
-    val existing = pushRepository.findByEndpoint(endpoint)
+    val cleanEndpoint = endpoint.trim()
+    val cleanP256dh = p256dh.trim()
+    val cleanAuth = auth.trim()
+    if (cleanEndpoint.isEmpty() || cleanP256dh.isEmpty() || cleanAuth.isEmpty()) {
+      throw IllegalArgumentException("PUSH_SUBSCRIPTION_INVALID")
+    }
+    if (cleanEndpoint.length > 600 || cleanP256dh.length > 300 || cleanAuth.length > 200) {
+      throw IllegalArgumentException("PUSH_SUBSCRIPTION_INVALID")
+    }
+    val endpointUri =
+      runCatching { java.net.URI(cleanEndpoint) }.getOrNull() ?: throw IllegalArgumentException("PUSH_ENDPOINT_INVALID")
+    val scheme = endpointUri.scheme?.lowercase()
+    val host = endpointUri.host?.lowercase().orEmpty()
+    val validEndpoint = scheme == "https" || (scheme == "http" && (host == "localhost" || host == "127.0.0.1"))
+    if (!validEndpoint || host.isBlank()) throw IllegalArgumentException("PUSH_ENDPOINT_INVALID")
+    val cleanPlatform =
+      platform
+        ?.trim()
+        ?.lowercase()
+        ?.ifEmpty { null }
+        ?.take(20) ?: "web"
+    if (cleanPlatform !in setOf("web", "android", "ios", "pwa")) throw IllegalArgumentException("PUSH_PLATFORM_INVALID")
+    val now = java.time.Instant.now()
+    val existing = pushRepository.findByEndpoint(cleanEndpoint)
     val subscription =
       existing?.also {
         if (it.userId != userId) throw AccessDeniedException("PORTAL_ACCESS_DENIED: endpoint owned by another user")
-        it.p256dh = p256dh
-        it.auth = auth
+        it.p256dh = cleanP256dh
+        it.auth = cleanAuth
+        it.platform = cleanPlatform
+        it.deviceName = deviceName?.trim()?.take(120)?.ifEmpty { null }
+        it.userAgent = userAgent?.trim()?.take(300)?.ifEmpty { null }
+        it.active = true
+        it.lastSeenAt = now
+        it.failureCount = 0
+        it.lastFailureAt = null
         it.updatedBy = userId
-      } ?: PushSubscription(userId = userId, endpoint = endpoint, p256dh = p256dh, auth = auth).also { it.createdBy = userId }
+      } ?: PushSubscription(
+        userId = userId,
+        endpoint = cleanEndpoint,
+        p256dh = cleanP256dh,
+        auth = cleanAuth,
+        platform = cleanPlatform,
+        deviceName = deviceName?.trim()?.take(120)?.ifEmpty { null },
+        userAgent = userAgent?.trim()?.take(300)?.ifEmpty { null },
+        lastSeenAt = now,
+        active = true,
+      ).also { it.createdBy = userId }
     val saved = pushRepository.save(subscription)
-    return PortalPushSubscriptionView(saved.id, saved.endpoint, saved.createdAt)
+    return saved.toPushView()
   }
 
   @Transactional(readOnly = true)
-  fun pushSubscriptions(userId: UUID): List<PortalPushSubscriptionView> =
-    pushRepository.findByUserIdOrderByCreatedAtDesc(userId).map { PortalPushSubscriptionView(it.id, it.endpoint, it.createdAt) }
+  fun pushSubscriptions(userId: UUID): List<PortalPushSubscriptionView> = pushRepository.findByUserIdOrderByCreatedAtDesc(userId).map { it.toPushView() }
 
   /**
    * Web Push delivery needs VAPID keys + an HTTPS origin. Until they are configured this endpoint
@@ -427,13 +468,26 @@ class PortalService(
   @Transactional(readOnly = true)
   fun pushStatus(userId: UUID): Map<String, Any?> {
     accountFor(userId)
-    val subscriptions = pushRepository.findByUserIdOrderByCreatedAtDesc(userId).size
+    val subscriptions = pushRepository.findByUserIdOrderByCreatedAtDesc(userId)
     return mapOf(
       "configured" to vapidPublicKey.isNotBlank(),
-      "subscriptions" to subscriptions,
+      "subscriptions" to subscriptions.count { it.active },
       "vapidPublicKey" to vapidPublicKey.ifBlank { null },
+      "platforms" to subscriptions.filter { it.active }.map { it.platform }.distinct(),
+      "lastSeenAt" to subscriptions.mapNotNull { it.lastSeenAt }.maxOrNull(),
     )
   }
+
+  private fun PushSubscription.toPushView(): PortalPushSubscriptionView =
+    PortalPushSubscriptionView(
+      id = id,
+      endpoint = endpoint,
+      createdAt = createdAt,
+      platform = platform,
+      deviceName = deviceName,
+      active = active,
+      lastSeenAt = lastSeenAt,
+    )
 
   private fun accountFor(userId: UUID): PortalAccount {
     val account = accountRepository.findByUserId(userId) ?: throw AccessDeniedException("PORTAL_ACCOUNT_REQUIRED")

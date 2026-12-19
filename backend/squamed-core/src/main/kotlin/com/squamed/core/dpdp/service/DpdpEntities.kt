@@ -33,6 +33,11 @@ class DpdpRequest(
   @JdbcTypeCode(SqlTypes.JSON)
   @Column(name = "details", columnDefinition = "jsonb")
   var details: JsonNode? = null,
+  @JdbcTypeCode(SqlTypes.JSON)
+  @Column(name = "response_payload", columnDefinition = "jsonb")
+  var responsePayload: JsonNode? = null,
+  @Column(name = "channel", length = 40)
+  var channel: String? = "STAFF",
 ) : BaseEntity()
 
 /** A care handoff between flows (F-G): OPD -> home care, tele -> OPD, day-care -> discharge. */

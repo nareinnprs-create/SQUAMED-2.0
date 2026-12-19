@@ -1,6 +1,7 @@
 package com.squamed.core.billing.api
 
 import com.squamed.core.billing.service.CashierHandoverView
+import com.squamed.core.billing.service.DoctorPayoutPaymentView
 import com.squamed.core.billing.service.DoctorPayoutView
 import com.squamed.core.billing.service.DoctorShareRuleView
 import com.squamed.core.billing.service.EWayBillView
@@ -35,6 +36,7 @@ import java.util.UUID
 @RequestMapping("/api/v1/billing")
 class RcmController(
   private val rcmService: RcmService,
+  private val statutorySubmissionService: com.squamed.core.finance.service.StatutorySubmissionService,
   private val tenantResolver: TenantResolver,
 ) {
   // -- M16 price lists --
@@ -55,6 +57,15 @@ class RcmController(
     @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ApiResponse<PriceListView> = ApiResponse.ok(rcmService.createPriceList(request, tenantResolver.pinOrDefault(principal, request.hospitalId)))
 
+  @org.springframework.web.bind.annotation.PutMapping("/price-lists/{id}")
+  @RequiresPermission("billing:write:invoice")
+  @Transactional
+  fun updatePriceList(
+    @PathVariable id: UUID,
+    @RequestBody request: PriceListRequest,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<PriceListView> = ApiResponse.ok(rcmService.updatePriceList(id, request, tenantResolver.pinOrDefault(principal, request.hospitalId)))
+
   @PostMapping("/price-lists/{id}/items")
   @ResponseStatus(HttpStatus.CREATED)
   @RequiresPermission("billing:write:invoice")
@@ -64,6 +75,54 @@ class RcmController(
     @RequestBody request: PriceListItemRequest,
     @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ApiResponse<PriceListItemView> = ApiResponse.ok(rcmService.addPriceListItem(id, request, tenantResolver.pinOrDefault(principal, null)))
+
+  @org.springframework.web.bind.annotation.PutMapping("/price-lists/{id}/items/{itemId}")
+  @RequiresPermission("billing:write:invoice")
+  @Transactional
+  fun updatePriceListItem(
+    @PathVariable id: UUID,
+    @PathVariable itemId: UUID,
+    @RequestBody request: PriceListItemRequest,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<PriceListItemView> = ApiResponse.ok(rcmService.updatePriceListItem(id, itemId, request, tenantResolver.pinOrDefault(principal, null)))
+
+  @org.springframework.web.bind.annotation.DeleteMapping("/price-lists/{id}/items/{itemId}")
+  @RequiresPermission("billing:write:invoice")
+  @Transactional
+  fun deletePriceListItem(
+    @PathVariable id: UUID,
+    @PathVariable itemId: UUID,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<Map<String, Any?>> = ApiResponse.ok(rcmService.deletePriceListItem(id, itemId, tenantResolver.pinOrDefault(principal, null)))
+
+  @PostMapping("/invoices/{id}/apply-price-list")
+  @RequiresPermission("billing:write:invoice")
+  @Transactional
+  fun applyPriceList(
+    @PathVariable id: UUID,
+    @RequestBody request: ApplyPriceListRequest,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<Map<String, Any?>> = ApiResponse.ok(rcmService.applyPriceList(id, request, tenantResolver.pinOrDefault(principal, null)))
+
+  @GetMapping("/packages/validate")
+  @RequiresPermission("billing:read:invoice")
+  @Transactional(readOnly = true)
+  fun validatePackage(
+    @RequestParam(name = "packageCode") packageCode: String,
+    @RequestParam(name = "schemeCode", required = false) schemeCode: String?,
+    @RequestParam(name = "stateCode", required = false) stateCode: String?,
+    @RequestParam(name = "amountInr", required = false) amountInr: java.math.BigDecimal?,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<Map<String, Any?>> =
+    ApiResponse.ok(
+      rcmService.validatePackage(
+        tenantResolver.pinOrDefault(principal, null),
+        packageCode,
+        schemeCode,
+        stateCode,
+        amountInr,
+      ),
+    )
 
   @GetMapping("/price-lists/resolve")
   @RequiresPermission("billing:read:invoice")
@@ -120,6 +179,20 @@ class RcmController(
     @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ApiResponse<DoctorPayoutView> = ApiResponse.ok(rcmService.createDoctorPayout(request, tenantResolver.pinOrDefault(principal, null)))
 
+  @PostMapping("/doctor-payouts/generate")
+  @RequiresPermission("billing:manage:payout")
+  @Transactional
+  fun generateDoctorPayouts(
+    @RequestBody request: DoctorPayoutGenerateRequest,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<Map<String, Any?>> =
+    ApiResponse.ok(
+      rcmService.generateDoctorPayouts(
+        request,
+        tenantResolver.pinOrDefault(principal, request.hospitalId),
+      ),
+    )
+
   @PostMapping("/doctor-payouts/{id}/approve")
   @RequiresPermission("billing:manage:payout")
   @Transactional
@@ -128,13 +201,22 @@ class RcmController(
     @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ApiResponse<DoctorPayoutView> = ApiResponse.ok(rcmService.approveDoctorPayout(id, principal, tenantResolver.pinOrDefault(principal, null)))
 
+  @GetMapping("/doctor-payouts/{id}/payments")
+  @RequiresPermission("billing:read:invoice")
+  @Transactional(readOnly = true)
+  fun listDoctorPayoutPayments(
+    @PathVariable id: UUID,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<List<DoctorPayoutPaymentView>> = ApiResponse.ok(rcmService.listDoctorPayoutPayments(id, tenantResolver.pinOrDefault(principal, null)))
+
   @PostMapping("/doctor-payouts/{id}/pay")
   @RequiresPermission("billing:manage:payout")
   @Transactional
   fun markDoctorPayoutPaid(
     @PathVariable id: UUID,
+    @RequestBody(required = false) request: DoctorPayoutPaymentRequest?,
     @AuthenticationPrincipal principal: SquamedPrincipal,
-  ): ApiResponse<DoctorPayoutView> = ApiResponse.ok(rcmService.markDoctorPayoutPaid(id, principal, tenantResolver.pinOrDefault(principal, null)))
+  ): ApiResponse<DoctorPayoutView> = ApiResponse.ok(rcmService.markDoctorPayoutPaid(id, request, principal, tenantResolver.pinOrDefault(principal, null)))
 
   // -- M18 split billing + final bill audit --
 
@@ -210,6 +292,22 @@ class RcmController(
 
   // -- M19 cashier handover --
 
+  @GetMapping("/counter-staff")
+  @RequiresPermission("billing:read:invoice")
+  @Transactional(readOnly = true)
+  fun counterStaff(
+    @RequestParam(name = "query", required = false) query: String?,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<List<Map<String, Any?>>> = ApiResponse.ok(rcmService.counterStaff(query, tenantResolver.pinOrDefault(principal, null)))
+
+  @GetMapping("/doctors")
+  @RequiresPermission("billing:read:invoice")
+  @Transactional(readOnly = true)
+  fun doctors(
+    @RequestParam(name = "query", required = false) query: String?,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<List<Map<String, Any?>>> = ApiResponse.ok(rcmService.doctors(query, tenantResolver.pinOrDefault(principal, null)))
+
   @GetMapping("/cashier-handovers")
   @RequiresPermission("billing:read:invoice")
   @Transactional(readOnly = true)
@@ -271,6 +369,44 @@ class RcmController(
     @RequestBody request: EWayBillCancelRequest,
     @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ApiResponse<EWayBillView> = ApiResponse.ok(rcmService.cancelEWayBill(id, request, principal, tenantResolver.pinOrDefault(principal, null)))
+
+  @PostMapping("/eway-bills/{id}/submit-portal")
+  @ResponseStatus(HttpStatus.CREATED)
+  @RequiresPermission("billing:manage:compliance")
+  @Transactional
+  fun submitEWayPortal(
+    @PathVariable id: UUID,
+    @RequestBody(required = false) request: com.squamed.core.finance.api.AdapterPushRequest?,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<com.squamed.core.finance.service.StatutorySubmissionView> {
+    val hospitalId = tenantResolver.pinOrDefault(principal, null)
+    val bill = rcmService.getEWayBill(id, hospitalId)
+    return ApiResponse.ok(
+      statutorySubmissionService.submit(
+        hospitalId,
+        com.squamed.core.finance.api.StatutorySubmitRequest(
+          submissionType = "EWAY",
+          referenceType = "EWAY_BILL",
+          referenceId = id,
+          period = bill.documentDate.toString().take(7),
+          mode = request?.mode,
+          payload =
+            mapOf(
+              "ewayBillId" to bill.id,
+              "ewayBillNo" to bill.ewayBillNo,
+              "invoiceId" to bill.invoiceId,
+              "documentNo" to bill.documentNo,
+              "documentDate" to bill.documentDate.toString(),
+              "vehicleNo" to bill.vehicleNo,
+              "transporterGstin" to bill.transporterGstin,
+              "taxableValueInr" to bill.taxableValueInr,
+              "totalValueInr" to bill.totalValueInr,
+            ),
+        ),
+        principal.userId,
+      ),
+    )
+  }
 
   @GetMapping("/compliance/hsn-sac")
   @RequiresPermission("billing:read:invoice")

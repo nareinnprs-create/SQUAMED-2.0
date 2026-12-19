@@ -151,6 +151,12 @@ squamed:
     path-style: ${DOCUMENTS_PATH_STYLE:true}
   notifications:
     retry-ms: ${NOTIFICATIONS_RETRY_MS:60000}
+  portal:
+    push:
+      # Web Push VAPID public key exposed to the portal PWA; blank keeps push disabled honestly.
+      vapid-public: ${VAPID_PUBLIC_KEY:}
+      vapid-private: ${VAPID_PRIVATE_KEY:}
+      subject: ${VAPID_SUBJECT:mailto:admin@squamed.local}
   # Outbound notification providers (Twilio SMS, WhatsApp Cloud API, SMTP email, generic HTTP).
   # Blank credentials keep the provider in sandbox mode; DB provider_config overrides these.
   channels:

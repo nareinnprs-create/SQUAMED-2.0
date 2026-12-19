@@ -83,6 +83,12 @@ class Attendance(
   var checkOutAt: Instant? = null,
   @Column(name = "status", nullable = false, length = 20)
   var status: String = "PRESENT",
+  @Column(name = "ward_id")
+  var wardId: UUID? = null,
+  @Column(name = "roster_id")
+  var rosterId: UUID? = null,
+  @Column(name = "shift_id")
+  var shiftId: UUID? = null,
 ) : BaseEntity()
 
 @Entity

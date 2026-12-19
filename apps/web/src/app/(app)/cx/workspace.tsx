@@ -27,6 +27,8 @@ import { Can } from '@/components/can';
 import { PatientPicker, type PatientOption } from '@/components/patient-picker';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 import { DataTable } from '@/components/data-table';
+import { PatientDocsPanel } from './patient-docs-panel';
+import { IntlWorkflowPanel } from './intl-workflow-panel';
 
 type Row = Record<string, unknown>;
 
@@ -315,6 +317,7 @@ export function CxWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Request
           <TabsTrigger value="campaigns">Campaigns</TabsTrigger>
           <TabsTrigger value="crm">CRM lookup</TabsTrigger>
           <TabsTrigger value="intl">International desk</TabsTrigger>
+          <TabsTrigger value="patientdocs">Patient docs & gate</TabsTrigger>
         </TabsList>
 
         <TabsContent value="feedback">
@@ -754,10 +757,17 @@ export function CxWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Request
         </TabsContent>
 
         <TabsContent value="intl">
-          <ContentPanel>
-            <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>International cases</h2>
-            <DataTable rows={intlCases} empty="No international cases." />
-          </ContentPanel>
+          <Stack gap={16}>
+            <ContentPanel>
+              <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>International cases</h2>
+              <DataTable rows={intlCases} empty="No international cases." />
+            </ContentPanel>
+            <IntlWorkflowPanel apiFetch={apiFetch} />
+          </Stack>
+        </TabsContent>
+
+        <TabsContent value="patientdocs">
+          <PatientDocsPanel apiFetch={apiFetch} />
         </TabsContent>
       </Tabs>
     </div>

@@ -17,6 +17,7 @@ import com.squamed.core.receptionqueue.api.QueueStatsView
 import com.squamed.core.receptionqueue.api.ServicePointDto
 import com.squamed.core.receptionqueue.domain.QueueEntry
 import com.squamed.core.receptionqueue.domain.ServicePoint
+import com.squamed.core.receptionqueue.repository.OpdSessionRepository
 import com.squamed.core.receptionqueue.repository.QueueEntryRepository
 import com.squamed.core.receptionqueue.repository.ServicePointRepository
 import org.springframework.stereotype.Service
@@ -36,6 +37,7 @@ class QueueService(
   private val announcementService: AnnouncementService,
   private val userRoleRepository: UserRoleRepository,
   private val profileRepository: UserProfileRepository,
+  private val opdSessionRepository: OpdSessionRepository,
 ) {
   companion object {
     /** 01.02 built-in priority order; a hospital queue-config `priorityClasses` array overrides it (array order = rank). */
@@ -92,7 +94,13 @@ class QueueService(
     val views = mutableListOf<QueueDoctorView>()
     for (userId in ids) {
       val profile = profileRepository.findByUserId(userId).orElse(null) ?: continue
-      views += QueueDoctorView(userId, listOfNotNull(profile.firstName, profile.lastName).joinToString(" ").trim())
+      views +=
+        QueueDoctorView(
+          id = userId,
+          name = profile.effectiveDisplayName,
+          registrationNumber = profile.registrationNumber,
+          qualification = profile.qualification,
+        )
     }
     return views.sortedBy { it.name }
   }
@@ -106,9 +114,19 @@ class QueueService(
     servicePointId: String?,
     departmentId: UUID?,
     doctorId: UUID? = null,
+    opdSessionId: UUID? = null,
     hospitalId: UUID,
   ): QueueEntryView {
     val today = LocalDate.now()
+    if (opdSessionId != null) {
+      val session =
+        opdSessionRepository.findByIdAndHospitalId(opdSessionId, hospitalId)
+          ?: throw IllegalArgumentException("OPD_SESSION_NOT_FOUND")
+      if (!session.active) throw IllegalStateException("OPD_SESSION_INACTIVE")
+      if (session.weekday != today.dayOfWeek.value) throw IllegalStateException("OPD_SESSION_DAY_MISMATCH")
+      val booked = queueEntryRepository.countByHospitalIdAndOpdSessionIdAndQueueDate(hospitalId, opdSessionId, today)
+      if (booked >= session.tokenCap.toLong()) throw IllegalStateException("OPD_SESSION_TOKEN_CAP_REACHED")
+    }
     // 01.07: stamp the human-readable counter name so queue.called/announcements show "Counter 1", not the raw id.
     val servicePointName = servicePointId?.let { servicePointRepository.findFirstByHospitalIdAndCode(hospitalId, it)?.name }
     val entry =
@@ -118,6 +136,7 @@ class QueueService(
           queueType = queueType,
           departmentId = departmentId,
           doctorId = doctorId,
+          opdSessionId = opdSessionId,
           servicePointId = servicePointId,
           servicePointName = servicePointName,
           visitId = visitId,

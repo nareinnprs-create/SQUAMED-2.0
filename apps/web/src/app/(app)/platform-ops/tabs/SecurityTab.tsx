@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Badge, Button, Stack } from '@squamed/ui';
 import { Can } from '@/components/can';
 import { DataTable, FormRow, Notice, Panel, RowActions, TextField, errorMessage, formatDate, type ApiFetch } from '../shared';
+import { AssurancePanels, IncidentsPanel, KmsHookPanel, VaptPanel } from './AssurancePanels';
 
 interface BreakGlass {
   id: string;
@@ -318,6 +319,20 @@ export function SecurityTab({ apiFetch }: { apiFetch: ApiFetch }) {
         ) : (
           <div style={{ fontSize: 13, color: 'var(--sq-fg-muted)' }}>Run the check to verify tenant isolation.</div>
         )}
+      </Panel>
+
+      <AssurancePanels apiFetch={apiFetch} />
+
+      <Panel title="VAPT, SAST, DAST and checklist" description="Security testing findings, remediation status and seeded VAPT checklist.">
+        <VaptPanel apiFetch={apiFetch} />
+      </Panel>
+
+      <Panel title="Incident response" description="Declare, track and resolve security incidents with a response checklist and timeline.">
+        <IncidentsPanel apiFetch={apiFetch} />
+      </Panel>
+
+      <Panel title="KMS integration hook and key rotation" description="Rotate keys through the configured KMS endpoint or sandbox fallback.">
+        <KmsHookPanel apiFetch={apiFetch} />
       </Panel>
     </Stack>
   );

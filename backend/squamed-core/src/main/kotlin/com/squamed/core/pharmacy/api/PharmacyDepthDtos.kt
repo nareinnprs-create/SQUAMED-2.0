@@ -22,6 +22,11 @@ data class IpdMedicationOrderCreateDto(
   val frequency: String? = null,
   val quantity: Int = 1,
   val notes: String? = null,
+  val ward: String? = null,
+  val binCode: String? = null,
+  val prescriptionNumber: String? = null,
+  val prescriberName: String? = null,
+  val prescriberRegNo: String? = null,
 )
 
 data class IpdMedicationOrderView(
@@ -42,6 +47,17 @@ data class IpdMedicationOrderView(
   val dispensedBy: UUID?,
   val dispensedAt: Instant?,
   val notes: String?,
+  val unitPrice: BigDecimal = BigDecimal.ZERO,
+  val totalPrice: BigDecimal = BigDecimal.ZERO,
+  val billed: Boolean = false,
+  val chargeId: UUID? = null,
+  val invoiceId: UUID? = null,
+  val billedAt: Instant? = null,
+  val ward: String? = null,
+  val binCode: String? = null,
+  val prescriptionNumber: String? = null,
+  val prescriberName: String? = null,
+  val prescriberRegNo: String? = null,
 ) {
   companion object {
     fun from(e: IpdMedicationOrder) =
@@ -63,6 +79,17 @@ data class IpdMedicationOrderView(
         e.dispensedBy,
         e.dispensedAt,
         e.notes,
+        e.unitPrice,
+        e.totalPrice,
+        e.billed,
+        e.chargeId,
+        e.invoiceId,
+        e.billedAt,
+        e.ward,
+        e.binCode,
+        e.prescriptionNumber,
+        e.prescriberName,
+        e.prescriberRegNo,
       )
   }
 }

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { Badge, Button, ContentPanel, Input, Stack, StatusIndicator, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, Textarea } from '@squamed/ui';
+import { SearchPicker, type PickerOption } from './search-picker';
 
 type Row = Record<string, unknown>;
 
@@ -23,7 +24,7 @@ export function AiExpansionPanel({
   const [inventory, setInventory] = useState<Row[]>([]);
   const [leakage, setLeakage] = useState<Row[]>([]);
 
-  const [encounterId, setEncounterId] = useState('');
+  const [encounter, setEncounter] = useState<PickerOption | null>(null);
   const [clinicalText, setClinicalText] = useState('');
   const [horizon, setHorizon] = useState('24');
 
@@ -65,14 +66,14 @@ export function AiExpansionPanel({
   }
 
   async function codingAssist() {
-    if (!clinicalText.trim() && !encounterId.trim()) {
-      setError('Enter clinical text or an encounter id.');
+    if (!clinicalText.trim() && !encounter) {
+      setError('Enter clinical text or pick an encounter.');
       return;
     }
     await run('coding', async () => {
       await apiFetch('/ai/clinical/coding-assist', {
         method: 'POST',
-        body: JSON.stringify({ encounterId: encounterId.trim() || null, clinicalText: clinicalText.trim() || null }),
+        body: JSON.stringify({ encounterId: encounter?.id ?? null, clinicalText: clinicalText.trim() || null }),
       });
       setNotice('Coding suggestions generated');
       await load();
@@ -108,8 +109,15 @@ export function AiExpansionPanel({
 
       <ContentPanel>
         <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Coding assist</h2>
-        <div style={{ display: 'grid', gridTemplateColumns: '180px 1fr', gap: 8, marginBottom: 10 }}>
-          <Input label="Encounter id (optional)" value={encounterId} onChange={(e) => setEncounterId(e.target.value)} />
+        <div style={{ display: 'grid', gridTemplateColumns: '280px 1fr', gap: 8, marginBottom: 10 }}>
+          <SearchPicker
+            apiFetch={apiFetch}
+            label="Encounter (optional)"
+            endpoint="/ai/workflows/pickers/encounters"
+            searchable={false}
+            value={encounter}
+            onChange={setEncounter}
+          />
           <Textarea
             label="Clinical note / text"
             rows={2}

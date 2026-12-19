@@ -4,6 +4,7 @@ import com.squamed.core.common.domain.BaseEntity
 import jakarta.persistence.Column
 import jakarta.persistence.Entity
 import jakarta.persistence.Table
+import java.math.BigDecimal
 import java.time.Instant
 import java.util.UUID
 
@@ -45,6 +46,44 @@ class Admission(
   var expectedDischargeAt: Instant? = null,
   @Column(name = "isolation_type", nullable = false, length = 10)
   var isolationType: String = "NONE",
+  @Column(name = "payer_type", nullable = false, length = 30)
+  var payerType: String = "cash",
+  @Column(name = "payer_name", length = 200)
+  var payerName: String? = null,
+  @Column(name = "policy_id")
+  var policyId: UUID? = null,
+  @Column(name = "policy_number", length = 100)
+  var policyNumber: String? = null,
+  @Column(name = "member_id", length = 100)
+  var memberId: String? = null,
+  @Column(name = "preauth_id")
+  var preauthId: UUID? = null,
+  @Column(name = "preauth_number", length = 100)
+  var preauthNumber: String? = null,
+  @Column(name = "package_id")
+  var packageId: UUID? = null,
+  @Column(name = "package_version_id")
+  var packageVersionId: UUID? = null,
+  @Column(name = "package_code", length = 50)
+  var packageCode: String? = null,
+  @Column(name = "estimated_cost", nullable = false, precision = 12, scale = 2)
+  var estimatedCost: BigDecimal = BigDecimal.ZERO,
+  @Column(name = "advance_deposit", nullable = false, precision = 12, scale = 2)
+  var advanceDeposit: BigDecimal = BigDecimal.ZERO,
+  @Column(name = "credit_limit", nullable = false, precision = 12, scale = 2)
+  var creditLimit: BigDecimal = BigDecimal.ZERO,
+  @Column(name = "admitting_consultant_id")
+  var admittingConsultantId: UUID? = null,
+  @Column(name = "treating_consultant_id")
+  var treatingConsultantId: UUID? = null,
+  @Column(name = "room_category", length = 50)
+  var roomCategory: String? = null,
+  @Column(name = "admission_consent_signed", nullable = false)
+  var admissionConsentSigned: Boolean = false,
+  @Column(name = "admission_consent_at")
+  var admissionConsentAt: Instant? = null,
+  @Column(name = "admission_consent_by_name", length = 200)
+  var admissionConsentByName: String? = null,
 ) : BaseEntity()
 
 @Entity
@@ -90,6 +129,10 @@ class DischargeSummary(
   var signedBy: UUID? = null,
   @Column(name = "signed_at")
   var signedAt: Instant? = null,
+  @Column(name = "submitted_at")
+  var submittedAt: Instant? = null,
+  @Column(name = "submitted_by")
+  var submittedBy: UUID? = null,
 ) : BaseEntity()
 
 // 04.01 discharge checklist: pharmacy returns + final bill + summary signature gate the discharge.
@@ -113,6 +156,42 @@ class DischargeChecklist(
   var completedBy: UUID? = null,
   @Column(name = "completed_at")
   var completedAt: Instant? = null,
+  @Column(name = "preauth_closure_done", nullable = false)
+  var preauthClosureDone: Boolean = false,
+  @Column(name = "preauth_closure_at")
+  var preauthClosureAt: Instant? = null,
+  @Column(name = "summary_submitted", nullable = false)
+  var summarySubmitted: Boolean = false,
+  @Column(name = "summary_submitted_at")
+  var summarySubmittedAt: Instant? = null,
+  @Column(name = "claim_packet_assembled", nullable = false)
+  var claimPacketAssembled: Boolean = false,
+  @Column(name = "claim_packet_at")
+  var claimPacketAt: Instant? = null,
+  @Column(name = "share_split_done", nullable = false)
+  var shareSplitDone: Boolean = false,
+  @Column(name = "share_split_at")
+  var shareSplitAt: Instant? = null,
+  @Column(name = "final_bill_reconciled", nullable = false)
+  var finalBillReconciled: Boolean = false,
+  @Column(name = "final_bill_reconciled_at")
+  var finalBillReconciledAt: Instant? = null,
+  @Column(name = "risk_consent_done", nullable = false)
+  var riskConsentDone: Boolean = false,
+  @Column(name = "risk_consent_at")
+  var riskConsentAt: Instant? = null,
+  @Column(name = "death_summary_done", nullable = false)
+  var deathSummaryDone: Boolean = false,
+  @Column(name = "death_summary_at")
+  var deathSummaryAt: Instant? = null,
+  @Column(name = "body_handover_done", nullable = false)
+  var bodyHandoverDone: Boolean = false,
+  @Column(name = "body_handover_at")
+  var bodyHandoverAt: Instant? = null,
+  @Column(name = "attendant_pass_returned", nullable = false)
+  var attendantPassReturned: Boolean = false,
+  @Column(name = "attendant_pass_returned_at")
+  var attendantPassReturnedAt: Instant? = null,
 ) : BaseEntity()
 
 @Entity

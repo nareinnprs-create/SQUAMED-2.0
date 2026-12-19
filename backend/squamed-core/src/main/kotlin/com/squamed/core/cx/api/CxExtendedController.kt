@@ -5,6 +5,7 @@ import com.squamed.core.common.tenant.TenantResolver
 import com.squamed.core.cx.service.CallLogDto
 import com.squamed.core.cx.service.CampaignCreateDto
 import com.squamed.core.cx.service.CxExtendedService
+import com.squamed.core.cx.service.IntlCaseWorkflowDto
 import com.squamed.core.cx.service.IvrFlowDto
 import com.squamed.core.cx.service.OmnichannelMessageDto
 import com.squamed.core.cx.service.OmnichannelReplyDto
@@ -111,4 +112,18 @@ class CxExtendedController(
     @PathVariable id: UUID,
     @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ApiResponse<Map<String, Any?>> = ApiResponse.ok(service.launchCampaign(id, tenantResolver.pinOrDefault(principal, null), principal.userId))
+
+  @GetMapping("/intl-cases/workflow")
+  @RequiresPermission("cx:read:cx")
+  fun intlWorkflowCases(
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<List<Map<String, Any?>>> = ApiResponse.ok(service.intlCases(tenantResolver.pinOrDefault(principal, null)))
+
+  @PutMapping("/intl-cases/{id}/workflow")
+  @RequiresPermission("cx:write:cx")
+  fun updateIntlWorkflow(
+    @PathVariable id: UUID,
+    @RequestBody dto: IntlCaseWorkflowDto,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<Map<String, Any?>> = ApiResponse.ok(service.updateIntlCaseWorkflow(tenantResolver.pinOrDefault(principal, null), id, dto, principal.userId))
 }

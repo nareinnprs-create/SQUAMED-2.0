@@ -96,6 +96,16 @@ class DischargePacketService(
       buildList {
         if (!checklist.pharmacyReturnDone) add("pharmacy_return")
         if (!checklist.finalBillVerified) add("final_bill")
+        if (admission.payerType != "cash" && admission.payerType != "credit") {
+          if (!checklist.preauthClosureDone) add("preauth_closure")
+          if (!checklist.summarySubmitted) add("summary_submitted")
+          if (!checklist.claimPacketAssembled) add("claim_packet")
+          if (!checklist.shareSplitDone) add("share_split")
+          if (!checklist.finalBillReconciled) add("final_bill_reconciled")
+        } else if (admission.payerType == "credit") {
+          if (!checklist.summarySubmitted) add("summary_submitted")
+          if (!checklist.finalBillReconciled) add("final_bill_reconciled")
+        }
       }
 
     val draft =

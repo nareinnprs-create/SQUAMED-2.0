@@ -104,6 +104,7 @@ class BankStatementLine(
   @Column(name = "status", nullable = false, length = 20) var status: String = "UNMATCHED",
   @Column(name = "matched_at") var matchedAt: Instant? = null,
   @Column(name = "matched_by") var matchedBy: UUID? = null,
+  @Column(name = "import_batch", length = 60) var importBatch: String? = null,
 ) : BaseEntity()
 
 @Entity
@@ -118,6 +119,12 @@ class FixedAsset(
   @Column(name = "acquired_on", nullable = false) var acquiredOn: LocalDate,
   @Column(name = "accumulated_depreciation", nullable = false) var accumulatedDepreciation: BigDecimal = BigDecimal.ZERO,
   @Column(name = "status", nullable = false, length = 20) var status: String = "ACTIVE",
+  @Column(name = "cost_centre", length = 40) var costCentre: String? = null,
+  @Column(name = "disposal_date") var disposalDate: LocalDate? = null,
+  @Column(name = "disposal_proceeds_qar") var disposalProceedsInr: BigDecimal? = null,
+  @Column(name = "disposal_note", length = 400) var disposalNote: String? = null,
+  @Column(name = "disposed_at") var disposedAt: Instant? = null,
+  @Column(name = "disposed_by") var disposedBy: UUID? = null,
 ) : BaseEntity()
 
 @Entity

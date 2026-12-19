@@ -5,6 +5,7 @@ import jakarta.persistence.Column
 import jakarta.persistence.Entity
 import jakarta.persistence.Table
 import java.time.Instant
+import java.time.LocalDate
 import java.util.UUID
 
 @Entity
@@ -35,4 +36,9 @@ class Encounter(
   // 01.04 follow-up: appointment booked from the consultation (scheduling delegate).
   @Column(name = "follow_up_appointment_id")
   var followUpAppointmentId: UUID? = null,
+  // India prescription print: structured follow-up plan shown on the printed Rx.
+  @Column(name = "follow_up_date")
+  var followUpDate: LocalDate? = null,
+  @Column(name = "follow_up_advice")
+  var followUpAdvice: String? = null,
 ) : BaseEntity()

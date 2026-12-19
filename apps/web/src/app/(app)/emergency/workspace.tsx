@@ -84,6 +84,7 @@ interface PatientSummary {
 }
 
 type ApiFetch = <T>(path: string, options?: RequestInit) => Promise<T>;
+type ApiFetchRaw = (path: string, options?: RequestInit) => Promise<Response>;
 
 const ESI_LABEL: Record<number, string> = {
   1: '1 - Resuscitation',
@@ -120,7 +121,7 @@ const fullName = (p: PatientSummary | null | undefined) =>
  * the ED board with bays, and mass-casualty state. Triage opens the ED encounter the board and
  * bays work on; admission leaves the department as a request reception completes.
  */
-export function EmergencyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
+export function EmergencyWorkspace({ apiFetch, apiFetchRaw }: { apiFetch: ApiFetch; apiFetchRaw?: ApiFetchRaw }) {
   const [dashboard, setDashboard] = useState<EdDashboard | null>(null);
   const [registrations, setRegistrations] = useState<Registration[]>([]);
   const [encounters, setEncounters] = useState<EdEncounter[]>([]);
@@ -747,7 +748,7 @@ export function EmergencyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
           </Can>
         </ContentPanel>
 
-        <EmergencyDepthPanel apiFetch={apiFetch} />
+        <EmergencyDepthPanel apiFetch={apiFetch} apiFetchRaw={apiFetchRaw} />
       </Stack>
 
       <Modal

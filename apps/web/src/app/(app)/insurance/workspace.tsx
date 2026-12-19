@@ -110,9 +110,29 @@ export function InsuranceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
     validTo: '',
     coverageLimit: '50000',
   });
-  const [preauthForm, setPreauthForm] = useState({ policyId: '', requestedAmount: '5000' });
+  const [preauthForm, setPreauthForm] = useState({ policyId: '', admissionId: '', requestedAmount: '5000' });
   const [decisionForm, setDecisionForm] = useState({ preauthId: '', status: 'APPROVED', approvedAmount: '', reason: '' });
-  const [claimForm, setClaimForm] = useState({ policyId: '', invoiceId: '', useEncounter: false });
+  const [claimForm, setClaimForm] = useState({ policyId: '', invoiceId: '', admissionId: '', useEncounter: false });
+  const [admissions, setAdmissions] = useState<Row[]>([]);
+  const [deskStaff, setDeskStaff] = useState<Row[]>([]);
+  const [dischargePacket, setDischargePacket] = useState<Row | null>(null);
+  const [schemeRules, setSchemeRules] = useState<Row[]>([]);
+  const [schemeRuleForm, setSchemeRuleForm] = useState({
+    schemeCode: 'PMJAY',
+    stateCode: '',
+    packageCode: '',
+    rateCeilingInr: '',
+    effectiveFrom: '',
+    effectiveTo: '',
+    notes: '',
+  });
+  const [packageValidateForm, setPackageValidateForm] = useState({ schemeCode: 'PMJAY', stateCode: '', packageCode: '', amountInr: '' });
+  const [packageValidation, setPackageValidation] = useState<Row | null>(null);
+  const [portalStatus, setPortalStatus] = useState<Row | null>(null);
+  const [portalSubmissions, setPortalSubmissions] = useState<Row[]>([]);
+  const [portalResult, setPortalResult] = useState<Row | null>(null);
+  const [denialFollowUpForm, setDenialFollowUpForm] = useState({ nextFollowUpDate: '', promisedAmountInr: '', notes: '' });
+  const [worklist, setWorklist] = useState<Row | null>(null);
   const [openEncounterId, setOpenEncounterId] = useState<string | null>(null);
   const [statusForm, setStatusForm] = useState({
     claimId: '',
@@ -183,6 +203,12 @@ export function InsuranceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
         arList,
         remitList,
         settleList,
+        admissionList,
+        staffList,
+        ruleList,
+        portalStatusRow,
+        portalSubmissionList,
+        worklistRow,
       ] = await Promise.all([
         apiFetch<Row[]>('/insurance/payers').catch(() => [] as Row[]),
         apiFetch<Row[]>('/insurance/policies').catch(() => [] as Row[]),
@@ -196,6 +222,12 @@ export function InsuranceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
         apiFetch<Row[]>('/insurance/ar-follow-ups').catch(() => [] as Row[]),
         apiFetch<Row[]>('/insurance/remittances').catch(() => [] as Row[]),
         apiFetch<Row[]>('/insurance/settlements/reconcile').catch(() => [] as Row[]),
+        apiFetch<Row[]>('/insurance/admissions').catch(() => [] as Row[]),
+        apiFetch<Row[]>('/insurance/desk-staff').catch(() => [] as Row[]),
+        apiFetch<Row[]>('/insurance/scheme-rules').catch(() => [] as Row[]),
+        apiFetch<Row>('/insurance/portal/status').catch(() => null),
+        apiFetch<Row[]>('/insurance/portal/submissions').catch(() => [] as Row[]),
+        apiFetch<Row>('/insurance/worklist').catch(() => null),
       ]);
       setPayers(asRows(payerList));
       setPolicies(asRows(policyList));
@@ -211,6 +243,12 @@ export function InsuranceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
       setArFollowUps(asRows(arList));
       setRemittances(asRows(remitList));
       setSettlementRecons(asRows(settleList));
+      setAdmissions(asRows(admissionList));
+      setDeskStaff(asRows(staffList));
+      setSchemeRules(asRows(ruleList));
+      setPortalStatus(portalStatusRow && typeof portalStatusRow === 'object' ? (portalStatusRow as Row) : null);
+      setPortalSubmissions(asRows(portalSubmissionList));
+      setWorklist(worklistRow && typeof worklistRow === 'object' && Object.keys(worklistRow as Row).length > 0 ? (worklistRow as Row) : null);
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to load insurance');
@@ -473,6 +511,107 @@ export function InsuranceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
     if (result) setSettleForm({ ...settleForm, notes: '' });
   }
 
+  async function loadDischargePacket() {
+    if (!claimForm.admissionId) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const data = await apiFetch<Row>(`/insurance/admissions/${encodeURIComponent(claimForm.admissionId)}/discharge-packet`);
+      setDischargePacket(data);
+      setNotice('Discharge claim packet loaded');
+    } catch (e) {
+      setDischargePacket(null);
+      setError(e instanceof Error ? e.message : 'Failed to load discharge packet');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function assembleAdmissionClaim() {
+    if (!claimForm.admissionId || !claimForm.policyId) return;
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const result = await apiFetch<Row>(`/insurance/admissions/${encodeURIComponent(claimForm.admissionId)}/assemble-claim`, {
+        method: 'POST',
+        body: JSON.stringify({ policyId: claimForm.policyId, invoiceId: claimForm.invoiceId || undefined }),
+      });
+      setNotice(`Discharge claim assembled: ${String(result.claimNumber ?? '')}`);
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to assemble discharge claim');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function saveSchemeRule() {
+    const result = await post(
+      '/insurance/scheme-rules',
+      {
+        schemeCode: schemeRuleForm.schemeCode,
+        stateCode: schemeRuleForm.stateCode.trim() || undefined,
+        packageCode: schemeRuleForm.packageCode.trim() || undefined,
+        rateCeilingInr: schemeRuleForm.rateCeilingInr.trim() ? Number(schemeRuleForm.rateCeilingInr) : undefined,
+        effectiveFrom: schemeRuleForm.effectiveFrom || undefined,
+        effectiveTo: schemeRuleForm.effectiveTo || undefined,
+        notes: schemeRuleForm.notes.trim() || undefined,
+      },
+      'Scheme rule saved',
+    );
+    if (result) setSchemeRuleForm({ ...schemeRuleForm, packageCode: '', rateCeilingInr: '', notes: '' });
+  }
+
+  async function validateSchemePackage() {
+    if (!packageValidateForm.packageCode) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const query = new URLSearchParams({ packageCode: packageValidateForm.packageCode });
+      if (packageValidateForm.schemeCode) query.set('schemeCode', packageValidateForm.schemeCode);
+      if (packageValidateForm.stateCode.trim()) query.set('stateCode', packageValidateForm.stateCode.trim());
+      if (packageValidateForm.amountInr.trim()) query.set('amountInr', packageValidateForm.amountInr.trim());
+      const data = await apiFetch<Row>(`/insurance/scheme-rules/validate?${query.toString()}`);
+      setPackageValidation(data);
+    } catch (e) {
+      setPackageValidation(null);
+      setError(e instanceof Error ? e.message : 'Failed to validate scheme package');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function submitPortal(path: string, body: Row, done: string) {
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const result = await apiFetch<Row>(path, { method: 'POST', body: JSON.stringify(body) });
+      setPortalResult(result);
+      setNotice(`${done}: ${String(result.status ?? '')}`);
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : done);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function createDenialFollowUp() {
+    if (!denialForm.id) return;
+    const result = await post(
+      `/insurance/denials/${encodeURIComponent(denialForm.id)}/follow-up`,
+      {
+        nextFollowUpDate: denialFollowUpForm.nextFollowUpDate || undefined,
+        promisedAmountInr: denialFollowUpForm.promisedAmountInr.trim() ? Number(denialFollowUpForm.promisedAmountInr) : undefined,
+        notes: denialFollowUpForm.notes.trim() || undefined,
+      },
+      'Denial collection follow-up created',
+    );
+    if (result) setDenialFollowUpForm({ nextFollowUpDate: '', promisedAmountInr: '', notes: '' });
+  }
+
   const filteredPackages = useMemo(
     () => schemePackages.filter((row) => schemeFilter === 'ALL' || row.scheme === schemeFilter),
     [schemePackages, schemeFilter],
@@ -518,6 +657,14 @@ export function InsuranceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
 
       {error ? <StatusIndicator tone="critical" label={error} /> : null}
       {notice ? <StatusIndicator tone="success" label={notice} /> : null}
+      {worklist?.counts ? (
+        <div style={{ marginTop: 8 }}>
+          <StatusIndicator
+            tone="information"
+            label={`TPA desk worklist — preauth pending ${String((worklist.counts as Row).pendingPreauths ?? 0)}, claims to submit ${String((worklist.counts as Row).claimsToSubmit ?? 0)}, open denials ${String((worklist.counts as Row).openDenials ?? 0)}, AR due ${String((worklist.counts as Row).arFollowUpsDue ?? 0)}`}
+          />
+        </div>
+      ) : null}
 
       <Stack gap={16}>
         {/* H3.4: the published scheme rates a desk quotes against. */}
@@ -558,6 +705,114 @@ export function InsuranceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
           <div style={{ marginTop: 12 }}>
             <h3 style={{ margin: '0 0 6px', fontSize: 14 }}>Supported payer schemes (CGHS / PM-JAY / state)</h3>
             <DataTable rows={schemes} empty="No scheme catalogue loaded." />
+          </div>
+          <div style={{ marginTop: 14 }}>
+            <h3 style={{ margin: '0 0 6px', fontSize: 14 }}>Package inclusions/exclusions &amp; state-wise ceiling validation</h3>
+            <Stack direction="row" gap={8} align="flex-end" wrap>
+              <div style={{ width: 150 }}>
+                <Select label="Validate scheme code" value={packageValidateForm.schemeCode} onChange={(e) => setPackageValidateForm({ ...packageValidateForm, schemeCode: e.target.value })}>
+                  <option value="PMJAY">PM-JAY</option>
+                  <option value="CGHS">CGHS</option>
+                  <option value="ESIC">ESIC</option>
+                  <option value="STATE_SCHEME">State scheme</option>
+                </Select>
+              </div>
+              <div style={{ width: 130 }}>
+                <Input label="Validate state" value={packageValidateForm.stateCode} placeholder="MH / DL / KA" onChange={(e) => setPackageValidateForm({ ...packageValidateForm, stateCode: e.target.value })} />
+              </div>
+              <div style={{ width: 260 }}>
+                <Select label="Validate package" value={packageValidateForm.packageCode} onChange={(e) => setPackageValidateForm({ ...packageValidateForm, packageCode: e.target.value })}>
+                  <option value="">Select package</option>
+                  {schemePackages.map((pkg) => (
+                    <option key={String(pkg.code)} value={String(pkg.code)}>
+                      {String(pkg.code)} — {String(pkg.name ?? '')}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+              <div style={{ width: 150 }}>
+                <Input label="Validate amount (₹)" type="number" min={0} value={packageValidateForm.amountInr} onChange={(e) => setPackageValidateForm({ ...packageValidateForm, amountInr: e.target.value })} />
+              </div>
+              <Button variant="outline" loading={busy} disabled={!packageValidateForm.packageCode} onClick={() => void validateSchemePackage()}>
+                Validate scheme package
+              </Button>
+            </Stack>
+            {packageValidation ? (
+              <div style={{ marginTop: 8 }}>
+                <StatusIndicator
+                  tone={packageValidation.valid ? 'success' : 'critical'}
+                  label={`${String(packageValidation.packageCode ?? '')}: ${packageValidation.valid ? 'Valid' : `Invalid (${Array.isArray(packageValidation.issues) ? (packageValidation.issues as unknown[]).join(', ') : String(packageValidation.issues ?? '')})`}${packageValidation.rateCeilingInr != null ? ` — ceiling ${formatInr(Number(packageValidation.rateCeilingInr))}` : ''}`}
+                />
+                <DataTable rows={packageValidation} empty="No validation result." />
+              </div>
+            ) : null}
+          </div>
+        </ContentPanel>
+
+        <ContentPanel>
+          <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Scheme rules (rate ceilings / state-wise variations)</h2>
+          <DataTable rows={withoutIds(schemeRules)} empty="No scheme rules." />
+          <Can anyOf="insurance:manage:scheme">
+            <Stack direction="row" gap={8} align="flex-end" wrap style={{ marginTop: 12 }}>
+              <div style={{ width: 140 }}>
+                <Select label="Rule scheme" value={schemeRuleForm.schemeCode} onChange={(e) => setSchemeRuleForm({ ...schemeRuleForm, schemeCode: e.target.value })}>
+                  <option value="PMJAY">PM-JAY</option>
+                  <option value="CGHS">CGHS</option>
+                  <option value="ESIC">ESIC</option>
+                  <option value="STATE_SCHEME">State scheme</option>
+                  <option value="AYUSHMAN">Ayushman</option>
+                </Select>
+              </div>
+              <div style={{ width: 110 }}>
+                <Input label="Rule state code" value={schemeRuleForm.stateCode} placeholder="ALL / MH" onChange={(e) => setSchemeRuleForm({ ...schemeRuleForm, stateCode: e.target.value })} />
+              </div>
+              <div style={{ width: 220 }}>
+                <Select label="Rule package" value={schemeRuleForm.packageCode} onChange={(e) => setSchemeRuleForm({ ...schemeRuleForm, packageCode: e.target.value })}>
+                  <option value="">All packages</option>
+                  {schemePackages.map((pkg) => (
+                    <option key={String(pkg.code)} value={String(pkg.code)}>
+                      {String(pkg.code)}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+              <div style={{ width: 150 }}>
+                <Input label="Rule rate ceiling (₹)" type="number" min={0} value={schemeRuleForm.rateCeilingInr} onChange={(e) => setSchemeRuleForm({ ...schemeRuleForm, rateCeilingInr: e.target.value })} />
+              </div>
+              <div style={{ width: 150 }}>
+                <Input label="Rule effective from" type="date" value={schemeRuleForm.effectiveFrom} onChange={(e) => setSchemeRuleForm({ ...schemeRuleForm, effectiveFrom: e.target.value })} />
+              </div>
+              <div style={{ width: 150 }}>
+                <Input label="Rule effective to" type="date" value={schemeRuleForm.effectiveTo} onChange={(e) => setSchemeRuleForm({ ...schemeRuleForm, effectiveTo: e.target.value })} />
+              </div>
+              <Button variant="outline" loading={busy} onClick={() => void saveSchemeRule()}>
+                Save scheme rule
+              </Button>
+            </Stack>
+          </Can>
+        </ContentPanel>
+
+        <ContentPanel>
+          <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Government scheme portal submission readiness</h2>
+          {portalStatus ? (
+            <Stack gap={8}>
+              <StatusIndicator
+                tone="information"
+                label={`Sandbox fallback: ${String(portalStatus.sandboxFallback ?? true)} — ${String(portalStatus.note ?? '')}`}
+              />
+              <DataTable rows={asRows(portalStatus.schemes)} empty="No scheme portal configuration." />
+            </Stack>
+          ) : (
+            <span style={{ fontSize: 13 }}>Portal status not loaded.</span>
+          )}
+          <div style={{ marginTop: 10 }}>
+            <DataTable rows={withoutIds(portalSubmissions)} empty="No portal submissions." />
+            {portalResult ? (
+              <StatusIndicator
+                tone={String(portalResult.status ?? '').includes('FAILED') ? 'critical' : 'success'}
+                label={`Portal ${String(portalResult.submissionType ?? '')} ${String(portalResult.status ?? '')} — ref ${String(portalResult.portalReference ?? '—')}`}
+              />
+            ) : null}
           </div>
         </ContentPanel>
 
@@ -748,13 +1003,38 @@ export function InsuranceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
                   ))}
                 </Select>
               </div>
+              <div style={{ width: 260 }}>
+                <Select label="Preauth admission" value={preauthForm.admissionId} onChange={(e) => setPreauthForm({ ...preauthForm, admissionId: e.target.value })}>
+                  <option value="">No admission link</option>
+                  {admissions
+                    .filter((row) => {
+                      const policyRow = policies.find((p) => String(p.id) === preauthForm.policyId);
+                      return !policyRow || !row.patientId || String(row.patientId) === String(policyRow.patientId);
+                    })
+                    .map((row) => (
+                      <option key={String(row.id)} value={String(row.id)}>
+                        {String(row.patientName ?? '')} — {String(row.admissionType ?? '')} ({String(row.status ?? '')}) {String(row.mrn ?? '')}
+                      </option>
+                    ))}
+                </Select>
+              </div>
               <div style={{ width: 160 }}>
                 <Input label="Amount (₹)" type="number" value={preauthForm.requestedAmount} onChange={(e) => setPreauthForm({ ...preauthForm, requestedAmount: e.target.value })} />
               </div>
               <Button
                 variant="outline"
                 disabled={busy || !preauthForm.policyId || !(Number(preauthForm.requestedAmount) > 0)}
-                onClick={() => void post('/insurance/preauth', { policyId: preauthForm.policyId, requestedAmount: Number(preauthForm.requestedAmount) }, 'Pre-authorisation requested')}
+                onClick={() =>
+                  void post(
+                    '/insurance/preauth',
+                    {
+                      policyId: preauthForm.policyId,
+                      admissionId: preauthForm.admissionId || undefined,
+                      requestedAmount: Number(preauthForm.requestedAmount),
+                    },
+                    'Pre-authorisation requested',
+                  )
+                }
               >
                 Request pre-authorisation
               </Button>
@@ -795,6 +1075,16 @@ export function InsuranceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
                 >
                   Record decision
                 </Button>
+                <Can anyOf="insurance:manage:scheme">
+                  <Button
+                    variant="outline"
+                    loading={busy}
+                    disabled={!decisionForm.preauthId}
+                    onClick={() => void submitPortal(`/insurance/preauth/${encodeURIComponent(decisionForm.preauthId)}/portal-submit`, {}, 'Preauth submitted to scheme portal')}
+                  >
+                    Submit preauth to portal
+                  </Button>
+                </Can>
               </div>
             </div>
           </Can>
@@ -813,6 +1103,21 @@ export function InsuranceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
                       {policyLabel(p)}
                     </option>
                   ))}
+                </Select>
+              </div>
+              <div style={{ width: 260 }}>
+                <Select label="Claim admission" value={claimForm.admissionId} onChange={(e) => setClaimForm({ ...claimForm, admissionId: e.target.value })}>
+                  <option value="">No admission link</option>
+                  {admissions
+                    .filter((row) => {
+                      const policyRow = policies.find((p) => String(p.id) === claimForm.policyId);
+                      return !policyRow || !row.patientId || String(row.patientId) === String(policyRow.patientId);
+                    })
+                    .map((row) => (
+                      <option key={String(row.id)} value={String(row.id)}>
+                        {String(row.patientName ?? '')} — {String(row.admissionType ?? '')} ({String(row.status ?? '')})
+                      </option>
+                    ))}
                 </Select>
               </div>
               <div style={{ width: 340 }}>
@@ -844,6 +1149,7 @@ export function InsuranceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
                     {
                       policyId: claimForm.policyId,
                       invoiceId: claimForm.invoiceId,
+                      admissionId: claimForm.admissionId || undefined,
                       encounterId: claimForm.useEncounter && openEncounterId ? openEncounterId : undefined,
                     },
                     'Claim assembled',
@@ -855,8 +1161,31 @@ export function InsuranceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
               <Button variant="outline" disabled={busy || !claimForm.policyId || !claimForm.invoiceId} onClick={() => void checkRisk()}>
                 Check denial risk
               </Button>
+              <Button variant="outline" disabled={busy || !claimForm.admissionId} onClick={() => void loadDischargePacket()}>
+                Load discharge packet
+              </Button>
+              <Button variant="outline" disabled={busy || !claimForm.admissionId || !claimForm.policyId} onClick={() => void assembleAdmissionClaim()}>
+                Assemble discharge claim
+              </Button>
             </div>
           </Can>
+          {dischargePacket ? (
+            <div style={{ marginTop: 10 }}>
+              <Stack direction="row" gap={8} align="center">
+                <h3 style={{ margin: 0, fontSize: 14 }}>Discharge claim packet</h3>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => downloadFile(`discharge-packet-${claimForm.admissionId}.json`, JSON.stringify(dischargePacket, null, 2), 'application/json')}
+                >
+                  Download discharge packet
+                </Button>
+              </Stack>
+              <pre style={{ fontSize: 12, overflow: 'auto', maxHeight: 220, padding: 8, border: '1px solid var(--sq-border)', borderRadius: 8 }}>
+                {JSON.stringify(dischargePacket, null, 2)}
+              </pre>
+            </div>
+          ) : null}
           {risk ? (
             <div style={{ marginTop: 8 }}>
               <StatusIndicator
@@ -885,6 +1214,16 @@ export function InsuranceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
               <Can anyOf="insurance:manage:claim">
                 <Button variant="outline" loading={busy} disabled={!statusForm.claimId} onClick={() => void submitClaim()}>
                   Submit claim
+                </Button>
+              </Can>
+              <Can anyOf="insurance:manage:scheme">
+                <Button
+                  variant="outline"
+                  loading={busy}
+                  disabled={!statusForm.claimId}
+                  onClick={() => void submitPortal(`/claims/${encodeURIComponent(statusForm.claimId)}/portal-submit`, {}, 'Claim submitted to scheme portal')}
+                >
+                  Submit claim to scheme portal
                 </Button>
               </Can>
             </div>
@@ -1006,7 +1345,14 @@ export function InsuranceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
                   </Select>
                 </div>
                 <div style={{ width: 240 }}>
-                  <Input label="Denial assignee id" value={denialForm.assignedTo} onChange={(e) => setDenialForm({ ...denialForm, assignedTo: e.target.value })} />
+                  <Select label="Denial assignee" value={denialForm.assignedTo} onChange={(e) => setDenialForm({ ...denialForm, assignedTo: e.target.value })}>
+                    <option value="">Unassigned</option>
+                    {deskStaff.map((staff) => (
+                      <option key={String(staff.id)} value={String(staff.id)}>
+                        {String(staff.displayName ?? staff.email ?? '')}
+                      </option>
+                    ))}
+                  </Select>
                 </div>
                 <div style={{ width: 140 }}>
                   <Select label="Denial priority" value={denialForm.priority} onChange={(e) => setDenialForm({ ...denialForm, priority: e.target.value })}>
@@ -1032,6 +1378,20 @@ export function InsuranceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
                 </div>
                 <Button loading={busy} disabled={!denialForm.id || !denialForm.resolutionNote.trim()} onClick={() => void resolveDenial()}>
                   Resolve denial
+                </Button>
+              </div>
+              <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end', flexWrap: 'wrap', marginTop: 10 }}>
+                <div style={{ width: 170 }}>
+                  <Input label="Denial follow-up next date" type="date" value={denialFollowUpForm.nextFollowUpDate} onChange={(e) => setDenialFollowUpForm({ ...denialFollowUpForm, nextFollowUpDate: e.target.value })} />
+                </div>
+                <div style={{ width: 170 }}>
+                  <Input label="Denial follow-up promised (₹)" type="number" min={0} value={denialFollowUpForm.promisedAmountInr} onChange={(e) => setDenialFollowUpForm({ ...denialFollowUpForm, promisedAmountInr: e.target.value })} />
+                </div>
+                <div style={{ flex: 1, minWidth: 220 }}>
+                  <Input label="Denial follow-up notes" value={denialFollowUpForm.notes} onChange={(e) => setDenialFollowUpForm({ ...denialFollowUpForm, notes: e.target.value })} />
+                </div>
+                <Button variant="outline" loading={busy} disabled={!denialForm.id} onClick={() => void createDenialFollowUp()}>
+                  Create denial follow-up
                 </Button>
               </div>
             </div>

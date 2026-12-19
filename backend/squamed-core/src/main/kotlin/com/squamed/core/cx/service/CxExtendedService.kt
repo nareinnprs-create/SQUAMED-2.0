@@ -61,6 +61,26 @@ data class CampaignCreateDto(
   val daysAhead: Int = 3,
 )
 
+data class IntlCaseWorkflowDto(
+  val status: String? = null,
+  val coordinatorId: UUID? = null,
+  val visaSupportNeeded: Boolean? = null,
+  val visaStatus: String? = null,
+  val visaNotes: String? = null,
+  val translatorLanguage: String? = null,
+  val translatorAssigned: String? = null,
+  val translatorContact: String? = null,
+  val airportPickupRequired: Boolean? = null,
+  val airportPickupAt: Instant? = null,
+  val airportPickupDetails: String? = null,
+  val packageEstimateNeeded: Boolean? = null,
+  val packageEstimateInr: java.math.BigDecimal? = null,
+  val packageNotes: String? = null,
+  val recordsRequested: String? = null,
+  val recordsStatus: String? = null,
+  val notes: String? = null,
+)
+
 @Service
 class CxExtendedService(
   private val jdbc: JdbcTemplate,
@@ -649,6 +669,158 @@ class CxExtendedService(
       "failedCount" to this["failed_count"],
       "lastRunAt" to this["last_run_at"].asInstant(),
       "createdAt" to this["created_at"].asInstant(),
+    )
+
+  // --- International desk workflow -----------------------------------------
+  @Transactional
+  fun updateIntlCaseWorkflow(
+    hospitalId: UUID,
+    id: UUID,
+    dto: IntlCaseWorkflowDto,
+    actorId: UUID?,
+  ): Map<String, Any?> {
+    val row =
+      jdbc
+        .queryForList("select * from cx.intl_case where id = ? and hospital_id = ?", id, hospitalId)
+        .firstOrNull() ?: throw IllegalArgumentException("CX_INTL_NOT_FOUND")
+    val status =
+      dto.status
+        ?.trim()
+        ?.uppercase()
+        ?.ifEmpty { null } ?: (row["status"] as String)
+    if (status !in setOf("OPEN", "IN_PROGRESS", "CLOSED")) throw IllegalArgumentException("CX_INTL_STATUS_INVALID")
+    val visaStatus =
+      dto.visaStatus
+        ?.trim()
+        ?.uppercase()
+        ?.ifEmpty { null } ?: (row["visa_status"] as String)
+    if (visaStatus !in setOf("NOT_REQUIRED", "REQUESTED", "IN_PROGRESS", "APPROVED", "REJECTED")) {
+      throw IllegalArgumentException("CX_INTL_VISA_STATUS_INVALID")
+    }
+    val recordsStatus =
+      dto.recordsStatus
+        ?.trim()
+        ?.uppercase()
+        ?.ifEmpty { null } ?: (row["records_status"] as String)
+    if (recordsStatus !in setOf("NOT_REQUESTED", "REQUESTED", "IN_PROGRESS", "SHARED")) {
+      throw IllegalArgumentException("CX_INTL_RECORDS_STATUS_INVALID")
+    }
+    val now = Instant.now()
+    val closedAt = if (status == "CLOSED") (row["closed_at"] as? Timestamp) ?: Timestamp.from(now) else row["closed_at"]
+    val pickupAt =
+      dto.airportPickupAt?.let { Timestamp.from(it) } ?: (row["airport_pickup_at"] as? Timestamp)
+    val packageEstimate = dto.packageEstimateInr ?: (row["package_estimate_inr"] as? java.math.BigDecimal)
+    val recordsSharedAt =
+      if (recordsStatus == "SHARED" && row["records_shared_at"] == null) {
+        Timestamp.from(now)
+      } else {
+        row["records_shared_at"] as? Timestamp
+      }
+    jdbc.update(
+      """
+      update cx.intl_case
+      set status = ?, coordinator_id = ?, visa_support_needed = ?, visa_status = ?, visa_notes = ?,
+          translator_language = ?, translator_assigned = ?, translator_contact = ?,
+          airport_pickup_required = ?, airport_pickup_at = ?, airport_pickup_details = ?,
+          package_estimate_needed = ?, package_estimate_inr = ?, package_notes = ?,
+          records_requested = ?, records_status = ?, records_shared_at = ?, notes = ?, closed_at = ?,
+          updated_at = now(), updated_by = ?, version = version + 1
+      where id = ? and hospital_id = ?
+      """.trimIndent(),
+      status,
+      dto.coordinatorId ?: row["coordinator_id"],
+      dto.visaSupportNeeded ?: (row["visa_support_needed"] as Boolean),
+      visaStatus,
+      dto.visaNotes
+        ?.trim()
+        ?.take(600)
+        ?.ifEmpty { null } ?: (row["visa_notes"] as? String),
+      dto.translatorLanguage
+        ?.trim()
+        ?.take(60)
+        ?.ifEmpty { null } ?: (row["translator_language"] as? String),
+      dto.translatorAssigned
+        ?.trim()
+        ?.take(160)
+        ?.ifEmpty { null } ?: (row["translator_assigned"] as? String),
+      dto.translatorContact
+        ?.trim()
+        ?.take(120)
+        ?.ifEmpty { null } ?: (row["translator_contact"] as? String),
+      dto.airportPickupRequired ?: (row["airport_pickup_required"] as Boolean),
+      pickupAt,
+      dto.airportPickupDetails
+        ?.trim()
+        ?.take(400)
+        ?.ifEmpty { null } ?: (row["airport_pickup_details"] as? String),
+      dto.packageEstimateNeeded ?: (row["package_estimate_needed"] as Boolean),
+      packageEstimate,
+      dto.packageNotes
+        ?.trim()
+        ?.take(600)
+        ?.ifEmpty { null } ?: (row["package_notes"] as? String),
+      dto.recordsRequested
+        ?.trim()
+        ?.take(2000)
+        ?.ifEmpty { null } ?: (row["records_requested"] as? String),
+      recordsStatus,
+      recordsSharedAt,
+      dto.notes
+        ?.trim()
+        ?.take(600)
+        ?.ifEmpty { null } ?: (row["notes"] as? String),
+      closedAt,
+      actorId,
+      id,
+      hospitalId,
+    )
+    return intlCaseView(id, hospitalId)
+  }
+
+  @Transactional(readOnly = true)
+  fun intlCases(hospitalId: UUID): List<Map<String, Any?>> =
+    jdbc
+      .queryForList("select * from cx.intl_case where hospital_id = ? order by created_at desc limit 200", hospitalId)
+      .map { it.toIntlCaseView() }
+
+  private fun intlCaseView(
+    id: UUID,
+    hospitalId: UUID,
+  ): Map<String, Any?> =
+    jdbc
+      .queryForList("select * from cx.intl_case where id = ? and hospital_id = ?", id, hospitalId)
+      .first()
+      .toIntlCaseView()
+
+  private fun Map<String, Any?>.toIntlCaseView(): Map<String, Any?> =
+    mapOf(
+      "id" to this["id"],
+      "hospitalId" to this["hospital_id"],
+      "patientId" to this["patient_id"],
+      "country" to this["country"],
+      "language" to this["language"],
+      "interpreterNeeded" to this["interpreter_needed"],
+      "coordinatorId" to this["coordinator_id"],
+      "status" to this["status"],
+      "notes" to this["notes"],
+      "visaSupportNeeded" to this["visa_support_needed"],
+      "visaStatus" to this["visa_status"],
+      "visaNotes" to this["visa_notes"],
+      "translatorLanguage" to this["translator_language"],
+      "translatorAssigned" to this["translator_assigned"],
+      "translatorContact" to this["translator_contact"],
+      "airportPickupRequired" to this["airport_pickup_required"],
+      "airportPickupAt" to this["airport_pickup_at"].asInstant(),
+      "airportPickupDetails" to this["airport_pickup_details"],
+      "packageEstimateNeeded" to this["package_estimate_needed"],
+      "packageEstimateInr" to this["package_estimate_inr"],
+      "packageNotes" to this["package_notes"],
+      "recordsRequested" to this["records_requested"],
+      "recordsStatus" to this["records_status"],
+      "recordsSharedAt" to this["records_shared_at"].asInstant(),
+      "closedAt" to this["closed_at"].asInstant(),
+      "createdAt" to this["created_at"].asInstant(),
+      "updatedAt" to this["updated_at"].asInstant(),
     )
 
   // --- Helpers --------------------------------------------------------------

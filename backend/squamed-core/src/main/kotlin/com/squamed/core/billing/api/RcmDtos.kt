@@ -28,6 +28,13 @@ data class PriceListItemRequest(
   val isActive: Boolean = true,
 )
 
+data class ApplyPriceListRequest(
+  val priceListId: UUID? = null,
+  val payerId: UUID? = null,
+  val payerClass: String? = null,
+  val scheme: String? = null,
+)
+
 data class DoctorShareRuleRequest(
   val doctorId: UUID,
   val doctorName: String? = null,
@@ -35,6 +42,9 @@ data class DoctorShareRuleRequest(
   val category: String? = null,
   val sharePct: BigDecimal,
   val tdsPct: BigDecimal = BigDecimal("10"),
+  val consultantGstin: String? = null,
+  val gstRatePct: BigDecimal = BigDecimal.ZERO,
+  val gstApplicable: Boolean = false,
   val isActive: Boolean = true,
 )
 
@@ -44,11 +54,36 @@ data class DoctorPayoutRequest(
   val period: String? = null,
   val invoiceId: UUID? = null,
   val chargeId: UUID? = null,
+  val consultationId: UUID? = null,
   val serviceCode: String? = null,
   val category: String? = null,
   val grossAmountInr: BigDecimal,
   val sharePct: BigDecimal? = null,
   val tdsPct: BigDecimal? = null,
+  val tdsSection: String? = "194J",
+  val consultantGstin: String? = null,
+  val gstRatePct: BigDecimal? = null,
+  val gstApplicable: Boolean? = null,
+  val note: String? = null,
+)
+
+data class DoctorPayoutGenerateRequest(
+  val hospitalId: UUID? = null,
+  val period: String? = null,
+  val from: LocalDate? = null,
+  val to: LocalDate? = null,
+  // INVOICE | PAYMENT | CONSULTATION
+  val basis: String = "INVOICE",
+  val doctorId: UUID? = null,
+  val invoiceId: UUID? = null,
+  val applyRules: Boolean = true,
+)
+
+data class DoctorPayoutPaymentRequest(
+  val method: String? = "bank",
+  val amountInr: BigDecimal? = null,
+  val reference: String? = null,
+  val paidOn: LocalDate? = null,
   val note: String? = null,
 )
 
@@ -124,4 +159,51 @@ data class HsnSacRequest(
   val codeType: String,
   val gstRatePct: BigDecimal = BigDecimal.ZERO,
   val isExempt: Boolean = false,
+)
+
+data class CreditAdjustmentRequest(
+  val hospitalId: UUID? = null,
+  val patientId: UUID,
+  val entryType: String = "CREDIT",
+  val amountInr: BigDecimal,
+  val reason: String,
+  val invoiceId: UUID? = null,
+  val occurredAt: java.time.Instant? = null,
+)
+
+data class CreditFollowUpRequest(
+  val hospitalId: UUID? = null,
+  val patientId: UUID? = null,
+  val invoiceId: UUID? = null,
+  val ownerId: UUID? = null,
+  val nextFollowUpDate: LocalDate? = null,
+  val promisedAmountInr: BigDecimal? = null,
+  val promisedDate: LocalDate? = null,
+  val notes: String? = null,
+)
+
+data class CreditFollowUpActivityRequest(
+  val status: String,
+  val note: String? = null,
+  val nextFollowUpDate: LocalDate? = null,
+  val promisedAmountInr: BigDecimal? = null,
+  val promisedDate: LocalDate? = null,
+  val ownerId: UUID? = null,
+)
+
+data class CollectionReminderRequest(
+  val hospitalId: UUID? = null,
+  val patientId: UUID? = null,
+  val invoiceId: UUID? = null,
+  val channel: String = "SMS",
+  val dueDate: LocalDate? = null,
+  val amountDueInr: BigDecimal? = null,
+  val message: String? = null,
+)
+
+data class GenerateRemindersRequest(
+  val hospitalId: UUID? = null,
+  val asOf: LocalDate? = null,
+  val channel: String = "SMS",
+  val minDaysOverdue: Int = 1,
 )

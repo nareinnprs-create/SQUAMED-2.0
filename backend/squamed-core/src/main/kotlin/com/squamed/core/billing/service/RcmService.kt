@@ -2,9 +2,12 @@ package com.squamed.core.billing.service
 
 import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.databind.ObjectMapper
+import com.squamed.core.billing.api.ApplyPriceListRequest
 import com.squamed.core.billing.api.CashierHandoverAckRequest
 import com.squamed.core.billing.api.CashierHandoverRequest
 import com.squamed.core.billing.api.DepositRefundRequest
+import com.squamed.core.billing.api.DoctorPayoutGenerateRequest
+import com.squamed.core.billing.api.DoctorPayoutPaymentRequest
 import com.squamed.core.billing.api.DoctorPayoutRequest
 import com.squamed.core.billing.api.DoctorShareRuleRequest
 import com.squamed.core.billing.api.EWayBillCancelRequest
@@ -20,6 +23,7 @@ import com.squamed.core.billing.domain.BillingPriceList
 import com.squamed.core.billing.domain.BillingPriceListItem
 import com.squamed.core.billing.domain.CashierHandover
 import com.squamed.core.billing.domain.DoctorPayout
+import com.squamed.core.billing.domain.DoctorPayoutPayment
 import com.squamed.core.billing.domain.DoctorShareRule
 import com.squamed.core.billing.domain.EWayBill
 import com.squamed.core.billing.domain.FinalBillAudit
@@ -47,6 +51,7 @@ import com.squamed.core.billing.repository.RefundRepository
 import com.squamed.core.billing.repository.ShiftCashupRepository
 import com.squamed.core.billing.repository.SplitBillAllocationRepository
 import com.squamed.core.common.tenant.requireSameHospital
+import com.squamed.core.finance.domain.TdsRecord
 import com.squamed.core.identity.security.SquamedPrincipal
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -140,6 +145,9 @@ data class DoctorShareRuleView(
   val category: String?,
   val sharePct: BigDecimal,
   val tdsPct: BigDecimal,
+  val consultantGstin: String? = null,
+  val gstRatePct: BigDecimal = BigDecimal.ZERO,
+  val gstApplicable: Boolean = false,
   val isActive: Boolean,
 ) {
   companion object {
@@ -153,6 +161,9 @@ data class DoctorShareRuleView(
         entity.category,
         entity.sharePct,
         entity.tdsPct,
+        entity.consultantGstin,
+        entity.gstRatePct,
+        entity.gstApplicable,
         entity.isActive,
       )
   }
@@ -177,6 +188,14 @@ data class DoctorPayoutView(
   val approvedAt: Instant?,
   val paidAt: Instant?,
   val note: String?,
+  val sourceType: String = "MANUAL",
+  val sourceId: UUID? = null,
+  val consultationId: UUID? = null,
+  val tdsSection: String = "194J",
+  val consultantGstin: String? = null,
+  val gstRatePct: BigDecimal = BigDecimal.ZERO,
+  val gstAmountInr: BigDecimal = BigDecimal.ZERO,
+  val tdsRecordId: UUID? = null,
 ) {
   companion object {
     fun from(entity: DoctorPayout) =
@@ -199,6 +218,41 @@ data class DoctorPayoutView(
         entity.approvedAt,
         entity.paidAt,
         entity.note,
+        entity.sourceType,
+        entity.sourceId,
+        entity.consultationId,
+        entity.tdsSection,
+        entity.consultantGstin,
+        entity.gstRatePct,
+        entity.gstAmountInr,
+        entity.tdsRecordId,
+      )
+  }
+}
+
+data class DoctorPayoutPaymentView(
+  val id: UUID?,
+  val payoutId: UUID,
+  val hospitalId: UUID,
+  val amountInr: BigDecimal,
+  val method: String,
+  val reference: String?,
+  val paidOn: LocalDate,
+  val note: String?,
+  val paidBy: UUID?,
+) {
+  companion object {
+    fun from(entity: com.squamed.core.billing.domain.DoctorPayoutPayment) =
+      DoctorPayoutPaymentView(
+        entity.id,
+        entity.payoutId,
+        entity.hospitalId,
+        entity.amountInr,
+        entity.method,
+        entity.reference,
+        entity.paidOn,
+        entity.note,
+        entity.paidBy,
       )
   }
 }
@@ -407,6 +461,9 @@ class RcmService(
   private val depositRepository: DepositRepository,
   private val reconStatementRepository: ReconStatementRepository,
   private val shiftCashupRepository: ShiftCashupRepository,
+  private val doctorPayoutPaymentRepository: com.squamed.core.billing.repository.DoctorPayoutPaymentRepository,
+  private val tdsRecordRepository: com.squamed.core.finance.repository.TdsRecordRepository,
+  private val jdbcTemplate: org.springframework.jdbc.core.JdbcTemplate,
   private val objectMapper: ObjectMapper,
 ) {
   private val money = BigDecimal("0.01")
@@ -460,6 +517,253 @@ class RcmService(
         ),
       )
     return PriceListView.from(saved)
+  }
+
+  @Transactional
+  fun updatePriceList(
+    id: UUID,
+    request: PriceListRequest,
+    hospitalId: UUID,
+  ): PriceListView {
+    val list =
+      priceListRepository.findByIdAndHospitalId(id, hospitalId)
+        ?: throw IllegalArgumentException("PRICE_LIST_NOT_FOUND")
+    val name = request.name.trim()
+    if (name.isEmpty()) throw IllegalArgumentException("PRICE_LIST_NAME_REQUIRED")
+    val duplicate = priceListRepository.findByHospitalIdAndName(hospitalId, name)
+    if (duplicate != null && duplicate.id != id) throw IllegalArgumentException("PRICE_LIST_EXISTS")
+    if (request.effectiveFrom != null && request.effectiveTo != null && request.effectiveTo.isBefore(request.effectiveFrom)) {
+      throw IllegalArgumentException("PRICE_LIST_DATES_INVALID")
+    }
+    list.name = name
+    list.payerId = request.payerId
+    list.payerClass =
+      request.payerClass
+        ?.trim()
+        ?.lowercase()
+        ?.ifBlank { null }
+    list.scheme =
+      request.scheme
+        ?.trim()
+        ?.uppercase()
+        ?.ifBlank { null }
+    list.effectiveFrom = request.effectiveFrom
+    list.effectiveTo = request.effectiveTo
+    list.isActive = request.isActive
+    return PriceListView.from(priceListRepository.save(list))
+  }
+
+  @Transactional
+  fun updatePriceListItem(
+    priceListId: UUID,
+    itemId: UUID,
+    request: PriceListItemRequest,
+    hospitalId: UUID,
+  ): PriceListItemView {
+    priceListRepository.findByIdAndHospitalId(priceListId, hospitalId)
+      ?: throw IllegalArgumentException("PRICE_LIST_NOT_FOUND")
+    val item =
+      priceListItemRepository.findByIdAndPriceListId(itemId, priceListId)
+        ?: throw IllegalArgumentException("PRICE_LIST_ITEM_NOT_FOUND")
+    val code = request.code.trim()
+    if (code.isEmpty() || request.name.isBlank()) throw IllegalArgumentException("PRICE_LIST_ITEM_INCOMPLETE")
+    if (request.priceInr.signum() < 0) throw IllegalArgumentException("PRICE_LIST_PRICE_INVALID")
+    val duplicate = priceListItemRepository.findByPriceListIdAndCode(priceListId, code)
+    if (duplicate != null && duplicate.id != itemId) throw IllegalArgumentException("PRICE_LIST_ITEM_EXISTS")
+    val taxCategory = (request.taxCategory ?: "EXEMPT_SERVICE").trim().uppercase()
+    if (taxCategory !in taxCategories) throw IllegalArgumentException("TAX_CATEGORY_INVALID")
+    item.code = code
+    item.name = request.name.trim()
+    item.category = request.category?.trim()?.ifBlank { null }
+    item.procedureCode = request.procedureCode?.trim()?.ifBlank { null }
+    item.packageId = request.packageId
+    item.priceInr = request.priceInr.setScale(2, RoundingMode.HALF_UP)
+    item.hsnSac = request.hsnSac?.trim()?.ifBlank { null }
+    item.taxCategory = taxCategory
+    item.isActive = request.isActive
+    return PriceListItemView.from(priceListItemRepository.save(item))
+  }
+
+  @Transactional
+  fun deletePriceListItem(
+    priceListId: UUID,
+    itemId: UUID,
+    hospitalId: UUID,
+  ): Map<String, Any?> {
+    priceListRepository.findByIdAndHospitalId(priceListId, hospitalId)
+      ?: throw IllegalArgumentException("PRICE_LIST_NOT_FOUND")
+    val item =
+      priceListItemRepository.findByIdAndPriceListId(itemId, priceListId)
+        ?: throw IllegalArgumentException("PRICE_LIST_ITEM_NOT_FOUND")
+    priceListItemRepository.delete(item)
+    return mapOf("deleted" to true, "id" to itemId)
+  }
+
+  @Transactional
+  fun applyPriceList(
+    invoiceId: UUID,
+    request: ApplyPriceListRequest,
+    hospitalId: UUID,
+  ): Map<String, Any?> {
+    val inv = invoice(invoiceId, hospitalId)
+    if (inv.status == "cancelled") throw IllegalArgumentException("INVOICE_CANCELLED")
+    val hid = inv.hospitalId ?: hospitalId
+    val list =
+      if (request.priceListId != null) {
+        priceListRepository.findByIdAndHospitalId(request.priceListId, hid)
+          ?: throw IllegalArgumentException("PRICE_LIST_NOT_FOUND")
+      } else {
+        val today = LocalDate.now()
+        priceListRepository
+          .findByHospitalIdOrderByNameAsc(hid)
+          .filter { candidate ->
+            candidate.isActive &&
+              (request.payerId == null || candidate.payerId == null || candidate.payerId == request.payerId) &&
+              (request.payerClass == null || candidate.payerClass == null || candidate.payerClass.equals(request.payerClass, ignoreCase = true)) &&
+              (request.scheme == null || candidate.scheme == null || candidate.scheme.equals(request.scheme, ignoreCase = true)) &&
+              (candidate.effectiveFrom == null || !today.isBefore(candidate.effectiveFrom)) &&
+              (candidate.effectiveTo == null || !today.isAfter(candidate.effectiveTo))
+          }.sortedByDescending { candidate ->
+            var score = 0
+            if (request.payerId != null && candidate.payerId == request.payerId) score += 4
+            if (!request.payerClass.isNullOrBlank() && candidate.payerClass.equals(request.payerClass, ignoreCase = true)) score += 2
+            if (!request.scheme.isNullOrBlank() && candidate.scheme.equals(request.scheme, ignoreCase = true)) score += 2
+            score
+          }.firstOrNull()
+          ?: throw IllegalArgumentException("PRICE_LIST_NOT_FOUND")
+      }
+    if (!list.isActive) throw IllegalArgumentException("PRICE_LIST_INACTIVE")
+    val items = priceListItemRepository.findByPriceListIdOrderByCodeAsc(list.id!!).filter { it.isActive }
+    if (items.isEmpty()) throw IllegalArgumentException("PRICE_LIST_EMPTY")
+    val lines = invoiceLineRepository.findByInvoiceId(invoiceId)
+    var changed = 0
+    var newSubtotal = BigDecimal.ZERO
+    lines.forEach { line ->
+      val charge = line.chargeId?.let { chargeRepository.findById(it).orElse(null) }
+      val chargeCode = charge?.chargeCode?.trim()
+      val match =
+        items.firstOrNull { item ->
+          (chargeCode != null && (item.code.equals(chargeCode, ignoreCase = true) || item.procedureCode?.equals(chargeCode, ignoreCase = true) == true)) ||
+            item.name.equals(line.description, ignoreCase = true) ||
+            item.code.equals(line.description, ignoreCase = true)
+        }
+      if (match != null && line.unitPriceInr.compareTo(match.priceInr) != 0) {
+        line.unitPriceInr = match.priceInr
+        line.totalInr = match.priceInr.multiply(BigDecimal.valueOf(line.quantity.toLong())).setScale(2, RoundingMode.HALF_UP)
+        if (match.hsnSac != null) line.hsnCode = match.hsnSac
+        invoiceLineRepository.save(line)
+        changed++
+      }
+      newSubtotal = newSubtotal.add(line.totalInr)
+    }
+    val newTotal =
+      newSubtotal
+        .subtract(inv.discountInr)
+        .add(inv.taxInr)
+        .coerceAtLeast(BigDecimal.ZERO)
+        .setScale(2, RoundingMode.HALF_UP)
+    inv.subtotalInr = newSubtotal.setScale(2, RoundingMode.HALF_UP)
+    inv.totalInr = newTotal
+    inv.amountDueInr = newTotal.subtract(inv.amountPaidInr).coerceAtLeast(BigDecimal.ZERO).setScale(2, RoundingMode.HALF_UP)
+    inv.status =
+      when {
+        inv.amountDueInr.signum() <= 0 && inv.amountPaidInr.signum() > 0 -> "paid"
+        inv.amountPaidInr.signum() > 0 -> "partial"
+        inv.status == "paid" -> "unpaid"
+        else -> inv.status
+      }
+    invoiceRepository.save(inv)
+    return mapOf(
+      "invoiceId" to invoiceId,
+      "priceListId" to list.id,
+      "priceListName" to list.name,
+      "linesChanged" to changed,
+      "subtotalInr" to inv.subtotalInr,
+      "totalInr" to inv.totalInr,
+      "amountDueInr" to inv.amountDueInr,
+    )
+  }
+
+  @Transactional(readOnly = true)
+  fun validatePackage(
+    hospitalId: UUID,
+    packageCode: String,
+    schemeCode: String?,
+    stateCode: String?,
+    amountInr: BigDecimal?,
+  ): Map<String, Any?> {
+    val code = packageCode.trim()
+    if (code.isEmpty()) throw IllegalArgumentException("PACKAGE_CODE_REQUIRED")
+    val scheme = schemeCode?.trim()?.uppercase()?.ifBlank { null }
+    val state = stateCode?.trim()?.uppercase()?.ifBlank { null }
+    val pkg =
+      jdbcTemplate
+        .queryForList(
+          "select id, code, name, scheme, inclusions, exclusions, is_active from billing.billing_package " +
+            "where upper(code) = upper(?) and (hospital_id = ? or hospital_id is null) order by hospital_id nulls last limit 1",
+          code,
+          hospitalId,
+        ).firstOrNull()
+        ?: return mapOf("packageCode" to code, "valid" to false, "issues" to listOf("PACKAGE_NOT_FOUND"))
+    val packageId = pkg["id"] as UUID
+    val versionPrice =
+      jdbcTemplate
+        .queryForList(
+          "select price_qar from billing.package_version where package_id = ? and is_active = true order by package_version desc limit 1",
+          packageId,
+        ).firstOrNull()
+        ?.get("price_qar")
+        ?.let { (it as? BigDecimal) ?: BigDecimal(it.toString()) }
+    val price = (amountInr ?: versionPrice ?: BigDecimal.ZERO).setScale(2, RoundingMode.HALF_UP)
+    val rule =
+      if (scheme == null) {
+        null
+      } else {
+        val stateFilter = if (state != null) "and (state_code is null or upper(state_code) = upper(?)) " else "and state_code is null "
+        val ruleParams = mutableListOf<Any>()
+        ruleParams += hospitalId
+        ruleParams += scheme
+        ruleParams += code
+        if (state != null) ruleParams += state
+        jdbcTemplate
+          .queryForList(
+            "select id, rate_ceiling_qar, state_code, package_code from insurance.scheme_rule " +
+              "where hospital_id = ? and scheme_code = ? and is_active = true " +
+              "and (package_code is null or upper(package_code) = upper(?)) " +
+              stateFilter +
+              "order by (case when package_code is not null then 4 else 0 end) + (case when state_code is not null then 2 else 0 end) desc limit 1",
+            *ruleParams.toTypedArray(),
+          ).firstOrNull()
+      }
+    val ceiling = rule?.get("rate_ceiling_qar")?.let { (it as? BigDecimal) ?: BigDecimal(it.toString()) }
+    val within = ceiling == null || price <= ceiling
+    val inclusions = pkg["inclusions"]?.toString()?.trim().orEmpty()
+    val exclusions = pkg["exclusions"]?.toString()?.trim().orEmpty()
+    val packageScheme = pkg["scheme"]?.toString()?.trim().orEmpty()
+    val issues = mutableListOf<String>()
+    if (pkg["is_active"] != true) issues += "PACKAGE_INACTIVE"
+    if (inclusions.isEmpty()) issues += "INCLUSIONS_MISSING"
+    if (exclusions.isEmpty()) issues += "EXCLUSIONS_MISSING"
+    if (!within) issues += "EXCEEDS_SCHEME_CEILING"
+    if (scheme != null && packageScheme.isNotEmpty() && !packageScheme.equals(scheme, ignoreCase = true)) {
+      issues += "PACKAGE_SCHEME_MISMATCH"
+    }
+    return mapOf(
+      "packageId" to packageId,
+      "packageCode" to pkg["code"],
+      "packageName" to pkg["name"],
+      "packageScheme" to pkg["scheme"],
+      "schemeCode" to scheme,
+      "stateCode" to state,
+      "packagePriceInr" to versionPrice?.setScale(2, RoundingMode.HALF_UP),
+      "effectivePriceInr" to price,
+      "rateCeilingInr" to ceiling?.setScale(2, RoundingMode.HALF_UP),
+      "withinCeiling" to within,
+      "hasInclusions" to inclusions.isNotEmpty(),
+      "hasExclusions" to exclusions.isNotEmpty(),
+      "valid" to issues.isEmpty(),
+      "issues" to issues,
+    )
   }
 
   @Transactional(readOnly = true)
@@ -558,6 +862,15 @@ class RcmService(
     if (request.tdsPct.signum() < 0 || request.tdsPct > BigDecimal("100")) {
       throw IllegalArgumentException("PAYOUT_TDS_PCT_INVALID")
     }
+    if (request.gstRatePct.signum() < 0 || request.gstRatePct > BigDecimal("100")) {
+      throw IllegalArgumentException("PAYOUT_GST_RATE_INVALID")
+    }
+    val gstin =
+      request.consultantGstin
+        ?.trim()
+        ?.uppercase()
+        ?.ifBlank { null }
+    if (gstin != null && !Regex("^[0-9A-Z]{15}$").matches(gstin)) throw IllegalArgumentException("PAYOUT_GSTIN_INVALID")
     val saved =
       doctorShareRuleRepository.save(
         DoctorShareRule(
@@ -568,6 +881,9 @@ class RcmService(
           category = request.category?.trim()?.ifBlank { null },
           sharePct = request.sharePct,
           tdsPct = request.tdsPct,
+          consultantGstin = gstin,
+          gstRatePct = request.gstRatePct.setScale(2, RoundingMode.HALF_UP),
+          gstApplicable = request.gstApplicable,
           isActive = request.isActive,
         ),
       )
@@ -577,6 +893,25 @@ class RcmService(
   @Transactional(readOnly = true)
   fun listDoctorShareRules(hospitalId: UUID): List<DoctorShareRuleView> =
     doctorShareRuleRepository.findByHospitalIdOrderByDoctorNameAsc(hospitalId).map { DoctorShareRuleView.from(it) }
+
+  private fun computePayoutAmounts(
+    grossInput: BigDecimal,
+    sharePct: BigDecimal,
+    tdsPct: BigDecimal,
+    gstPct: BigDecimal,
+    gstApplicable: Boolean,
+  ): Triple<BigDecimal, BigDecimal, BigDecimal> {
+    val gross = grossInput.setScale(2, RoundingMode.HALF_UP)
+    val shareAmount = gross.multiply(sharePct).divide(BigDecimal("100"), 2, RoundingMode.HALF_UP)
+    val tdsAmount = shareAmount.multiply(tdsPct).divide(BigDecimal("100"), 2, RoundingMode.HALF_UP)
+    val gstAmount =
+      if (gstApplicable && gstPct.signum() > 0) {
+        shareAmount.multiply(gstPct).divide(BigDecimal("100"), 2, RoundingMode.HALF_UP)
+      } else {
+        BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP)
+      }
+    return Triple(shareAmount, tdsAmount, gstAmount)
+  }
 
   @Transactional
   fun createDoctorPayout(
@@ -604,13 +939,21 @@ class RcmService(
         null
       }
     val sharePct = (request.sharePct ?: rule!!.sharePct).setScale(2, RoundingMode.HALF_UP)
-    val tdsPct = (request.tdsPct ?: rule?.tdsPct ?: BigDecimal.ZERO).setScale(2, RoundingMode.HALF_UP)
+    val tdsPct = (request.tdsPct ?: rule?.tdsPct ?: BigDecimal("10")).setScale(2, RoundingMode.HALF_UP)
+    val gstApplicable = request.gstApplicable ?: rule?.gstApplicable ?: false
+    val gstPct = (request.gstRatePct ?: rule?.gstRatePct ?: BigDecimal.ZERO).setScale(2, RoundingMode.HALF_UP)
+    val gstin =
+      request.consultantGstin
+        ?.trim()
+        ?.uppercase()
+        ?.ifBlank { null } ?: rule?.consultantGstin
     if (sharePct.signum() < 0 || sharePct > BigDecimal("100")) throw IllegalArgumentException("PAYOUT_SHARE_PCT_INVALID")
     if (tdsPct.signum() < 0 || tdsPct > BigDecimal("100")) throw IllegalArgumentException("PAYOUT_TDS_PCT_INVALID")
-    val gross = request.grossAmountInr.setScale(2, RoundingMode.HALF_UP)
-    val shareAmount = gross.multiply(sharePct).divide(BigDecimal("100"), 2, RoundingMode.HALF_UP)
-    val tdsAmount = shareAmount.multiply(tdsPct).divide(BigDecimal("100"), 2, RoundingMode.HALF_UP)
-    val net = shareAmount.subtract(tdsAmount).coerceAtLeast(BigDecimal.ZERO)
+    if (gstPct.signum() < 0 || gstPct > BigDecimal("100")) throw IllegalArgumentException("PAYOUT_GST_RATE_INVALID")
+    val section = (request.tdsSection ?: "194J").trim().uppercase().ifBlank { "194J" }
+    if (section != "194J") throw IllegalArgumentException("PAYOUT_TDS_SECTION_UNSUPPORTED")
+    val (shareAmount, tdsAmount, gstAmount) = computePayoutAmounts(request.grossAmountInr, sharePct, tdsPct, gstPct, gstApplicable)
+    val net = shareAmount.subtract(tdsAmount).add(gstAmount).coerceAtLeast(BigDecimal.ZERO)
     val doctorName = request.doctorName?.trim()?.ifBlank { null } ?: rule?.doctorName ?: "Doctor"
     val saved =
       doctorPayoutRepository.save(
@@ -621,16 +964,250 @@ class RcmService(
           period = request.period?.trim()?.ifBlank { null },
           invoiceId = request.invoiceId,
           chargeId = request.chargeId,
-          grossAmountInr = gross,
+          consultationId = request.consultationId,
+          grossAmountInr = request.grossAmountInr.setScale(2, RoundingMode.HALF_UP),
           sharePct = sharePct,
           shareAmountInr = shareAmount,
           tdsPct = tdsPct,
           tdsAmountInr = tdsAmount,
           netPayoutInr = net,
+          sourceType = "MANUAL",
+          tdsSection = section,
+          consultantGstin = gstin,
+          gstRatePct = gstPct,
+          gstAmountInr = gstAmount,
           note = request.note?.trim()?.ifBlank { null },
         ),
       )
     return DoctorPayoutView.from(saved)
+  }
+
+  // Automatic payout drafts from invoices, paid amounts or consultation charges; idempotent per charge/source.
+  @Transactional
+  fun generateDoctorPayouts(
+    request: DoctorPayoutGenerateRequest,
+    hospitalId: UUID,
+  ): Map<String, Any?> {
+    val basis =
+      request.basis
+        .trim()
+        .uppercase()
+        .ifBlank { "INVOICE" }
+    if (basis !in setOf("INVOICE", "PAYMENT", "CONSULTATION")) throw IllegalArgumentException("PAYOUT_BASIS_INVALID")
+    val today = LocalDate.now()
+    val period = request.period?.trim()?.ifBlank { null }
+    val from: LocalDate
+    val to: LocalDate
+    if (request.from != null || request.to != null) {
+      from = request.from ?: request.to!!
+      to = request.to ?: request.from!!
+      if (to.isBefore(from)) throw IllegalArgumentException("PAYOUT_PERIOD_INVALID")
+    } else if (period != null) {
+      if (!periodRegex.matches(period)) throw IllegalArgumentException("PAYOUT_PERIOD_INVALID")
+      val start = LocalDate.parse("$period-01")
+      from = start
+      to = start.plusMonths(1).minusDays(1)
+    } else {
+      val start = today.withDayOfMonth(1)
+      from = start
+      to = start.plusMonths(1).minusDays(1)
+    }
+    val resolvedPeriod = period ?: String.format("%04d-%02d", from.year, from.monthValue)
+    val generated = mutableListOf<DoctorPayoutView>()
+    val skipped = mutableListOf<Map<String, Any?>>()
+    var duplicateCount = 0
+
+    fun processRow(
+      sourceType: String,
+      sourceId: UUID,
+      invoiceId: UUID?,
+      chargeId: UUID?,
+      consultationId: UUID?,
+      doctorId: UUID,
+      serviceCode: String?,
+      category: String?,
+      gross: BigDecimal,
+    ) {
+      if (gross.signum() <= 0) return
+      if (request.doctorId != null && doctorId != request.doctorId) return
+      val existingBySource =
+        doctorPayoutRepository.findByHospitalIdAndSourceTypeAndSourceIdAndDoctorId(hospitalId, sourceType, sourceId, doctorId)
+      if (existingBySource != null) {
+        duplicateCount++
+        return
+      }
+      if (chargeId != null && doctorPayoutRepository.findByHospitalIdAndChargeIdAndDoctorId(hospitalId, chargeId, doctorId).isNotEmpty()) {
+        duplicateCount++
+        return
+      }
+      val rules = doctorShareRuleRepository.findByHospitalIdAndDoctorIdAndIsActiveTrue(hospitalId, doctorId)
+      val rule =
+        rules.firstOrNull { serviceCode != null && it.serviceCode?.equals(serviceCode, ignoreCase = true) == true }
+          ?: rules.firstOrNull { category != null && it.category?.equals(category, ignoreCase = true) == true }
+          ?: rules.firstOrNull { it.serviceCode == null && it.category == null }
+          ?: rules.firstOrNull()
+      if (rule == null) {
+        skipped += mapOf("doctorId" to doctorId, "reason" to "PAYOUT_RULE_MISSING", "sourceId" to sourceId, "grossAmountInr" to gross)
+        return
+      }
+      val sharePct = rule.sharePct.setScale(2, RoundingMode.HALF_UP)
+      val tdsPct = rule.tdsPct.setScale(2, RoundingMode.HALF_UP)
+      val gstPct = rule.gstRatePct.setScale(2, RoundingMode.HALF_UP)
+      val (shareAmount, tdsAmount, gstAmount) = computePayoutAmounts(gross, sharePct, tdsPct, gstPct, rule.gstApplicable)
+      val net = shareAmount.subtract(tdsAmount).add(gstAmount).coerceAtLeast(BigDecimal.ZERO)
+      val saved =
+        doctorPayoutRepository.save(
+          DoctorPayout(
+            hospitalId = hospitalId,
+            doctorId = doctorId,
+            doctorName = rule.doctorName ?: doctorName(doctorId) ?: "Doctor",
+            period = resolvedPeriod,
+            invoiceId = invoiceId,
+            chargeId = chargeId,
+            consultationId = consultationId,
+            grossAmountInr = gross.setScale(2, RoundingMode.HALF_UP),
+            sharePct = sharePct,
+            shareAmountInr = shareAmount,
+            tdsPct = tdsPct,
+            tdsAmountInr = tdsAmount,
+            netPayoutInr = net,
+            sourceType = sourceType,
+            sourceId = sourceId,
+            tdsSection = "194J",
+            consultantGstin = rule.consultantGstin,
+            gstRatePct = gstPct,
+            gstAmountInr = gstAmount,
+            note = "Auto-generated from $sourceType $sourceId",
+          ),
+        )
+      generated += DoctorPayoutView.from(saved)
+    }
+
+    if (basis == "INVOICE" || basis == "PAYMENT") {
+      val periodFilter =
+        if (basis == "PAYMENT") {
+          "and exists (select 1 from billing.payment p where p.invoice_id = i.id and cast(p.received_at as date) between ? and ?) "
+        } else {
+          "and cast(i.issued_at as date) between ? and ? "
+        }
+      val invoiceFilter = if (request.invoiceId != null) "and i.id = ? " else ""
+      val sql =
+        "select il.id as line_id, il.charge_id, i.id as invoice_id, i.amount_paid_qar, i.total_qar, " +
+          "il.total_qar as line_total, il.description, c.charge_code, c.category, c.encounter_id, " +
+          "coalesce(e.doctor_id, case when upper(coalesce(c.reference_type, '')) in ('DOCTOR', 'CONSULTATION') then c.reference_id end) as doctor_id " +
+          "from billing.invoice_line il " +
+          "join billing.invoice i on i.id = il.invoice_id " +
+          "join billing.charge c on c.id = il.charge_id " +
+          "left join clinical.encounter e on e.id = c.encounter_id " +
+          "where i.hospital_id = ? and i.status <> 'cancelled' " +
+          periodFilter +
+          invoiceFilter
+      val params = mutableListOf<Any>()
+      params += hospitalId
+      params += java.sql.Date.valueOf(from)
+      params += java.sql.Date.valueOf(to)
+      if (request.invoiceId != null) params += request.invoiceId
+      val rows = jdbcTemplate.queryForList(sql, *params.toTypedArray())
+      rows.forEach { row ->
+        val doctorId = row["doctor_id"] as? UUID ?: return@forEach
+        val lineTotal = toDecimal(row["line_total"])
+        val amountPaid = toDecimal(row["amount_paid_qar"])
+        val total = toDecimal(row["total_qar"])
+        val gross =
+          if (basis == "PAYMENT") {
+            if (amountPaid.signum() <= 0 || total.signum() <= 0) return@forEach
+            lineTotal.multiply(amountPaid).divide(total, 2, RoundingMode.HALF_UP).min(lineTotal)
+          } else {
+            lineTotal
+          }
+        processRow(
+          sourceType = basis,
+          sourceId = row["line_id"] as UUID,
+          invoiceId = row["invoice_id"] as? UUID,
+          chargeId = row["charge_id"] as? UUID,
+          consultationId = row["encounter_id"] as? UUID,
+          doctorId = doctorId,
+          serviceCode = row["charge_code"]?.toString(),
+          category = row["category"]?.toString(),
+          gross = gross,
+        )
+      }
+    } else {
+      val doctorFilter = if (request.doctorId != null) "and e.doctor_id = ? " else ""
+      val consultParams = mutableListOf<Any>()
+      consultParams += hospitalId
+      consultParams += java.sql.Date.valueOf(from)
+      consultParams += java.sql.Date.valueOf(to)
+      if (request.doctorId != null) consultParams += request.doctorId
+      val rows =
+        jdbcTemplate.queryForList(
+          "select c.id as charge_id, c.charge_code, c.category, c.total_qar, c.encounter_id, e.doctor_id " +
+            "from billing.charge c join clinical.encounter e on e.id = c.encounter_id " +
+            "where c.hospital_id = ? and c.status = 'posted' and e.doctor_id is not null " +
+            "and cast(c.posted_at as date) between ? and ? " +
+            "and not exists (select 1 from billing.invoice_line il where il.charge_id = c.id) " +
+            doctorFilter,
+          *consultParams.toTypedArray(),
+        )
+      rows.forEach { row ->
+        val doctorId = row["doctor_id"] as? UUID ?: return@forEach
+        processRow(
+          sourceType = "CONSULTATION",
+          sourceId = row["charge_id"] as UUID,
+          invoiceId = null,
+          chargeId = row["charge_id"] as? UUID,
+          consultationId = row["encounter_id"] as? UUID,
+          doctorId = doctorId,
+          serviceCode = row["charge_code"]?.toString(),
+          category = row["category"]?.toString(),
+          gross = toDecimal(row["total_qar"]),
+        )
+      }
+    }
+    val totalGross = generated.fold(BigDecimal.ZERO) { acc, row -> acc + row.grossAmountInr }
+    val totalNet = generated.fold(BigDecimal.ZERO) { acc, row -> acc + row.netPayoutInr }
+    return mapOf(
+      "period" to resolvedPeriod,
+      "from" to from.toString(),
+      "to" to to.toString(),
+      "basis" to basis,
+      "generatedCount" to generated.size,
+      "duplicateCount" to duplicateCount,
+      "skippedCount" to skipped.size,
+      "skipped" to skipped,
+      "totalGrossInr" to totalGross.setScale(2, RoundingMode.HALF_UP),
+      "totalNetPayoutInr" to totalNet.setScale(2, RoundingMode.HALF_UP),
+      "payouts" to generated,
+    )
+  }
+
+  private fun toDecimal(value: Any?): BigDecimal =
+    when (value) {
+      null -> BigDecimal.ZERO
+      is BigDecimal -> value
+      is Number -> BigDecimal(value.toString())
+      else -> BigDecimal(value.toString())
+    }
+
+  private fun doctorName(doctorId: UUID): String? =
+    jdbcTemplate
+      .queryForList(
+        "select coalesce(nullif(p.display_name, ''), trim(coalesce(p.first_name, '') || ' ' || coalesce(p.last_name, '')), u.email) as name " +
+          "from identity.user u left join identity.user_profile p on p.user_id = u.id where u.id = ? limit 1",
+        doctorId,
+      ).firstOrNull()
+      ?.get("name")
+      ?.toString()
+      ?.ifBlank { null }
+
+  @Transactional(readOnly = true)
+  fun listDoctorPayoutPayments(
+    payoutId: UUID,
+    hospitalId: UUID,
+  ): List<DoctorPayoutPaymentView> {
+    doctorPayoutRepository.findByIdAndHospitalId(payoutId, hospitalId)
+      ?: throw IllegalArgumentException("PAYOUT_NOT_FOUND")
+    return doctorPayoutPaymentRepository.findByHospitalIdAndPayoutIdOrderByPaidOnDesc(hospitalId, payoutId).map { DoctorPayoutPaymentView.from(it) }
   }
 
   @Transactional(readOnly = true)
@@ -668,6 +1245,7 @@ class RcmService(
   @Transactional
   fun markDoctorPayoutPaid(
     id: UUID,
+    request: DoctorPayoutPaymentRequest?,
     principal: SquamedPrincipal,
     hospitalId: UUID,
   ): DoctorPayoutView {
@@ -675,8 +1253,70 @@ class RcmService(
       doctorPayoutRepository.findByIdAndHospitalId(id, hospitalId)
         ?: throw IllegalArgumentException("PAYOUT_NOT_FOUND")
     if (payout.status != "APPROVED") throw IllegalStateException("PAYOUT_NOT_APPROVED")
-    payout.status = "PAID"
-    payout.paidAt = Instant.now()
+    val existingPayments = doctorPayoutPaymentRepository.findByHospitalIdAndPayoutIdOrderByPaidOnDesc(hospitalId, id)
+    val alreadyPaid = existingPayments.fold(BigDecimal.ZERO) { acc, row -> acc + row.amountInr }
+    val remaining = payout.netPayoutInr.subtract(alreadyPaid).setScale(2, RoundingMode.HALF_UP)
+    if (remaining.signum() <= 0) throw IllegalStateException("PAYOUT_ALREADY_PAID")
+    val amount = (request?.amountInr ?: remaining).setScale(2, RoundingMode.HALF_UP)
+    if (amount.signum() <= 0) throw IllegalArgumentException("PAYOUT_PAYMENT_AMOUNT_INVALID")
+    if (amount > remaining) throw IllegalArgumentException("PAYOUT_OVERPAY")
+    val method =
+      request
+        ?.method
+        ?.trim()
+        ?.lowercase()
+        ?.ifBlank { "bank" } ?: "bank"
+    if (method !in setOf("bank", "neft", "rtgs", "upi", "cheque", "dd", "cash", "transfer")) {
+      throw IllegalArgumentException("PAYOUT_PAYMENT_METHOD_INVALID")
+    }
+    val now = Instant.now()
+    doctorPayoutPaymentRepository.save(
+      DoctorPayoutPayment(
+        hospitalId = hospitalId,
+        payoutId = id,
+        amountInr = amount,
+        method = method,
+        reference =
+          request
+            ?.reference
+            ?.trim()
+            ?.ifBlank { null }
+            ?.take(120),
+        paidOn = request?.paidOn ?: LocalDate.now(),
+        note =
+          request
+            ?.note
+            ?.trim()
+            ?.ifBlank { null }
+            ?.take(400),
+        paidBy = principal.userId,
+      ).also { it.createdBy = principal.userId },
+    )
+    if (payout.tdsAmountInr.signum() > 0 && payout.tdsRecordId == null) {
+      val tdsPeriod = payout.period?.takeIf { periodRegex.matches(it) } ?: String.format("%04d-%02d", LocalDate.now().year, LocalDate.now().monthValue)
+      val tdsRecord =
+        tdsRecordRepository.save(
+          TdsRecord(
+            hospitalId = hospitalId,
+            section = payout.tdsSection.ifBlank { "194J" },
+            deducteeName = payout.doctorName,
+            deducteePan = null,
+            deducteeType = "DOCTOR",
+            grossAmountInr = payout.shareAmountInr.setScale(2, RoundingMode.HALF_UP),
+            ratePct = payout.tdsPct.setScale(2, RoundingMode.HALF_UP),
+            tdsAmountInr = payout.tdsAmountInr.setScale(2, RoundingMode.HALF_UP),
+            period = tdsPeriod,
+            status = "RECORDED",
+            notes = "Consultant payout ${payout.id} (${payout.tdsSection})".take(400),
+          ).also { it.createdBy = principal.userId },
+        )
+      payout.tdsRecordId = tdsRecord.id
+    }
+    val totalPaid = alreadyPaid.add(amount)
+    if (totalPaid >= payout.netPayoutInr) {
+      payout.status = "PAID"
+      payout.paidAt = now
+    }
     payout.updatedBy = principal.userId
     return DoctorPayoutView.from(doctorPayoutRepository.save(payout))
   }
@@ -1006,6 +1646,82 @@ class RcmService(
   fun listCashierHandovers(hospitalId: UUID): List<CashierHandoverView> =
     cashierHandoverRepository.findByHospitalIdOrderByHandedAtDesc(hospitalId).map { CashierHandoverView.from(it) }
 
+  @Transactional(readOnly = true)
+  fun doctors(
+    query: String?,
+    hospitalId: UUID,
+  ): List<Map<String, Any?>> {
+    val needle = query?.trim()?.lowercase()?.ifBlank { null }
+    val rows =
+      jdbcTemplate.queryForList(
+        "select u.id, u.email, " +
+          "coalesce(nullif(p.display_name, ''), trim(coalesce(p.first_name, '') || ' ' || coalesce(p.last_name, '')), u.email) as display_name, " +
+          "coalesce((select string_agg(r.name, ',') from identity.user_role ur " +
+          "join identity.role r on r.id = ur.role_id where ur.user_id = u.id), '') as roles " +
+          "from identity.user u left join identity.user_profile p on p.user_id = u.id " +
+          "where u.status = 'active' and exists (" +
+          "select 1 from identity.user_role ur join identity.role r on r.id = ur.role_id where ur.user_id = u.id " +
+          "and r.name in ('DOCTOR', 'SURGEON', 'ANAESTHESIOLOGIST', 'CONSULTANT', 'THERAPIST', 'RADIOLOGIST', 'PATHOLOGIST') " +
+          "and (ur.hospital_id = ? or ur.hospital_id is null)" +
+          ") order by display_name limit 200",
+        hospitalId,
+      )
+    return rows
+      .map { row ->
+        val roleList =
+          row["roles"]
+            ?.toString()
+            ?.split(",")
+            ?.map { it.trim() }
+            ?.filter { it.isNotEmpty() } ?: emptyList()
+        mapOf(
+          "id" to row["id"],
+          "displayName" to row["display_name"],
+          "email" to row["email"],
+          "roles" to roleList,
+        )
+      }.filter { row ->
+        needle == null || row["displayName"].toString().lowercase().contains(needle) || row["email"].toString().lowercase().contains(needle)
+      }
+  }
+
+  @Transactional(readOnly = true)
+  fun counterStaff(
+    query: String?,
+    hospitalId: UUID,
+  ): List<Map<String, Any?>> {
+    val needle = query?.trim()?.lowercase()?.ifBlank { null }
+    val rows =
+      jdbcTemplate.queryForList(
+        "select u.id, u.email, " +
+          "coalesce(nullif(p.display_name, ''), trim(coalesce(p.first_name, '') || ' ' || coalesce(p.last_name, '')), u.email) as display_name, " +
+          "coalesce((select string_agg(r.name, ',') from identity.user_role ur " +
+          "join identity.role r on r.id = ur.role_id where ur.user_id = u.id), '') as roles " +
+          "from identity.user u left join identity.user_profile p on p.user_id = u.id " +
+          "where u.status = 'active' and exists (" +
+          "select 1 from identity.user_role ur where ur.user_id = u.id and (ur.hospital_id = ? or ur.hospital_id is null)" +
+          ") order by display_name limit 200",
+        hospitalId,
+      )
+    return rows
+      .map { row ->
+        val roleList =
+          row["roles"]
+            ?.toString()
+            ?.split(",")
+            ?.map { it.trim() }
+            ?.filter { it.isNotEmpty() } ?: emptyList()
+        mapOf(
+          "id" to row["id"],
+          "displayName" to row["display_name"],
+          "email" to row["email"],
+          "roles" to roleList,
+        )
+      }.filter { row ->
+        needle == null || row["displayName"].toString().lowercase().contains(needle) || row["email"].toString().lowercase().contains(needle)
+      }
+  }
+
   // -- H4 e-way bills --------------------------------------------------------
 
   @Transactional
@@ -1094,6 +1810,16 @@ class RcmService(
     bill.updatedBy = principal.userId
     return EWayBillView.from(ewayBillRepository.save(bill))
   }
+
+  @Transactional(readOnly = true)
+  fun getEWayBill(
+    id: UUID,
+    hospitalId: UUID,
+  ): EWayBillView =
+    EWayBillView.from(
+      ewayBillRepository.findByIdAndHospitalId(id, hospitalId)
+        ?: throw IllegalArgumentException("EWAY_BILL_NOT_FOUND"),
+    )
 
   @Transactional(readOnly = true)
   fun listEWayBills(

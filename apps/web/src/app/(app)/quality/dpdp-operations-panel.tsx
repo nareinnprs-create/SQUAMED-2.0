@@ -14,10 +14,31 @@ export function DpdpOperationsPanel({ apiFetch }: { apiFetch: <T>(p: string, o?:
   const [breaches, setBreaches] = useState<Row[]>([]);
   const [rules, setRules] = useState<Row[]>([]);
   const [dpias, setDpias] = useState<Row[]>([]);
+  const [cmStatus, setCmStatus] = useState<Row | null>(null);
+  const [cmSyncs, setCmSyncs] = useState<Row[]>([]);
+  const [runs, setRuns] = useState<Row[]>([]);
+  const [breachAlerts, setBreachAlerts] = useState<Row[]>([]);
+  const [breachEvents, setBreachEvents] = useState<Row[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [ackPatient, setAckPatient] = useState<PatientOption | null>(null);
+  const [cmPatient, setCmPatient] = useState<PatientOption | null>(null);
+  const [cmConsents, setCmConsents] = useState<Row[]>([]);
+  const [cmConsentId, setCmConsentId] = useState('');
+  const [cmAction, setCmAction] = useState('REGISTER');
+  const [breachWorkflow, setBreachWorkflow] = useState({
+    breachId: '',
+    action: 'escalate',
+    dpoName: '',
+    dpoEmail: '',
+    dpoContact: '',
+    referenceNo: '',
+    notifiedCount: '',
+    rootCause: '',
+    remediation: '',
+    note: '',
+  });
 
   const [noticeForm, setNoticeForm] = useState({ code: '', title: '', purpose: '', language: 'en', content: '', status: 'DRAFT' });
   const [ackNoticeId, setAckNoticeId] = useState('');
@@ -27,13 +48,17 @@ export function DpdpOperationsPanel({ apiFetch }: { apiFetch: <T>(p: string, o?:
 
   const load = useCallback(async () => {
     try {
-      const [sum, ns, ac, br, ru, dp] = await Promise.all([
+      const [sum, ns, ac, br, ru, dp, cms, cmsy, rn, ba] = await Promise.all([
         apiFetch<Row>('/dpdp/consent-manager/summary').catch(() => null),
         apiFetch<Row[]>('/dpdp/notices').catch(() => [] as Row[]),
         apiFetch<Row[]>('/dpdp/notices/acknowledgements').catch(() => [] as Row[]),
         apiFetch<Row[]>('/dpdp/breaches').catch(() => [] as Row[]),
         apiFetch<Row[]>('/dpdp/retention-rules').catch(() => [] as Row[]),
         apiFetch<Row[]>('/dpdp/dpias').catch(() => [] as Row[]),
+        apiFetch<Row>('/dpdp/consent-manager/status').catch(() => null),
+        apiFetch<Row[]>('/dpdp/consent-manager/syncs').catch(() => [] as Row[]),
+        apiFetch<Row[]>('/dpdp/retention-runs').catch(() => [] as Row[]),
+        apiFetch<Row[]>('/dpdp/breaches/alerts').catch(() => [] as Row[]),
       ]);
       setSummary(sum);
       setNotices(Array.isArray(ns) ? ns : []);
@@ -41,6 +66,10 @@ export function DpdpOperationsPanel({ apiFetch }: { apiFetch: <T>(p: string, o?:
       setBreaches(Array.isArray(br) ? br : []);
       setRules(Array.isArray(ru) ? ru : []);
       setDpias(Array.isArray(dp) ? dp : []);
+      setCmStatus(cms);
+      setCmSyncs(Array.isArray(cmsy) ? cmsy : []);
+      setRuns(Array.isArray(rn) ? rn : []);
+      setBreachAlerts(Array.isArray(ba) ? ba : []);
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to load DPDP operations');
@@ -104,13 +133,6 @@ export function DpdpOperationsPanel({ apiFetch }: { apiFetch: <T>(p: string, o?:
     setBreachForm({ title: '', description: '', affectedCount: '', severity: 'MEDIUM', remediation: '' });
   }
 
-  async function updateBreach(row: Row, status: string) {
-    await act(
-      () => apiFetch(`/dpdp/breaches/${String(row.id)}`, { method: 'PATCH', body: JSON.stringify({ status }) }),
-      `Breach marked ${status}`,
-    );
-  }
-
   async function createRule() {
     await act(
       () =>
@@ -159,6 +181,75 @@ export function DpdpOperationsPanel({ apiFetch }: { apiFetch: <T>(p: string, o?:
     await act(() => apiFetch(`/dpdp/dpias/${String(row.id)}`, { method: 'PATCH', body: JSON.stringify({ status }) }), `DPIA marked ${status}`);
   }
 
+  async function loadConsentsForPatient(patient: PatientOption | null) {
+    setCmPatient(patient);
+    setCmConsentId('');
+    if (!patient) {
+      setCmConsents([]);
+      return;
+    }
+    try {
+      const rows = await apiFetch<Row[]>(`/consents?patientId=${encodeURIComponent(patient.id)}`).catch(() => [] as Row[]);
+      setCmConsents(Array.isArray(rows) ? rows : []);
+    } catch {
+      setCmConsents([]);
+    }
+  }
+
+  async function syncConsent() {
+    if (!cmConsentId) return;
+    await act(
+      () =>
+        apiFetch('/dpdp/consent-manager/sync', {
+          method: 'POST',
+          body: JSON.stringify({ consentId: cmConsentId, action: cmAction }),
+        }),
+      `Consent-manager ${cmAction} sync recorded`,
+    );
+  }
+
+  async function runRetention() {
+    await act(() => apiFetch('/dpdp/retention-rules/run', { method: 'POST', body: '{}' }), 'Retention job executed');
+  }
+
+  async function loadBreachEvents(breachId: string) {
+    setBreachWorkflow({ ...breachWorkflow, breachId });
+    if (!breachId) {
+      setBreachEvents([]);
+      return;
+    }
+    try {
+      const rows = await apiFetch<Row[]>(`/dpdp/breaches/${breachId}/events`).catch(() => [] as Row[]);
+      setBreachEvents(Array.isArray(rows) ? rows : []);
+    } catch {
+      setBreachEvents([]);
+    }
+  }
+
+  async function submitBreachWorkflow() {
+    if (!breachWorkflow.breachId) return;
+    const id = breachWorkflow.breachId;
+    const action = breachWorkflow.action;
+    await act(
+      () =>
+        apiFetch(`/dpdp/breaches/${id}/${action}`, {
+          method: 'POST',
+          body: JSON.stringify({
+            dpoName: breachWorkflow.dpoName.trim() || undefined,
+            dpoEmail: breachWorkflow.dpoEmail.trim() || undefined,
+            dpoContact: breachWorkflow.dpoContact.trim() || undefined,
+            referenceNo: breachWorkflow.referenceNo.trim() || undefined,
+            notifiedCount: breachWorkflow.notifiedCount ? Number(breachWorkflow.notifiedCount) : undefined,
+            rootCause: breachWorkflow.rootCause.trim() || undefined,
+            remediation: breachWorkflow.remediation.trim() || undefined,
+            note: breachWorkflow.note.trim() || undefined,
+          }),
+        }),
+      `Breach workflow step ${action} recorded`,
+    );
+    await loadBreachEvents(id);
+  }
+
   return (
     <Stack gap={16}>
       {error ? <StatusIndicator tone="critical" label={error} /> : null}
@@ -193,9 +284,11 @@ export function DpdpOperationsPanel({ apiFetch }: { apiFetch: <T>(p: string, o?:
             </div>
             <div style={{ width: 90 }}>
               <Select label="Language" value={noticeForm.language} onChange={(e) => setNoticeForm({ ...noticeForm, language: e.target.value })}>
-                <option value="en">en</option>
-                <option value="hi">hi</option>
-                <option value="ta">ta</option>
+                {['en', 'hi', 'ta', 'te', 'kn', 'ml', 'mr', 'bn', 'gu', 'pa', 'or', 'as', 'ur'].map((lang) => (
+                  <option key={lang} value={lang}>
+                    {lang}
+                  </option>
+                ))}
               </Select>
             </div>
             <div style={{ flex: 1, minWidth: 220 }}>
@@ -278,7 +371,84 @@ export function DpdpOperationsPanel({ apiFetch }: { apiFetch: <T>(p: string, o?:
       </ContentPanel>
 
       <ContentPanel>
-        <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Breach notification register</h2>
+        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginBottom: 10 }}>
+          <h2 style={{ margin: 0, fontSize: 16 }}>Consent-manager integration hook</h2>
+          {cmStatus ? (
+            <span style={{ fontSize: 12, color: 'var(--sq-fg-muted)' }}>
+              Mode {String(cmStatus.mode ?? 'SANDBOX')} · URL configured: {cmStatus.urlConfigured ? 'yes' : 'no'} · API key configured: {cmStatus.apiKeyConfigured ? 'yes' : 'no'}
+            </span>
+          ) : null}
+        </div>
+        <Can anyOf="dpdp:manage:dpdp">
+          <Stack direction="row" gap={8} align="flex-end" wrap style={{ marginBottom: 12 }}>
+            <div style={{ width: 280 }}>
+              <PatientPicker apiFetch={apiFetch} label="Patient" value={cmPatient} onSelect={(p) => void loadConsentsForPatient(p)} onClear={() => void loadConsentsForPatient(null)} />
+            </div>
+            <div style={{ width: 260 }}>
+              <Select label="Consent" value={cmConsentId} onChange={(e) => setCmConsentId(e.target.value)}>
+                <option value="">Select consent</option>
+                {cmConsents.map((c) => (
+                  <option key={String(c.id)} value={String(c.id)}>
+                    {String(c.consentType ?? 'general')} · {String(c.purpose ?? '')} · {String(c.status ?? '')} ({String(c.id).slice(0, 8)})
+                  </option>
+                ))}
+              </Select>
+            </div>
+            <div style={{ width: 140 }}>
+              <Select label="Action" value={cmAction} onChange={(e) => setCmAction(e.target.value)}>
+                {['REGISTER', 'UPDATE', 'WITHDRAW', 'REVOKE'].map((a) => (
+                  <option key={a} value={a}>
+                    {a}
+                  </option>
+                ))}
+              </Select>
+            </div>
+            <Button loading={busy} disabled={!cmConsentId} onClick={() => void syncConsent()}>
+              Sync consent
+            </Button>
+          </Stack>
+        </Can>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Consent</TableHead>
+              <TableHead>Action</TableHead>
+              <TableHead>Mode</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead>External ref</TableHead>
+              <TableHead>Synced</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {cmSyncs.length === 0 ? (
+              <TableRow>
+                <TableCell>No consent-manager syncs yet.</TableCell>
+              </TableRow>
+            ) : (
+              cmSyncs.map((row) => (
+                <TableRow key={String(row.id)}>
+                  <TableCell>{String(row.consentId ?? '').slice(0, 8)}</TableCell>
+                  <TableCell>{String(row.action ?? '')}</TableCell>
+                  <TableCell>{String(row.mode ?? '')}</TableCell>
+                  <TableCell>{String(row.status ?? '')}</TableCell>
+                  <TableCell>{String(row.externalRef ?? '-')}</TableCell>
+                  <TableCell>{row.syncedAt ? new Date(String(row.syncedAt)).toLocaleString() : '-'}</TableCell>
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </Table>
+      </ContentPanel>
+
+      <ContentPanel>
+        <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Breach notification register &amp; DPO escalation</h2>
+        {breachAlerts.length > 0 ? (
+          <Stack gap={4} style={{ marginBottom: 10 }}>
+            {breachAlerts.map((alert, index) => (
+              <StatusIndicator key={`${String(alert.breachId)}-${index}`} tone="warning" label={`${String(alert.alertType)}: ${String(alert.message)}`} />
+            ))}
+          </Stack>
+        ) : null}
         <Can anyOf="dpdp:manage:dpdp">
           <Stack direction="row" gap={8} align="flex-end" wrap style={{ marginBottom: 12 }}>
             <div style={{ width: 200 }}>
@@ -305,6 +475,78 @@ export function DpdpOperationsPanel({ apiFetch }: { apiFetch: <T>(p: string, o?:
               Record breach
             </Button>
           </Stack>
+          <div style={{ border: '1px solid var(--sq-border)', borderRadius: 8, padding: 10, marginBottom: 12 }}>
+            <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 8 }}>Breach workflow</div>
+            <Stack direction="row" gap={8} align="flex-end" wrap>
+              <div style={{ width: 240 }}>
+                <Select label="Breach" value={breachWorkflow.breachId} onChange={(e) => void loadBreachEvents(e.target.value)}>
+                  <option value="">Select breach</option>
+                  {breaches.map((b) => (
+                    <option key={String(b.id)} value={String(b.id)}>
+                      {String(b.referenceNo)} · {String(b.status)}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+              <div style={{ width: 180 }}>
+                <Select label="Workflow action" value={breachWorkflow.action} onChange={(e) => setBreachWorkflow({ ...breachWorkflow, action: e.target.value })}>
+                  <option value="escalate">Escalate to DPO</option>
+                  <option value="notify-dpb">Notify DPB</option>
+                  <option value="notify-principals">Notify data principals</option>
+                  <option value="close">Close breach</option>
+                </Select>
+              </div>
+              <div style={{ width: 160 }}>
+                <Input label="DPO name" value={breachWorkflow.dpoName} onChange={(e) => setBreachWorkflow({ ...breachWorkflow, dpoName: e.target.value })} />
+              </div>
+              <div style={{ width: 180 }}>
+                <Input label="DPO email" value={breachWorkflow.dpoEmail} onChange={(e) => setBreachWorkflow({ ...breachWorkflow, dpoEmail: e.target.value })} />
+              </div>
+              <div style={{ width: 150 }}>
+                <Input label="DPO contact" value={breachWorkflow.dpoContact} onChange={(e) => setBreachWorkflow({ ...breachWorkflow, dpoContact: e.target.value })} />
+              </div>
+              <div style={{ width: 170 }}>
+                <Input label="DPB reference no." value={breachWorkflow.referenceNo} onChange={(e) => setBreachWorkflow({ ...breachWorkflow, referenceNo: e.target.value })} />
+              </div>
+              <div style={{ width: 130 }}>
+                <Input label="Principals notified" value={breachWorkflow.notifiedCount} onChange={(e) => setBreachWorkflow({ ...breachWorkflow, notifiedCount: e.target.value })} />
+              </div>
+              <div style={{ width: 190 }}>
+                <Input label="Root cause" value={breachWorkflow.rootCause} onChange={(e) => setBreachWorkflow({ ...breachWorkflow, rootCause: e.target.value })} />
+              </div>
+              <div style={{ width: 190 }}>
+                <Input label="Remediation" value={breachWorkflow.remediation} onChange={(e) => setBreachWorkflow({ ...breachWorkflow, remediation: e.target.value })} />
+              </div>
+              <div style={{ width: 190 }}>
+                <Input label="Note" value={breachWorkflow.note} onChange={(e) => setBreachWorkflow({ ...breachWorkflow, note: e.target.value })} />
+              </div>
+              <Button loading={busy} disabled={!breachWorkflow.breachId} onClick={() => void submitBreachWorkflow()}>
+                Apply workflow step
+              </Button>
+            </Stack>
+            {breachEvents.length > 0 ? (
+              <div style={{ marginTop: 8 }}>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Event</TableHead>
+                      <TableHead>Detail</TableHead>
+                      <TableHead>When</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {breachEvents.map((ev) => (
+                      <TableRow key={String(ev.id)}>
+                        <TableCell>{String(ev.eventType ?? '')}</TableCell>
+                        <TableCell>{String(ev.detail ?? '-')}</TableCell>
+                        <TableCell>{ev.occurredAt ? new Date(String(ev.occurredAt)).toLocaleString() : '-'}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            ) : null}
+          </div>
         </Can>
         <Table>
           <TableHeader>
@@ -314,7 +556,9 @@ export function DpdpOperationsPanel({ apiFetch }: { apiFetch: <T>(p: string, o?:
               <TableHead>Affected</TableHead>
               <TableHead>Severity</TableHead>
               <TableHead>Status</TableHead>
-              <TableHead>Actions</TableHead>
+              <TableHead>Escalation</TableHead>
+              <TableHead>DPB notified</TableHead>
+              <TableHead>Principals notified</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -330,22 +574,9 @@ export function DpdpOperationsPanel({ apiFetch }: { apiFetch: <T>(p: string, o?:
                   <TableCell>{String(row.affectedCount ?? 0)}</TableCell>
                   <TableCell>{String(row.severity ?? '')}</TableCell>
                   <TableCell>{String(row.status ?? '')}</TableCell>
-                  <TableCell>
-                    <Can anyOf="dpdp:manage:dpdp">
-                      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                        {row.status === 'IDENTIFIED' ? (
-                          <Button size="sm" variant="outline" loading={busy} onClick={() => void updateBreach(row, 'NOTIFIED_TO_DPB')}>
-                            Notify DPB
-                          </Button>
-                        ) : null}
-                        {row.status !== 'CLOSED' ? (
-                          <Button size="sm" variant="outline" loading={busy} onClick={() => void updateBreach(row, 'CLOSED')}>
-                            Close
-                          </Button>
-                        ) : null}
-                      </div>
-                    </Can>
-                  </TableCell>
+                  <TableCell>{row.escalatedToDpoAt ? new Date(String(row.escalatedToDpoAt)).toLocaleString() : 'Not escalated'}</TableCell>
+                  <TableCell>{row.notifiedAuthorityAt ? new Date(String(row.notifiedAuthorityAt)).toLocaleString() : '-'}</TableCell>
+                  <TableCell>{row.notifiedPrincipalsAt ? `${String(row.notifiedPrincipalsCount ?? 0)} at ${new Date(String(row.notifiedPrincipalsAt)).toLocaleString()}` : '-'}</TableCell>
                 </TableRow>
               ))
             )}
@@ -378,6 +609,14 @@ export function DpdpOperationsPanel({ apiFetch }: { apiFetch: <T>(p: string, o?:
             </Button>
           </Stack>
         </Can>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 10 }}>
+          <div style={{ fontSize: 12, color: 'var(--sq-fg-muted)' }}>Supported record types: CONSENT, NOTICE_ACKNOWLEDGEMENT, DPDP_REQUEST, ABDM_CONSENT_ARTEFACT, ABDM_PUSH_LOG.</div>
+          <Can anyOf="dpdp:manage:retention">
+            <Button size="sm" loading={busy} onClick={() => void runRetention()}>
+              Run retention job now
+            </Button>
+          </Can>
+        </div>
         <Table>
           <TableHeader>
             <TableRow>
@@ -409,6 +648,41 @@ export function DpdpOperationsPanel({ apiFetch }: { apiFetch: <T>(p: string, o?:
                       </Button>
                     </Can>
                   </TableCell>
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </Table>
+        <h3 style={{ margin: '14px 0 6px', fontSize: 14 }}>Retention job runs</h3>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Run at</TableHead>
+              <TableHead>Record type</TableHead>
+              <TableHead>Disposition</TableHead>
+              <TableHead>Candidates</TableHead>
+              <TableHead>Processed</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead>Trigger</TableHead>
+              <TableHead>Detail</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {runs.length === 0 ? (
+              <TableRow>
+                <TableCell>No retention runs yet.</TableCell>
+              </TableRow>
+            ) : (
+              runs.map((row) => (
+                <TableRow key={String(row.id)}>
+                  <TableCell>{row.runAt ? new Date(String(row.runAt)).toLocaleString() : '-'}</TableCell>
+                  <TableCell>{String(row.recordType ?? '')}</TableCell>
+                  <TableCell>{String(row.disposition ?? '')}</TableCell>
+                  <TableCell>{String(row.candidates ?? 0)}</TableCell>
+                  <TableCell>{String(row.processed ?? 0)}</TableCell>
+                  <TableCell>{String(row.status ?? '')}</TableCell>
+                  <TableCell>{String(row.triggeredBy ?? '')}</TableCell>
+                  <TableCell>{String(row.detail ?? '-')}</TableCell>
                 </TableRow>
               ))
             )}

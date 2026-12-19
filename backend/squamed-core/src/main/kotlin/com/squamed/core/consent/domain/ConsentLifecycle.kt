@@ -33,6 +33,8 @@ class ConsentTemplate(
   var requiresSignature: Boolean = true,
   @Column(name = "active", nullable = false)
   var active: Boolean = true,
+  @Column(name = "statutory_form_code", length = 60)
+  var statutoryFormCode: String? = null,
 ) : BaseEntity()
 
 /** G8: immutable audit trail of consent lifecycle transitions (created / signed / witnessed / revoked / expired). */

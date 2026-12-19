@@ -15,4 +15,20 @@ describe('extra Indian language catalogs', () => {
     setLocale('mr');
     expect(t('never.added.anywhere')).toBe('never.added.anywhere');
   });
+
+  it.each(['mr', 'bn', 'te', 'kn', 'ml', 'gu'] as const)('translates print, consent and discharge phrases in %s', (locale) => {
+    setLocale(locale);
+    for (const phrase of [
+      'Discharge instructions',
+      'Medication schedule',
+      'Payment receipt',
+      'Patient rights charter',
+      'Print',
+      'Consent recorded.',
+      'Take medicines exactly as prescribed.',
+      'Grievance / feedback',
+    ]) {
+      expect(t(phrase)).not.toBe(phrase);
+    }
+  });
 });

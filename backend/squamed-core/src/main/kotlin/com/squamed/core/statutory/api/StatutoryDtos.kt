@@ -18,6 +18,8 @@ data class MlcCreateDto(
   val injuryType: String? = null,
   val informedPoliceAt: Instant? = null,
   val notes: String? = null,
+  val broughtAt: Instant? = null,
+  val department: String? = null,
 )
 
 data class MlcView(
@@ -33,6 +35,10 @@ data class MlcView(
   val status: String,
   val notes: String?,
   val createdAt: Instant?,
+  val policeIntimationStatus: String = "PENDING",
+  val policeIntimationRef: String? = null,
+  val broughtAt: Instant? = null,
+  val department: String? = null,
 ) {
   companion object {
     fun from(e: MlcCase) =
@@ -49,6 +55,10 @@ data class MlcView(
         e.status.uppercase(),
         e.notes,
         e.createdAt,
+        e.policeIntimationStatus,
+        e.policeIntimationRef,
+        e.broughtAt,
+        e.department,
       )
   }
 }
@@ -61,6 +71,11 @@ data class BirthCreateDto(
   val weightGrams: Int? = null,
   val deliveryType: String? = null,
   val informant: String? = null,
+  val babyName: String? = null,
+  val motherName: String? = null,
+  val fatherName: String? = null,
+  val placeOfBirth: String? = null,
+  val municipalRegistrationNo: String? = null,
 )
 
 data class BirthView(
@@ -74,6 +89,13 @@ data class BirthView(
   val deliveryType: String?,
   val informant: String?,
   val createdAt: Instant?,
+  val babyName: String? = null,
+  val motherName: String? = null,
+  val fatherName: String? = null,
+  val placeOfBirth: String? = null,
+  val municipalRegistrationNo: String? = null,
+  val municipalStatus: String = "PENDING",
+  val municipalReportedAt: Instant? = null,
 ) {
   companion object {
     fun from(e: BirthRegister) =
@@ -88,6 +110,13 @@ data class BirthView(
         e.deliveryType,
         e.informant,
         e.createdAt,
+        e.babyName,
+        e.motherName,
+        e.fatherName,
+        e.placeOfBirth,
+        e.municipalRegistrationNo,
+        e.municipalStatus,
+        e.municipalReportedAt,
       )
   }
 }
@@ -100,6 +129,10 @@ data class DeathCreateDto(
   val antecedentCause: String? = null,
   val manner: String? = null,
   val informant: String? = null,
+  val ageAtDeath: String? = null,
+  val sex: String? = null,
+  val placeOfDeath: String? = null,
+  val municipalRegistrationNo: String? = null,
 )
 
 data class DeathView(
@@ -113,6 +146,12 @@ data class DeathView(
   val manner: String?,
   val informant: String?,
   val createdAt: Instant?,
+  val ageAtDeath: String? = null,
+  val sex: String? = null,
+  val placeOfDeath: String? = null,
+  val municipalRegistrationNo: String? = null,
+  val municipalStatus: String = "PENDING",
+  val municipalReportedAt: Instant? = null,
 ) {
   companion object {
     fun from(e: DeathRegister) =
@@ -127,6 +166,12 @@ data class DeathView(
         e.manner,
         e.informant,
         e.createdAt,
+        e.ageAtDeath,
+        e.sex,
+        e.placeOfDeath,
+        e.municipalRegistrationNo,
+        e.municipalStatus,
+        e.municipalReportedAt,
       )
   }
 }
@@ -137,6 +182,11 @@ data class BmwCreateDto(
   val manifestNumber: String? = null,
   val handedTo: String? = null,
   val collectedAt: Instant? = null,
+  val binColor: String? = null,
+  val department: String? = null,
+  val barcode: String? = null,
+  val cbmOperator: String? = null,
+  val transportVehicle: String? = null,
 )
 
 data class BmwView(
@@ -148,9 +198,33 @@ data class BmwView(
   val handedTo: String?,
   val collectedAt: Instant,
   val createdAt: Instant?,
+  val binColor: String? = null,
+  val department: String? = null,
+  val barcode: String? = null,
+  val cbmOperator: String? = null,
+  val transportVehicle: String? = null,
+  val manifestStatus: String = "OPEN",
+  val manifestId: UUID? = null,
 ) {
   companion object {
-    fun from(e: BmwLog) = BmwView(e.id, e.hospitalId, e.category, e.weightKg, e.manifestNumber, e.handedTo, e.collectedAt, e.createdAt)
+    fun from(e: BmwLog) =
+      BmwView(
+        e.id,
+        e.hospitalId,
+        e.category,
+        e.weightKg,
+        e.manifestNumber,
+        e.handedTo,
+        e.collectedAt,
+        e.createdAt,
+        e.binColor,
+        e.department,
+        e.barcode,
+        e.cbmOperator,
+        e.transportVehicle,
+        e.manifestStatus,
+        e.manifestId,
+      )
   }
 }
 
@@ -159,6 +233,12 @@ data class IdspCreateDto(
   val diseaseCode: String? = null,
   val notifiedAt: Instant? = null,
   val notes: String? = null,
+  val patientName: String? = null,
+  val age: String? = null,
+  val sex: String? = null,
+  val address: String? = null,
+  val reportingWeek: String? = null,
+  val facilityCode: String? = null,
 )
 
 data class IdspView(
@@ -170,9 +250,35 @@ data class IdspView(
   val status: String,
   val notes: String?,
   val createdAt: Instant?,
+  val patientName: String? = null,
+  val age: String? = null,
+  val sex: String? = null,
+  val address: String? = null,
+  val reportingWeek: String? = null,
+  val facilityCode: String? = null,
+  val portalReference: String? = null,
+  val reportedToPortalAt: Instant? = null,
 ) {
   companion object {
-    fun from(e: IdspNotification) = IdspView(e.id, e.hospitalId, e.patientId, e.diseaseCode, e.notifiedAt, e.status.uppercase(), e.notes, e.createdAt)
+    fun from(e: IdspNotification) =
+      IdspView(
+        e.id,
+        e.hospitalId,
+        e.patientId,
+        e.diseaseCode,
+        e.notifiedAt,
+        e.status.uppercase(),
+        e.notes,
+        e.createdAt,
+        e.patientName,
+        e.age,
+        e.sex,
+        e.address,
+        e.reportingWeek,
+        e.facilityCode,
+        e.portalReference,
+        e.reportedToPortalAt,
+      )
   }
 }
 

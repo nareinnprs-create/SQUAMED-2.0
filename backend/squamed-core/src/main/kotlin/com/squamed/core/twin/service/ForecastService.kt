@@ -123,6 +123,29 @@ class ForecastService(
     val capacityMinutes = (rooms * 480 * maxOf(1, kotlin.math.ceil(horizon / 24.0).toInt()))
     val theatreUtilPct = ((scheduledMinutes.toDouble() / capacityMinutes) * 100).toInt().coerceIn(0, 200)
 
+    val bedConfidence =
+      (if (bedsTotal == 0) 0.4 else 0.6 + minOf(0.25, bedsTotal * 0.01) + minOf(0.08, recentAdmissions * 0.01)).coerceIn(0.4, 0.93)
+    val edConfidence = (0.55 + minOf(0.25, arrivals.size * 0.03) + (if (dispositions.isNotEmpty()) 0.1 else 0.0)).coerceIn(0.4, 0.92)
+    val theatreConfidence = (0.62 + (if (rooms > 0) 0.12 else -0.15) + minOf(0.18, surgeries.size * 0.03)).coerceIn(0.4, 0.92)
+    val bedExplanation =
+      listOf(
+        "Current occupancy $occupied/$bedsTotal beds ($available available).",
+        "7-day admission run-rate ${avgDailyAdmissions.setScale(2, RoundingMode.HALF_UP)}/day " +
+          "scaled to ${horizon}h gives $expectedAdmissions expected admissions.",
+        "Planned discharges inside the horizon: $expectedDischarges; projected occupancy $projectedOccupied/$bedsTotal ($projectedOccupancyPct%).",
+      )
+    val edExplanation =
+      listOf(
+        "Waiting now $waiting; arrivals in last 24h $arrivalsLast24h scaled to ${horizon}h = $projectedEdArrivals.",
+        "Mean triage-to-disposition $meanEdMinutes min over ${dispositions.size} closed arrivals today; ED rooms in use $edRooms.",
+        "Projected waiting $projectedEdWaiting and wait $projectedWaitMinutes min for the next arrival.",
+      )
+    val theatreExplanation =
+      listOf(
+        "$rooms operational OT rooms x 480 min/day as capacity for ${horizon}h.",
+        "${surgeries.size} scheduled cases need $scheduledMinutes minutes inside the horizon.",
+        "Projected theatre load $theatreUtilPct%.",
+      )
     val forecast =
       mapOf(
         "beds" to
@@ -134,6 +157,8 @@ class ForecastService(
             "expectedDischarges" to expectedDischarges,
             "projectedOccupied" to projectedOccupied,
             "projectedOccupancyPct" to projectedOccupancyPct,
+            "confidence" to BigDecimal.valueOf(bedConfidence).setScale(2, RoundingMode.HALF_UP),
+            "explanation" to bedExplanation,
           ),
         "ed" to
           mapOf(
@@ -142,6 +167,8 @@ class ForecastService(
             "projectedArrivals" to projectedEdArrivals,
             "projectedWaiting" to projectedEdWaiting,
             "projectedWaitMinutes" to projectedWaitMinutes,
+            "confidence" to BigDecimal.valueOf(edConfidence).setScale(2, RoundingMode.HALF_UP),
+            "explanation" to edExplanation,
           ),
         "theatre" to
           mapOf(
@@ -149,7 +176,11 @@ class ForecastService(
             "scheduledMinutes" to scheduledMinutes,
             "operationalRooms" to rooms,
             "projectedUtilizationPct" to theatreUtilPct,
+            "confidence" to BigDecimal.valueOf(theatreConfidence).setScale(2, RoundingMode.HALF_UP),
+            "explanation" to theatreExplanation,
           ),
+        "confidence" to BigDecimal.valueOf((bedConfidence + edConfidence + theatreConfidence) / 3).setScale(2, RoundingMode.HALF_UP),
+        "explanation" to (bedExplanation + edExplanation + theatreExplanation),
       )
     val basis =
       listOf(

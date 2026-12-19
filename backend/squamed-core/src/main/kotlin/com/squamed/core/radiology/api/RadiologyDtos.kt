@@ -15,6 +15,8 @@ data class RadOrderRequestDto(
   val bodyPart: String,
   val priority: String? = null,
   val clinicalNote: String? = null,
+  val contrastRequired: Boolean = false,
+  val contrastAgent: String? = null,
 )
 
 data class StudyCompleteDto(
@@ -234,6 +236,8 @@ data class RadOrderView(
   val study: RadiologyStudyView? = null,
   val reports: List<RadiologyReportView> = emptyList(),
   val scheduledAt: Instant? = null,
+  val contrastRequired: Boolean = false,
+  val contrastAgent: String? = null,
 ) {
   companion object {
     fun from(
@@ -255,6 +259,8 @@ data class RadOrderView(
       study = study?.let { RadiologyStudyView.from(it) },
       reports = reports.map { RadiologyReportView.from(it) },
       scheduledAt = entity.scheduledAt,
+      contrastRequired = entity.contrastRequired,
+      contrastAgent = entity.contrastAgent,
     )
   }
 }
@@ -273,6 +279,12 @@ data class CriticalFindingView(
   val ackNote: String?,
   val escalationLevel: Int,
   val escalationRole: String,
+  val treatingConsultantId: UUID? = null,
+  val consultantNotifiedAt: Instant? = null,
+  val patientInformedAt: Instant? = null,
+  val closedAt: Instant? = null,
+  val closedBy: UUID? = null,
+  val documentationNote: String? = null,
 ) {
   companion object {
     fun from(
@@ -309,6 +321,12 @@ data class CriticalFindingView(
             1 -> "dept_head"
             else -> "none"
           },
+        treatingConsultantId = entity.treatingConsultantId,
+        consultantNotifiedAt = entity.consultantNotifiedAt,
+        patientInformedAt = entity.patientInformedAt,
+        closedAt = entity.closedAt,
+        closedBy = entity.closedBy,
+        documentationNote = entity.documentationNote,
       )
     }
   }

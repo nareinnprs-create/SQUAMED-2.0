@@ -17,13 +17,14 @@ import {
   TableRow,
 } from '@squamed/ui';
 import { Can } from '@/components/can';
+import { PatientPicker, type PatientOption } from '@/components/patient-picker';
 
 type ApiFetch = <T>(path: string, options?: RequestInit) => Promise<T>;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Row = Record<string, any>;
 const asArray = (v: unknown): Row[] => (Array.isArray(v) ? (v as Row[]) : []);
 
-const TABS = ['Housekeeping', 'Bed reservations', 'Exit clearance'] as const;
+const TABS = ['Housekeeping', 'Bed reservations', 'Exit clearance', 'Ward stock'] as const;
 type Tab = (typeof TABS)[number];
 
 export function IpdOperationsPanel({ apiFetch }: { apiFetch: ApiFetch }) {
@@ -38,8 +39,20 @@ export function IpdOperationsPanel({ apiFetch }: { apiFetch: ApiFetch }) {
   const [clearances, setClearances] = useState<Row[]>([]);
 
   const [jobForm, setJobForm] = useState({ bedId: '', priority: 'ROUTINE', notes: '' });
-  const [resForm, setResForm] = useState({ bedId: '', patientId: '', reservedUntil: '', reason: '' });
+  const [resForm, setResForm] = useState({ bedId: '', reservedUntil: '', reason: '' });
+  const [resPatient, setResPatient] = useState<PatientOption | null>(null);
   const [clearanceForm, setClearanceForm] = useState({ admissionId: '' });
+  const [wards, setWards] = useState<Row[]>([]);
+  const [stockWardId, setStockWardId] = useState('');
+  const [stockItems, setStockItems] = useState<Row[]>([]);
+  const [stockForm, setStockForm] = useState({
+    itemCode: '',
+    itemName: '',
+    category: '',
+    unit: 'unit',
+    quantityOnHand: '0',
+    reorderLevel: '0',
+  });
 
   const load = useCallback(async () => {
     try {
@@ -63,6 +76,21 @@ export function IpdOperationsPanel({ apiFetch }: { apiFetch: ApiFetch }) {
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    if (tab !== 'Ward stock') return;
+    void apiFetch<Row[]>('/beds/wards')
+      .then((rows) => setWards(asArray(rows)))
+      .catch(() => setWards([]));
+  }, [apiFetch, tab]);
+
+  useEffect(() => {
+    if (tab !== 'Ward stock') return;
+    const query = stockWardId ? `?wardId=${encodeURIComponent(stockWardId)}` : '';
+    void apiFetch<Row[]>(`/ipd/ward-stock${query}`)
+      .then((rows) => setStockItems(asArray(rows)))
+      .catch(() => setStockItems([]));
+  }, [apiFetch, stockWardId, tab]);
 
   async function run(action: () => Promise<unknown>, message: string) {
     setBusy(true);
@@ -199,8 +227,8 @@ export function IpdOperationsPanel({ apiFetch }: { apiFetch: ApiFetch }) {
                   ))}
                 </Select>
               </div>
-              <div style={{ width: 260 }}>
-                <Input label="Patient ID" value={resForm.patientId} onChange={(e) => setResForm({ ...resForm, patientId: e.target.value })} />
+              <div style={{ width: 300 }}>
+                <PatientPicker apiFetch={apiFetch} value={resPatient} onSelect={setResPatient} onClear={() => setResPatient(null)} label="Patient" />
               </div>
               <div style={{ width: 200 }}>
                 <Input label="Reserved until" type="datetime-local" value={resForm.reservedUntil} onChange={(e) => setResForm({ ...resForm, reservedUntil: e.target.value })} />
@@ -210,7 +238,7 @@ export function IpdOperationsPanel({ apiFetch }: { apiFetch: ApiFetch }) {
               </div>
               <Button
                 loading={busy}
-                disabled={!resForm.bedId || !resForm.patientId.trim()}
+                disabled={!resForm.bedId || !resPatient}
                 onClick={() =>
                   void run(
                     () =>
@@ -218,11 +246,11 @@ export function IpdOperationsPanel({ apiFetch }: { apiFetch: ApiFetch }) {
                         method: 'POST',
                         body: JSON.stringify({
                           bedId: resForm.bedId,
-                          patientId: resForm.patientId.trim(),
+                          patientId: resPatient?.id,
                           reservedUntil: resForm.reservedUntil ? new Date(resForm.reservedUntil).toISOString() : undefined,
                           reason: resForm.reason || undefined,
                         }),
-                      }),
+                      }).then(() => setResPatient(null)),
                     'Bed reserved',
                   )
                 }
@@ -338,6 +366,86 @@ export function IpdOperationsPanel({ apiFetch }: { apiFetch: ApiFetch }) {
             </div>
           ))}
           {clearances.length === 0 ? <span style={{ fontSize: 13 }}>No discharge clearance records yet.</span> : null}
+        </Stack>
+      ) : null}
+
+      {tab === 'Ward stock' ? (
+        <Stack gap={12}>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>
+            <div style={{ width: 240 }}>
+              <Select label="Ward" value={stockWardId} onChange={(e) => setStockWardId(e.target.value)}>
+                <option value="">All wards</option>
+                {wards.map((ward) => (
+                  <option key={String(ward.id)} value={String(ward.id)}>
+                    {String(ward.name)}
+                  </option>
+                ))}
+              </Select>
+            </div>
+          </div>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Item</TableHead>
+                <TableHead>Code</TableHead>
+                <TableHead>Ward</TableHead>
+                <TableHead>On hand</TableHead>
+                <TableHead>Unit</TableHead>
+                <TableHead>Reorder level</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {stockItems.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={6}>No ward stock items.</TableCell>
+                </TableRow>
+              ) : null}
+              {stockItems.map((item) => (
+                <TableRow key={String(item.id)}>
+                  <TableCell>{String(item.itemName)}</TableCell>
+                  <TableCell>{String(item.itemCode)}</TableCell>
+                  <TableCell>{wards.find((w) => String(w.id) === String(item.wardId))?.name ?? 'Hospital'}</TableCell>
+                  <TableCell>{String(item.quantityOnHand)}</TableCell>
+                  <TableCell>{String(item.unit)}</TableCell>
+                  <TableCell>{String(item.reorderLevel)}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+          <Can anyOf="ipd:write:ward-stock">
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 8, alignItems: 'end' }}>
+              <Input label="Item code" value={stockForm.itemCode} onChange={(e) => setStockForm({ ...stockForm, itemCode: e.target.value })} />
+              <Input label="Item name" value={stockForm.itemName} onChange={(e) => setStockForm({ ...stockForm, itemName: e.target.value })} />
+              <Input label="Category" value={stockForm.category} onChange={(e) => setStockForm({ ...stockForm, category: e.target.value })} />
+              <Input label="Unit" value={stockForm.unit} onChange={(e) => setStockForm({ ...stockForm, unit: e.target.value })} />
+              <Input label="Quantity on hand" type="number" value={stockForm.quantityOnHand} onChange={(e) => setStockForm({ ...stockForm, quantityOnHand: e.target.value })} />
+              <Input label="Reorder level" type="number" value={stockForm.reorderLevel} onChange={(e) => setStockForm({ ...stockForm, reorderLevel: e.target.value })} />
+              <Button
+                loading={busy}
+                disabled={!stockForm.itemCode.trim() || !stockForm.itemName.trim()}
+                onClick={() =>
+                  void run(
+                    () =>
+                      apiFetch('/ipd/ward-stock', {
+                        method: 'POST',
+                        body: JSON.stringify({
+                          wardId: stockWardId || undefined,
+                          itemCode: stockForm.itemCode,
+                          itemName: stockForm.itemName,
+                          category: stockForm.category || undefined,
+                          unit: stockForm.unit || undefined,
+                          quantityOnHand: stockForm.quantityOnHand ? Number(stockForm.quantityOnHand) : undefined,
+                          reorderLevel: stockForm.reorderLevel ? Number(stockForm.reorderLevel) : undefined,
+                        }),
+                      }),
+                    'Ward stock item saved',
+                  )
+                }
+              >
+                Save ward stock item
+              </Button>
+            </div>
+          </Can>
         </Stack>
       ) : null}
     </ContentPanel>

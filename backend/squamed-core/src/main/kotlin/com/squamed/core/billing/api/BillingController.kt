@@ -244,6 +244,22 @@ class BillingController(
     @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ApiResponse<List<CashupView>> = ApiResponse.ok(billingService.listCashups(principal.hospitalId))
 
+  @GetMapping("/collections/daily-split")
+  @RequiresPermission("billing:read:invoice")
+  @Transactional(readOnly = true)
+  fun dailyCollectionSplit(
+    @RequestParam(name = "date", required = false) date: java.time.LocalDate?,
+    @RequestParam(name = "counterCode", required = false) counterCode: String?,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<Map<String, Any?>> =
+    ApiResponse.ok(
+      billingService.dailyCollectionSplit(
+        principal.hospitalId ?: tenantResolver.primaryHospitalId(),
+        date ?: java.time.LocalDate.now(),
+        counterCode,
+      ),
+    )
+
   @PostMapping("/recon/statements")
   @ResponseStatus(HttpStatus.CREATED)
   @RequiresPermission("billing:write:invoice")

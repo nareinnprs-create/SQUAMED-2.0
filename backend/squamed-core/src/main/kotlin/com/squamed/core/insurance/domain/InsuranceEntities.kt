@@ -66,6 +66,8 @@ class Preauth(
   var patientId: UUID,
   @Column(name = "encounter_id")
   var encounterId: UUID? = null,
+  @Column(name = "admission_id")
+  var admissionId: UUID? = null,
   @Column(name = "requested_amount", nullable = false, precision = 12, scale = 2)
   var requestedAmount: BigDecimal,
   @Column(name = "approved_amount", precision = 12, scale = 2)
@@ -93,6 +95,8 @@ class Claim(
   var payerId: UUID,
   @Column(name = "invoice_id", nullable = false)
   var invoiceId: UUID,
+  @Column(name = "admission_id")
+  var admissionId: UUID? = null,
   @Column(name = "claim_number", nullable = false, length = 40)
   var claimNumber: String,
   @Column(name = "total_amount", nullable = false, precision = 12, scale = 2)
@@ -156,6 +160,8 @@ class ClaimDenial(
   var resolved: Boolean = false,
   @Column(name = "hospital_id")
   var hospitalId: UUID? = null,
+  @Column(name = "invoice_id")
+  var invoiceId: UUID? = null,
   @Column(name = "status", nullable = false, length = 20)
   var status: String = "OPEN",
   @Column(name = "priority", nullable = false, length = 20)

@@ -67,6 +67,13 @@ data class PortalIntlDeskDto(
   val language: String,
   val interpreterNeeded: Boolean = false,
   val notes: String? = null,
+  val visaSupportNeeded: Boolean = false,
+  val translatorLanguage: String? = null,
+  val airportPickupRequired: Boolean = false,
+  val airportPickupAt: Instant? = null,
+  val airportPickupDetails: String? = null,
+  val packageEstimateNeeded: Boolean = false,
+  val recordsRequested: String? = null,
 )
 
 @Service
@@ -522,6 +529,21 @@ class PortalExtendedService(
           "interpreterNeeded" to row["interpreter_needed"],
           "status" to row["status"],
           "notes" to row["notes"],
+          "visaSupportNeeded" to row["visa_support_needed"],
+          "visaStatus" to row["visa_status"],
+          "visaNotes" to row["visa_notes"],
+          "translatorLanguage" to row["translator_language"],
+          "translatorAssigned" to row["translator_assigned"],
+          "translatorContact" to row["translator_contact"],
+          "airportPickupRequired" to row["airport_pickup_required"],
+          "airportPickupAt" to row["airport_pickup_at"].asInstant(),
+          "airportPickupDetails" to row["airport_pickup_details"],
+          "packageEstimateNeeded" to row["package_estimate_needed"],
+          "packageEstimateInr" to row["package_estimate_inr"],
+          "packageNotes" to row["package_notes"],
+          "recordsRequested" to row["records_requested"],
+          "recordsStatus" to row["records_status"],
+          "recordsSharedAt" to row["records_shared_at"].asInstant(),
           "createdAt" to row["created_at"].asInstant(),
         )
       }
@@ -544,6 +566,13 @@ class PortalExtendedService(
         null,
         dto.notes,
         userId,
+        visaSupportNeeded = dto.visaSupportNeeded,
+        translatorLanguage = dto.translatorLanguage,
+        airportPickupRequired = dto.airportPickupRequired,
+        airportPickupAt = dto.airportPickupAt,
+        airportPickupDetails = dto.airportPickupDetails,
+        packageEstimateNeeded = dto.packageEstimateNeeded,
+        recordsRequested = dto.recordsRequested,
       )
     return mapOf(
       "id" to created.id,
@@ -552,6 +581,15 @@ class PortalExtendedService(
       "interpreterNeeded" to created.interpreterNeeded,
       "status" to created.status,
       "notes" to created.notes,
+      "visaSupportNeeded" to created.visaSupportNeeded,
+      "visaStatus" to created.visaStatus,
+      "translatorLanguage" to created.translatorLanguage,
+      "airportPickupRequired" to created.airportPickupRequired,
+      "airportPickupAt" to created.airportPickupAt,
+      "airportPickupDetails" to created.airportPickupDetails,
+      "packageEstimateNeeded" to created.packageEstimateNeeded,
+      "recordsRequested" to created.recordsRequested,
+      "recordsStatus" to created.recordsStatus,
       "createdAt" to created.createdAt,
     )
   }
@@ -602,10 +640,29 @@ class PortalExtendedService(
       "appName" to "SQUAMED Patient",
       "version" to "2.0.0",
       "installable" to true,
-      "offlineRoutes" to listOf("/portal", "/portal/appointments", "/portal/reports", "/portal/prescriptions", "/portal/bills", "/portal/records"),
+      "offlineRoutes" to
+        listOf(
+          "/portal",
+          "/portal/appointments",
+          "/portal/reports",
+          "/portal/prescriptions",
+          "/portal/bills",
+          "/portal/records",
+          "/portal/documents",
+          "/portal/passes",
+          "/portal/rights",
+        ),
       "lowBandwidth" to mapOf("cacheFirst" to true, "textOnlyFallback" to true, "imageQuality" to "low", "payloadBudgetKb" to 150),
       "push" to
-        mapOf("configured" to vapidPublicKey.isNotBlank(), "vapidPublicKey" to vapidPublicKey.ifBlank { null }, "activeSubscriptions" to activeSubscriptions),
+        mapOf(
+          "configured" to vapidPublicKey.isNotBlank(),
+          "vapidPublicKey" to vapidPublicKey.ifBlank { null },
+          "activeSubscriptions" to activeSubscriptions,
+          "platforms" to
+            jdbc
+              .queryForList("select distinct platform from portal.push_subscription where user_id = ? and active = true", userId)
+              .mapNotNull { it["platform"]?.toString() },
+        ),
       "patientId" to account.patientId,
       "locales" to locales,
     )
@@ -622,6 +679,22 @@ class PortalExtendedService(
   }
 
   // --- Accessibility + locale metadata -------------------------------------
+  @Transactional(readOnly = true)
+  fun accessibilityPages(): List<Map<String, Any?>> =
+    jdbc
+      .queryForList("select * from portal.a11y_page_audit order by surface, route")
+      .map {
+        mapOf(
+          "id" to it["id"],
+          "route" to it["route"],
+          "surface" to it["surface"],
+          "status" to it["status"],
+          "checks" to it["checks"],
+          "notes" to it["notes"],
+          "auditedAt" to it["audited_at"].asInstant(),
+        )
+      }
+
   @Transactional(readOnly = true)
   fun accessibilityAudit(): List<Map<String, Any?>> =
     jdbc

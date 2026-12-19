@@ -22,6 +22,8 @@ import {
 } from '@squamed/ui';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 import { useShellStore } from '@/lib/shell-store';
+import { Can } from '@/components/can';
+import { IdentityAdminPanel } from './identity-admin';
 
 const LANGUAGES: Array<{ value: Locale; label: string }> = [
   { value: 'en', label: 'English' },
@@ -174,6 +176,196 @@ export function MfaSetupPanel({ apiFetch }: MfaSetupPanelProps) {
           </Stack>
         </Stack>
       ) : null}
+    </Stack>
+  );
+}
+
+export function MfaRecoveryCodesPanel({ apiFetch }: MfaSetupPanelProps) {
+  const { t } = useI18n();
+  const [remaining, setRemaining] = useState<number | null>(null);
+  const [codes, setCodes] = useState<string[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(async () => {
+    try {
+      const data = await apiFetch<{ remaining: number }>('/auth/mfa/recovery-codes');
+      setRemaining(data.remaining);
+      setError(null);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to load recovery codes');
+    }
+  }, [apiFetch]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  async function regenerate() {
+    setBusy(true);
+    setError(null);
+    try {
+      const data = await apiFetch<{ remaining: number; codes: string[] }>('/auth/mfa/recovery-codes', { method: 'POST', body: '{}' });
+      setCodes(data.codes ?? []);
+      setRemaining(data.remaining);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to regenerate recovery codes');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Stack gap={10}>
+      {error ? <StatusIndicator tone="critical" label={error} /> : null}
+      <div style={{ fontSize: 13, color: 'var(--sq-fg-muted)' }}>
+        {remaining === null ? t('Loading recovery codes...') : `${remaining} ${t('unused recovery code(s) remaining.')}`}
+      </div>
+      <Stack direction="row" gap={8} align="center">
+        <Button size="sm" loading={busy} onClick={() => void regenerate()}>
+          {t('Generate new recovery codes')}
+        </Button>
+        {codes.length > 0 ? (
+          <Button size="sm" variant="outline" onClick={() => window.print()}>
+            {t('Print')}
+          </Button>
+        ) : null}
+      </Stack>
+      {codes.length > 0 ? (
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: '1fr 1fr',
+            gap: 6,
+            fontFamily: 'monospace',
+            padding: 10,
+            border: '1px solid var(--sq-border)',
+            borderRadius: 8,
+          }}
+        >
+          {codes.map((code) => (
+            <span key={code}>{code}</span>
+          ))}
+        </div>
+      ) : null}
+      <div style={{ fontSize: 12, color: 'var(--sq-fg-muted)' }}>
+        {t('Recovery codes are shown once; each code can be used one time to sign in if your authenticator is unavailable.')}
+      </div>
+    </Stack>
+  );
+}
+
+interface SessionRow {
+  id: string;
+  ipAddress: string | null;
+  userAgent: string | null;
+  deviceId: string | null;
+  hospitalId: string | null;
+  createdAt: string | null;
+  expiresAt: string;
+  current: boolean;
+}
+
+export function SessionsPanel({ apiFetch }: MfaSetupPanelProps) {
+  const { t } = useI18n();
+  const [sessions, setSessions] = useState<SessionRow[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    try {
+      const data = await apiFetch<SessionRow[]>('/identity/security/sessions');
+      setSessions(Array.isArray(data) ? data : []);
+      setError(null);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to load sessions');
+    }
+  }, [apiFetch]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  async function revoke(id: string) {
+    setBusy(id);
+    setError(null);
+    setNotice(null);
+    try {
+      await apiFetch(`/identity/security/sessions/${id}`, { method: 'DELETE' });
+      setNotice('Session revoked.');
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to revoke session');
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function revokeOthers() {
+    setBusy('others');
+    setError(null);
+    setNotice(null);
+    try {
+      const result = await apiFetch<{ revoked: number }>('/identity/security/sessions/revoke-others', { method: 'POST', body: '{}' });
+      setNotice(`${result.revoked} other session(s) revoked.`);
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to revoke sessions');
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  return (
+    <Stack gap={10}>
+      {error ? <StatusIndicator tone="critical" label={error} /> : null}
+      {notice ? <StatusIndicator tone="success" label={notice} /> : null}
+      <Stack direction="row" gap={8} align="center">
+        <Button size="sm" variant="outline" loading={busy === 'others'} onClick={() => void revokeOthers()}>
+          {t('Sign out all other sessions')}
+        </Button>
+        <Button size="sm" variant="ghost" onClick={() => window.print()}>
+          {t('Print')}
+        </Button>
+      </Stack>
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>{t('Device / browser')}</TableHead>
+            <TableHead>{t('IP address')}</TableHead>
+            <TableHead>{t('Created')}</TableHead>
+            <TableHead>{t('Expires')}</TableHead>
+            <TableHead>{t('Actions')}</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {sessions.length === 0 ? (
+            <TableRow>
+              <TableCell>{t('No active sessions.')}</TableCell>
+            </TableRow>
+          ) : (
+            sessions.map((session) => (
+              <TableRow key={session.id}>
+                <TableCell>
+                  {session.current ? <Badge variant="success" size="sm">{t('Current')}</Badge> : null}{' '}
+                  <span style={{ fontSize: 12 }}>{session.userAgent?.slice(0, 80) ?? '-'}</span>
+                </TableCell>
+                <TableCell>{session.ipAddress ?? '-'}</TableCell>
+                <TableCell>{formatDateTime(session.createdAt)}</TableCell>
+                <TableCell>{formatDateTime(session.expiresAt)}</TableCell>
+                <TableCell>
+                  {!session.current ? (
+                    <Button size="sm" variant="outline" loading={busy === session.id} onClick={() => void revoke(session.id)}>
+                      {t('Revoke')}
+                    </Button>
+                  ) : null}
+                </TableCell>
+              </TableRow>
+            ))
+          )}
+        </TableBody>
+      </Table>
     </Stack>
   );
 }
@@ -406,10 +598,27 @@ export function SettingsWorkspace({ apiFetch }: SettingsWorkspaceProps) {
 
         <ContentPanel>
           <Stack gap={12}>
-            <div style={{ fontSize: 15, fontWeight: 600 }}>{t('Security — multi-factor authentication')}</div>
+            <div style={{ fontSize: 15, fontWeight: 600 }}>{t('Security - multi-factor authentication')}</div>
             <MfaSetupPanel apiFetch={apiFetch} />
+            <MfaRecoveryCodesPanel apiFetch={apiFetch} />
           </Stack>
         </ContentPanel>
+
+        <ContentPanel>
+          <Stack gap={12}>
+            <div style={{ fontSize: 15, fontWeight: 600 }}>{t('Sessions and devices')}</div>
+            <SessionsPanel apiFetch={apiFetch} />
+          </Stack>
+        </ContentPanel>
+
+        <Can anyOf={['identity:read:sso', 'identity:read:security', 'identity:manage:scim']}>
+          <ContentPanel>
+            <Stack gap={12}>
+              <div style={{ fontSize: 15, fontWeight: 600 }}>{t('SSO, SCIM and identity security administration')}</div>
+              <IdentityAdminPanel apiFetch={apiFetch} />
+            </Stack>
+          </ContentPanel>
+        </Can>
 
         <ContentPanel>
           <Stack gap={12}>

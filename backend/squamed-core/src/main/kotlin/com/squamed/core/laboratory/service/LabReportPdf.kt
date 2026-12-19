@@ -19,6 +19,46 @@ object LabReportPdf {
   private const val PAGE_W = 595
   private const val MARGIN = 40
 
+  private val LABELS =
+    mapOf(
+      "en" to
+        mapOf(
+          "report" to "LABORATORY REPORT",
+          "order" to "Order",
+          "version" to "version",
+          "test" to "TEST",
+          "result" to "RESULT",
+          "unit" to "UNIT",
+          "reference" to "REFERENCE",
+          "flag" to "FLAG",
+          "amendments" to "AMENDMENTS",
+        ),
+      "hi" to
+        mapOf(
+          "report" to "PRYOGSHALA RIPORT (HINDI)",
+          "order" to "Order",
+          "version" to "version",
+          "test" to "TEST",
+          "result" to "PARINAM",
+          "unit" to "IKAI",
+          "reference" to "SANDARBH",
+          "flag" to "FLAG",
+          "amendments" to "SANSODHAN",
+        ),
+      "ta" to
+        mapOf(
+          "report" to "AAYVAGAM ARIVU (TAMIL)",
+          "order" to "Order",
+          "version" to "version",
+          "test" to "TEST",
+          "result" to "MUDIVU",
+          "unit" to "ALAVU",
+          "reference" to "THUNARVU",
+          "flag" to "FLAG",
+          "amendments" to "THIRUTHAM",
+        ),
+    )
+
   fun render(
     hospitalName: String,
     orderNumber: String,
@@ -27,7 +67,9 @@ object LabReportPdf {
     rows: List<LabReportRow>,
     amendmentLines: List<String>,
     footer: String,
+    language: String = "en",
   ): ByteArray {
+    val labels = LABELS[language.lowercase()] ?: LABELS.getValue("en")
     val text = StringBuilder()
     var y = 800
 
@@ -48,9 +90,9 @@ object LabReportPdf {
     }
 
     line("F1", 16, hospitalName, step = 22)
-    line("F1", 11, "LABORATORY REPORT")
+    line("F1", 11, labels.getValue("report"))
     rule()
-    line("F2", 10, "Order: $orderNumber  (version $reportVersion)", step = 16)
+    line("F2", 10, "${labels.getValue("order")}: $orderNumber  (${labels.getValue("version")} $reportVersion, lang $language)", step = 16)
     patientLines.forEach { line("F2", 10, it, step = 16) }
     y -= 8
     // Table header + rows: column x positions, cell text truncated to fit (~5.5px/char at 10pt).
@@ -60,7 +102,15 @@ object LabReportPdf {
       cells.forEach { (x, value) -> text.append("BT /F2 10 Tf $x $y Td (${esc(value)}) Tj ET\n") }
       y -= 16
     }
-    row(listOf(MARGIN to fit("TEST", 26), 190 to fit("RESULT", 15), 290 to fit("UNIT", 10), 350 to fit("REFERENCE", 22), 470 to fit("FLAG", 14)))
+    row(
+      listOf(
+        MARGIN to fit(labels.getValue("test"), 26),
+        190 to fit(labels.getValue("result"), 15),
+        290 to fit(labels.getValue("unit"), 10),
+        350 to fit(labels.getValue("reference"), 22),
+        470 to fit(labels.getValue("flag"), 14),
+      ),
+    )
     rows.take(24).forEach { r ->
       row(
         listOf(
@@ -74,7 +124,7 @@ object LabReportPdf {
     }
     y -= 10
     if (amendmentLines.isNotEmpty()) {
-      line("F1", 10, "AMENDMENTS", step = 16)
+      line("F1", 10, labels.getValue("amendments"), step = 16)
       amendmentLines.take(8).forEach { line("F2", 10, it, step = 14) }
     }
     text.append("BT /F2 8 Tf $MARGIN 30 Td (${esc(footer)}) Tj ET\n")

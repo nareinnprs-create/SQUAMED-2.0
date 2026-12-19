@@ -35,6 +35,8 @@ export function createHttpAuthClient({ baseURL, fetchFn }: HttpAuthClientOptions
     switch (raw.status) {
       case 'MFA_REQUIRED':
         return { step: 'mfa_required', mfaToken: raw.mfaToken ?? '' };
+      case 'MFA_ENROLLMENT_REQUIRED':
+        return { step: 'mfa_enrollment_required', mfaToken: raw.mfaToken ?? '' };
       case 'SUCCESS':
         if (!raw.user || !raw.accessToken || !raw.refreshToken) {
           return { step: 'invalid_credentials' };
@@ -58,6 +60,39 @@ export function createHttpAuthClient({ baseURL, fetchFn }: HttpAuthClientOptions
     async verifyMfa(mfaToken, code) {
       const data = await post('/mfa/verify', { mfaToken, code });
       return mapLogin(data);
+    },
+    async ssoCallback(code, params) {
+      const data = await post(`/auth/sso/${encodeURIComponent(code)}/callback`, params);
+      return mapLogin(data);
+    },
+    async ldapLogin(code, username, password) {
+      const data = await post(`/auth/sso/${encodeURIComponent(code)}/ldap-login`, { username, password });
+      return mapLogin(data);
+    },
+    async beginMfaEnrollment(mfaToken) {
+      const response = await fetcher(`${baseURL}/auth/mfa/enroll`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mfaToken }),
+      });
+      if (!response.ok) throw new Error(`MFA enrollment failed: ${response.status}`);
+      const json = (await response.json()) as { data: { otpAuthUrl: string; secret: string } };
+      return json.data;
+    },
+    async confirmMfaEnrollment(mfaToken, code) {
+      const response = await fetcher(`${baseURL}/auth/mfa/enroll/confirm`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mfaToken, code }),
+      });
+      if (!response.ok) throw new Error(`MFA enrollment failed: ${response.status}`);
+      const json = (await response.json()) as {
+        data: { enabled: boolean; recoveryCodes: string[]; login: AuthResponse };
+      };
+      return {
+        result: mapLogin(json.data.login),
+        recoveryCodes: json.data.recoveryCodes ?? [],
+      };
     },
     async refresh(refreshToken) {
       const data = await post('/refresh', { refreshToken });

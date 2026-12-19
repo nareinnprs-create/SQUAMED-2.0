@@ -20,6 +20,7 @@ import type { BadgeVariant } from '@squamed/ui';
 import { useApi } from '../../../../lib/use-api';
 import { useShellStore } from '@/lib/shell-store';
 import { Can } from '@/components/can';
+import { PatientCardModal } from '../PatientCardModal';
 
 interface Allergy {
   id: string;
@@ -150,6 +151,7 @@ export default function PatientDetailPage() {
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [photoObjectUrl, setPhotoObjectUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [cardOpen, setCardOpen] = useState(false);
   const photoInputRef = useRef<HTMLInputElement | null>(null);
   const setPatientContext = useShellStore((state) => state.setPatient);
 
@@ -396,6 +398,11 @@ export default function PatientDetailPage() {
         description="Patient demographics and clinical records."
         actions={
           <>
+            <Can anyOf="patient:print:card">
+              <Button variant="outline" onClick={() => setCardOpen(true)}>
+                Print patient card
+              </Button>
+            </Can>
             <Button variant="outline" onClick={() => router.push(`/patients/${params.id}/journey`)}>
               Journey
             </Button>
@@ -888,6 +895,8 @@ export default function PatientDetailPage() {
           />
         </Stack>
       </Modal>
+
+      <PatientCardModal apiFetch={apiFetch} patientId={cardOpen ? id : null} onClose={() => setCardOpen(false)} />
     </div>
   );
 }

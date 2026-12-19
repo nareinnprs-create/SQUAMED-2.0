@@ -69,6 +69,10 @@ class MockAudit(
   @Column(name = "max_score") var maxScore: Int? = null,
   @Column(name = "findings", columnDefinition = "text") var findings: String? = null,
   @Column(name = "completed_at") var completedAt: Instant? = null,
+  @Column(name = "inspector", length = 160) var inspector: String? = null,
+  @Column(name = "closure_status", nullable = false, length = 20) var closureStatus: String = "OPEN",
+  @Column(name = "closed_at") var closedAt: Instant? = null,
+  @Column(name = "closure_notes", columnDefinition = "text") var closureNotes: String? = null,
 ) : BaseEntity()
 
 @Entity
@@ -82,6 +86,11 @@ class MockAuditItem(
   @Column(name = "score", nullable = false) var score: Int = 0,
   @Column(name = "finding", length = 800) var finding: String? = null,
   @Column(name = "action", length = 800) var action: String? = null,
+  @Column(name = "capa_id") var capaId: UUID? = null,
+  @Column(name = "closure_status", nullable = false, length = 20) var closureStatus: String = "OPEN",
+  @Column(name = "closed_at") var closedAt: Instant? = null,
+  @Column(name = "verified_by") var verifiedBy: UUID? = null,
+  @Column(name = "verified_at") var verifiedAt: Instant? = null,
 ) : BaseEntity()
 
 @Entity
@@ -145,4 +154,34 @@ class RegulatoryPack(
   @Column(name = "submitted_at") var submittedAt: Instant? = null,
   @Column(name = "reference_no", length = 120) var referenceNo: String? = null,
   @Column(name = "notes", length = 600) var notes: String? = null,
+) : BaseEntity()
+
+@Entity
+@Table(name = "nabh_indicator_value", schema = "qms")
+class NabhIndicatorValue(
+  @Column(name = "hospital_id", nullable = false) var hospitalId: UUID,
+  @Column(name = "indicator_code", nullable = false, length = 60) var indicatorCode: String,
+  @Column(name = "indicator_name", nullable = false, length = 255) var indicatorName: String,
+  @Column(name = "period", nullable = false, length = 20) var period: String,
+  @Column(name = "target", nullable = false) var target: BigDecimal = BigDecimal.ZERO,
+  @Column(name = "actual", nullable = false) var actual: BigDecimal = BigDecimal.ZERO,
+  @Column(name = "status", nullable = false, length = 20) var status: String = "ON_TRACK",
+  @Column(name = "basis", length = 600) var basis: String? = null,
+  @Column(name = "source_data", columnDefinition = "text") var sourceData: String? = null,
+  @Column(name = "computed_at", nullable = false) var computedAt: Instant = Instant.now(),
+) : BaseEntity()
+
+@Entity
+@Table(name = "nabh_evidence", schema = "qms")
+class NabhEvidence(
+  @Column(name = "hospital_id", nullable = false) var hospitalId: UUID,
+  @Column(name = "indicator_code", length = 60) var indicatorCode: String? = null,
+  @Column(name = "source_type", nullable = false, length = 40) var sourceType: String,
+  @Column(name = "source_id") var sourceId: UUID? = null,
+  @Column(name = "title", nullable = false, length = 255) var title: String,
+  @Column(name = "detail", columnDefinition = "text") var detail: String? = null,
+  @Column(name = "period", length = 30) var period: String? = null,
+  @Column(name = "file_ref", length = 400) var fileRef: String? = null,
+  @Column(name = "status", nullable = false, length = 20) var status: String = "VALID",
+  @Column(name = "captured_at", nullable = false) var capturedAt: Instant = Instant.now(),
 ) : BaseEntity()

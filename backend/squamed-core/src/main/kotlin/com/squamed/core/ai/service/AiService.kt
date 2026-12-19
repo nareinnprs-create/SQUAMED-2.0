@@ -170,6 +170,7 @@ class AiService(
     principal: SquamedPrincipal,
     hospitalId: UUID?,
     locale: String? = null,
+    structured: Boolean = false,
   ): AiReply {
     val started = Instant.now()
     val hid = hospitalId ?: throw IllegalArgumentException("AI_HOSPITAL_REQUIRED")
@@ -192,14 +193,25 @@ class AiService(
     val intent = intentService.parse(redaction.text, hospitalId)
     requireScope(principal, intent)
     val completion =
-      provider.complete(
-        model = model,
-        systemPrompt = withLanguage(agent.systemPrompt, locale),
-        messages = listOf(AiChatMessage("user", redaction.text)),
-        intent = intent,
-        userMessage = redaction.text,
-        hospitalId = hospitalId,
-      )
+      if (structured) {
+        provider.completeStructured(
+          model = model,
+          systemPrompt = withLanguage(agent.systemPrompt, locale) + " Return only valid JSON.",
+          messages = listOf(AiChatMessage("user", redaction.text)),
+          intent = intent,
+          userMessage = redaction.text,
+          hospitalId = hospitalId,
+        )
+      } else {
+        provider.complete(
+          model = model,
+          systemPrompt = withLanguage(agent.systemPrompt, locale),
+          messages = listOf(AiChatMessage("user", redaction.text)),
+          intent = intent,
+          userMessage = redaction.text,
+          hospitalId = hospitalId,
+        )
+      }
     val latency = Instant.now().toEpochMilli() - started.toEpochMilli()
     val tokens = completion.promptTokens + completion.completionTokens
     val cost =
@@ -225,6 +237,8 @@ class AiService(
           completionTokens = completion.completionTokens,
           costUsd = cost,
           redacted = redaction.redacted,
+          modelVersion = model.modelName ?: model.name,
+          reviewStatus = "NOT_REVIEWED",
         ),
       )
     return AiReply(
@@ -361,14 +375,11 @@ class AiService(
     systemPrompt: String?,
     locale: String?,
   ): String? {
-    val language =
-      when {
-        locale == null -> null
-        locale.lowercase().startsWith("hi") -> "Hindi (Devanagari script)"
-        locale.lowercase().startsWith("ta") -> "Tamil"
-        else -> null
-      } ?: return systemPrompt
-    return "${systemPrompt ?: ""} Always answer in $language, keeping drug names, codes and numbers as they are."
+    if (locale == null) return systemPrompt
+    val code = IndianLanguages.normalize(locale)
+    if (code == "en") return systemPrompt
+    val language = IndianLanguages.name(code)
+    return "${systemPrompt ?: ""} Always answer in $language (locale=$code), keeping drug names, codes and numbers as they are."
   }
 
   private fun resolveModel(agentModelId: UUID?): ModelConfig {

@@ -104,6 +104,9 @@ data class AiIncidentRequest(
   val severity: String,
   val summary: String,
   val detail: String? = null,
+  val modelKey: String? = null,
+  val modelVersion: String? = null,
+  val outputId: UUID? = null,
 )
 
 data class AiIncidentUpdateRequest(
@@ -216,6 +219,26 @@ class AiController(
     @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ApiResponse<AiCommandOutput> = ApiResponse.ok(aiService.command(req.query, principal, tenantResolver.pinOrDefault(principal, null)))
 
+  // Structured (JSON) output through the provider abstraction; echo/local fallback still applies.
+  @PostMapping("/chat/structured")
+  @RequiresPermission("ai:chat:agent")
+  fun chatStructured(
+    @RequestBody req: AiChatRequest,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<AiReply> {
+    val userMessage = req.messages.lastOrNull { it.role == "user" }?.content ?: ""
+    return ApiResponse.ok(
+      aiService.generate(
+        req.agentCode,
+        userMessage,
+        principal,
+        tenantResolver.pinOrDefault(principal, null),
+        req.locale,
+        structured = true,
+      ),
+    )
+  }
+
   @PostMapping("/chat/stream")
   @RequiresPermission("ai:chat:agent")
   fun chatStream(
@@ -278,6 +301,9 @@ class AiController(
           "tokensUsed" to log.tokensUsed,
           "costUsd" to log.costUsd,
           "redacted" to log.redacted,
+          "modelVersion" to log.modelVersion,
+          "confidence" to log.confidence,
+          "reviewStatus" to log.reviewStatus,
           "createdAt" to log.createdAt,
         )
       },
@@ -505,6 +531,9 @@ class AiController(
         req.summary,
         req.detail,
         principal.userId,
+        req.modelKey,
+        req.modelVersion,
+        req.outputId,
       ),
     )
 

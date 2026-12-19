@@ -274,6 +274,7 @@ class HrLeaveService(
 class HrAttendanceService(
   private val attendanceRepository: AttendanceRepository,
   private val employeeRepository: EmployeeRepository,
+  private val shiftRepository: ShiftRepository,
 ) {
   @Transactional
   fun record(
@@ -289,6 +290,14 @@ class HrAttendanceService(
     dto.checkInAt?.let { record.checkInAt = it }
     dto.checkOutAt?.let { record.checkOutAt = it }
     dto.status?.let { record.status = it.trim().uppercase() }
+    if (dto.wardId != null) record.wardId = dto.wardId
+    if (record.rosterId == null) {
+      shiftRepository.findFirstByHospitalIdAndEmployeeIdAndShiftDate(hospitalId, dto.employeeId, dto.workDate)?.let { shift ->
+        record.rosterId = shift.rosterId
+        record.shiftId = shift.id
+        if (record.wardId == null) record.wardId = shift.wardId
+      }
+    }
     record.updatedBy = actorId
     return AttendanceView.from(attendanceRepository.save(record))
   }
@@ -305,6 +314,7 @@ class HrAttendanceService(
         employeeId = dto.employeeId,
         workDate = dto.workDate ?: LocalDate.now(),
         checkInAt = dto.at ?: Instant.now(),
+        wardId = dto.wardId,
       ),
       actorId,
     )
@@ -321,6 +331,7 @@ class HrAttendanceService(
         employeeId = dto.employeeId,
         workDate = dto.workDate ?: LocalDate.now(),
         checkOutAt = dto.at ?: Instant.now(),
+        wardId = dto.wardId,
       ),
       actorId,
     )

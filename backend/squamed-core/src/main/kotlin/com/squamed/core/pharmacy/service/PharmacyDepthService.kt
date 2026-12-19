@@ -1,5 +1,6 @@
 package com.squamed.core.pharmacy.service
 
+import com.squamed.core.masterdata.repository.DrugRepository
 import com.squamed.core.pharmacy.api.AutoReorderRuleDto
 import com.squamed.core.pharmacy.api.AutoReorderRuleView
 import com.squamed.core.pharmacy.api.ColdChainCreateDto
@@ -56,6 +57,8 @@ class PharmacyDepthService(
   private val dispensationRepository: DispensationRepository,
   private val stockLedgerRepository: StockLedgerRepository,
   private val reorderProposalRepository: ReorderProposalRepository,
+  private val billingLinkService: BillingLinkService,
+  private val drugRepository: DrugRepository,
 ) {
   // ---- IPD medication orders ----
   @Transactional(readOnly = true)
@@ -95,6 +98,11 @@ class PharmacyDepthService(
           quantity = dto.quantity,
           prescribedBy = actorId,
           notes = dto.notes,
+          ward = dto.ward?.trim()?.ifEmpty { null },
+          binCode = dto.binCode?.trim()?.ifEmpty { null },
+          prescriptionNumber = dto.prescriptionNumber,
+          prescriberName = dto.prescriberName,
+          prescriberRegNo = dto.prescriberRegNo,
         ).also { it.createdBy = actorId },
       )
     return IpdMedicationOrderView.from(saved)
@@ -124,11 +132,24 @@ class PharmacyDepthService(
     val order = ipdOrderRepository.findByIdAndHospitalId(id, hospitalId) ?: throw IllegalArgumentException("IPD_ORDER_NOT_FOUND")
     if (order.status != "VERIFIED") throw IllegalStateException("IPD_ORDER_NOT_VERIFIED")
     val drugId = order.drugId ?: throw IllegalArgumentException("IPD_ORDER_DRUG_REQUIRED")
-    val candidates = pharmacyStockRepository.findByDrugId(drugId).filter { it.hospitalId == hospitalId && it.isActive && it.quantityOnHand >= order.quantity }
+    val today = java.time.LocalDate.now()
+    val allCandidates =
+      pharmacyStockRepository.findByDrugId(drugId).filter {
+        it.hospitalId == hospitalId && it.isActive && it.quantityOnHand >= order.quantity &&
+          (it.expiryDate == null || it.expiryDate!!.isAfter(today))
+      }
+    val wardCandidates =
+      if (order.ward != null) {
+        allCandidates.filter { it.ward == order.ward && (order.binCode == null || it.binCode == order.binCode) }
+      } else {
+        allCandidates.filter { it.ward == null }
+      }
+    val candidates = if (wardCandidates.isNotEmpty()) wardCandidates else allCandidates
     val stock = candidates.minByOrNull { it.expiryDate ?: java.time.LocalDate.MAX } ?: throw IllegalStateException("INSUFFICIENT_STOCK")
     stock.quantityOnHand -= order.quantity
     stock.updatedBy = actorId
     val savedStock = pharmacyStockRepository.saveAndFlush(stock)
+    val lineTotal = savedStock.unitPrice.multiply(BigDecimal.valueOf(order.quantity.toLong())).setScale(2, java.math.RoundingMode.HALF_UP)
     val dispensation =
       dispensationRepository.save(
         Dispensation(
@@ -141,12 +162,17 @@ class PharmacyDepthService(
           dispensedBy = actorId,
           dispensedAt = Instant.now(),
           unitPrice = savedStock.unitPrice,
-          totalPrice = savedStock.unitPrice.multiply(BigDecimal.valueOf(order.quantity.toLong())),
+          totalPrice = lineTotal,
           notes = "IPD order ${order.id}",
           stockId = savedStock.id,
           batchNumber = savedStock.batchNumber,
           expiryDate = savedStock.expiryDate,
           schedule = savedStock.schedule,
+          prescriptionNumber = order.prescriptionNumber,
+          prescriberName = order.prescriberName,
+          prescriberRegNo = order.prescriberRegNo,
+          barcode = savedStock.barcode,
+          isJanAushadhi = order.drugId?.let { drugRepository.findById(it).orElse(null)?.isJanAushadhi } ?: false,
         ).also { it.createdBy = actorId },
       )
     stockLedgerRepository.save(
@@ -166,10 +192,62 @@ class PharmacyDepthService(
     order.status = "DISPENSED"
     order.dispensedBy = actorId
     order.dispensedAt = Instant.now()
+    order.unitPrice = savedStock.unitPrice
+    order.totalPrice = lineTotal
     order.updatedBy = actorId
     dispensation.id?.let { order.notes = listOfNotNull(order.notes, "dispensation=$it").joinToString("; ") }
+    postIpdOrderCharge(order, savedStock, hospitalId, actorId)
     val saved = ipdOrderRepository.save(order)
     return IpdMedicationOrderView.from(saved)
+  }
+
+  private fun postIpdOrderCharge(
+    order: IpdMedicationOrder,
+    stock: com.squamed.core.pharmacy.domain.PharmacyStock,
+    hospitalId: UUID,
+    actorId: UUID?,
+  ) {
+    if (order.billed) return
+    val orderId = order.id ?: return
+    val unitPrice = if (order.unitPrice.signum() > 0) order.unitPrice else stock.unitPrice
+    val taxCategory = if (stock.gstRate >= BigDecimal("12")) "GOODS_GST_12" else "GOODS_GST_5"
+    val result =
+      billingLinkService.postCharge(
+        hospitalId = hospitalId,
+        patientId = order.patientId,
+        chargeCode = stock.drugCode,
+        chargeName = order.drugName,
+        category = "PHARMACY",
+        quantity = order.quantity,
+        unitPrice = unitPrice,
+        taxCategory = taxCategory,
+        hsnCode = stock.hsnCode,
+        referenceType = "ipd_medication_order",
+        referenceId = orderId,
+        actorId = actorId,
+      )
+    order.billed = true
+    order.chargeId = result.chargeId
+    order.invoiceId = result.invoiceId
+    order.billedAt = Instant.now()
+  }
+
+  @Transactional
+  fun billIpdOrder(
+    id: UUID,
+    hospitalId: UUID,
+    actorId: UUID?,
+  ): IpdMedicationOrderView {
+    val order = ipdOrderRepository.findByIdAndHospitalId(id, hospitalId) ?: throw IllegalArgumentException("IPD_ORDER_NOT_FOUND")
+    if (order.status != "DISPENSED") throw IllegalStateException("IPD_ORDER_NOT_DISPENSED")
+    if (order.billed) throw IllegalStateException("IPD_ORDER_ALREADY_BILLED")
+    val stock =
+      order.drugId?.let { drugId -> pharmacyStockRepository.findByDrugId(drugId).firstOrNull { it.hospitalId == hospitalId } }
+        ?: com.squamed.core.pharmacy.domain
+          .PharmacyStock(hospitalId = hospitalId, drugName = order.drugName)
+    postIpdOrderCharge(order, stock, hospitalId, actorId)
+    order.updatedBy = actorId
+    return IpdMedicationOrderView.from(ipdOrderRepository.save(order))
   }
 
   @Transactional

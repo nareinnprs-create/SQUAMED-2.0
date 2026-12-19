@@ -188,6 +188,24 @@ class EncounterController(
     @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ApiResponse<EncounterView> = ApiResponse.ok(encounterService.bookFollowUp(id, dto, principal))
 
+  @PatchMapping("/{id}/follow-up-plan")
+  @RequiresPermission("encounter:write:encounter")
+  @Transactional
+  fun updateFollowUpPlan(
+    @PathVariable id: UUID,
+    @RequestBody dto: FollowUpPlanDto,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<EncounterView> = ApiResponse.ok(encounterService.updateFollowUpPlan(id, dto, principal, principal.hospitalId))
+
+  // India prescription print: hospital header, doctor registration/qualification, generic/brand, Schedule H, follow-up.
+  @GetMapping("/{id}/prescription-print")
+  @RequiresPermission("encounter:read:encounter")
+  @Transactional(readOnly = true)
+  fun prescriptionPrint(
+    @PathVariable id: UUID,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<PrescriptionPrintView> = ApiResponse.ok(encounterService.prescriptionPrint(id, principal.hospitalId))
+
   @PostMapping("/{id}/diagnoses")
   @ResponseStatus(HttpStatus.CREATED)
   @RequiresPermission("clinical:write:diagnosis")

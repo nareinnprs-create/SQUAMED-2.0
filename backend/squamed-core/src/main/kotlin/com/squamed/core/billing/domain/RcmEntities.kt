@@ -77,6 +77,12 @@ class DoctorShareRule(
   var sharePct: BigDecimal,
   @Column(name = "tds_pct", nullable = false, precision = 5, scale = 2)
   var tdsPct: BigDecimal = BigDecimal("10"),
+  @Column(name = "consultant_gstin", length = 20)
+  var consultantGstin: String? = null,
+  @Column(name = "gst_rate_pct", nullable = false, precision = 5, scale = 2)
+  var gstRatePct: BigDecimal = BigDecimal.ZERO,
+  @Column(name = "gst_applicable", nullable = false)
+  var gstApplicable: Boolean = false,
   @Column(name = "is_active", nullable = false)
   var isActive: Boolean = true,
 ) : BaseEntity()
@@ -108,6 +114,22 @@ class DoctorPayout(
   var tdsAmountInr: BigDecimal = BigDecimal.ZERO,
   @Column(name = "net_payout_qar", nullable = false, precision = 12, scale = 2)
   var netPayoutInr: BigDecimal,
+  @Column(name = "source_type", nullable = false, length = 30)
+  var sourceType: String = "MANUAL",
+  @Column(name = "source_id")
+  var sourceId: UUID? = null,
+  @Column(name = "consultation_id")
+  var consultationId: UUID? = null,
+  @Column(name = "tds_section", nullable = false, length = 20)
+  var tdsSection: String = "194J",
+  @Column(name = "consultant_gstin", length = 20)
+  var consultantGstin: String? = null,
+  @Column(name = "gst_rate_pct", nullable = false, precision = 5, scale = 2)
+  var gstRatePct: BigDecimal = BigDecimal.ZERO,
+  @Column(name = "gst_amount_qar", nullable = false, precision = 12, scale = 2)
+  var gstAmountInr: BigDecimal = BigDecimal.ZERO,
+  @Column(name = "tds_record_id")
+  var tdsRecordId: UUID? = null,
   @Column(name = "status", nullable = false, length = 20)
   var status: String = "DRAFT",
   @Column(name = "approved_by")

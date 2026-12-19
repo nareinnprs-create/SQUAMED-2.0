@@ -44,4 +44,22 @@ interface PaymentRepository : JpaRepository<Payment, UUID> {
     @Param("from") from: Instant,
     @Param("to") to: Instant,
   ): List<Payment>
+
+  fun findByReceivedByAndReceivedAtBetweenOrderByReceivedAtAsc(
+    receivedBy: UUID,
+    from: Instant,
+    to: Instant,
+  ): List<Payment>
+
+  @Query(
+    "select p from Payment p, com.squamed.core.billing.domain.Invoice i " +
+      "where i.id = p.invoiceId and i.hospitalId = :hid and p.receivedBy = :cashierId " +
+      "and p.receivedAt >= :from and p.receivedAt <= :to order by p.receivedAt asc",
+  )
+  fun findByCashierForHospital(
+    @Param("hid") hospitalId: UUID,
+    @Param("cashierId") cashierId: UUID,
+    @Param("from") from: Instant,
+    @Param("to") to: Instant,
+  ): List<Payment>
 }

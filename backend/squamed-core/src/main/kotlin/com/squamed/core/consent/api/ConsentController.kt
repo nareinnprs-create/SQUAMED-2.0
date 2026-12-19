@@ -5,6 +5,8 @@ import com.squamed.core.common.tenant.TenantResolver
 import com.squamed.core.consent.service.ConsentService
 import com.squamed.core.identity.security.RequiresPermission
 import com.squamed.core.identity.security.SquamedPrincipal
+import org.springframework.http.MediaType
+import org.springframework.http.ResponseEntity
 import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.transaction.annotation.Transactional
 import org.springframework.web.bind.annotation.GetMapping
@@ -113,6 +115,18 @@ class ConsentController(
     @RequestParam(name = "patientId") patientId: UUID,
     @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ApiResponse<List<ConsentView>> = ApiResponse.ok(consentService.listForPatient(patientId, tenantResolver.pin(principal, null)))
+
+  @GetMapping("/{id}/print", produces = [MediaType.TEXT_HTML_VALUE])
+  @RequiresPermission("consent:manage:print")
+  @Transactional
+  fun printConsent(
+    @PathVariable id: UUID,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ResponseEntity<String> =
+    ResponseEntity
+      .ok()
+      .contentType(MediaType.parseMediaType("text/html;charset=UTF-8"))
+      .body(consentService.signedCopyHtml(id, tenantResolver.pin(principal, null)))
 
   @GetMapping("/{id}")
   @RequiresPermission("consent:manage:consent")

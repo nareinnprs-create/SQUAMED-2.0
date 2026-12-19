@@ -153,7 +153,18 @@ class PortalController(
   fun subscribePush(
     @RequestBody dto: PortalPushSubscribeDto,
     @AuthenticationPrincipal principal: SquamedPrincipal,
-  ): ApiResponse<PortalPushSubscriptionView> = ApiResponse.ok(portalService.subscribePush(principal.userId, dto.endpoint, dto.p256dh, dto.auth))
+  ): ApiResponse<PortalPushSubscriptionView> =
+    ApiResponse.ok(
+      portalService.subscribePush(
+        principal.userId,
+        dto.endpoint,
+        dto.p256dh,
+        dto.auth,
+        dto.platform,
+        dto.deviceName,
+        dto.userAgent,
+      ),
+    )
 
   @GetMapping("/push/subscriptions")
   @RequiresPermission("portal:read:self")

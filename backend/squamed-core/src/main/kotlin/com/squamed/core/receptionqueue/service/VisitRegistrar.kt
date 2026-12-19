@@ -18,7 +18,6 @@ import com.squamed.core.receptionqueue.repository.VisitRegistrationRepository
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.math.BigDecimal
-import java.time.Duration
 import java.time.Instant
 import java.time.Year
 import java.util.UUID
@@ -31,6 +30,7 @@ class VisitRegistrar(
   private val consultReceiptRepository: ConsultReceiptRepository,
   private val patientRecordRepository: PatientRecordRepository,
   private val notificationEventService: com.squamed.core.notification.service.NotificationEventService,
+  private val opdFeeService: OpdFeeService,
 ) {
   private fun patientName(patientId: UUID): String? =
     patientRecordRepository.findById(patientId).orElse(null)?.let { p ->
@@ -44,17 +44,18 @@ class VisitRegistrar(
     hospitalId: UUID,
   ): VisitCreateResult {
     val now = Instant.now()
-    // India: a follow-up within seven days of the patient's last visit is free. Outside the window it
-    // is a new consultation and is charged.
-    val priorVisit =
-      if ((dto.visitType ?: "outpatient").equals("follow-up", ignoreCase = true)) {
-        visitRegistrationRepository
-          .findByPatientId(patientId)
-          .filter { it.createdAt != null && it.createdAt!!.isAfter(now.minus(Duration.ofDays(7))) }
-          .maxByOrNull { it.createdAt!! }
-      } else {
-        null
-      }
+    // V266 India OPD fee logic: new-case vs old-case/case-paper fee, department/doctor-specific rules
+    // and the follow-up waiver window (kept compatible with the earlier 7-day free follow-up).
+    val feeQuote =
+      opdFeeService.quote(
+        patientId = patientId,
+        hospitalId = hospitalId,
+        departmentId = dto.departmentId,
+        doctorId = dto.doctorId,
+        visitType = dto.visitType,
+        requestedCaseType = dto.caseType,
+        now = now,
+      )
     val visit =
       visitRegistrationRepository.save(
         VisitRegistration(
@@ -71,8 +72,14 @@ class VisitRegistrar(
           source = dto.source ?: "walk-in",
           registrationStartedAt = now,
           registeredAt = if (dto.registered == true) now else null,
-          feeWaived = priorVisit != null,
-          followUpOf = priorVisit?.id,
+          feeWaived = feeQuote.feeWaived,
+          followUpOf = feeQuote.followUpOf,
+          caseType = feeQuote.caseType,
+          consultationFeeInr = feeQuote.consultationFeeInr,
+          casePaperFeeInr = feeQuote.casePaperFeeInr,
+          totalFeeInr = feeQuote.totalFeeInr,
+          feeRuleId = feeQuote.feeRuleId,
+          opdSessionId = dto.opdSessionId,
         ),
       )
     val visitId = visit.id ?: throw IllegalStateException("VISIT_ID_MISSING")
@@ -88,6 +95,17 @@ class VisitRegistrar(
           servicePointId = null,
           departmentId = dto.departmentId,
           doctorId = dto.doctorId,
+          opdSessionId = dto.opdSessionId,
+          hospitalId = hospitalId,
+        )
+      } else {
+        null
+      }
+    val receipt =
+      if (dto.collectFee == true && !feeQuote.feeWaived && feeQuote.totalFeeInr > BigDecimal.ZERO) {
+        issueReceipt(
+          visitId = visitId,
+          dto = ConsultReceiptIssueDto(amountInr = feeQuote.totalFeeInr, mode = dto.paymentMode ?: "cash"),
           hospitalId = hospitalId,
         )
       } else {
@@ -104,7 +122,7 @@ class VisitRegistrar(
           "visitType" to visit.visitType,
         ),
     )
-    return VisitCreateResult(visit = VisitDto.from(visit, displayName), queueEntry = queueEntry)
+    return VisitCreateResult(visit = VisitDto.from(visit, displayName), queueEntry = queueEntry, receipt = receipt)
   }
 
   @Transactional(readOnly = true)

@@ -8,7 +8,9 @@ import { DpdpOperationsPanel } from './dpdp-operations-panel';
 import { NabhPanel } from './nabh-panel';
 import { StatutoryExtraPanel } from './statutory-extra-panel';
 import { QmsDepthPanel } from './qms-depth-panel';
+import { StatutoryWorkflowPanel } from './statutory-workflow-panel';
 import { Can } from '@/components/can';
+import { PatientPicker, type PatientOption } from '@/components/patient-picker';
 import { Button, ContentPanel, Input, PageHeader, Select, Stack, StatusIndicator, Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
   t,
 } from '@squamed/ui';
@@ -37,12 +39,13 @@ type Tab =
   | 'fire-safety'
   | 'organ-donation'
   | 'trends'
-  | 'regulatory-packs';
+  | 'regulatory-packs'
+  | 'statutory-workflow';
 
 const QMS_TABS: Tab[] = ['indicators', 'incidents', 'capa', 'audits', 'meetings', 'risks', 'trends', 'regulatory-packs', 'nabh'];
 const STATUTORY_TABS: Tab[] = ['mlc', 'births', 'deaths', 'bmw', 'idsp', 'schedule-h', 'pcpndt', 'radiation', 'clinical-establishment', 'ndps', 'fire-safety', 'organ-donation'];
 const EXTRA_TABS: Tab[] = ['pcpndt', 'radiation', 'clinical-establishment', 'ndps', 'fire-safety', 'organ-donation'];
-const NEW_PANEL_TABS: Tab[] = ['consent', 'dpdp-ops', 'nabh', 'trends', 'regulatory-packs', ...EXTRA_TABS];
+const NEW_PANEL_TABS: Tab[] = ['consent', 'dpdp-ops', 'nabh', 'trends', 'regulatory-packs', 'statutory-workflow', ...EXTRA_TABS];
 
 const TAB_LABELS: Record<Tab, string> = {
   indicators: 'Quality indicators (NABH)',
@@ -68,6 +71,7 @@ const TAB_LABELS: Record<Tab, string> = {
   'organ-donation': 'Organ donation register',
   trends: 'Incident trends & CAPA depth',
   'regulatory-packs': 'Regulatory submission packs',
+  'statutory-workflow': 'Licences, inspection pack, BMW & transplant workflow',
 };
 
 const STATUTORY_CONFIG: Record<
@@ -77,6 +81,7 @@ const STATUTORY_CONFIG: Record<
     columns: Array<[string, string]>;
     fields: Array<[string, string]>;
     printPath?: (id: string) => string;
+    municipalPath?: (id: string) => string;
   }
 > = {
   mlc: {
@@ -85,14 +90,16 @@ const STATUTORY_CONFIG: Record<
       ['caseNumber', 'Case'],
       ['policeStation', 'Police station'],
       ['injuryType', 'Injury'],
+      ['policeIntimationStatus', 'Police intimation'],
       ['status', 'Status'],
     ],
     fields: [
-      ['patientId', 'Patient id'],
+      ['patientId', 'Patient'],
       ['policeStation', 'Police station'],
       ['firNumber', 'FIR number'],
       ['broughtBy', 'Brought by'],
       ['injuryType', 'Injury type'],
+      ['department', 'Department'],
     ],
     printPath: (id) => `/statutory/mlc/${id}/intimation`,
   },
@@ -103,14 +110,20 @@ const STATUTORY_CONFIG: Record<
       ['babySex', 'Sex'],
       ['weightGrams', 'Weight (g)'],
       ['deliveryType', 'Delivery'],
+      ['municipalStatus', 'Municipal reporting'],
     ],
     fields: [
-      ['motherPatientId', 'Mother patient id'],
+      ['motherPatientId', 'Mother'],
       ['babySex', 'Baby sex (male/female)'],
+      ['babyName', 'Baby name'],
+      ['motherName', 'Mother name'],
+      ['fatherName', 'Father name'],
+      ['placeOfBirth', 'Place of birth'],
       ['weightGrams', 'Weight (g)'],
       ['deliveryType', 'Delivery type'],
     ],
     printPath: (id) => `/statutory/births/${id}/certificate`,
+    municipalPath: (id) => `/statutory/births/${id}/municipal-report`,
   },
   deaths: {
     path: '/statutory/deaths',
@@ -118,13 +131,19 @@ const STATUTORY_CONFIG: Record<
       ['registrationNumber', 'Registration'],
       ['immediateCause', 'Immediate cause'],
       ['manner', 'Manner'],
+      ['municipalStatus', 'Municipal reporting'],
     ],
     fields: [
-      ['patientId', 'Patient id'],
+      ['patientId', 'Patient'],
       ['immediateCause', 'Immediate cause'],
+      ['antecedentCause', 'Antecedent cause'],
       ['manner', 'Manner'],
+      ['ageAtDeath', 'Age at death'],
+      ['sex', 'Sex'],
+      ['placeOfDeath', 'Place of death'],
     ],
     printPath: (id) => `/statutory/deaths/${id}/certificate`,
+    municipalPath: (id) => `/statutory/deaths/${id}/municipal-report`,
   },
   bmw: {
     path: '/statutory/bmw',
@@ -148,8 +167,13 @@ const STATUTORY_CONFIG: Record<
       ['notes', 'Notes'],
     ],
     fields: [
-      ['patientId', 'Patient id'],
+      ['patientId', 'Patient'],
       ['diseaseCode', 'Disease code'],
+      ['patientName', 'Patient name'],
+      ['age', 'Age'],
+      ['sex', 'Sex'],
+      ['address', 'Address'],
+      ['facilityCode', 'Facility code'],
       ['notes', 'Notes'],
     ],
   },
@@ -202,6 +226,7 @@ export function QualityWorkspace({
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [form, setForm] = useState<Record<string, string>>({});
+  const [pickedPatients, setPickedPatients] = useState<Record<string, PatientOption | null>>({});
   const [incidentEdit, setIncidentEdit] = useState<Record<string, string>>({});
   const [meetingEdit, setMeetingEdit] = useState<Record<string, string>>({});
   const [auditFindings, setAuditFindings] = useState('');
@@ -260,6 +285,7 @@ export function QualityWorkspace({
 
   useEffect(() => {
     setForm({});
+    setPickedPatients({});
     setSelectedIncidentId('');
     setSelectedMeetingId('');
     setSelectedAuditId('');
@@ -284,6 +310,24 @@ export function QualityWorkspace({
     if (!statutory) return;
     await run(() => apiFetch(statutory.path, { method: 'POST', body: JSON.stringify(cleanForm(form)) }), `Entry filed in ${TAB_LABELS[tab]}`);
     setForm({});
+    setPickedPatients({});
+  }
+
+  async function printReport(path: string, filename: string) {
+    if (!apiFetchRaw) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const blob = await (await apiFetchRaw(path)).blob();
+      const url = URL.createObjectURL(blob);
+      const win = window.open(url, '_blank');
+      if (!win) triggerDownload(blob, filename);
+      setNotice('Printable report generated.');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to generate printable report');
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function exportCsv() {
@@ -301,12 +345,13 @@ export function QualityWorkspace({
     }
   }
 
-  async function printStatutory(row: Row) {
-    if (!apiFetchRaw || !statutory?.printPath) return;
+  async function printStatutory(row: Row, path?: string) {
+    const target = path ?? statutory?.printPath?.(String(row.id));
+    if (!apiFetchRaw || !target) return;
     setBusy(true);
     setError(null);
     try {
-      const response = await apiFetchRaw(statutory.printPath(String(row.id)));
+      const response = await apiFetchRaw(target);
       const blob = await response.blob();
       const url = URL.createObjectURL(blob);
       const win = window.open(url, '_blank');
@@ -427,9 +472,16 @@ export function QualityWorkspace({
     }
     if (isStatutory && statutory?.printPath) {
       return (
-        <Button variant="outline" loading={busy} onClick={() => void printStatutory(row)}>
-          Print
-        </Button>
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+          <Button variant="outline" loading={busy} onClick={() => void printStatutory(row)}>
+            Print
+          </Button>
+          {statutory.municipalPath ? (
+            <Button variant="outline" loading={busy} onClick={() => void printStatutory(row, statutory.municipalPath?.(String(row.id)))}>
+              Municipal report
+            </Button>
+          ) : null}
+        </div>
       );
     }
     return null;
@@ -481,7 +533,8 @@ export function QualityWorkspace({
   };
 
   const columns = isStatutory && statutory ? statutory.columns : (qmsColumns[tab] ?? []);
-  const showActions = tab === 'incidents' || tab === 'capa' || tab === 'audits' || tab === 'meetings' || (isStatutory && Boolean(statutory?.printPath));
+  const showActions =
+    tab === 'incidents' || tab === 'capa' || tab === 'audits' || tab === 'meetings' || (isStatutory && Boolean(statutory?.printPath));
   const showIndicators = tab === 'indicators';
   const showExportCsv = isStatutory && !isExtraStatutory;
 
@@ -492,6 +545,16 @@ export function QualityWorkspace({
         description="Incidents, CAPA, audits, NABH indicators, committee meetings, MLC and statutory registers."
         actions={
           <div style={{ display: 'flex', gap: 8 }}>
+            {tab === 'mlc' && apiFetchRaw ? (
+              <Button variant="outline" loading={busy} onClick={() => void printReport('/statutory/mlc/register/html', 'mlc-register.html')}>
+                Print register
+              </Button>
+            ) : null}
+            {tab === 'idsp' && apiFetchRaw ? (
+              <Button variant="outline" loading={busy} onClick={() => void printReport('/statutory/idsp/weekly/html', 'idsp-weekly.html')}>
+                Print weekly report
+              </Button>
+            ) : null}
             {showExportCsv && apiFetchRaw ? (
               <Button variant="outline" loading={busy} onClick={() => void exportCsv()}>
                 {t('Export CSV')}
@@ -518,7 +581,7 @@ export function QualityWorkspace({
           <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end', marginBottom: 12, flexWrap: 'wrap' }}>
             <div style={{ width: 260 }}>
               <Select label="Module" value={tab} onChange={(e) => setTab(e.target.value as Tab)}>
-                {[...QMS_TABS, ...STATUTORY_TABS, 'consent', 'dpdp-ops'].map((t) => (
+                {[...QMS_TABS, ...STATUTORY_TABS, 'consent', 'dpdp-ops', 'statutory-workflow'].map((t) => (
                   <option key={t} value={t}>
                     {TAB_LABELS[t as Tab]}
                   </option>
@@ -784,11 +847,29 @@ export function QualityWorkspace({
           {isStatutory && statutory && statutory.fields.length > 0 ? (
             <Can anyOf="qms:write:qms">
               <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end', flexWrap: 'wrap', marginBottom: 12 }}>
-                {statutory.fields.map(([key, label]) => (
-                  <div key={key} style={{ width: 240 }}>
-                    <Input label={label} value={form[key] ?? ''} onChange={(e) => setForm({ ...form, [key]: e.target.value })} />
-                  </div>
-                ))}
+                {statutory.fields.map(([key, label]) =>
+                  key === 'patientId' || key === 'motherPatientId' ? (
+                    <div key={key} style={{ width: 300 }}>
+                      <PatientPicker
+                        apiFetch={apiFetch}
+                        label={label}
+                        value={pickedPatients[key] ?? null}
+                        onSelect={(patient) => {
+                          setPickedPatients({ ...pickedPatients, [key]: patient });
+                          setForm({ ...form, [key]: patient.id });
+                        }}
+                        onClear={() => {
+                          setPickedPatients({ ...pickedPatients, [key]: null });
+                          setForm({ ...form, [key]: '' });
+                        }}
+                      />
+                    </div>
+                  ) : (
+                    <div key={key} style={{ width: 240 }}>
+                      <Input label={label} value={form[key] ?? ''} onChange={(e) => setForm({ ...form, [key]: e.target.value })} />
+                    </div>
+                  ),
+                )}
                 <Button loading={busy} onClick={() => void fileStatutory()}>
                   File entry
                 </Button>
@@ -800,10 +881,11 @@ export function QualityWorkspace({
             <StatusIndicator tone="information" label="Derived from dispensations of Schedule H / H1 / X drugs." />
           ) : null}
 
-          {tab === 'consent' ? <ConsentPanel apiFetch={apiFetch} /> : null}
+          {tab === 'consent' ? <ConsentPanel apiFetch={apiFetch} apiFetchRaw={apiFetchRaw} /> : null}
           {tab === 'dpdp-ops' ? <DpdpOperationsPanel apiFetch={apiFetch} /> : null}
-          {tab === 'nabh' ? <NabhPanel apiFetch={apiFetch} /> : null}
+          {tab === 'nabh' ? <NabhPanel apiFetch={apiFetch} apiFetchRaw={apiFetchRaw} /> : null}
           {tab === 'trends' || tab === 'regulatory-packs' ? <QmsDepthPanel apiFetch={apiFetch} /> : null}
+          {tab === 'statutory-workflow' ? <StatutoryWorkflowPanel apiFetch={apiFetch} apiFetchRaw={apiFetchRaw} /> : null}
           {isExtraStatutory ? <StatutoryExtraPanel apiFetch={apiFetch} apiFetchRaw={apiFetchRaw} register={tab} /> : null}
 
           {!isNewPanel && tab !== 'indicators' ? (

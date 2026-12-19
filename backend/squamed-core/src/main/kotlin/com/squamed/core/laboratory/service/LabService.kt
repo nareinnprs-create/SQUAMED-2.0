@@ -24,6 +24,7 @@ import com.squamed.core.laboratory.api.SpecimenCustodyView
 import com.squamed.core.laboratory.api.TatRowView
 import com.squamed.core.laboratory.domain.CriticalResult
 import com.squamed.core.laboratory.domain.CriticalResultAck
+import com.squamed.core.laboratory.domain.CriticalResultCommunication
 import com.squamed.core.laboratory.domain.LabOrder
 import com.squamed.core.laboratory.domain.LabReferenceRange
 import com.squamed.core.laboratory.domain.LabReport
@@ -32,7 +33,9 @@ import com.squamed.core.laboratory.domain.LabTestRequest
 import com.squamed.core.laboratory.domain.QcRun
 import com.squamed.core.laboratory.domain.SpecimenCustody
 import com.squamed.core.laboratory.repository.CriticalResultAckRepository
+import com.squamed.core.laboratory.repository.CriticalResultCommunicationRepository
 import com.squamed.core.laboratory.repository.CriticalResultRepository
+import com.squamed.core.laboratory.repository.LabCollectionCenterRepository
 import com.squamed.core.laboratory.repository.LabOrderRepository
 import com.squamed.core.laboratory.repository.LabReferenceRangeRepository
 import com.squamed.core.laboratory.repository.LabReportRepository
@@ -69,6 +72,8 @@ class LabService(
   private val hospitalRepository: HospitalRepository,
   private val eventPublisher: DomainEventPublisher,
   private val notificationEventService: com.squamed.core.notification.service.NotificationEventService,
+  private val collectionCenterRepository: LabCollectionCenterRepository,
+  private val criticalResultCommunicationRepository: CriticalResultCommunicationRepository,
 ) {
   /** Delta % change that blocks verification without an explicit override note (02.02 deviation closed in 02.03). */
   private val deltaBlockThresholdPct = 100.0
@@ -81,6 +86,32 @@ class LabService(
     hospitalId: UUID,
   ): LabOrderDetailView {
     val now = Instant.now()
+    val collectionMode = (
+      dto.collectionMode
+        ?.trim()
+        ?.uppercase()
+        ?.ifEmpty { null } ?: "CENTER"
+    )
+    if (collectionMode !in setOf("CENTER", "HOME")) throw IllegalArgumentException("LAB_COLLECTION_MODE_INVALID")
+    val center =
+      dto.collectionCenterId?.let { centerId ->
+        collectionCenterRepository.findByIdAndHospitalId(centerId, hospitalId)
+          ?: throw IllegalArgumentException("LAB_COLLECTION_CENTER_NOT_FOUND")
+      }
+    if (center != null && !center.isActive) throw IllegalArgumentException("LAB_COLLECTION_CENTER_INACTIVE")
+    val centerName =
+      center?.name
+        ?: dto.collectionCenterName
+          ?.trim()
+          ?.take(120)
+          ?.ifEmpty { null }
+    if (collectionMode == "CENTER" && dto.collectionCenterId != null && center == null) {
+      throw IllegalArgumentException("LAB_COLLECTION_CENTER_NOT_FOUND")
+    }
+    if (collectionMode == "HOME") {
+      if (dto.homeCollectionAddress.isNullOrBlank()) throw IllegalArgumentException("LAB_HOME_COLLECTION_ADDRESS_REQUIRED")
+      if (dto.homeCollectionAt == null) throw IllegalArgumentException("LAB_HOME_COLLECTION_TIME_REQUIRED")
+    }
     val saved =
       labOrderRepository.save(
         LabOrder(
@@ -94,6 +125,16 @@ class LabService(
           clinicalNote = dto.clinicalNote,
           orderedBy = dto.orderedBy,
           orderedAt = now,
+          collectionMode = collectionMode,
+          collectionCenterId = center?.id,
+          collectionCenterName = centerName,
+          homeCollectionAddress =
+            dto.homeCollectionAddress
+              ?.trim()
+              ?.take(400)
+              ?.ifEmpty { null },
+          homeCollectionAt = dto.homeCollectionAt,
+          homePhlebotomistId = dto.homePhlebotomistId,
         ),
       )
     val orderId = saved.id ?: throw IllegalStateException("LAB_ORDER_SAVE_FAILED")
@@ -413,6 +454,7 @@ class LabService(
         master.criticalHigh != null && value > master.criticalHigh!! -> "CRITICAL_HIGH"
         else -> return
       }
+    val now = Instant.now()
     val critical =
       criticalResultRepository.save(
         CriticalResult(
@@ -425,19 +467,56 @@ class LabService(
           resultValue = request.resultValue,
           criticality = criticality,
           slaMinutes = master.criticalSlaMinutes,
+          treatingConsultantId = labOrder.orderedBy,
+          consultantNotifiedAt = labOrder.orderedBy?.let { now },
         ),
       )
-    notificationEventService.notifyPatient(
-      patientId = labOrder.patientId,
-      hospitalId = critical.hospitalId,
-      templateCode = "critical_lab_alert",
-      variables =
-        mapOf(
-          "testName" to request.testName,
-          "resultValue" to (request.resultValue ?: ""),
-          "criticality" to criticality,
-        ),
+    val criticalId = critical.id ?: return
+    // Closed-loop documentation starts automatically: in-app alert to the ordering consultant and
+    // the patient channel notification, both recorded in the communication trail.
+    if (labOrder.orderedBy != null) {
+      criticalResultCommunicationRepository.save(
+        CriticalResultCommunication(
+          hospitalId = critical.hospitalId,
+          criticalResultId = criticalId,
+          recipientType = "CONSULTANT",
+          recipientId = labOrder.orderedBy,
+          channel = "IN_APP",
+          status = "NOTIFIED",
+          message = "Critical result ${request.testName}: ${request.resultValue ?: ""} ($criticality)",
+          attemptedBy = labOrder.orderedBy,
+          attemptedAt = now,
+        ).also { it.createdBy = labOrder.orderedBy },
+      )
+    }
+    val patientNotification =
+      notificationEventService.notifyPatient(
+        patientId = labOrder.patientId,
+        hospitalId = critical.hospitalId,
+        templateCode = "critical_lab_alert",
+        variables =
+          mapOf(
+            "testName" to request.testName,
+            "resultValue" to (request.resultValue ?: ""),
+            "criticality" to criticality,
+          ),
+      )
+    criticalResultCommunicationRepository.save(
+      CriticalResultCommunication(
+        hospitalId = critical.hospitalId,
+        criticalResultId = criticalId,
+        recipientType = "PATIENT",
+        recipientId = labOrder.patientId,
+        channel = "SMS",
+        status = if (patientNotification != null) "NOTIFIED" else "FAILED",
+        message = "Critical result ${request.testName}: ${request.resultValue ?: ""}",
+        attemptedBy = labOrder.orderedBy,
+        attemptedAt = now,
+        notes = if (patientNotification == null) "No patient contact channel configured" else "Notification ${patientNotification.id}",
+      ).also { it.createdBy = labOrder.orderedBy },
     )
+    if (patientNotification != null) critical.patientInformedAt = now
+    criticalResultRepository.save(critical)
   }
 
   /** Escalation read-evaluated from SLA: >=2x sla → level 2 (CMO), >=sla → level 1 (dept head), else 0. */
@@ -692,10 +771,13 @@ class LabService(
   fun publishReport(
     orderId: UUID,
     publishedBy: UUID?,
+    language: String = "en",
   ): LabReportView {
     val labOrder = findOrder(orderId)
     if (labOrder.resultStatus != "released") throw IllegalArgumentException("LAB_ORDER_NOT_RELEASED")
     val hospitalId = labOrder.hospitalId ?: throw IllegalStateException("LAB_ORDER_HOSPITAL_REQUIRED")
+    val normalizedLanguage = language.trim().lowercase().ifEmpty { "en" }
+    if (normalizedLanguage !in setOf("en", "hi", "ta")) throw IllegalArgumentException("LAB_REPORT_LANGUAGE_UNSUPPORTED")
     val nextVersion = (labReportRepository.findTopByLabOrderIdOrderByReportVersionDesc(orderId)?.reportVersion ?: 0) + 1
     val patient = patientRecordRepository.findById(labOrder.patientId).orElse(null)
     val hospitalName = hospitalRepository.findById(hospitalId).orElse(null)?.name ?: ""
@@ -727,6 +809,7 @@ class LabService(
         rows = rows,
         amendmentLines = amendmentLines,
         footer = "Report v$nextVersion - ${labOrder.orderNumber} - Squamed LIS",
+        language = normalizedLanguage,
       )
     val report =
       labReportRepository.save(
@@ -736,6 +819,7 @@ class LabService(
           reportVersion = nextVersion,
           storageKey = labReportStorage.upload(hospitalId, orderId, nextVersion, pdf),
           publishedBy = publishedBy,
+          language = normalizedLanguage,
         ),
       )
     custody(labOrder, "REPORT_PUBLISHED", publishedBy, "v$nextVersion")
@@ -797,15 +881,33 @@ class LabService(
     deliveredBy: UUID?,
     hospitalId: UUID?,
   ): LabReportView {
-    if (dto.via !in setOf("COUNTER", "APP")) throw IllegalArgumentException("DELIVERY_VIA_INVALID")
+    val via = dto.via.trim().uppercase()
+    if (via !in setOf("COUNTER", "APP", "PORTAL", "WHATSAPP", "EMAIL", "SMS")) {
+      throw IllegalArgumentException("DELIVERY_VIA_INVALID")
+    }
     val report = labReportRepository.findById(reportId).orElseThrow { IllegalArgumentException("LAB_REPORT_NOT_FOUND") }
     requireSameHospital(hospitalId, report.hospitalId)
     if (report.deliveredVia != null) throw IllegalArgumentException("REPORT_ALREADY_DELIVERED")
-    report.deliveredVia = dto.via
+    report.deliveredVia = via
+    report.deliveryChannel = via
     report.deliveredTo = dto.deliveredTo
     report.deliveredAt = Instant.now()
     val labOrder = findOrder(report.labOrderId)
-    custody(labOrder, "REPORT_DELIVERED", deliveredBy, "via ${dto.via}")
+    custody(labOrder, "REPORT_DELIVERED", deliveredBy, "via $via${dto.deliveredToName?.let { " to $it" } ?: ""}")
+    if (via in setOf("APP", "PORTAL", "WHATSAPP", "EMAIL", "SMS")) {
+      notificationEventService.notifyPatient(
+        patientId = labOrder.patientId,
+        hospitalId = labOrder.hospitalId,
+        templateCode = "lab_report_ready",
+        variables =
+          mapOf(
+            "orderNumber" to labOrder.orderNumber,
+            "language" to report.language,
+          ),
+        actorId = deliveredBy,
+        preferredChannel = if (via in setOf("WHATSAPP", "EMAIL", "SMS")) via.lowercase() else null,
+      )
+    }
     return LabReportView.from(report)
   }
 

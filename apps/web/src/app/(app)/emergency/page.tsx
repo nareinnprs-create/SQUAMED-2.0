@@ -7,7 +7,7 @@ import { useApi } from '../../../lib/use-api';
 import { EmergencyWorkspace } from './workspace';
 
 export default function EmergencyPage() {
-  const { apiFetch, isReady } = useApi();
+  const { apiFetch, apiFetchRaw, isReady } = useApi();
 
   if (!isReady) {
     return (
@@ -20,5 +20,5 @@ export default function EmergencyPage() {
     );
   }
 
-  return <EmergencyWorkspace apiFetch={apiFetch} />;
+  return <EmergencyWorkspace apiFetch={apiFetch} apiFetchRaw={apiFetchRaw} />;
 }

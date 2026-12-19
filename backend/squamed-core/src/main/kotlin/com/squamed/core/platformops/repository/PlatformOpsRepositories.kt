@@ -1,5 +1,6 @@
 package com.squamed.core.platformops.repository
 
+import com.squamed.core.platformops.domain.OpsAlertEval
 import com.squamed.core.platformops.domain.OpsAlertRule
 import com.squamed.core.platformops.domain.OpsAlertRunbook
 import com.squamed.core.platformops.domain.OpsApiVersion
@@ -12,6 +13,8 @@ import com.squamed.core.platformops.domain.OpsDevApiKey
 import com.squamed.core.platformops.domain.OpsDrConfig
 import com.squamed.core.platformops.domain.OpsErrorEvent
 import com.squamed.core.platformops.domain.OpsFeatureFlag
+import com.squamed.core.platformops.domain.OpsIncident
+import com.squamed.core.platformops.domain.OpsIncidentEvent
 import com.squamed.core.platformops.domain.OpsKmsRotation
 import com.squamed.core.platformops.domain.OpsListingVersion
 import com.squamed.core.platformops.domain.OpsMarketplaceBilling
@@ -23,6 +26,7 @@ import com.squamed.core.platformops.domain.OpsSubscriptionRecord
 import com.squamed.core.platformops.domain.OpsSupportTicket
 import com.squamed.core.platformops.domain.OpsTenantOnboarding
 import com.squamed.core.platformops.domain.OpsUsageMeter
+import com.squamed.core.platformops.domain.OpsVaptFinding
 import org.springframework.data.jpa.repository.JpaRepository
 import java.util.UUID
 
@@ -116,4 +120,20 @@ interface OpsAlertRunbookRepository : JpaRepository<OpsAlertRunbook, UUID> {
 
 interface OpsCostRecordRepository : JpaRepository<OpsCostRecord, UUID> {
   fun findAllByOrderByPeriodStartDesc(): List<OpsCostRecord>
+}
+
+interface OpsIncidentRepository : JpaRepository<OpsIncident, UUID> {
+  fun findAllByOrderByDetectedAtDesc(): List<OpsIncident>
+}
+
+interface OpsIncidentEventRepository : JpaRepository<OpsIncidentEvent, UUID> {
+  fun findByIncidentIdOrderByOccurredAtAsc(incidentId: UUID): List<OpsIncidentEvent>
+}
+
+interface OpsAlertEvalRepository : JpaRepository<OpsAlertEval, UUID> {
+  fun findAllByOrderByEvaluatedAtDesc(): List<OpsAlertEval>
+}
+
+interface OpsVaptFindingRepository : JpaRepository<OpsVaptFinding, UUID> {
+  fun findAllByOrderByCreatedAtDesc(): List<OpsVaptFinding>
 }

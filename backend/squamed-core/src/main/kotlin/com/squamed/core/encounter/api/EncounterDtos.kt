@@ -95,6 +95,20 @@ data class PrescriptionRequestDto(
   // CS-01 two-identifier confirm; CS-03 warn override requires a typed reason.
   val patientMrn: String? = null,
   val overrideReason: String? = null,
+  // India drug safety/stewardship + prescription print.
+  val genericName: String? = null,
+  val brandName: String? = null,
+  val scheduleClass: String? = null,
+  val indication: String? = null,
+  val durationDays: Int? = null,
+  val secondCheckerId: UUID? = null,
+  val followUpDate: java.time.LocalDate? = null,
+  val followUpAdvice: String? = null,
+)
+
+data class FollowUpPlanDto(
+  val followUpDate: java.time.LocalDate? = null,
+  val followUpAdvice: String? = null,
 )
 
 data class ProcedureRequestDto(
@@ -150,6 +164,8 @@ data class EncounterView(
   val followUpAppointmentId: UUID?,
   val createdAt: Instant?,
   val updatedAt: Instant?,
+  val followUpDate: java.time.LocalDate? = null,
+  val followUpAdvice: String? = null,
 ) {
   companion object {
     fun from(entity: Encounter) =
@@ -169,6 +185,8 @@ data class EncounterView(
         followUpAppointmentId = entity.followUpAppointmentId,
         createdAt = entity.createdAt,
         updatedAt = entity.updatedAt,
+        followUpDate = entity.followUpDate,
+        followUpAdvice = entity.followUpAdvice,
       )
   }
 }
@@ -351,6 +369,15 @@ data class PrescriptionView(
   val overrideReason: String?,
   val allergyStatus: String?,
   val createdAt: Instant?,
+  val genericName: String? = null,
+  val brandName: String? = null,
+  val scheduleClass: String? = null,
+  val indication: String? = null,
+  val durationDays: Int? = null,
+  val highAlert: Boolean = false,
+  val chemo: Boolean = false,
+  val secondCheckerId: UUID? = null,
+  val secondCheckedAt: Instant? = null,
 ) {
   companion object {
     fun from(entity: Prescription) =
@@ -378,6 +405,15 @@ data class PrescriptionView(
         overrideReason = entity.overrideReason,
         allergyStatus = entity.allergyStatus,
         createdAt = entity.createdAt,
+        genericName = entity.genericName,
+        brandName = entity.brandName,
+        scheduleClass = entity.scheduleClass,
+        indication = entity.indication,
+        durationDays = entity.durationDays,
+        highAlert = entity.highAlert,
+        chemo = entity.chemo,
+        secondCheckerId = entity.secondCheckerId,
+        secondCheckedAt = entity.secondCheckedAt,
       )
   }
 }

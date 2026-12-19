@@ -458,6 +458,33 @@ class FinanceService(
     return mapOf("matched" to matched, "remaining" to unmatched.size - matched)
   }
 
+  @Transactional
+  fun importStatementLines(
+    hospitalId: UUID,
+    bankAccountId: UUID,
+    lines: List<com.squamed.core.finance.api.BankStatementImportLineRequest>,
+    importBatch: String?,
+    actorId: UUID?,
+  ): Map<String, Any?> {
+    if (lines.isEmpty()) throw IllegalArgumentException("BANK_STATEMENT_LINES_REQUIRED")
+    val account = bankAccountRepository.findByIdAndHospitalId(bankAccountId, hospitalId) ?: throw IllegalArgumentException("BANK_ACCOUNT_NOT_FOUND")
+    val batch = importBatch?.trim()?.ifBlank { null }?.take(60) ?: "IMP-${UUID.randomUUID().toString().take(8).uppercase()}"
+    val saved =
+      lines.map { line ->
+        statementLineRepository.save(
+          BankStatementLine(
+            hospitalId = hospitalId,
+            bankAccountId = checkNotNull(account.id),
+            statementDate = line.statementDate,
+            amountInr = line.amountInr,
+            reference = line.reference?.trim()?.ifBlank { null },
+            importBatch = batch,
+          ).also { it.createdBy = actorId },
+        )
+      }
+    return mapOf("importBatch" to batch, "imported" to saved.size, "bankAccountId" to bankAccountId)
+  }
+
   @Transactional(readOnly = true)
   fun statementLines(
     hospitalId: UUID,
@@ -533,10 +560,48 @@ class FinanceService(
           "unmatchedTotalInr" to unmatched.fold(BigDecimal.ZERO) { acc, line -> acc + line.amountInr }.setScale(2, RoundingMode.HALF_UP),
         )
       }
+    val matchedEntries =
+      statementLineRepository
+        .findByHospitalIdOrderByStatementDateAsc(hospitalId)
+        .mapNotNull { it.matchedEntryId }
+        .toSet()
+    val statementDates =
+      statementLineRepository.findByHospitalIdOrderByStatementDateAsc(hospitalId).map { it.statementDate }
+    val unmatchedEntries =
+      if (statementDates.isEmpty()) {
+        emptyList<Map<String, Any?>>()
+      } else {
+        val min = statementDates.minOrNull()!!.minusDays(30)
+        val max = statementDates.maxOrNull()!!.plusDays(30)
+        val cashLines = lineRepository.findForPeriod(hospitalId, min, max).filter { it.accountCode == CASH && it.entryId !in matchedEntries }
+        val entries = entryRepository.findByHospitalIdAndEntryDateBetween(hospitalId, min, max).associateBy { it.id }
+        cashLines
+          .mapNotNull { line ->
+            val entry = entries[line.entryId] ?: return@mapNotNull null
+            mapOf(
+              "entryId" to entry.id,
+              "entryNo" to entry.entryNo,
+              "entryDate" to entry.entryDate,
+              "description" to entry.description,
+              "netAmountInr" to line.debitInr.subtract(line.creditInr).setScale(2, RoundingMode.HALF_UP),
+            )
+          }.sortedByDescending { it["entryDate"].toString() }
+      }
     return mapOf(
       "accounts" to rows,
       "totalUnmatched" to rows.sumOf { (it["unmatchedCount"] as Int) },
+      "unmatchedEntries" to unmatchedEntries,
     )
+  }
+
+  @Transactional(readOnly = true)
+  fun listBudgets(
+    hospitalId: UUID,
+    period: String?,
+  ): List<Budget> {
+    val resolved = period?.trim()?.ifBlank { null } ?: LocalDate.now().let { String.format("%04d-%02d", it.year, it.monthValue) }
+    periodRange(resolved)
+    return budgetRepository.findByHospitalIdAndPeriodOrderByAccountCodeAsc(hospitalId, resolved)
   }
 
   // -- budgets --------------------------------------------------------------
@@ -605,6 +670,7 @@ class FinanceService(
     usefulLifeMonths: Int,
     acquiredOn: LocalDate,
     actorId: UUID?,
+    costCentre: String? = null,
   ): FixedAsset {
     if (code.isBlank() || name.isBlank()) throw IllegalArgumentException("ASSET_FIELDS_REQUIRED")
     if (cost.signum() <= 0 || usefulLifeMonths <= 0) throw IllegalArgumentException("ASSET_VALUES_INVALID")
@@ -620,6 +686,7 @@ class FinanceService(
           costInr = cost,
           usefulLifeMonths = usefulLifeMonths,
           acquiredOn = acquiredOn,
+          costCentre = costCentre?.trim()?.ifBlank { null },
         ).also { it.createdBy = actorId },
       )
     postJournal(
@@ -639,6 +706,47 @@ class FinanceService(
 
   @Transactional(readOnly = true)
   fun assets(hospitalId: UUID): List<FixedAsset> = assetRepository.findByHospitalIdOrderByCodeAsc(hospitalId)
+
+  @Transactional
+  fun disposeAsset(
+    hospitalId: UUID,
+    assetId: UUID,
+    disposalDate: LocalDate,
+    proceeds: BigDecimal,
+    note: String?,
+    actorId: UUID?,
+  ): FixedAsset {
+    val asset = assetRepository.findByIdAndHospitalId(assetId, hospitalId) ?: throw IllegalArgumentException("ASSET_NOT_FOUND")
+    if (asset.status != "ACTIVE") throw IllegalStateException("ASSET_ALREADY_DISPOSED")
+    if (disposalDate.isBefore(asset.acquiredOn)) throw IllegalArgumentException("ASSET_DISPOSAL_DATE_INVALID")
+    if (proceeds.signum() < 0) throw IllegalArgumentException("ASSET_DISPOSAL_PROCEEDS_INVALID")
+    ensureChart(hospitalId)
+    val bookValue = asset.costInr.subtract(asset.accumulatedDepreciation).setScale(2, RoundingMode.HALF_UP)
+    val gain = proceeds.subtract(bookValue).setScale(2, RoundingMode.HALF_UP)
+    val lines =
+      buildList {
+        if (proceeds.signum() > 0) add(JournalLineInput(CASH, proceeds, BigDecimal.ZERO, asset.costCentre, "Asset disposal ${asset.code}"))
+        if (asset.accumulatedDepreciation.signum() > 0) {
+          add(JournalLineInput(ACCUM_DEPRECIATION, asset.accumulatedDepreciation, BigDecimal.ZERO, asset.costCentre, "Asset disposal ${asset.code}"))
+        }
+        add(JournalLineInput("1500", BigDecimal.ZERO, asset.costInr, asset.costCentre, "Asset disposal ${asset.code}"))
+        if (gain.signum() >= 0) {
+          if (gain.signum() > 0) add(JournalLineInput(REVENUE, BigDecimal.ZERO, gain, asset.costCentre, "Gain on asset disposal ${asset.code}"))
+        } else {
+          add(JournalLineInput("5300", gain.abs(), BigDecimal.ZERO, asset.costCentre, "Loss on asset disposal ${asset.code}"))
+        }
+      }
+    asset.status = "DISPOSED"
+    asset.disposalDate = disposalDate
+    asset.disposalProceedsInr = proceeds.setScale(2, RoundingMode.HALF_UP)
+    asset.disposalNote = note?.trim()?.ifBlank { null }?.take(400)
+    asset.disposedAt = Instant.now()
+    asset.disposedBy = actorId
+    asset.updatedBy = actorId
+    val saved = assetRepository.save(asset)
+    postJournal(hospitalId, disposalDate, "ASSET_DISPOSAL", checkNotNull(saved.id), "Asset disposal ${saved.code}", lines, actorId)
+    return saved
+  }
 
   @Transactional
   fun runDepreciation(

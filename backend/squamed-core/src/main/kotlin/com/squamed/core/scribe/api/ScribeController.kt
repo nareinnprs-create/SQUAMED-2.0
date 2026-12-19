@@ -60,6 +60,7 @@ class ScribeController(
   private val scribeService: ScribeService,
   private val segmentCodec: SegmentJsonCodec,
   private val tenantResolver: TenantResolver,
+  private val sttProvider: com.squamed.core.scribe.service.SpeechToTextProvider,
 ) {
   @GetMapping("/sessions")
   @RequiresPermission("ai:read:agent")
@@ -202,6 +203,18 @@ class ScribeController(
   @GetMapping("/pipeline")
   @RequiresPermission("ai:read:agent")
   fun pipeline(): ApiResponse<Map<String, Any?>> = ApiResponse.ok(scribeService.pipeline())
+
+  // Local-language voice/STT provider abstraction: active provider and supported Indian locales.
+  @GetMapping("/stt/config")
+  @RequiresPermission("ai:read:agent")
+  fun sttConfig(): ApiResponse<Map<String, Any?>> =
+    ApiResponse.ok(
+      mapOf(
+        "providerId" to sttProvider.providerId(),
+        "supportedLanguages" to sttProvider.supportedLanguages(),
+        "fallback" to "echo/sandbox",
+      ),
+    )
 }
 
 private fun com.squamed.core.scribe.domain.ScribeSession.toView(codec: SegmentJsonCodec): Map<String, Any?> =

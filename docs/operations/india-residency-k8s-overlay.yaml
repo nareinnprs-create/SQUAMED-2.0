@@ -1,0 +1,60 @@
+# Example Kubernetes overlay for India-region deployment (ap-south-1 Mumbai).
+# Apply as a kustomize patch/overlay on top of the base squamed-core deployment.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: squamed-core
+spec:
+  template:
+    spec:
+      nodeSelector:
+        topology.kubernetes.io/region: ap-south-1
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: topology.kubernetes.io/zone
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app: squamed-core
+      containers:
+        - name: squamed-core
+          env:
+            - name: SQUAMED_DEPLOYMENT_MODE
+              value: NEON_MUMBAI
+            - name: SQUAMED_DEPLOY_REGION
+              value: ap-south-1
+            - name: SQUAMED_DB_REGION
+              value: ap-south-1
+            - name: SQUAMED_STORAGE_REGION
+              value: ap-south-1
+            - name: SQUAMED_HOSTING_PROVIDER
+              value: aws-ap-south-1
+            - name: SQUAMED_TELEMETRY_IN_REGION
+              value: "true"
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              value: http://otel-collector.observability.svc:4317
+---
+# Postgres/Neon Mumbai connection secret (create from secret manager; do not commit values).
+apiVersion: v1
+kind: Secret
+metadata:
+  name: squamed-db
+type: Opaque
+stringData:
+  DB_URL: jdbc:postgresql://<project>.ap-south-1.aws.neon.tech/squamed?sslmode=require
+  DB_USERNAME: <user>
+  DB_PASSWORD: <password>
+---
+# In-region OTLP collector service (traces/metrics stay in India).
+apiVersion: v1
+kind: Service
+metadata:
+  name: otel-collector
+  namespace: observability
+spec:
+  selector:
+    app: otel-collector
+  ports:
+    - name: otlp-grpc
+      port: 4317
+      targetPort: 4317

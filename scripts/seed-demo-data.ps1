@@ -279,6 +279,12 @@ function Ensure-Lab($patient, $ctx, $encId, $tests, $priority, $complete) {
     }
     if ($results.Count -gt 0) { Api POST "/lab/orders/$orderId/results" @{ results = $results; enteredVia = 'MANUAL' } $ctx.LabToken | Out-Null }
     Api POST "/lab/orders/$orderId/verify" @{} $ctx.PathologistToken | Out-Null
+    $crits = @(GetList '/lab/critical-results' $ctx.PathologistToken)
+    foreach ($cr in $crits) {
+      if ($cr.labOrderId -eq $orderId -and $cr.status -eq 'OPEN') {
+        Api POST "/lab/critical-results/$($cr.id)/ack" @{ note = 'Seed acknowledgment' } $ctx.PathologistToken | Out-Null
+      }
+    }
     Api POST "/lab/orders/$orderId/release" @{} $ctx.PathologistToken | Out-Null
     Bump 'labOrdersCompleted'
   }
@@ -1267,7 +1273,7 @@ if ($nurseDemo) {
   }
   foreach ($un in @($unitByNumber.Keys)) {
     $u = $unitByNumber[$un]
-    if ($u.screeningStatus -and $u.screeningStatus -ne 'CLEARED') {
+    if ($u.screeningStatus -and $u.screeningStatus -ne 'CLEARED' -and $u.status -notin @('issued','ISSUED','discarded','DISCARDED')) {
       $scr = Api POST "/blood-bank/units/$($u.id)/screening" @{ ttiResult = 'CLEARED'; natResult = 'CLEARED' } $nurseDemo
       if ($scr) { $u.screeningStatus = 'CLEARED' }
     }

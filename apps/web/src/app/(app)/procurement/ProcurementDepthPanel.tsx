@@ -289,6 +289,25 @@ export function ProcurementDepthPanel({ apiFetch, tab }: { apiFetch: ApiFetch; t
               >
                 Generate scorecard
               </Button>
+              <Can anyOf="ops:manage:vendor_portal">
+                <Button
+                  variant="outline"
+                  loading={busy}
+                  disabled={!scoreForm.periodStart || !scoreForm.periodEnd}
+                  onClick={() =>
+                    void run(
+                      () =>
+                        apiFetch('/ops/procurement/scorecards/auto-generate', {
+                          method: 'POST',
+                          body: JSON.stringify({ periodStart: scoreForm.periodStart, periodEnd: scoreForm.periodEnd }),
+                        }),
+                      'Automated scorecards generated for active vendors',
+                    )
+                  }
+                >
+                  Auto-generate for all vendors
+                </Button>
+              </Can>
             </div>
           </Can>
           <Table>
@@ -512,18 +531,33 @@ export function ProcurementDepthPanel({ apiFetch, tab }: { apiFetch: ApiFetch; t
                           </Button>
                         ) : null}
                         {row.status === 'PUBLISHED' || row.status === 'EVALUATION' ? (
-                          <Button
-                            size="sm"
-                            disabled={busy}
-                            onClick={() =>
-                              void run(
-                                () => apiFetch(`/ops/procurement/tenders/${row.id}/award`, { method: 'POST', body: JSON.stringify({ vendorId: awardVendor || undefined, bidId: bids.find((b) => b.tenderId === row.id && b.status === 'QUALIFIED')?.id }) }),
-                                'Tender awarded',
-                              )
-                            }
-                          >
-                            Award best qualified
-                          </Button>
+                          <>
+                            <Button
+                              size="sm"
+                              disabled={busy}
+                              onClick={() =>
+                                void run(
+                                  () => apiFetch(`/ops/procurement/tenders/${row.id}/auto-award`, { method: 'POST', body: '{}' }),
+                                  'Tender auto-awarded and rate contracts created',
+                                )
+                              }
+                            >
+                              Auto-award best bid
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              disabled={busy}
+                              onClick={() =>
+                                void run(
+                                  () => apiFetch(`/ops/procurement/tenders/${row.id}/award`, { method: 'POST', body: JSON.stringify({ vendorId: awardVendor || undefined, bidId: bids.find((b) => b.tenderId === row.id && b.status === 'QUALIFIED')?.id }) }),
+                                  'Tender awarded',
+                                )
+                              }
+                            >
+                              Award best qualified
+                            </Button>
+                          </>
                         ) : null}
                       </Can>
                     </div>
@@ -563,8 +597,15 @@ export function ProcurementDepthPanel({ apiFetch, tab }: { apiFetch: ApiFetch; t
                   >
                     Submit bid
                   </Button>
-                  <div style={{ width: 180 }}>
-                    <Input label="Award override vendor" value={awardVendor} onChange={(e) => setAwardVendor(e.target.value)} />
+                  <div style={{ width: 220 }}>
+                    <Select label="Award override vendor" value={awardVendor} onChange={(e) => setAwardVendor(e.target.value)}>
+                      <option value="">Use selected bid vendor</option>
+                      {vendors.map((v) => (
+                        <option key={v.id} value={v.id}>
+                          {v.name} ({v.code})
+                        </option>
+                      ))}
+                    </Select>
                   </div>
                 </div>
               </Can>

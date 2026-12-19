@@ -96,6 +96,7 @@ class BillingService(
   private val taskService: TaskService,
   private val permissionEvaluator: SquamedPermissionEvaluator,
   private val notificationEventService: com.squamed.core.notification.service.NotificationEventService,
+  private val objectMapper: com.fasterxml.jackson.databind.ObjectMapper,
 ) {
   private val payerClasses = setOf("general", "cghs", "esic", "tpa", "corporate", "pmjay", "state_scheme")
   private val discountApprovalThresholdPct = BigDecimal("10")
@@ -435,6 +436,12 @@ class BillingService(
       throw IllegalArgumentException("INVALID_PAYMENT_AMOUNT")
     }
     if (amount.compareTo(invoice.amountDueInr) > 0) throw IllegalArgumentException("PAYMENT_EXCEEDS_DUE")
+    val openShift =
+      receivedBy?.let { cashierId ->
+        shiftCashupRepository.findOpenForCashier(invoice.hospitalId ?: hospitalId, cashierId).firstOrNull()
+      }
+    val counterCode = dto.counterCode?.trim()?.ifBlank { null } ?: openShift?.counterCode
+    val counterName = dto.counterName?.trim()?.ifBlank { null } ?: openShift?.counterName
     val payment =
       paymentRepository.save(
         Payment(
@@ -446,6 +453,8 @@ class BillingService(
           status = "completed",
           receivedBy = receivedBy,
           receivedAt = Instant.now(),
+          counterCode = counterCode,
+          counterName = counterName,
         ),
       )
     val amountPaid = invoice.amountPaidInr.add(amount)
@@ -821,6 +830,17 @@ class BillingService(
           cashierId = principal.userId,
           openedAt = Instant.now(),
           openingFloatInr = dto.openingFloatInr,
+          counterCode =
+            dto.counterCode
+              ?.trim()
+              ?.uppercase()
+              ?.ifBlank { null }
+              ?.take(30),
+          counterName =
+            dto.counterName
+              ?.trim()
+              ?.ifBlank { null }
+              ?.take(80),
         ),
       )
     return CashupView.from(saved)
@@ -838,18 +858,33 @@ class BillingService(
     if (cashup.status != "OPEN") throw IllegalArgumentException("CASHUP_NOT_OPEN")
     if (dto.countedCashInr.compareTo(BigDecimal.ZERO) < 0) throw IllegalArgumentException("CASHUP_COUNT_INVALID")
     val now = Instant.now()
-    val collected =
-      paymentRepository
-        .cashForCashier(cashup.cashierId, cashup.openedAt, now)
-        .fold(BigDecimal.ZERO) { acc, payment -> acc.add(payment.amountInr) }
+    val shiftPayments = paymentRepository.findByCashierForHospital(cashup.hospitalId, cashup.cashierId, cashup.openedAt, now)
+    val methodTotals =
+      shiftPayments
+        .filter { it.status != "failed" }
+        .groupBy { it.method }
+        .mapValues { (_, rows) -> rows.fold(BigDecimal.ZERO) { acc, p -> acc + p.amountInr }.setScale(2, RoundingMode.HALF_UP) }
+        .toSortedMap()
+    val collected = methodTotals["cash"] ?: BigDecimal.ZERO
+    val totalCollected = methodTotals.values.fold(BigDecimal.ZERO) { acc, value -> acc + value }.setScale(2, RoundingMode.HALF_UP)
     val expected = cashup.openingFloatInr.add(collected)
     val variance = dto.countedCashInr.subtract(expected)
     cashup.cashCollectedInr = collected
+    cashup.totalCollectedInr = totalCollected
     cashup.countedCashInr = dto.countedCashInr
     cashup.varianceInr = variance
     cashup.status = "CLOSED"
     cashup.closedAt = now
     cashup.note = dto.note
+    cashup.methodBreakdown =
+      objectMapper.valueToTree<com.fasterxml.jackson.databind.JsonNode>(
+        mapOf(
+          "methods" to methodTotals,
+          "totalCollectedInr" to totalCollected,
+          "cashCollectedInr" to collected,
+          "paymentCount" to shiftPayments.size,
+        ),
+      )
     val saved = shiftCashupRepository.save(cashup)
     // Drawer variance beyond the tolerance raises a task for the supervisor.
     if (variance.abs() > BigDecimal("50")) {
@@ -870,6 +905,61 @@ class BillingService(
 
   @Transactional(readOnly = true)
   fun listCashups(hospitalId: UUID?): List<CashupView> = shiftCashupRepository.findAllForHospital(hospitalId).map { CashupView.from(it) }
+
+  @Transactional(readOnly = true)
+  fun dailyCollectionSplit(
+    hospitalId: UUID,
+    date: java.time.LocalDate,
+    counterCode: String?,
+  ): Map<String, Any?> {
+    val zone = java.time.ZoneId.systemDefault()
+    val from = date.atStartOfDay(zone).toInstant()
+    val to = date.plusDays(1).atStartOfDay(zone).toInstant()
+    val filterCounter = counterCode?.trim()?.uppercase()?.ifBlank { null }
+    val payments =
+      paymentRepository.findAllForPeriod(hospitalId, from, to).filter { payment ->
+        payment.status != "failed" && (filterCounter == null || payment.counterCode.equals(filterCounter, ignoreCase = true))
+      }
+    val byCounter =
+      payments
+        .groupBy { it.counterCode?.uppercase() ?: "UNASSIGNED" }
+        .map { (code, rows) ->
+          val methodTotals =
+            rows
+              .groupBy { it.method }
+              .mapValues { (_, list) -> list.fold(BigDecimal.ZERO) { acc, p -> acc + p.amountInr }.setScale(2, RoundingMode.HALF_UP) }
+              .toSortedMap()
+          mapOf(
+            "counterCode" to code,
+            "counterName" to (rows.firstOrNull()?.counterName ?: code),
+            "paymentCount" to rows.size,
+            "totalInr" to methodTotals.values.fold(BigDecimal.ZERO) { acc, v -> acc + v }.setScale(2, RoundingMode.HALF_UP),
+            "methods" to methodTotals,
+          )
+        }.sortedBy { it["counterCode"].toString() }
+    val methodTotals =
+      payments
+        .groupBy { it.method }
+        .mapValues { (_, rows) -> rows.fold(BigDecimal.ZERO) { acc, p -> acc + p.amountInr }.setScale(2, RoundingMode.HALF_UP) }
+        .toSortedMap()
+    val grandTotal = methodTotals.values.fold(BigDecimal.ZERO) { acc, v -> acc + v }.setScale(2, RoundingMode.HALF_UP)
+    val shifts =
+      shiftCashupRepository
+        .findAllForHospital(hospitalId)
+        .filter { cashup ->
+          val opened = cashup.openedAt.atZone(zone).toLocalDate()
+          opened == date && (filterCounter == null || cashup.counterCode.equals(filterCounter, ignoreCase = true))
+        }.map { CashupView.from(it) }
+    return mapOf(
+      "date" to date.toString(),
+      "counterCode" to filterCounter,
+      "counters" to byCounter,
+      "methodTotals" to methodTotals,
+      "paymentCount" to payments.size,
+      "grandTotalInr" to grandTotal,
+      "shifts" to shifts,
+    )
+  }
 
   @Transactional
   fun reconcile(
@@ -1051,13 +1141,13 @@ class BillingService(
 
   private fun nextInvoiceNumber(): String {
     val year = Year.now().value
-    val latest = invoiceRepository.findTopByOrderByInvoiceNumberDesc()
+    val prefix = "INV-$year-"
+    val latest = invoiceRepository.findTopByInvoiceNumberStartingWithOrderByInvoiceNumberDesc(prefix)
     val sequence =
       latest
         ?.invoiceNumber
-        ?.split("-")
-        ?.lastOrNull()
+        ?.removePrefix(prefix)
         ?.toIntOrNull() ?: 0
-    return String.format("INV-%d-%04d", year, sequence + 1)
+    return String.format("%s%04d", prefix, sequence + 1)
   }
 }

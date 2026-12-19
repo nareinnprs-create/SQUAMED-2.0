@@ -21,6 +21,9 @@ const LINKS = [
   { href: '/portal/caregivers', label: 'Family & caregivers' },
   { href: '/portal/consents', label: 'Consents' },
   { href: '/portal/notifications', label: 'Notifications' },
+  { href: '/portal/documents', label: 'Documents' },
+  { href: '/portal/passes', label: 'Attendant passes' },
+  { href: '/portal/rights', label: 'Rights & requests' },
   { href: '/portal/feedback', label: 'Feedback' },
   { href: '/portal/international', label: 'International desk' },
   { href: '/portal/profile', label: 'Profile' },
@@ -51,6 +54,21 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
   // The header names the patient whose record this is, not the login identity: they can differ
   // when a relative or a clerk holds the account.
   const [patientName, setPatientName] = useState<string | null>(null);
+  const [lowBandwidth, setLowBandwidth] = useState(false);
+
+  useEffect(() => {
+    const stored = window.localStorage.getItem('sq-portal-low-bandwidth');
+    const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+    setLowBandwidth(stored === 'true' || (stored === null && Boolean(connection?.saveData)));
+  }, []);
+
+  function toggleLowBandwidth() {
+    setLowBandwidth((current) => {
+      const next = !current;
+      window.localStorage.setItem('sq-portal-low-bandwidth', String(next));
+      return next;
+    });
+  }
 
   useEffect(() => {
     if (!isReady || !canPortal) return;
@@ -107,12 +125,16 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
         @media (prefers-reduced-motion: reduce) {
           .portal-shell *, .portal-shell *::before, .portal-shell *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
         }
+        .portal-shell[data-low-bandwidth="true"] * { box-shadow: none !important; }
+        .portal-shell[data-low-bandwidth="true"] { background: #fff !important; }
+        .portal-shell[data-low-bandwidth="true"] main { padding-top: 16px !important; }
         @media (max-width: 640px) {
           .portal-shell header { padding: 10px 14px !important; gap: 10px !important; }
           .portal-shell main { padding: 16px 12px 40px !important; }
+          .portal-shell nav { order: 4; width: 100%; }
         }
       `}</style>
-      <div className="portal-shell">
+      <div className="portal-shell" data-low-bandwidth={lowBandwidth ? 'true' : 'false'}>
       <header
         style={{
           display: 'flex',
@@ -149,6 +171,14 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
           })}
         </nav>
         <span style={{ fontSize: 13, color: 'var(--sq-fg-muted)' }}>{patientName ?? user?.displayName ?? user?.email}</span>
+        <Button
+          size="sm"
+          variant={lowBandwidth ? 'primary' : 'outline'}
+          aria-pressed={lowBandwidth}
+          onClick={toggleLowBandwidth}
+        >
+          {t('Low bandwidth')}
+        </Button>
         <div role="group" aria-label={t('Language')} style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
           {LANGUAGES.map((language) => (
             <Button

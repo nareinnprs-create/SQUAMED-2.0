@@ -24,9 +24,12 @@ import {
 import type { BadgeVariant, StatusTone } from '@squamed/ui';
 import { useOptionalAuth } from '@squamed/auth';
 import { Can } from '@/components/can';
+import { StaffPicker, type StaffOption } from '@/components/staff-picker';
 import { useApi } from '../../../lib/use-api';
+import { IndiaClinicalPanel } from './IndiaClinicalPanel';
+import { PrescriptionPrintSheet, type PrescriptionPrint } from './PrescriptionPrintSheet';
 
-const TABS = ['Overview', 'Vitals', 'History', 'Note', 'Orders', 'Order sets', 'Rx', 'Procedures', 'Referrals', 'Safety'];
+const TABS = ['Overview', 'Vitals', 'History', 'Note', 'Orders', 'Order sets', 'Rx', 'Procedures', 'Referrals', 'India', 'Safety'];
 
 const orderStatusVariants: Record<string, BadgeVariant> = {
   pending: 'warning',
@@ -124,14 +127,42 @@ interface PatientContext {
 interface Prescription {
   id: string | null;
   drugName: string;
+  genericName?: string | null;
+  brandName?: string | null;
+  scheduleClass?: string | null;
   dose: string | null;
   frequency: string | null;
+  frequencyCode?: string | null;
   route: string | null;
   duration: string | null;
   quantity: number | null;
   status: string;
   overrideReason: string | null;
   allergyStatus: string | null;
+  indication?: string | null;
+  durationDays?: number | null;
+  highAlert?: boolean;
+  chemo?: boolean;
+  prescriberRegistration?: string | null;
+  prescriberQualification?: string | null;
+}
+
+interface FormularyDrug {
+  id: string | null;
+  code: string;
+  name: string;
+  genericName: string | null;
+  brandName: string | null;
+  strength: string | null;
+  form: string | null;
+  route: string | null;
+  scheduleClass: string;
+  aliases: string[];
+  isAntibiotic: boolean;
+  restrictedAntibiotic: boolean;
+  isHighAlert: boolean;
+  isChemo: boolean;
+  matchReason: string | null;
 }
 
 interface ProcedureEntry {
@@ -344,15 +375,28 @@ export default function ConsultBoardPage() {
   const [savingRx, setSavingRx] = useState(false);
   const [rxWarnRequired, setRxWarnRequired] = useState(false);
   const [rxForm, setRxForm] = useState({
+    drugId: '',
     drugName: '',
+    genericName: '',
+    brandName: '',
+    scheduleClass: '',
     dose: '',
     frequency: '',
     frequencyCode: '',
     route: 'oral',
     duration: '',
     quantity: '',
+    indication: '',
+    durationDays: '',
+    followUpDate: '',
+    followUpAdvice: '',
     overrideReason: '',
   });
+  const [rxSecondChecker, setRxSecondChecker] = useState<StaffOption | null>(null);
+  const [formularyQuery, setFormularyQuery] = useState('');
+  const [formularyResults, setFormularyResults] = useState<FormularyDrug[]>([]);
+  const [formularyLoading, setFormularyLoading] = useState(false);
+  const [printData, setPrintData] = useState<PrescriptionPrint | null>(null);
 
   const [procedureOpen, setProcedureOpen] = useState(false);
   const [savingProcedure, setSavingProcedure] = useState(false);
@@ -851,6 +895,50 @@ export default function ConsultBoardPage() {
     }
   }
 
+  async function searchFormulary() {
+    const term = formularyQuery.trim();
+    if (term.length < 2) {
+      setFormularyResults([]);
+      return;
+    }
+    setFormularyLoading(true);
+    setError(null);
+    try {
+      const rows = await apiFetch<FormularyDrug[]>(`/medication-safety/formulary?query=${encodeURIComponent(term)}`);
+      setFormularyResults(Array.isArray(rows) ? rows : []);
+    } catch (e) {
+      setFormularyResults([]);
+      setError(e instanceof Error ? e.message : 'Failed to search the Indian drug formulary');
+    } finally {
+      setFormularyLoading(false);
+    }
+  }
+
+  function pickFormularyDrug(drug: FormularyDrug) {
+    setRxForm({
+      ...rxForm,
+      drugId: drug.id ?? '',
+      drugName: drug.name,
+      genericName: drug.genericName ?? '',
+      brandName: drug.brandName ?? drug.aliases[0] ?? '',
+      scheduleClass: drug.scheduleClass,
+      route: drug.route ?? rxForm.route,
+    });
+    setFormularyResults([]);
+    setFormularyQuery('');
+  }
+
+  async function loadPrescriptionPrint() {
+    if (!encounterId) return;
+    setError(null);
+    try {
+      const data = await apiFetch<PrescriptionPrint>(`/encounters/${encounterId}/prescription-print`);
+      setPrintData(data ?? null);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to load prescription print');
+    }
+  }
+
   async function savePrescription() {
     if (!encounterId) return;
     setSavingRx(true);
@@ -859,28 +947,56 @@ export default function ConsultBoardPage() {
       await apiFetch(`/encounters/${encounterId}/prescriptions`, {
         method: 'POST',
         body: JSON.stringify({
+          drugId: rxForm.drugId || undefined,
           drugName: rxForm.drugName,
+          genericName: rxForm.genericName || undefined,
+          brandName: rxForm.brandName || undefined,
+          scheduleClass: rxForm.scheduleClass || undefined,
           dose: rxForm.dose !== '' ? rxForm.dose : undefined,
           frequency: rxForm.frequency !== '' ? rxForm.frequency : undefined,
           frequencyCode: rxForm.frequencyCode !== '' ? rxForm.frequencyCode : undefined,
           route: rxForm.route,
           duration: rxForm.duration !== '' ? rxForm.duration : undefined,
           quantity: rxForm.quantity !== '' ? Number(rxForm.quantity) : undefined,
+          indication: rxForm.indication || undefined,
+          durationDays: rxForm.durationDays !== '' ? Number(rxForm.durationDays) : undefined,
+          secondCheckerId: rxSecondChecker?.id || undefined,
+          followUpDate: rxForm.followUpDate || undefined,
+          followUpAdvice: rxForm.followUpAdvice || undefined,
           patientMrn: selectedPatient?.mrn ?? undefined,
           overrideReason: rxForm.overrideReason !== '' ? rxForm.overrideReason : undefined,
         }),
       });
       setRxOpen(false);
       setRxWarnRequired(false);
-      setRxForm({ drugName: '', dose: '', frequency: '', frequencyCode: '', route: 'oral', duration: '', quantity: '', overrideReason: '' });
+      setRxSecondChecker(null);
+      setFormularyResults([]);
+      setRxForm({
+        drugId: '',
+        drugName: '',
+        genericName: '',
+        brandName: '',
+        scheduleClass: '',
+        dose: '',
+        frequency: '',
+        frequencyCode: '',
+        route: 'oral',
+        duration: '',
+        quantity: '',
+        indication: '',
+        durationDays: '',
+        followUpDate: '',
+        followUpAdvice: '',
+        overrideReason: '',
+      });
       setNotice({ tone: 'success', label: 'Prescription saved' });
       await loadDetail(encounterId);
     } catch (e) {
       if (e instanceof Error && e.message.includes('ALLERGY_WARN_REASON_REQUIRED')) {
-        // CS-03: allergy warn — keep the modal open and require a typed override reason.
+        // CS-03: allergy warn - keep the modal open and require a typed override reason.
         setRxWarnRequired(true);
         setNotice(null);
-        setError('Allergy interaction detected — enter an override reason to proceed.');
+        setError('Allergy interaction detected - enter an override reason to proceed.');
       } else if (e instanceof Error && e.message.includes('ALLERGY_BLOCK')) {
         setNotice(null);
         setError('Blocked: the patient has a documented allergy to this drug.');
@@ -891,7 +1007,19 @@ export default function ConsultBoardPage() {
         setError('No allergies documented for this patient - record NKA or an allergy to proceed.');
       } else if (e instanceof Error && e.message.includes('PATIENT_MISMATCH')) {
         setNotice(null);
-        setError('Patient identity confirm failed — check the MRN.');
+        setError('Patient identity confirm failed - check the MRN.');
+      } else if (e instanceof Error && e.message.includes('CHEMO_SECOND_CHECK_REQUIRED')) {
+        setNotice(null);
+        setError('Chemotherapy requires a second checker different from the prescriber.');
+      } else if (e instanceof Error && e.message.includes('ANTIBIOTIC_INDICATION_REQUIRED')) {
+        setNotice(null);
+        setError('Restricted antibiotic: record the indication before prescribing.');
+      } else if (e instanceof Error && e.message.includes('ANTIBIOTIC_DURATION_REQUIRED')) {
+        setNotice(null);
+        setError('Restricted antibiotic: record the duration in days before prescribing.');
+      } else if (e instanceof Error && e.message.includes('MEDICATION_SAFETY_BLOCK')) {
+        setNotice(null);
+        setError('Medication safety block: enter an override reason to proceed.');
       } else {
         setError(e instanceof Error ? e.message : 'Failed to save prescription');
       }
@@ -982,6 +1110,8 @@ export default function ConsultBoardPage() {
 
       {notice ? <StatusIndicator tone={notice.tone} label={notice.label} /> : null}
       {error ? <StatusIndicator tone="critical" label={error} /> : null}
+
+      {printData ? <PrescriptionPrintSheet printData={printData} onClose={() => setPrintData(null)} /> : null}
 
       <div style={{ height: 16 }} />
 
@@ -1355,11 +1485,18 @@ export default function ConsultBoardPage() {
             <Stack gap={12}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <strong>{t('Prescriptions')}</strong>
-                <Can anyOf="clinical:write:prescription">
-                  <Button size="sm" onClick={() => setRxOpen(true)}>
-                    {t('Prescribe')}
-                  </Button>
-                </Can>
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <Can anyOf="encounter:read:encounter">
+                    <Button size="sm" variant="outline" disabled={detail.prescriptions.length === 0} onClick={() => void loadPrescriptionPrint()}>
+                      Print prescription
+                    </Button>
+                  </Can>
+                  <Can anyOf="clinical:write:prescription">
+                    <Button size="sm" onClick={() => setRxOpen(true)}>
+                      {t('Prescribe')}
+                    </Button>
+                  </Can>
+                </div>
               </div>
               <ContentPanel>
                 {detail.prescriptions.length === 0 ? (
@@ -1379,11 +1516,26 @@ export default function ConsultBoardPage() {
                         }}
                       >
                         <div>
-                          <strong>{rx.drugName}</strong>
+                          <strong>{rx.genericName ?? rx.drugName}</strong>
+                          {rx.brandName ? <span style={{ color: 'var(--sq-fg-muted)' }}> ({rx.brandName})</span> : null}
                           <span style={{ color: 'var(--sq-fg-muted)' }}>
-                            {' '}— {[rx.dose, rx.frequency, rx.route, rx.duration].filter(Boolean).join(' · ')}
+                            {' '}- {[rx.dose, rx.frequency, rx.route, rx.duration].filter(Boolean).join(' · ')}
                             {rx.quantity !== null && rx.quantity !== undefined ? ` · Qty ${rx.quantity}` : ''}
                           </span>
+                          {rx.scheduleClass && rx.scheduleClass !== 'OTC' ? (
+                            <Badge variant="neutral" size="sm">
+                              Sch {rx.scheduleClass}
+                            </Badge>
+                          ) : null}
+                          {rx.chemo ? (
+                            <Badge variant="critical" size="sm">
+                              chemo double-check
+                            </Badge>
+                          ) : rx.highAlert ? (
+                            <Badge variant="warning" size="sm">
+                              high alert
+                            </Badge>
+                          ) : null}
                         </div>
                         <Badge variant={rx.allergyStatus === 'warn_override' ? 'warning' : 'success'} size="sm">
                           {rx.allergyStatus === 'warn_override' ? 'allergy override' : rx.status}
@@ -1748,6 +1900,21 @@ export default function ConsultBoardPage() {
             </Stack>
           ) : null}
 
+          {tab === 'India' ? (
+            selectedPatient && selectedPatient.id ? (
+              <IndiaClinicalPanel
+                apiFetch={apiFetch}
+                patientId={selectedPatient.id}
+                patientName={fullName(selectedPatient)}
+                patientMrn={selectedPatient.mrn}
+                encounterId={encounterId}
+                referrals={detail.referrals}
+              />
+            ) : (
+              <span style={{ color: 'var(--sq-fg-muted)' }}>Select a patient to use India clinical workflows.</span>
+            )
+          ) : null}
+
           {tab === 'Safety' ? (
             <Stack gap={12}>
               <ContentPanel>
@@ -2030,11 +2197,65 @@ export default function ConsultBoardPage() {
               </Button>
             </Stack>
           ) : null}
+          <Stack direction="row" gap={8} align="flex-end" wrap>
+            <Input
+              label="Search Indian brand / generic"
+              placeholder="e.g. Dolo 650, Augmentin, Ceftriaxone"
+              value={formularyQuery}
+              onChange={(e) => setFormularyQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  void searchFormulary();
+                }
+              }}
+            />
+            <Button type="button" variant="outline" size="sm" loading={formularyLoading} onClick={() => void searchFormulary()}>
+              Search formulary
+            </Button>
+          </Stack>
+          {formularyResults.length > 0 ? (
+            <div style={{ border: '1px solid var(--sq-border)', borderRadius: 8, maxHeight: 170, overflowY: 'auto' }}>
+              {formularyResults.map((drug) => (
+                <button
+                  key={drug.id ?? drug.code}
+                  type="button"
+                  onClick={() => pickFormularyDrug(drug)}
+                  style={{
+                    display: 'block',
+                    width: '100%',
+                    padding: '8px 12px',
+                    textAlign: 'left',
+                    border: 'none',
+                    borderBottom: '1px solid var(--sq-border)',
+                    background: 'transparent',
+                    color: 'var(--sq-fg)',
+                    fontSize: 13,
+                    cursor: 'pointer',
+                    fontFamily: 'inherit',
+                  }}
+                >
+                  <strong>{drug.genericName ?? drug.name}</strong>
+                  {drug.brandName ? ` (${drug.brandName})` : ''} {drug.strength ?? ''}
+                  {drug.aliases.length > 0 ? <span style={{ color: 'var(--sq-fg-muted)' }}> - {drug.aliases.slice(0, 3).join(', ')}</span> : null}
+                  {drug.restrictedAntibiotic ? <Badge variant="warning" size="sm">restricted antibiotic</Badge> : drug.isAntibiotic ? <Badge variant="neutral" size="sm">antibiotic</Badge> : null}
+                  {drug.isChemo ? <Badge variant="critical" size="sm">chemo</Badge> : drug.isHighAlert ? <Badge variant="warning" size="sm">high alert</Badge> : null}
+                </button>
+              ))}
+            </div>
+          ) : null}
           <Input
             label={t('Drug name')}
             value={rxForm.drugName}
-            onChange={(e) => setRxForm({ ...rxForm, drugName: e.target.value })}
+            onChange={(e) =>
+              setRxForm({ ...rxForm, drugName: e.target.value, drugId: '', genericName: '', brandName: '', scheduleClass: '' })
+            }
           />
+          {rxForm.genericName || rxForm.brandName || rxForm.scheduleClass ? (
+            <div style={{ fontSize: 12, color: 'var(--sq-fg-muted)' }}>
+              Generic: {rxForm.genericName || '-'} | Brand: {rxForm.brandName || '-'} | Schedule: {rxForm.scheduleClass || 'OTC'}
+            </div>
+          ) : null}
           <Stack direction="row" gap={12}>
             <Input
               label={t('Dose')}
@@ -2082,16 +2303,48 @@ export default function ConsultBoardPage() {
               onChange={(e) => setRxForm({ ...rxForm, duration: e.target.value })}
             />
           </Stack>
-          <Input
-            label={t('Quantity')}
-            type="number"
-            value={rxForm.quantity}
-            onChange={(e) => setRxForm({ ...rxForm, quantity: e.target.value })}
+          <Stack direction="row" gap={12} wrap>
+            <Input
+              label={t('Quantity')}
+              type="number"
+              value={rxForm.quantity}
+              onChange={(e) => setRxForm({ ...rxForm, quantity: e.target.value })}
+            />
+            <Input
+              label="Indication (antibiotic stewardship)"
+              value={rxForm.indication}
+              onChange={(e) => setRxForm({ ...rxForm, indication: e.target.value })}
+            />
+            <Input
+              label="Duration (days)"
+              type="number"
+              value={rxForm.durationDays}
+              onChange={(e) => setRxForm({ ...rxForm, durationDays: e.target.value })}
+            />
+          </Stack>
+          <Stack direction="row" gap={12} wrap>
+            <Input
+              label="Follow-up date"
+              type="date"
+              value={rxForm.followUpDate}
+              onChange={(e) => setRxForm({ ...rxForm, followUpDate: e.target.value })}
+            />
+            <Input
+              label="Follow-up advice"
+              value={rxForm.followUpAdvice}
+              onChange={(e) => setRxForm({ ...rxForm, followUpAdvice: e.target.value })}
+            />
+          </Stack>
+          <StaffPicker
+            apiFetch={apiFetch}
+            label="Second checker for high-alert / chemotherapy (required for chemo)"
+            value={rxSecondChecker ? [rxSecondChecker] : []}
+            onChange={(picked) => setRxSecondChecker(picked[0] ?? null)}
           />
           {rxWarnRequired ? (
             <Input
-              label="Allergy override reason (required)"
-              placeholder="Why is this drug safe despite the allergy?"
+              label="Allergy / medication safety override reason (required)"
+              placeholder="Why is this drug safe despite the allergy or safety block?"
               value={rxForm.overrideReason}
               onChange={(e) => setRxForm({ ...rxForm, overrideReason: e.target.value })}
             />

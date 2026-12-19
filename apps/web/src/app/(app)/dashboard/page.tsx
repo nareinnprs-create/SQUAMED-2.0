@@ -17,6 +17,7 @@ import {
 import { usePermission } from '@squamed/auth'
 import { useApi } from '../../../lib/use-api'
 import { formatInr } from '../../../lib/format-inr'
+import { DashboardWorklists } from '@/components/worklists/dashboard-worklists'
 import { AnalyticsExpansion } from './analytics-expansion'
 
 interface NameCount {
@@ -354,6 +355,7 @@ export default function DashboardPage() {
       />
       {loading ? <StatusIndicator tone="information" label="Loading analytics…" /> : null}
       <Stack gap={16}>
+        <DashboardWorklists apiFetch={apiFetch} />
         <Grid cols={4} gap={16}>
           <GridItem span={1}>
             <StatCard label="Revenue today" value={formatInr(data.billing.revenueTodayInr)} />

@@ -26,11 +26,17 @@ data class VisitCreateDto(
   val registered: Boolean? = null,
   val addToQueue: Boolean? = null,
   val queueType: String? = null,
+  // India OPD counter: explicit new/old/follow-up case selection, session token cap and one-step fee collection.
+  val caseType: String? = null,
+  val opdSessionId: UUID? = null,
+  val collectFee: Boolean? = null,
+  val paymentMode: String? = null,
 )
 
 data class VisitCreateResult(
   val visit: VisitDto,
   val queueEntry: QueueEntryView? = null,
+  val receipt: ConsultReceiptDto? = null,
 )
 
 data class VisitCancelDto(
@@ -57,6 +63,12 @@ data class VisitDto(
   val registeredAt: Instant?,
   val feeWaived: Boolean = false,
   val followUpOf: UUID? = null,
+  val caseType: String = "new_case",
+  val consultationFeeInr: BigDecimal = BigDecimal.ZERO,
+  val casePaperFeeInr: BigDecimal = BigDecimal.ZERO,
+  val totalFeeInr: BigDecimal = BigDecimal.ZERO,
+  val feeRuleId: UUID? = null,
+  val opdSessionId: UUID? = null,
   val createdAt: Instant?,
   val patientName: String? = null,
 ) {
@@ -84,6 +96,12 @@ data class VisitDto(
       registeredAt = entity.registeredAt,
       feeWaived = entity.feeWaived,
       followUpOf = entity.followUpOf,
+      caseType = entity.caseType,
+      consultationFeeInr = entity.consultationFeeInr,
+      casePaperFeeInr = entity.casePaperFeeInr,
+      totalFeeInr = entity.totalFeeInr,
+      feeRuleId = entity.feeRuleId,
+      opdSessionId = entity.opdSessionId,
       createdAt = entity.createdAt,
       patientName = patientName,
     )
@@ -100,6 +118,7 @@ data class QueueCreateDto(
   val servicePointId: String? = null,
   val departmentId: UUID? = null,
   val doctorId: UUID? = null,
+  val opdSessionId: UUID? = null,
 )
 
 data class QueueTypeDto(
@@ -122,6 +141,8 @@ data class QueueTriageLiteDto(
 data class QueueDoctorView(
   val id: UUID,
   val name: String,
+  val registrationNumber: String? = null,
+  val qualification: String? = null,
 )
 
 data class QueueEntryView(
@@ -136,6 +157,7 @@ data class QueueEntryView(
   val appointmentId: UUID?,
   val departmentId: UUID?,
   val doctorId: UUID? = null,
+  val opdSessionId: UUID? = null,
   val servicePointId: String?,
   val servicePointName: String?,
   val servedBy: UUID?,
@@ -163,6 +185,7 @@ data class QueueEntryView(
         appointmentId = entity.appointmentId,
         departmentId = entity.departmentId,
         doctorId = entity.doctorId,
+        opdSessionId = entity.opdSessionId,
         servicePointId = entity.servicePointId,
         servicePointName = entity.servicePointName,
         servedBy = entity.servedBy,

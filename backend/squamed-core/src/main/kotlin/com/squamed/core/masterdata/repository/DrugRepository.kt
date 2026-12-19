@@ -26,14 +26,22 @@ interface DrugRepository : JpaRepository<Drug, UUID> {
 
   fun findByNameContainingIgnoreCase(name: String): List<Drug>
 
-  @Query("select d from Drug d where lower(d.name) like lower(:name) or lower(d.code) like lower(:code)")
+  @Query(
+    "select d from Drug d where lower(d.name) like lower(:name) or lower(d.code) like lower(:code) " +
+      "or lower(coalesce(d.saltComposition, '')) like lower(:name) or lower(coalesce(d.manufacturer, '')) like lower(:name) " +
+      "or lower(coalesce(d.brandName, '')) like lower(:name)",
+  )
   fun search(
     name: String,
     code: String,
     pageable: Pageable,
   ): Page<Drug>
 
-  @Query("select d from Drug d where (lower(d.name) like lower(:name) or lower(d.code) like lower(:code)) and d.isActive = :isActive")
+  @Query(
+    "select d from Drug d where (lower(d.name) like lower(:name) or lower(d.code) like lower(:code) " +
+      "or lower(coalesce(d.saltComposition, '')) like lower(:name) or lower(coalesce(d.manufacturer, '')) like lower(:name) " +
+      "or lower(coalesce(d.brandName, '')) like lower(:name)) and d.isActive = :isActive",
+  )
   fun search(
     name: String,
     code: String,

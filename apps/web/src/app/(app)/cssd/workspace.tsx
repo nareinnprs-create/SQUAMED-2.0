@@ -24,6 +24,7 @@ import { Can } from '@/components/can';
 import { humanizeLabel } from '@/lib/labels';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 import { BiomedicalPanel } from './BiomedicalPanel';
+import { ConsumablesPanel } from './ConsumablesPanel';
 
 interface Tray {
   id: string;
@@ -386,6 +387,9 @@ export function CssdWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
 
       <div style={{ marginTop: 16 }}>
         <BiomedicalPanel apiFetch={apiFetch} />
+      </div>
+      <div style={{ marginTop: 16 }}>
+        <ConsumablesPanel apiFetch={apiFetch} />
       </div>
     </div>
   );

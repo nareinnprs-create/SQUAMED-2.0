@@ -44,6 +44,42 @@ class VendorInvoice(
   var paidAmount: BigDecimal = BigDecimal.ZERO,
   @Column(name = "notes", length = 600)
   var notes: String? = null,
+  @Column(name = "supplier_gstin", length = 20)
+  var supplierGstin: String? = null,
+  @Column(name = "place_of_supply", length = 60)
+  var placeOfSupply: String? = null,
+  @Column(name = "invoice_type", nullable = false, length = 30)
+  var invoiceType: String = "GST",
+  @Column(name = "cgst_amount", nullable = false, precision = 14, scale = 2)
+  var cgstAmount: BigDecimal = BigDecimal.ZERO,
+  @Column(name = "sgst_amount", nullable = false, precision = 14, scale = 2)
+  var sgstAmount: BigDecimal = BigDecimal.ZERO,
+  @Column(name = "igst_amount", nullable = false, precision = 14, scale = 2)
+  var igstAmount: BigDecimal = BigDecimal.ZERO,
+  @Column(name = "cess_amount", nullable = false, precision = 14, scale = 2)
+  var cessAmount: BigDecimal = BigDecimal.ZERO,
+  @Column(name = "tds_amount", nullable = false, precision = 14, scale = 2)
+  var tdsAmount: BigDecimal = BigDecimal.ZERO,
+  @Column(name = "reverse_charge", nullable = false)
+  var reverseCharge: Boolean = false,
+  @Column(name = "itc_eligible", nullable = false)
+  var itcEligible: Boolean = true,
+  @Column(name = "itc_claimed", nullable = false)
+  var itcClaimed: Boolean = false,
+  @Column(name = "itc_claim_period", length = 10)
+  var itcClaimPeriod: String? = null,
+  @Column(name = "irn", length = 80)
+  var irn: String? = null,
+  @Column(name = "eway_bill_no", length = 40)
+  var ewayBillNo: String? = null,
+  @Column(name = "due_date")
+  var dueDate: LocalDate? = null,
+  @Column(name = "credit_days")
+  var creditDays: Int? = null,
+  @Column(name = "gst_match_status", nullable = false, length = 20)
+  var gstMatchStatus: String = "PENDING",
+  @Column(name = "gst_mismatch_reason", length = 600)
+  var gstMismatchReason: String? = null,
 ) : BaseEntity()
 
 @Entity
@@ -135,6 +171,10 @@ class Tender(
   var awardedAmount: BigDecimal? = null,
   @Column(name = "award_notes", length = 600)
   var awardNotes: String? = null,
+  @Column(name = "awarded_bid_id")
+  var awardedBidId: UUID? = null,
+  @Column(name = "awarded_at")
+  var awardedAt: Instant? = null,
 ) : BaseEntity()
 
 @Entity
@@ -181,6 +221,8 @@ class StockTransfer(
   var shippedAt: Instant? = null,
   @Column(name = "received_at")
   var receivedAt: Instant? = null,
+  @Column(name = "bin_rebalanced", nullable = false)
+  var binRebalanced: Boolean = false,
 ) : BaseEntity()
 
 @Entity

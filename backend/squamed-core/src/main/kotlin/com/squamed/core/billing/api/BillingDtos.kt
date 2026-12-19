@@ -205,6 +205,8 @@ data class PaymentCreateDto(
   val method: String? = null,
   val amountInr: BigDecimal? = null,
   val reference: String? = null,
+  val counterCode: String? = null,
+  val counterName: String? = null,
 )
 
 data class PaymentView(
@@ -218,6 +220,8 @@ data class PaymentView(
   val receivedBy: UUID?,
   val receivedAt: Instant,
   val createdAt: Instant?,
+  val counterCode: String? = null,
+  val counterName: String? = null,
 ) {
   companion object {
     fun from(entity: Payment) =
@@ -232,6 +236,8 @@ data class PaymentView(
         receivedBy = entity.receivedBy,
         receivedAt = entity.receivedAt,
         createdAt = entity.createdAt,
+        counterCode = entity.counterCode,
+        counterName = entity.counterName,
       )
   }
 }
@@ -473,6 +479,8 @@ data class CreditNoteView(
 data class CashupOpenDto(
   val hospitalId: UUID? = null,
   val openingFloatInr: java.math.BigDecimal = java.math.BigDecimal.ZERO,
+  val counterCode: String? = null,
+  val counterName: String? = null,
 )
 
 data class CashupCloseDto(
@@ -492,6 +500,10 @@ data class CashupView(
   val varianceInr: java.math.BigDecimal?,
   val status: String,
   val note: String?,
+  val counterCode: String? = null,
+  val counterName: String? = null,
+  val totalCollectedInr: java.math.BigDecimal = java.math.BigDecimal.ZERO,
+  val methodBreakdown: com.fasterxml.jackson.databind.JsonNode? = null,
 ) {
   companion object {
     fun from(entity: com.squamed.core.billing.domain.ShiftCashup) =
@@ -507,6 +519,10 @@ data class CashupView(
         entity.varianceInr,
         entity.status,
         entity.note,
+        entity.counterCode,
+        entity.counterName,
+        entity.totalCollectedInr,
+        entity.methodBreakdown,
       )
   }
 }

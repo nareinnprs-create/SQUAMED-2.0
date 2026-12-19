@@ -27,6 +27,13 @@ data class CreateLabOrderDto(
   val clinicalNote: String? = null,
   val orderedBy: UUID? = null,
   val hospitalId: UUID? = null,
+  /** CENTER | HOME */
+  val collectionMode: String? = null,
+  val collectionCenterId: UUID? = null,
+  val collectionCenterName: String? = null,
+  val homeCollectionAddress: String? = null,
+  val homeCollectionAt: Instant? = null,
+  val homePhlebotomistId: UUID? = null,
 )
 
 data class LabTestResultInput(
@@ -106,9 +113,10 @@ data class AmendResultDto(
 )
 
 data class DeliverReportDto(
-  /** COUNTER | APP */
+  /** COUNTER | APP | PORTAL | WHATSAPP | EMAIL | SMS */
   val via: String,
   val deliveredTo: UUID? = null,
+  val deliveredToName: String? = null,
 )
 
 data class LabReportView(
@@ -122,6 +130,8 @@ data class LabReportView(
   val deliveredVia: String?,
   val deliveredTo: UUID?,
   val deliveredAt: Instant?,
+  val language: String = "en",
+  val deliveryChannel: String? = null,
 ) {
   companion object {
     fun from(entity: LabReport) =
@@ -136,6 +146,8 @@ data class LabReportView(
         deliveredVia = entity.deliveredVia,
         deliveredTo = entity.deliveredTo,
         deliveredAt = entity.deliveredAt,
+        language = entity.language,
+        deliveryChannel = entity.deliveryChannel,
       )
   }
 }
@@ -217,6 +229,15 @@ data class LabOrderView(
   val releasedBy: UUID?,
   val createdAt: Instant?,
   val updatedAt: Instant?,
+  val collectionMode: String = "CENTER",
+  val collectionCenterId: UUID? = null,
+  val collectionCenterName: String? = null,
+  val homeCollectionAddress: String? = null,
+  val homeCollectionAt: Instant? = null,
+  val homePhlebotomistId: UUID? = null,
+  val outsourced: Boolean = false,
+  val outsourcedLabName: String? = null,
+  val labelPrintedAt: Instant? = null,
 ) {
   companion object {
     fun from(entity: LabOrder) =
@@ -247,6 +268,15 @@ data class LabOrderView(
         releasedBy = entity.releasedBy,
         createdAt = entity.createdAt,
         updatedAt = entity.updatedAt,
+        collectionMode = entity.collectionMode,
+        collectionCenterId = entity.collectionCenterId,
+        collectionCenterName = entity.collectionCenterName,
+        homeCollectionAddress = entity.homeCollectionAddress,
+        homeCollectionAt = entity.homeCollectionAt,
+        homePhlebotomistId = entity.homePhlebotomistId,
+        outsourced = entity.outsourced,
+        outsourcedLabName = entity.outsourcedLabName,
+        labelPrintedAt = entity.labelPrintedAt,
       )
   }
 }
@@ -365,6 +395,12 @@ data class CriticalResultView(
   val ackedBy: UUID?,
   val ackedAt: Instant?,
   val createdAt: Instant?,
+  val treatingConsultantId: UUID? = null,
+  val consultantNotifiedAt: Instant? = null,
+  val patientInformedAt: Instant? = null,
+  val closedAt: Instant? = null,
+  val closedBy: UUID? = null,
+  val documentationNote: String? = null,
 ) {
   companion object {
     fun from(
@@ -403,6 +439,12 @@ data class CriticalResultView(
         ackedBy = entity.ackedBy,
         ackedAt = entity.ackedAt,
         createdAt = entity.createdAt,
+        treatingConsultantId = entity.treatingConsultantId,
+        consultantNotifiedAt = entity.consultantNotifiedAt,
+        patientInformedAt = entity.patientInformedAt,
+        closedAt = entity.closedAt,
+        closedBy = entity.closedBy,
+        documentationNote = entity.documentationNote,
       )
     }
   }

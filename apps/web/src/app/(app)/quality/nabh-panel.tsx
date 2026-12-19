@@ -6,9 +6,20 @@ import { Can } from '@/components/can';
 
 type Row = Record<string, unknown>;
 
-export function NabhPanel({ apiFetch }: { apiFetch: <T>(p: string, o?: RequestInit) => Promise<T> }) {
+export function NabhPanel({
+  apiFetch,
+  apiFetchRaw,
+}: {
+  apiFetch: <T>(p: string, o?: RequestInit) => Promise<T>;
+  apiFetchRaw?: (p: string, o?: RequestInit) => Promise<Response>;
+}) {
   const [readiness, setReadiness] = useState<Row | null>(null);
   const [indicators, setIndicators] = useState<Row[]>([]);
+  const [liveIndicators, setLiveIndicators] = useState<Row[]>([]);
+  const [evidence, setEvidence] = useState<Row[]>([]);
+  const [digitalEvidence, setDigitalEvidence] = useState<Row | null>(null);
+  const [gapActions, setGapActions] = useState<Record<string, string>>({});
+  const [closureNotes, setClosureNotes] = useState('');
   const [templates, setTemplates] = useState<Row[]>([]);
   const [mockAudits, setMockAudits] = useState<Row[]>([]);
   const [auditDetail, setAuditDetail] = useState<Row | null>(null);
@@ -20,16 +31,19 @@ export function NabhPanel({ apiFetch }: { apiFetch: <T>(p: string, o?: RequestIn
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const [mockForm, setMockForm] = useState({ title: '', templateId: '', scheduledOn: '' });
+  const [mockForm, setMockForm] = useState({ title: '', templateId: '', scheduledOn: '', inspector: '' });
+  const [evidenceForm, setEvidenceForm] = useState({ indicatorCode: '', sourceType: 'INDICATOR', title: '', detail: '', period: '', fileRef: '' });
   const [sopForm, setSopForm] = useState({ code: '', title: '', category: '', owner: '', reviewDueOn: '', body: '', publish: 'false' });
   const [trainingForm, setTrainingForm] = useState({ staffName: '', topic: '', trainingType: 'INDUCTION', completedOn: '', validUntil: '', trainer: '' });
   const [clinicalForm, setClinicalForm] = useState({ title: '', auditType: 'CLINICAL', department: '', period: '', casesReviewed: '', casesCompliant: '', findings: '', recommendations: '' });
 
   const load = useCallback(async () => {
     try {
-      const [rd, ind, tpl, ma, sp, tr, ca] = await Promise.all([
+      const [rd, ind, live, ev, tpl, ma, sp, tr, ca] = await Promise.all([
         apiFetch<Row>('/qms/nabh/readiness').catch(() => null),
         apiFetch<Row[]>('/qms/nabh/indicators').catch(() => [] as Row[]),
+        apiFetch<Row[]>('/qms/nabh/indicators/live').catch(() => [] as Row[]),
+        apiFetch<Row[]>('/qms/nabh/evidence').catch(() => [] as Row[]),
         apiFetch<Row[]>('/qms/nabh/audit-templates').catch(() => [] as Row[]),
         apiFetch<Row[]>('/qms/nabh/mock-audits').catch(() => [] as Row[]),
         apiFetch<Row[]>('/qms/nabh/sops').catch(() => [] as Row[]),
@@ -38,6 +52,8 @@ export function NabhPanel({ apiFetch }: { apiFetch: <T>(p: string, o?: RequestIn
       ]);
       setReadiness(rd);
       setIndicators(Array.isArray(ind) ? ind : []);
+      setLiveIndicators(Array.isArray(live) ? live : []);
+      setEvidence(Array.isArray(ev) ? ev : []);
       setTemplates(Array.isArray(tpl) ? tpl : []);
       setMockAudits(Array.isArray(ma) ? ma : []);
       setSops(Array.isArray(sp) ? sp : []);
@@ -81,11 +97,109 @@ export function NabhPanel({ apiFetch }: { apiFetch: <T>(p: string, o?: RequestIn
             title: mockForm.title.trim(),
             templateId: mockForm.templateId || undefined,
             scheduledOn: mockForm.scheduledOn || undefined,
+            inspector: mockForm.inspector.trim() || undefined,
           }),
         }),
       'Mock audit scheduled',
     );
-    setMockForm({ title: '', templateId: '', scheduledOn: '' });
+    setMockForm({ title: '', templateId: '', scheduledOn: '', inspector: '' });
+  }
+
+  async function computeLive() {
+    await act(() => apiFetch('/qms/nabh/indicators/live/compute', { method: 'POST', body: '{}' }), 'Live NABH indicators computed and stored');
+  }
+
+  async function addEvidence() {
+    await act(
+      () =>
+        apiFetch('/qms/nabh/evidence', {
+          method: 'POST',
+          body: JSON.stringify({
+            indicatorCode: evidenceForm.indicatorCode.trim() || undefined,
+            sourceType: evidenceForm.sourceType,
+            title: evidenceForm.title.trim(),
+            detail: evidenceForm.detail.trim() || undefined,
+            period: evidenceForm.period.trim() || undefined,
+            fileRef: evidenceForm.fileRef.trim() || undefined,
+          }),
+        }),
+      'NABH evidence recorded',
+    );
+    setEvidenceForm({ ...evidenceForm, indicatorCode: '', title: '', detail: '', period: '', fileRef: '' });
+  }
+
+  async function loadDigitalEvidence() {
+    setBusy(true);
+    setError(null);
+    try {
+      const data = await apiFetch<Row>('/qms/nabh/digital-evidence');
+      setDigitalEvidence(data);
+      setNotice('NABH Digital evidence pack assembled');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to load digital evidence');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function printDigitalEvidence() {
+    if (!apiFetchRaw) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const blob = await (await apiFetchRaw('/qms/nabh/digital-evidence/html')).blob();
+      const url = URL.createObjectURL(blob);
+      const win = window.open(url, '_blank');
+      if (!win) {
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'nabh-digital-evidence.html';
+        link.click();
+      }
+      setNotice('NABH Digital evidence pack generated for printing');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to print digital evidence');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function createGapCapa(item: Row) {
+    if (!selectedAuditId) return;
+    await act(
+      () => apiFetch(`/qms/nabh/mock-audits/${selectedAuditId}/items/${String(item.id)}/gap-capa`, { method: 'POST', body: '{}' }),
+      'CAPA created for mock inspection gap',
+    );
+  }
+
+  async function closeGap(item: Row) {
+    if (!selectedAuditId) return;
+    const action = (gapActions[String(item.id)] ?? '').trim();
+    if (!action) {
+      setError('Enter the corrective action before closing the gap.');
+      return;
+    }
+    await act(
+      () =>
+        apiFetch(`/qms/nabh/mock-audits/${selectedAuditId}/items/${String(item.id)}/close`, {
+          method: 'POST',
+          body: JSON.stringify({ action }),
+        }),
+      'Mock inspection gap closed',
+    );
+  }
+
+  async function closeInspection() {
+    if (!selectedAuditId) return;
+    await act(
+      () =>
+        apiFetch(`/qms/nabh/mock-audits/${selectedAuditId}/close`, {
+          method: 'POST',
+          body: JSON.stringify({ closureNotes: closureNotes.trim() || undefined }),
+        }),
+      'Mock inspection closed',
+    );
+    setClosureNotes('');
   }
 
   async function openAudit(row: Row) {
@@ -253,11 +367,139 @@ export function NabhPanel({ apiFetch }: { apiFetch: <T>(p: string, o?: RequestIn
       </ContentPanel>
 
       <ContentPanel>
-        <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Mock audit checklists</h2>
+        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginBottom: 10 }}>
+          <h2 style={{ margin: 0, fontSize: 16 }}>Live NABH indicator computation</h2>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <Can anyOf="qms:write:qms">
+              <Button size="sm" loading={busy} onClick={() => void computeLive()}>
+                Compute &amp; store live indicators
+              </Button>
+            </Can>
+            <Button size="sm" variant="outline" loading={busy} onClick={() => void loadDigitalEvidence()}>
+              Assemble digital evidence
+            </Button>
+            {apiFetchRaw ? (
+              <Button size="sm" variant="outline" loading={busy} onClick={() => void printDigitalEvidence()}>
+                Print digital evidence
+              </Button>
+            ) : null}
+          </div>
+        </div>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Code</TableHead>
+              <TableHead>Indicator</TableHead>
+              <TableHead>Target</TableHead>
+              <TableHead>Actual</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead>Live data basis</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {liveIndicators.length === 0 ? (
+              <TableRow>
+                <TableCell>No live indicators computed.</TableCell>
+              </TableRow>
+            ) : (
+              liveIndicators.map((row) => (
+                <TableRow key={String(row.code)}>
+                  <TableCell>{String(row.code ?? '')}</TableCell>
+                  <TableCell>{String(row.name ?? '')}</TableCell>
+                  <TableCell>
+                    {String(row.target ?? '')} {String(row.unit ?? '')}
+                  </TableCell>
+                  <TableCell>
+                    {String(row.actual ?? '')} {String(row.unit ?? '')}
+                  </TableCell>
+                  <TableCell>{String(row.status ?? '')}</TableCell>
+                  <TableCell>{String(row.basis ?? '')}</TableCell>
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </Table>
+        {digitalEvidence ? (
+          <div style={{ marginTop: 12, fontSize: 13 }}>
+            <strong>NABH Digital evidence pack:</strong> {String(digitalEvidence.standard ?? '')} · live indicators {liveIndicators.length} · evidence entries{' '}
+            {Array.isArray(digitalEvidence.evidence) ? (digitalEvidence.evidence as Row[]).length : 0} · open gaps{' '}
+            {Array.isArray(digitalEvidence.openGapItems) ? (digitalEvidence.openGapItems as Row[]).length : 0} · active SOPs {String(digitalEvidence.sopsActive ?? 0)} · valid trainings{' '}
+            {String(digitalEvidence.trainingsValid ?? 0)}
+          </div>
+        ) : null}
+        <h3 style={{ margin: '14px 0 6px', fontSize: 14 }}>NABH Digital evidence register</h3>
+        <Can anyOf="qms:write:qms">
+          <Stack direction="row" gap={8} align="flex-end" wrap style={{ marginBottom: 12 }}>
+            <div style={{ width: 150 }}>
+              <Input label="Indicator code" value={evidenceForm.indicatorCode} onChange={(e) => setEvidenceForm({ ...evidenceForm, indicatorCode: e.target.value })} />
+            </div>
+            <div style={{ width: 160 }}>
+              <Select label="Source type" value={evidenceForm.sourceType} onChange={(e) => setEvidenceForm({ ...evidenceForm, sourceType: e.target.value })}>
+                {['INDICATOR', 'MOCK_AUDIT', 'CLINICAL_AUDIT', 'SOP', 'TRAINING', 'CAPA', 'CONSENT', 'STATUTORY'].map((s) => (
+                  <option key={s} value={s}>
+                    {s}
+                  </option>
+                ))}
+              </Select>
+            </div>
+            <div style={{ width: 220 }}>
+              <Input label="Evidence title" value={evidenceForm.title} onChange={(e) => setEvidenceForm({ ...evidenceForm, title: e.target.value })} />
+            </div>
+            <div style={{ width: 180 }}>
+              <Input label="Period" value={evidenceForm.period} onChange={(e) => setEvidenceForm({ ...evidenceForm, period: e.target.value })} />
+            </div>
+            <div style={{ width: 200 }}>
+              <Input label="File / link reference" value={evidenceForm.fileRef} onChange={(e) => setEvidenceForm({ ...evidenceForm, fileRef: e.target.value })} />
+            </div>
+            <div style={{ flex: 1, minWidth: 180 }}>
+              <Input label="Detail" value={evidenceForm.detail} onChange={(e) => setEvidenceForm({ ...evidenceForm, detail: e.target.value })} />
+            </div>
+            <Button loading={busy} disabled={!evidenceForm.title.trim()} onClick={() => void addEvidence()}>
+              Add evidence
+            </Button>
+          </Stack>
+        </Can>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Source</TableHead>
+              <TableHead>Indicator</TableHead>
+              <TableHead>Title</TableHead>
+              <TableHead>Period</TableHead>
+              <TableHead>File ref</TableHead>
+              <TableHead>Captured</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {evidence.length === 0 ? (
+              <TableRow>
+                <TableCell>No NABH evidence recorded.</TableCell>
+              </TableRow>
+            ) : (
+              evidence.map((row) => (
+                <TableRow key={String(row.id)}>
+                  <TableCell>{String(row.sourceType ?? '')}</TableCell>
+                  <TableCell>{String(row.indicatorCode ?? '-')}</TableCell>
+                  <TableCell>{String(row.title ?? '')}</TableCell>
+                  <TableCell>{String(row.period ?? '-')}</TableCell>
+                  <TableCell>{String(row.fileRef ?? '-')}</TableCell>
+                  <TableCell>{row.capturedAt ? new Date(String(row.capturedAt)).toLocaleString() : '-'}</TableCell>
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </Table>
+      </ContentPanel>
+
+      <ContentPanel>
+        <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Mock inspection checklists &amp; closure loop</h2>
         <Can anyOf="qms:write:qms">
           <Stack direction="row" gap={8} align="flex-end" wrap style={{ marginBottom: 12 }}>
             <div style={{ width: 220 }}>
-              <Input label="Audit title" value={mockForm.title} onChange={(e) => setMockForm({ ...mockForm, title: e.target.value })} />
+              <Input label="Inspection title" value={mockForm.title} onChange={(e) => setMockForm({ ...mockForm, title: e.target.value })} />
+            </div>
+            <div style={{ width: 170 }}>
+              <Input label="Inspector" value={mockForm.inspector} onChange={(e) => setMockForm({ ...mockForm, inspector: e.target.value })} />
             </div>
             <div style={{ width: 260 }}>
               <Select label="Checklist template" value={mockForm.templateId} onChange={(e) => setMockForm({ ...mockForm, templateId: e.target.value })}>
@@ -284,6 +526,8 @@ export function NabhPanel({ apiFetch }: { apiFetch: <T>(p: string, o?: RequestIn
               <TableHead>Standard</TableHead>
               <TableHead>Scheduled</TableHead>
               <TableHead>Status</TableHead>
+              <TableHead>Inspector</TableHead>
+              <TableHead>Closure</TableHead>
               <TableHead>Score</TableHead>
               <TableHead>Actions</TableHead>
             </TableRow>
@@ -300,6 +544,8 @@ export function NabhPanel({ apiFetch }: { apiFetch: <T>(p: string, o?: RequestIn
                   <TableCell>{String(row.standard ?? '')}</TableCell>
                   <TableCell>{String(row.scheduledOn ?? '')}</TableCell>
                   <TableCell>{String(row.status ?? '')}</TableCell>
+                  <TableCell>{String(row.inspector ?? '-')}</TableCell>
+                  <TableCell>{String(row.closureStatus ?? '-')}</TableCell>
                   <TableCell>{row.maxScore ? `${String(row.score ?? 0)} / ${String(row.maxScore)}` : '-'}</TableCell>
                   <TableCell>
                     <Button size="sm" variant="outline" loading={busy} onClick={() => void openAudit(row)}>
@@ -323,6 +569,7 @@ export function NabhPanel({ apiFetch }: { apiFetch: <T>(p: string, o?: RequestIn
                   <TableHead>Item</TableHead>
                   <TableHead>Compliant</TableHead>
                   <TableHead>Finding</TableHead>
+                  <TableHead>Closure</TableHead>
                   <TableHead>Actions</TableHead>
                 </TableRow>
               </TableHeader>
@@ -339,14 +586,38 @@ export function NabhPanel({ apiFetch }: { apiFetch: <T>(p: string, o?: RequestIn
                       <TableCell>{item.compliant === null || item.compliant === undefined ? 'Not assessed' : item.compliant ? 'Yes' : 'No'}</TableCell>
                       <TableCell>{item.finding ? String(item.finding) : '-'}</TableCell>
                       <TableCell>
+                        {item.compliant === false
+                          ? `${String(item.closureStatus ?? 'OPEN')}${item.capaId ? ` · CAPA ${String(item.capaId).slice(0, 8)}` : ''}`
+                          : '-'}
+                      </TableCell>
+                      <TableCell>
                         <Can anyOf="qms:write:qms">
-                          <div style={{ display: 'flex', gap: 6 }}>
+                          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'flex-end' }}>
                             <Button size="sm" variant="outline" loading={busy} onClick={() => void setItemCompliant(item, true)}>
                               Compliant
                             </Button>
                             <Button size="sm" variant="outline" loading={busy} onClick={() => void setItemCompliant(item, false)}>
                               Gap
                             </Button>
+                            {item.compliant === false && item.closureStatus !== 'CLOSED' ? (
+                              <>
+                                {!item.capaId ? (
+                                  <Button size="sm" variant="outline" loading={busy} onClick={() => void createGapCapa(item)}>
+                                    Create CAPA
+                                  </Button>
+                                ) : null}
+                                <div style={{ width: 190 }}>
+                                  <Input
+                                    label="Gap closure action"
+                                    value={gapActions[String(item.id)] ?? ''}
+                                    onChange={(e) => setGapActions({ ...gapActions, [String(item.id)]: e.target.value })}
+                                  />
+                                </div>
+                                <Button size="sm" variant="outline" loading={busy} onClick={() => void closeGap(item)}>
+                                  Close gap
+                                </Button>
+                              </>
+                            ) : null}
                           </div>
                         </Can>
                       </TableCell>
@@ -356,9 +627,15 @@ export function NabhPanel({ apiFetch }: { apiFetch: <T>(p: string, o?: RequestIn
               </TableBody>
             </Table>
             <Can anyOf="qms:write:qms">
-              <div style={{ marginTop: 8 }}>
+              <div style={{ marginTop: 8, display: 'flex', gap: 8, alignItems: 'flex-end', flexWrap: 'wrap' }}>
                 <Button loading={busy} onClick={() => void completeAudit()}>
                   Complete mock audit
+                </Button>
+                <div style={{ width: 240 }}>
+                  <Input label="Inspection closure notes" value={closureNotes} onChange={(e) => setClosureNotes(e.target.value)} />
+                </div>
+                <Button variant="outline" loading={busy} onClick={() => void closeInspection()}>
+                  Close inspection (all gaps closed)
                 </Button>
               </div>
             </Can>

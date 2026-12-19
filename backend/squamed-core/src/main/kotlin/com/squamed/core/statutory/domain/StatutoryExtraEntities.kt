@@ -35,6 +35,28 @@ class PcpndtRegister(
   var declaredBy: String? = null,
   @Column(name = "notes", columnDefinition = "text")
   var notes: String? = null,
+  @Column(name = "patient_age")
+  var patientAge: Int? = null,
+  @Column(name = "spouse_name", length = 200)
+  var spouseName: String? = null,
+  @Column(name = "address", length = 400)
+  var address: String? = null,
+  @Column(name = "indication", length = 400)
+  var indication: String? = null,
+  @Column(name = "referred_doctor_registration", length = 120)
+  var referredDoctorRegistration: String? = null,
+  @Column(name = "clinic_registration", length = 120)
+  var clinicRegistration: String? = null,
+  @Column(name = "prior_scan", nullable = false)
+  var priorScan: Boolean = false,
+  @Column(name = "audit_status", nullable = false, length = 20)
+  var auditStatus: String = "PENDING",
+  @Column(name = "audit_notes", columnDefinition = "text")
+  var auditNotes: String? = null,
+  @Column(name = "audited_by")
+  var auditedBy: UUID? = null,
+  @Column(name = "audited_at")
+  var auditedAt: Instant? = null,
 ) : BaseEntity()
 
 /** H3: AERB / radiation safety register. */
@@ -61,6 +83,24 @@ class RadiationRegister(
   var doseUnit: String? = "mGy",
   @Column(name = "notes", columnDefinition = "text")
   var notes: String? = null,
+  @Column(name = "license_no", length = 120)
+  var licenseNo: String? = null,
+  @Column(name = "equipment_serial", length = 120)
+  var equipmentSerial: String? = null,
+  @Column(name = "room_no", length = 80)
+  var roomNo: String? = null,
+  @Column(name = "installation_date")
+  var installationDate: LocalDate? = null,
+  @Column(name = "last_qa_date")
+  var lastQaDate: LocalDate? = null,
+  @Column(name = "next_qa_due")
+  var nextQaDue: LocalDate? = null,
+  @Column(name = "qa_status", length = 20)
+  var qaStatus: String? = null,
+  @Column(name = "shielded_room", nullable = false)
+  var shieldedRoom: Boolean = true,
+  @Column(name = "form_type", nullable = false, length = 40)
+  var formType: String = "AERB_FORM_A",
 ) : BaseEntity()
 
 /** H3: Clinical Establishments Act register (licence, staff, equipment, services). */
@@ -115,6 +155,14 @@ class NdpsRegister(
   var recordedAt: Instant = Instant.now(),
   @Column(name = "notes", columnDefinition = "text")
   var notes: String? = null,
+  @Column(name = "prescription_no", length = 80)
+  var prescriptionNo: String? = null,
+  @Column(name = "patient_name", length = 200)
+  var patientName: String? = null,
+  @Column(name = "witness_designation", length = 160)
+  var witnessDesignation: String? = null,
+  @Column(name = "disposal_method", length = 120)
+  var disposalMethod: String? = null,
 ) : BaseEntity()
 
 /** H3: fire safety inspections, drills and equipment checks. */
@@ -137,6 +185,12 @@ class FireSafetyRegister(
   var observations: String? = null,
   @Column(name = "notes", columnDefinition = "text")
   var notes: String? = null,
+  @Column(name = "noc_number", length = 120)
+  var nocNumber: String? = null,
+  @Column(name = "noc_valid_until")
+  var nocValidUntil: LocalDate? = null,
+  @Column(name = "agency", length = 200)
+  var agency: String? = null,
 ) : BaseEntity()
 
 /** H3: organ donation / retrieval register. */
@@ -163,4 +217,26 @@ class OrganDonationRegister(
   var occurredAt: Instant = Instant.now(),
   @Column(name = "notes", columnDefinition = "text")
   var notes: String? = null,
+  @Column(name = "donor_age")
+  var donorAge: Int? = null,
+  @Column(name = "donor_sex", length = 20)
+  var donorSex: String? = null,
+  @Column(name = "donor_address", length = 400)
+  var donorAddress: String? = null,
+  @Column(name = "next_of_kin", length = 200)
+  var nextOfKin: String? = null,
+  @Column(name = "next_of_kin_relation", length = 80)
+  var nextOfKinRelation: String? = null,
+  @Column(name = "brain_stem_death_certified_at")
+  var brainStemDeathCertifiedAt: Instant? = null,
+  @Column(name = "certified_by", length = 200)
+  var certifiedBy: String? = null,
+  @Column(name = "transplant_licence_id")
+  var transplantLicenceId: UUID? = null,
+  @Column(name = "coordinator_id")
+  var coordinatorId: UUID? = null,
+  @Column(name = "authorization_no", length = 120)
+  var authorizationNo: String? = null,
+  @Column(name = "workflow_status", nullable = false, length = 30)
+  var workflowStatus: String = "PLEDGE",
 ) : BaseEntity()

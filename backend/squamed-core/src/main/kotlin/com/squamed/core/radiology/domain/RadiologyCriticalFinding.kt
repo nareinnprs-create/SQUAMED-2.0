@@ -33,4 +33,18 @@ class RadiologyCriticalFinding(
   var acknowledgedAt: Instant? = null,
   @Column(name = "ack_note", length = 400)
   var ackNote: String? = null,
+  @Column(name = "treating_consultant_id")
+  var treatingConsultantId: UUID? = null,
+  @Column(name = "consultant_notified_at")
+  var consultantNotifiedAt: Instant? = null,
+  @Column(name = "patient_informed_at")
+  var patientInformedAt: Instant? = null,
+  @Column(name = "closed_at")
+  var closedAt: Instant? = null,
+  @Column(name = "closed_by")
+  var closedBy: UUID? = null,
+  @Column(name = "documentation_note", length = 1000)
+  var documentationNote: String? = null,
+  @Column(name = "escalated_level", nullable = false)
+  var escalatedLevel: Int = 0,
 ) : BaseEntity()

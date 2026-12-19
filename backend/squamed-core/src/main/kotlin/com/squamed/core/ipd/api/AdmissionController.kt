@@ -33,7 +33,8 @@ class AdmissionController(
   fun admit(
     @RequestBody dto: AdmissionCreateDto,
     @AuthenticationPrincipal principal: SquamedPrincipal,
-  ): ApiResponse<AdmissionView> = ApiResponse.ok(admissionService.admit(dto.copy(hospitalId = tenantResolver.pin(principal, dto.hospitalId)), principal.userId))
+  ): ApiResponse<AdmissionView> =
+    ApiResponse.ok(admissionService.admit(dto.copy(hospitalId = tenantResolver.pin(principal, dto.hospitalId)), principal.userId, principal))
 
   // A doctor asks for an admission; reception or administration completes it.
   @PostMapping("/requests")

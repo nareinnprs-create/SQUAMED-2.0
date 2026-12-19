@@ -8,6 +8,7 @@ import com.squamed.core.patient.domain.PatientDocument
 import com.squamed.core.patient.repository.PatientDocumentRepository
 import com.squamed.core.patient.service.EmpiMatcher
 import com.squamed.core.patient.service.EmpiReviewService
+import com.squamed.core.patient.service.PatientCardService
 import com.squamed.core.patient.service.PatientDocumentStorage
 import com.squamed.core.patient.service.PatientService
 import org.springframework.http.HttpStatus
@@ -39,6 +40,7 @@ class PatientController(
   private val documentStorage: PatientDocumentStorage,
   private val documentRepository: PatientDocumentRepository,
   private val timelineService: com.squamed.core.patient.service.PatientTimelineService,
+  private val patientCardService: PatientCardService,
 ) {
   /** The unified view: every flow for one patient, newest first. */
   @GetMapping("/{id}/timeline")
@@ -107,6 +109,14 @@ class PatientController(
     @RequestParam(name = "size", defaultValue = "20") size: Int,
     @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ApiResponse<List<PatientSummaryDto>> = ApiResponse.ok(patientService.search(query, tenantResolver.pin(principal, hospitalId), page, size))
+
+  @GetMapping("/{id}/card")
+  @RequiresPermission("patient:print:card")
+  @Transactional(readOnly = true)
+  fun patientCard(
+    @PathVariable id: UUID,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<PatientCardView> = ApiResponse.ok(patientCardService.card(id, tenantResolver.pin(principal, null)))
 
   @GetMapping("/{id}/allergies")
   @RequiresPermission("patient:read:patient")

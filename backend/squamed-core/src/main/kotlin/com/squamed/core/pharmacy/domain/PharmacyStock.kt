@@ -36,4 +36,19 @@ class PharmacyStock(
   var schedule: String = "OTC",
   @Column(name = "is_active", nullable = false)
   var isActive: Boolean = true,
+  // Indian hospital sub-store: ward + bin-level stock, barcode, consignment/distributor and GST.
+  @Column(name = "ward", length = 100)
+  var ward: String? = null,
+  @Column(name = "bin_code", length = 60)
+  var binCode: String? = null,
+  @Column(name = "barcode", length = 100)
+  var barcode: String? = null,
+  @Column(name = "vendor_id")
+  var vendorId: UUID? = null,
+  @Column(name = "consignment", nullable = false)
+  var consignment: Boolean = false,
+  @Column(name = "gst_rate", nullable = false, precision = 5, scale = 2)
+  var gstRate: BigDecimal = BigDecimal("5.00"),
+  @Column(name = "hsn_code", length = 12)
+  var hsnCode: String? = null,
 ) : BaseEntity()

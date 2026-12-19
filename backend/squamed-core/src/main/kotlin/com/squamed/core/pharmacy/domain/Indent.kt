@@ -41,4 +41,8 @@ class Indent(
   var issuedAt: Instant? = null,
   @Column(name = "returned_at")
   var returnedAt: Instant? = null,
+  @Column(name = "bin_code", length = 60)
+  var binCode: String? = null,
+  @Column(name = "stock_id")
+  var stockId: UUID? = null,
 ) : BaseEntity()

@@ -34,6 +34,23 @@ describe('i18n catalogs', () => {
     expect(t('Dashboard')).toBe('டாஷ்போர்டு');
   });
 
+  it('translates print, consent and discharge-instruction phrases in hi and ta', () => {
+    for (const locale of ['hi', 'ta'] as const) {
+      setLocale(locale);
+      for (const phrase of [
+        'Discharge instructions',
+        'Medication schedule',
+        'Payment receipt',
+        'Patient rights charter',
+        'Print',
+        'Consent recorded.',
+        'Take medicines exactly as prescribed.',
+      ]) {
+        expect(t(phrase)).not.toBe(phrase);
+      }
+    }
+  });
+
   it('keeps module-level locale in sync with the provider', () => {
     expect(getLocale()).toBe('en');
     render(

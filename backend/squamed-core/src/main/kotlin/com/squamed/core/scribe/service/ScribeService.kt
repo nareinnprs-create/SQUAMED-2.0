@@ -23,6 +23,8 @@ class ScribeService(
   private val correctionRepository: DraftCorrectionRepository,
   // H2.1: a signed draft is the clinical note the coder and the payer work from.
   private val clinicalNoteRepository: com.squamed.core.encounter.repository.ClinicalNoteRepository,
+  // Audit item: the hospital AI kill switch / policy must gate scribe transcription and drafting too.
+  private val aiGovernanceService: com.squamed.core.ai.service.AiGovernanceService,
 ) {
   private val logger = KotlinLogging.logger {}
 
@@ -191,8 +193,9 @@ class ScribeService(
     if (session.stage !in setOf("CREATED", "TRANSCRIBING")) {
       requireStage(session, null, "TRANSCRIBED")
     }
+    session.hospitalId?.let { aiGovernanceService.assertAllowed(it, "scribe") }
     session.stage = "TRANSCRIBING"
-    val transcribed = sttProvider.transcribe(audioBytes, contentType)
+    val transcribed = sttProvider.transcribe(audioBytes, contentType, session.language)
     val text = transcribed.trim().ifEmpty { null }
     if (text != null) {
       applyTranscript(session, text, null)
@@ -238,6 +241,7 @@ class ScribeService(
     hospitalId: UUID?,
   ): ScribeSession {
     val session = find(id, hospitalId)
+    session.hospitalId?.let { aiGovernanceService.assertAllowed(it, "scribe") }
     requireStage(session, null, "DRAFTED")
     if (session.stage == "TRANSCRIBING") {
       session.stage = "TRANSCRIBED"

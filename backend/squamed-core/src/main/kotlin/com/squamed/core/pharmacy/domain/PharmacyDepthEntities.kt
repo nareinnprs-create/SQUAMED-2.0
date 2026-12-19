@@ -43,6 +43,28 @@ class IpdMedicationOrder(
   var dispensedAt: Instant? = null,
   @Column(name = "notes", length = 600)
   var notes: String? = null,
+  @Column(name = "unit_price", nullable = false, precision = 12, scale = 2)
+  var unitPrice: BigDecimal = BigDecimal.ZERO,
+  @Column(name = "total_price", nullable = false, precision = 12, scale = 2)
+  var totalPrice: BigDecimal = BigDecimal.ZERO,
+  @Column(name = "billed", nullable = false)
+  var billed: Boolean = false,
+  @Column(name = "charge_id")
+  var chargeId: UUID? = null,
+  @Column(name = "invoice_id")
+  var invoiceId: UUID? = null,
+  @Column(name = "billed_at")
+  var billedAt: Instant? = null,
+  @Column(name = "ward", length = 100)
+  var ward: String? = null,
+  @Column(name = "bin_code", length = 60)
+  var binCode: String? = null,
+  @Column(name = "prescription_number", length = 80)
+  var prescriptionNumber: String? = null,
+  @Column(name = "prescriber_name", length = 200)
+  var prescriberName: String? = null,
+  @Column(name = "prescriber_reg_no", length = 80)
+  var prescriberRegNo: String? = null,
 ) : BaseEntity()
 
 @Entity

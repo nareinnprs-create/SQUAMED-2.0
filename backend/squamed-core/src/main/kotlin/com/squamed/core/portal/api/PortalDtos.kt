@@ -161,10 +161,17 @@ data class PortalPushSubscribeDto(
   val endpoint: String,
   val p256dh: String,
   val auth: String,
+  val platform: String? = null,
+  val deviceName: String? = null,
+  val userAgent: String? = null,
 )
 
 data class PortalPushSubscriptionView(
   val id: UUID?,
   val endpoint: String,
   val createdAt: Instant?,
+  val platform: String = "web",
+  val deviceName: String? = null,
+  val active: Boolean = true,
+  val lastSeenAt: Instant? = null,
 )

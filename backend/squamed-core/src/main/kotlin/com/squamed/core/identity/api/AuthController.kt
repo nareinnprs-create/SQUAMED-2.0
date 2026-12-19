@@ -5,6 +5,7 @@ import com.squamed.core.identity.security.RequiresPermission
 import com.squamed.core.identity.security.SquamedPrincipal
 import com.squamed.core.identity.service.AuthService
 import com.squamed.core.identity.service.MfaService
+import com.squamed.core.identity.service.RecoveryCodeService
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.validation.Valid
 import org.springframework.http.HttpStatus
@@ -23,6 +24,7 @@ import java.util.UUID
 class AuthController(
   private val authService: AuthService,
   private val mfaService: MfaService,
+  private val recoveryCodeService: RecoveryCodeService,
 ) {
   @PostMapping("/register")
   @ResponseStatus(HttpStatus.CREATED)
@@ -112,6 +114,40 @@ class AuthController(
   ): ApiResponse<MfaService.MfaSetupResponse> {
     val setup = mfaService.beginMfaSetup(principal.userId)
     return ApiResponse.ok(setup)
+  }
+
+  @PostMapping("/mfa/enroll")
+  fun beginEnrollment(
+    @Valid @RequestBody dto: MfaEnrollBeginDto,
+  ): ApiResponse<MfaService.MfaEnrollmentResult> = ApiResponse.ok(mfaService.beginEnrollment(dto.mfaToken))
+
+  @PostMapping("/mfa/enroll/confirm")
+  fun confirmEnrollment(
+    @Valid @RequestBody dto: MfaEnrollConfirmDto,
+    request: HttpServletRequest,
+  ): ApiResponse<Map<String, Any?>> {
+    val confirmed = mfaService.confirmEnrollment(dto.mfaToken, dto.code)
+    val login = authService.completeMfaEnrollment(dto.mfaToken, request.remoteAddr, request.getHeader("User-Agent"), null)
+    return ApiResponse.ok(
+      mapOf(
+        "enabled" to confirmed.enabled,
+        "recoveryCodes" to confirmed.recoveryCodes,
+        "login" to login,
+      ),
+    )
+  }
+
+  @GetMapping("/mfa/recovery-codes")
+  fun recoveryCodes(
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<MfaRecoveryCodesView> = ApiResponse.ok(MfaRecoveryCodesView(remaining = recoveryCodeService.remaining(principal.userId)))
+
+  @PostMapping("/mfa/recovery-codes")
+  fun regenerateRecoveryCodes(
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<MfaRecoveryCodesView> {
+    val codes = recoveryCodeService.regenerate(principal.userId)
+    return ApiResponse.ok(MfaRecoveryCodesView(remaining = codes.size, codes = codes))
   }
 
   @GetMapping("/me")

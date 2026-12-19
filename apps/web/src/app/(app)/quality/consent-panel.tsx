@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type ChangeEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import { Button, ContentPanel, Input, Select, Stack, StatusIndicator, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@squamed/ui';
 import { Can } from '@/components/can';
 import { PatientPicker, type PatientOption } from '@/components/patient-picker';
@@ -8,7 +8,8 @@ import { PatientPicker, type PatientOption } from '@/components/patient-picker';
 type Row = Record<string, unknown>;
 
 const CONSENT_TYPES = ['procedure', 'anesthesia', 'blood', 'telemedicine', 'ai'];
-const LANGUAGES = ['en', 'hi', 'ta', 'te', 'kn', 'ml', 'mr', 'bn'];
+const LANGUAGES = ['en', 'hi', 'ta', 'te', 'kn', 'ml', 'mr', 'bn', 'gu', 'pa', 'or', 'as', 'ur'];
+const WITNESS_ID_TYPES = ['AADHAAR', 'PAN', 'VOTER_ID', 'DRIVING_LICENCE', 'PASSPORT', 'OTHER'];
 
 function SignaturePad({ onChange }: { onChange: (dataUrl: string) => void }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -81,12 +82,19 @@ function SignaturePad({ onChange }: { onChange: (dataUrl: string) => void }) {
   );
 }
 
-export function ConsentPanel({ apiFetch }: { apiFetch: <T>(p: string, o?: RequestInit) => Promise<T> }) {
+export function ConsentPanel({
+  apiFetch,
+  apiFetchRaw,
+}: {
+  apiFetch: <T>(p: string, o?: RequestInit) => Promise<T>;
+  apiFetchRaw?: (p: string, o?: RequestInit) => Promise<Response>;
+}) {
   const [templates, setTemplates] = useState<Row[]>([]);
   const [consents, setConsents] = useState<Row[]>([]);
   const [history, setHistory] = useState<Row[]>([]);
   const [historyFor, setHistoryFor] = useState('');
   const [patient, setPatient] = useState<PatientOption | null>(null);
+  const [encounterOptions, setEncounterOptions] = useState<Array<{ id: string; label: string }>>([]);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -100,6 +108,7 @@ export function ConsentPanel({ apiFetch }: { apiFetch: <T>(p: string, o?: Reques
     title: '',
     body: '',
     requiresWitness: 'true',
+    statutoryFormCode: '',
   });
 
   const [form, setForm] = useState({
@@ -108,12 +117,17 @@ export function ConsentPanel({ apiFetch }: { apiFetch: <T>(p: string, o?: Reques
     language: 'en',
     scope: '',
     encounterId: '',
+    procedureCode: '',
+    procedureName: '',
     signedByName: '',
     witnessName: '',
     witnessRelation: '',
+    witnessIdType: 'AADHAAR',
+    witnessIdNumber: '',
     expiresOn: '',
   });
   const [signatureData, setSignatureData] = useState('');
+  const [witnessPhotoData, setWitnessPhotoData] = useState('');
 
   const loadTemplates = useCallback(async () => {
     try {
@@ -145,6 +159,29 @@ export function ConsentPanel({ apiFetch }: { apiFetch: <T>(p: string, o?: Reques
     void loadConsents();
   }, [loadConsents]);
 
+  async function selectPatient(next: PatientOption | null) {
+    setPatient(next);
+    setEncounterOptions([]);
+    setForm((current) => ({ ...current, encounterId: '' }));
+    if (!next) return;
+    try {
+      const context = await apiFetch<Row>(`/encounters/patient-context/${encodeURIComponent(next.id)}`);
+      if (context?.openEncounterId) {
+        setEncounterOptions([{ id: String(context.openEncounterId), label: `Open encounter ${String(context.openEncounterType ?? 'visit')}` }]);
+      }
+    } catch {
+      setEncounterOptions([]);
+    }
+  }
+
+  function handleWitnessPhoto(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => setWitnessPhotoData(typeof reader.result === 'string' ? reader.result : '');
+    reader.readAsDataURL(file);
+  }
+
   async function createTemplate() {
     setBusy(true);
     setError(null);
@@ -158,11 +195,12 @@ export function ConsentPanel({ apiFetch }: { apiFetch: <T>(p: string, o?: Reques
         body: templateForm.body.trim(),
         requiresWitness: templateForm.requiresWitness === 'true',
         requiresSignature: true,
+        statutoryFormCode: templateForm.statutoryFormCode.trim() || undefined,
       };
       if (templateForm.templateVersion.trim()) body.templateVersion = Number(templateForm.templateVersion);
       const created = await apiFetch<Row>('/consents/templates', { method: 'POST', body: JSON.stringify(body) });
       setNotice(`Template ${String(created.code ?? '')} v${String(created.templateVersion ?? '')} (${String(created.language ?? '')}) created`);
-      setTemplateForm({ ...templateForm, code: '', name: '', title: '', body: '', templateVersion: '' });
+      setTemplateForm({ ...templateForm, code: '', name: '', title: '', body: '', templateVersion: '', statutoryFormCode: '' });
       await loadTemplates();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to create consent template');
@@ -182,17 +220,23 @@ export function ConsentPanel({ apiFetch }: { apiFetch: <T>(p: string, o?: Reques
         purpose: form.purpose,
         language: form.language,
         scope: form.scope.trim() || undefined,
-        encounterId: form.encounterId.trim() || undefined,
+        encounterId: form.encounterId || undefined,
         templateId: form.templateId || undefined,
+        procedureCode: form.procedureCode.trim() || undefined,
+        procedureName: form.procedureName.trim() || undefined,
         signedByName: form.signedByName.trim() || undefined,
         witnessName: form.witnessName.trim() || undefined,
         witnessRelation: form.witnessRelation.trim() || undefined,
+        witnessIdType: form.witnessName.trim() ? form.witnessIdType : undefined,
+        witnessIdNumber: form.witnessName.trim() ? form.witnessIdNumber.trim() || undefined : undefined,
+        witnessPhotoData: form.witnessName.trim() ? witnessPhotoData || undefined : undefined,
         signatureData: signatureData || undefined,
         expiresAt: form.expiresOn ? new Date(`${form.expiresOn}T23:59:59`).toISOString() : undefined,
       };
       const created = await apiFetch<Row>('/consents', { method: 'POST', body: JSON.stringify(body) });
       setNotice(`Consent recorded (${String(created.status ?? '')})`);
       setSignatureData('');
+      setWitnessPhotoData('');
       await loadConsents();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to capture consent');
@@ -232,14 +276,24 @@ export function ConsentPanel({ apiFetch }: { apiFetch: <T>(p: string, o?: Reques
       setError('Enter the witness name first.');
       return;
     }
+    if (!form.witnessIdNumber.trim()) {
+      setError('Enter the witness ID number first.');
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
       await apiFetch(`/consents/${String(row.id)}/witness`, {
         method: 'POST',
-        body: JSON.stringify({ witnessName: form.witnessName.trim(), witnessRelation: form.witnessRelation.trim() || undefined }),
+        body: JSON.stringify({
+          witnessName: form.witnessName.trim(),
+          witnessRelation: form.witnessRelation.trim() || undefined,
+          witnessIdType: form.witnessIdType,
+          witnessIdNumber: form.witnessIdNumber.trim(),
+          witnessPhotoData: witnessPhotoData || undefined,
+        }),
       });
-      setNotice('Witness recorded');
+      setNotice('Witness recorded with ID/photo');
       await loadConsents();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to record witness');
@@ -258,6 +312,28 @@ export function ConsentPanel({ apiFetch }: { apiFetch: <T>(p: string, o?: Reques
       await loadConsents();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to revoke consent');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function printConsent(row: Row) {
+    if (!apiFetchRaw) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const blob = await (await apiFetchRaw(`/consents/${String(row.id)}/print`)).blob();
+      const url = URL.createObjectURL(blob);
+      const win = window.open(url, '_blank');
+      if (!win) {
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `consent-${String(row.id)}.html`;
+        link.click();
+      }
+      setNotice('Printable signed consent copy generated.');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to print consent');
     } finally {
       setBusy(false);
     }
@@ -292,11 +368,11 @@ export function ConsentPanel({ apiFetch }: { apiFetch: <T>(p: string, o?: Reques
               apiFetch={apiFetch}
               label="Patient"
               value={patient}
-              onSelect={(p) => setPatient(p)}
-              onClear={() => setPatient(null)}
+              onSelect={(p) => void selectPatient(p)}
+              onClear={() => void selectPatient(null)}
             />
           </div>
-          <div style={{ width: 240 }}>
+          <div style={{ width: 260 }}>
             <Select
               label="Template"
               value={form.templateId}
@@ -335,11 +411,24 @@ export function ConsentPanel({ apiFetch }: { apiFetch: <T>(p: string, o?: Reques
               ))}
             </Select>
           </div>
-          <div style={{ width: 180 }}>
-            <Input label="Encounter id" value={form.encounterId} onChange={(e) => setForm({ ...form, encounterId: e.target.value })} />
+          <div style={{ width: 220 }}>
+            <Select label="Encounter" value={form.encounterId} onChange={(e) => setForm({ ...form, encounterId: e.target.value })}>
+              <option value="">No encounter linked</option>
+              {encounterOptions.map((enc) => (
+                <option key={enc.id} value={enc.id}>
+                  {enc.label}
+                </option>
+              ))}
+            </Select>
           </div>
           <div style={{ width: 200 }}>
             <Input label="Scope" value={form.scope} onChange={(e) => setForm({ ...form, scope: e.target.value })} />
+          </div>
+          <div style={{ width: 150 }}>
+            <Input label="Procedure code" value={form.procedureCode} onChange={(e) => setForm({ ...form, procedureCode: e.target.value })} />
+          </div>
+          <div style={{ width: 200 }}>
+            <Input label="Procedure name" value={form.procedureName} onChange={(e) => setForm({ ...form, procedureName: e.target.value })} />
           </div>
           <div style={{ width: 180 }}>
             <Input label="Expires on" type="date" value={form.expiresOn} onChange={(e) => setForm({ ...form, expiresOn: e.target.value })} />
@@ -349,6 +438,11 @@ export function ConsentPanel({ apiFetch }: { apiFetch: <T>(p: string, o?: Reques
         {selectedTemplate ? (
           <div style={{ marginTop: 10, padding: 10, border: '1px solid var(--sq-border)', borderRadius: 8, fontSize: 13 }}>
             <strong>{String(selectedTemplate.title ?? '')}</strong>
+            {selectedTemplate.statutoryFormCode ? (
+              <span style={{ marginLeft: 8, fontSize: 12, color: 'var(--sq-fg-muted)' }}>
+                Statutory format: {String(selectedTemplate.statutoryFormCode)}
+              </span>
+            ) : null}
             <div style={{ marginTop: 4, whiteSpace: 'pre-wrap' }}>{String(selectedTemplate.body ?? '')}</div>
             <div style={{ marginTop: 4, color: 'var(--sq-fg-muted)' }}>
               Witness required: {selectedTemplate.requiresWitness ? 'yes' : 'no'} · Signature required: {selectedTemplate.requiresSignature ? 'yes' : 'no'}
@@ -365,6 +459,30 @@ export function ConsentPanel({ apiFetch }: { apiFetch: <T>(p: string, o?: Reques
           </div>
           <div style={{ width: 160 }}>
             <Input label="Witness relation" value={form.witnessRelation} onChange={(e) => setForm({ ...form, witnessRelation: e.target.value })} />
+          </div>
+          <div style={{ width: 150 }}>
+            <Select label="Witness ID type" value={form.witnessIdType} onChange={(e) => setForm({ ...form, witnessIdType: e.target.value })}>
+              {WITNESS_ID_TYPES.map((type) => (
+                <option key={type} value={type}>
+                  {type}
+                </option>
+              ))}
+            </Select>
+          </div>
+          <div style={{ width: 190 }}>
+            <Input label="Witness ID number" value={form.witnessIdNumber} onChange={(e) => setForm({ ...form, witnessIdNumber: e.target.value })} />
+          </div>
+          <div>
+            <div style={{ fontSize: 13, marginBottom: 4 }}>Witness photo</div>
+            <input type="file" accept="image/*" aria-label="Witness photo" onChange={handleWitnessPhoto} />
+            {witnessPhotoData ? (
+              <div style={{ marginTop: 4 }}>
+                <img alt="Witness preview" src={witnessPhotoData} style={{ maxWidth: 100, maxHeight: 100, border: '1px solid var(--sq-border)' }} />
+                <Button size="sm" variant="ghost" type="button" onClick={() => setWitnessPhotoData('')}>
+                  Remove photo
+                </Button>
+              </div>
+            ) : null}
           </div>
           <div>
             <div style={{ fontSize: 13, marginBottom: 4 }}>E-signature</div>
@@ -389,6 +507,7 @@ export function ConsentPanel({ apiFetch }: { apiFetch: <T>(p: string, o?: Reques
               <TableHead>Language</TableHead>
               <TableHead>Signature</TableHead>
               <TableHead>Witness</TableHead>
+              <TableHead>Statutory form</TableHead>
               <TableHead>Expires</TableHead>
               <TableHead>Actions</TableHead>
             </TableRow>
@@ -408,11 +527,14 @@ export function ConsentPanel({ apiFetch }: { apiFetch: <T>(p: string, o?: Reques
                     <TableCell>{status}</TableCell>
                     <TableCell>{String(row.language ?? '')}</TableCell>
                     <TableCell>{row.signaturePresent ? 'Signed' : 'Missing'}</TableCell>
-                    <TableCell>{row.witnessName ? String(row.witnessName) : '-'}</TableCell>
+                    <TableCell>
+                      {row.witnessName ? `${String(row.witnessName)}${row.witnessIdNumber ? ` (${String(row.witnessIdNumber)})` : ''}` : '-'}
+                    </TableCell>
+                    <TableCell>{String(row.statutoryFormCode ?? '-')}</TableCell>
                     <TableCell>{row.expiresAt ? new Date(String(row.expiresAt)).toLocaleDateString() : '-'}</TableCell>
                     <TableCell>
-                      <Can anyOf="consent:manage:consent">
-                        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                        <Can anyOf="consent:manage:consent">
                           {status === 'pending' || status === 'pending_witness' ? (
                             <Button size="sm" variant="outline" loading={busy} onClick={() => void signConsent(row)}>
                               Sign
@@ -431,8 +553,15 @@ export function ConsentPanel({ apiFetch }: { apiFetch: <T>(p: string, o?: Reques
                               Revoke
                             </Button>
                           ) : null}
-                        </div>
-                      </Can>
+                        </Can>
+                        {apiFetchRaw ? (
+                          <Can anyOf="consent:manage:print">
+                            <Button size="sm" variant="outline" loading={busy} onClick={() => void printConsent(row)}>
+                              Print signed copy
+                            </Button>
+                          </Can>
+                        ) : null}
+                      </div>
                     </TableCell>
                   </TableRow>
                 );
@@ -479,7 +608,7 @@ export function ConsentPanel({ apiFetch }: { apiFetch: <T>(p: string, o?: Reques
       </ContentPanel>
 
       <ContentPanel>
-        <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Consent templates (versioned, multilingual)</h2>
+        <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Consent templates (versioned, multilingual, statutory formats)</h2>
         <Can anyOf="consent:manage:template">
           <Stack direction="row" gap={8} align="flex-end" wrap style={{ marginBottom: 12 }}>
             <div style={{ width: 140 }}>
@@ -515,6 +644,9 @@ export function ConsentPanel({ apiFetch }: { apiFetch: <T>(p: string, o?: Reques
                 <option value="false">Not required</option>
               </Select>
             </div>
+            <div style={{ width: 170 }}>
+              <Input label="Statutory form code" value={templateForm.statutoryFormCode} onChange={(e) => setTemplateForm({ ...templateForm, statutoryFormCode: e.target.value })} />
+            </div>
             <div style={{ width: 220 }}>
               <Input label="Title" value={templateForm.title} onChange={(e) => setTemplateForm({ ...templateForm, title: e.target.value })} />
             </div>
@@ -536,6 +668,7 @@ export function ConsentPanel({ apiFetch }: { apiFetch: <T>(p: string, o?: Reques
               <TableHead>Language</TableHead>
               <TableHead>Witness</TableHead>
               <TableHead>Signature</TableHead>
+              <TableHead>Statutory form</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -553,6 +686,7 @@ export function ConsentPanel({ apiFetch }: { apiFetch: <T>(p: string, o?: Reques
                   <TableCell>{String(row.language ?? '')}</TableCell>
                   <TableCell>{row.requiresWitness ? 'Yes' : 'No'}</TableCell>
                   <TableCell>{row.requiresSignature ? 'Yes' : 'No'}</TableCell>
+                  <TableCell>{String(row.statutoryFormCode ?? '-')}</TableCell>
                 </TableRow>
               ))
             )}

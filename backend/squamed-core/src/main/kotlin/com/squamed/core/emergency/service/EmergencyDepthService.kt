@@ -48,12 +48,27 @@ class EmergencyDepthService(
     }
     dto.glasgowComaScale?.let { if (it !in 3..15) throw IllegalArgumentException("EMERGENCY_GCS_INVALID") }
     dto.injurySeverityScore?.let { if (it !in 0..75) throw IllegalArgumentException("EMERGENCY_ISS_INVALID") }
+    val triageColor =
+      dto.triageColor
+        ?.trim()
+        ?.lowercase()
+        ?.ifEmpty { null }
+    if (triageColor != null && triageColor !in setOf("red", "yellow", "green", "black")) {
+      throw IllegalArgumentException("EMERGENCY_TRIAGE_COLOR_INVALID")
+    }
+    dto.massCasualtyIncidentId?.let { incidentId ->
+      val incident =
+        massCasualtyRepository.findById(incidentId).orElseThrow { IllegalArgumentException("EMERGENCY_MCI_NOT_FOUND") }
+      requireSameHospital(hospitalId, incident.hospitalId)
+    }
     val row =
       traumaRepository.save(
         TraumaRegistry(
           hospitalId = hospitalId,
           patientId = patientId,
           registrationId = dto.registrationId,
+          massCasualtyIncidentId = dto.massCasualtyIncidentId,
+          triageColor = triageColor,
           mechanism = dto.mechanism?.trim()?.ifEmpty { null },
           injuryType = dto.injuryType?.trim()?.ifEmpty { null },
           bodyRegion = dto.bodyRegion?.trim()?.ifEmpty { null },
@@ -200,6 +215,9 @@ class EmergencyDepthService(
           status = status,
           notes = dto.notes?.trim()?.ifEmpty { null },
           recordedBy = actorId,
+          dispatchId = dto.dispatchId,
+          ambulanceId = dto.ambulanceId,
+          emtId = dto.emtId,
         ).also { it.createdBy = actorId },
       )
     return EmsHandoverView.from(row)
@@ -239,19 +257,29 @@ class EmergencyDepthService(
   ): MlcRecordView {
     val reg = registrationRepository.findById(registrationId).orElseThrow { IllegalArgumentException("EMERGENCY_REGISTRATION_NOT_FOUND") }
     requireSameHospital(hospitalId, reg.hospitalId)
+    val now = Instant.now()
+    val mlcNumber =
+      dto.mlcNumber?.trim()?.ifEmpty { null } ?: nextMlcNumber(reg.hospitalId)
     val row =
       mlcRepository.save(
         MlcRecord(
           hospitalId = reg.hospitalId,
           registrationId = registrationId,
           patientId = reg.patientId,
-          mlcNumber = dto.mlcNumber?.trim()?.ifEmpty { null },
+          admissionId = dto.admissionId ?: reg.admittedAdmissionId,
+          mlcNumber = mlcNumber,
           incidentType = dto.incidentType?.trim()?.ifEmpty { null },
           policeStation = dto.policeStation?.trim()?.ifEmpty { null },
+          policeStationAddress = dto.policeStationAddress?.trim()?.ifEmpty { null },
+          policeOfficerName = dto.policeOfficerName?.trim()?.ifEmpty { null },
+          policeOfficerPhone = dto.policeOfficerPhone?.trim()?.ifEmpty { null },
           firNumber = dto.firNumber?.trim()?.ifEmpty { null },
           informedOfficer = dto.informedOfficer?.trim()?.ifEmpty { null },
-          informedAt = if (dto.informed == true) Instant.now() else null,
+          informedAt = if (dto.informed == true) now else null,
           injuryDescription = dto.injuryDescription?.trim()?.ifEmpty { null },
+          injuryReport = dto.injuryReport?.trim()?.ifEmpty { null },
+          injuryReportBy = if (dto.injuryReport?.isNotBlank() == true) actorId else null,
+          injuryReportAt = if (dto.injuryReport?.isNotBlank() == true) now else null,
           samplesCollected = dto.samplesCollected ?: false,
           samplesHandedOverAt = dto.samplesHandedOverAt,
           handedOverTo = dto.handedOverTo?.trim()?.ifEmpty { null },
@@ -261,7 +289,7 @@ class EmergencyDepthService(
         ).also { it.createdBy = actorId },
       )
     reg.mlcFlag = true
-    if (dto.informed == true) reg.policeIntimatedAt = reg.policeIntimatedAt ?: Instant.now()
+    if (dto.informed == true) reg.policeIntimatedAt = reg.policeIntimatedAt ?: now
     reg.updatedBy = actorId
     registrationRepository.save(reg)
     return MlcRecordView.from(row)
@@ -282,11 +310,25 @@ class EmergencyDepthService(
   ): MlcRecordView {
     val row = mlcRepository.findById(id).orElseThrow { IllegalArgumentException("EMERGENCY_MLC_NOT_FOUND") }
     requireSameHospital(hospitalId, row.hospitalId)
+    val now = Instant.now()
     dto.mlcNumber?.let { row.mlcNumber = it.trim().ifEmpty { null } }
+    dto.incidentType?.let { row.incidentType = it.trim().ifEmpty { null } }
+    dto.admissionId?.let { row.admissionId = it }
     dto.policeStation?.let { row.policeStation = it.trim().ifEmpty { null } }
+    dto.policeStationAddress?.let { row.policeStationAddress = it.trim().ifEmpty { null } }
+    dto.policeOfficerName?.let { row.policeOfficerName = it.trim().ifEmpty { null } }
+    dto.policeOfficerPhone?.let { row.policeOfficerPhone = it.trim().ifEmpty { null } }
     dto.firNumber?.let { row.firNumber = it.trim().ifEmpty { null } }
     dto.informedOfficer?.let { row.informedOfficer = it.trim().ifEmpty { null } }
-    dto.informed?.let { if (it) row.informedAt = row.informedAt ?: Instant.now() else row.informedAt = null }
+    dto.injuryDescription?.let { row.injuryDescription = it.trim().ifEmpty { null } }
+    dto.injuryReport?.let {
+      row.injuryReport = it.trim().ifEmpty { null }
+      if (!it.isBlank()) {
+        row.injuryReportBy = actorId
+        row.injuryReportAt = now
+      }
+    }
+    dto.informed?.let { if (it) row.informedAt = row.informedAt ?: now else row.informedAt = null }
     dto.samplesCollected?.let { row.samplesCollected = it }
     dto.samplesHandedOverAt?.let { row.samplesHandedOverAt = it }
     dto.handedOverTo?.let { row.handedOverTo = it.trim().ifEmpty { null } }
@@ -297,6 +339,12 @@ class EmergencyDepthService(
       row.status = it
     }
     row.updatedBy = actorId
+    registrationRepository.findById(row.registrationId).orElse(null)?.let { reg ->
+      reg.mlcFlag = true
+      if (row.informedAt != null) reg.policeIntimatedAt = reg.policeIntimatedAt ?: row.informedAt
+      reg.updatedBy = actorId
+      registrationRepository.save(reg)
+    }
     return MlcRecordView.from(mlcRepository.save(row))
   }
 
@@ -306,6 +354,18 @@ class EmergencyDepthService(
   ): Int {
     if (value < 0) throw IllegalArgumentException(error)
     return value
+  }
+
+  private fun nextMlcNumber(hospitalId: UUID): String {
+    val year =
+      java.time.Year
+        .now()
+        .value
+    val prefix = "MLC-$year-"
+    val existing = mlcRepository.search(hospitalId, null).mapNotNull { it.mlcNumber }.toSet()
+    var seq = existing.size + 1
+    while ("$prefix${String.format("%04d", seq)}" in existing) seq++
+    return "$prefix${String.format("%04d", seq)}"
   }
 
   companion object {

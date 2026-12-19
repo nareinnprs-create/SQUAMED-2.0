@@ -48,6 +48,7 @@ class AbdmGatewayService(
   private val abdmService: AbdmService,
   private val config: AbdmConfig,
   private val objectMapper: com.fasterxml.jackson.databind.ObjectMapper,
+  private val exchangeService: AbdmExchangeService,
 ) {
   private val http: HttpClient = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build()
 
@@ -74,6 +75,16 @@ class AbdmGatewayService(
     artefact.consentArtefactId = dto.consentArtefactId?.trim()?.ifEmpty { null } ?: artefact.consentArtefactId
     artefact.updatedBy = actorId
     consentRepository.save(artefact)
+    exchangeService.record(
+      hospitalId = hospitalId,
+      artefactId = artefact.id,
+      direction = "INBOUND",
+      action = "CONSENT_CALLBACK",
+      payload = mapOf("requestId" to artefact.requestId, "status" to artefact.status, "consentArtefactId" to artefact.consentArtefactId),
+      status = "RECEIVED",
+      detail = dto.note,
+      actorId = actorId,
+    )
     return mapOf(
       "requestId" to artefact.requestId,
       "status" to artefact.status,
@@ -124,7 +135,18 @@ class AbdmGatewayService(
     } catch (ex: Exception) {
       record.detail = "TARGET_UNREACHABLE: ${ex.message}".take(500)
     }
-    return ConsentPushView.from(pushRepository.save(record))
+    val saved = pushRepository.save(record)
+    exchangeService.record(
+      hospitalId = hospitalId,
+      artefactId = consentId,
+      direction = "OUTBOUND",
+      action = "DATA_TRANSFER",
+      payload = mapOf("consentId" to consentId.toString(), "targetUrl" to record.targetUrl),
+      status = if (saved.ok) "SUBMITTED" else "FAILED",
+      detail = saved.detail,
+      actorId = actorId,
+    )
+    return ConsentPushView.from(saved)
   }
 
   @Transactional(readOnly = true)

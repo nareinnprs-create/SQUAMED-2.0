@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Badge, Button, ContentPanel, Input, Select, Stack, StatusIndicator, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@squamed/ui';
 import { Can } from '@/components/can';
+import { AdmissionPicker, PatientField, PrescriptionPicker, SearchableDrugSelect, useDrugOptions } from './Pickers';
 
 type ApiFetch = <T>(path: string, options?: RequestInit) => Promise<T>;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -13,6 +14,7 @@ export function PharmacyDepthPanel({ apiFetch, tab }: { apiFetch: ApiFetch; tab:
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const drugOptions = useDrugOptions(apiFetch);
 
   const [ipdOrders, setIpdOrders] = useState<Row[]>([]);
   const [ivList, setIvList] = useState<Row[]>([]);
@@ -27,7 +29,22 @@ export function PharmacyDepthPanel({ apiFetch, tab }: { apiFetch: ApiFetch; tab:
   const [suggestions, setSuggestions] = useState<Row[]>([]);
   const [vendorPerf, setVendorPerf] = useState<Row[]>([]);
 
-  const [ipdForm, setIpdForm] = useState({ admissionId: '', patientId: '', drugId: '', drugName: '', dose: '', route: '', frequency: '', quantity: '1', notes: '' });
+  const [ipdForm, setIpdForm] = useState({
+    admissionId: '',
+    patientId: '',
+    drugId: '',
+    drugName: '',
+    dose: '',
+    route: '',
+    frequency: '',
+    quantity: '1',
+    notes: '',
+    ward: '',
+    binCode: '',
+    prescriptionNumber: '',
+    prescriberName: '',
+    prescriberRegNo: '',
+  });
   const [ivForm, setIvForm] = useState({ patientId: '', admissionId: '', baseFluid: '', volumeMl: '100', additives: '', diluent: '', rateMlHr: '', beyondUseAt: '', notes: '' });
   const [ndpsForm, setNdpsForm] = useState({ drugName: '', batchNumber: '', transactionType: 'RECEIPT', quantity: '', patientId: '', prescriber: '', witnessName: '', referenceNumber: '', notes: '' });
   const [coldForm, setColdForm] = useState({ location: '', equipmentName: '', temperatureC: '', minC: '2', maxC: '8', humidityPct: '', correctiveAction: '', notes: '' });
@@ -97,14 +114,60 @@ export function PharmacyDepthPanel({ apiFetch, tab }: { apiFetch: ApiFetch; tab:
         <Stack gap={12}>
           <Can anyOf="pharmacy:write:stock">
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>
-              <div style={{ width: 230 }}>
-                <Input label="Admission ID" value={ipdForm.admissionId} onChange={(e) => setIpdForm({ ...ipdForm, admissionId: e.target.value })} />
+              <div style={{ width: 260 }}>
+                <PatientField
+                  apiFetch={apiFetch}
+                  label="Patient"
+                  value={ipdForm.patientId}
+                  onChange={(id) => setIpdForm({ ...ipdForm, patientId: id })}
+                />
               </div>
-              <div style={{ width: 230 }}>
-                <Input label="Patient ID" value={ipdForm.patientId} onChange={(e) => setIpdForm({ ...ipdForm, patientId: e.target.value })} />
+              <div style={{ width: 260 }}>
+                <AdmissionPicker
+                  apiFetch={apiFetch}
+                  label="Admission"
+                  value={ipdForm.admissionId}
+                  patientId={ipdForm.patientId || undefined}
+                  onChange={(id) => setIpdForm({ ...ipdForm, admissionId: id })}
+                />
               </div>
-              <div style={{ width: 180 }}>
-                <Input label="Drug name" value={ipdForm.drugName} onChange={(e) => setIpdForm({ ...ipdForm, drugName: e.target.value })} />
+              <div style={{ width: 240 }}>
+                <SearchableDrugSelect
+                  label="Drug"
+                  options={drugOptions}
+                  value={ipdForm.drugId}
+                  onChange={(id) => {
+                    const drug = drugOptions.find((d) => d.id === id);
+                    setIpdForm({ ...ipdForm, drugId: id, drugName: drug?.name ?? ipdForm.drugName });
+                  }}
+                />
+              </div>
+              <div style={{ width: 140 }}>
+                <Input label="Ward (optional)" value={ipdForm.ward ?? ''} onChange={(e) => setIpdForm({ ...ipdForm, ward: e.target.value })} />
+              </div>
+              <div style={{ width: 140 }}>
+                <Input label="Bin (optional)" value={ipdForm.binCode ?? ''} onChange={(e) => setIpdForm({ ...ipdForm, binCode: e.target.value })} />
+              </div>
+              <div style={{ width: 160 }}>
+                <Input
+                  label="Prescription no."
+                  value={ipdForm.prescriptionNumber ?? ''}
+                  onChange={(e) => setIpdForm({ ...ipdForm, prescriptionNumber: e.target.value })}
+                />
+              </div>
+              <div style={{ width: 160 }}>
+                <Input
+                  label="Prescriber"
+                  value={ipdForm.prescriberName ?? ''}
+                  onChange={(e) => setIpdForm({ ...ipdForm, prescriberName: e.target.value })}
+                />
+              </div>
+              <div style={{ width: 160 }}>
+                <Input
+                  label="Prescriber reg no."
+                  value={ipdForm.prescriberRegNo ?? ''}
+                  onChange={(e) => setIpdForm({ ...ipdForm, prescriberRegNo: e.target.value })}
+                />
               </div>
               <div style={{ width: 110 }}>
                 <Input label="Dose" value={ipdForm.dose} onChange={(e) => setIpdForm({ ...ipdForm, dose: e.target.value })} />
@@ -136,6 +199,11 @@ export function PharmacyDepthPanel({ apiFetch, tab }: { apiFetch: ApiFetch; tab:
                           frequency: ipdForm.frequency || undefined,
                           quantity: Number(ipdForm.quantity) || 1,
                           notes: ipdForm.notes || undefined,
+                          ward: ipdForm.ward || undefined,
+                          binCode: ipdForm.binCode || undefined,
+                          prescriptionNumber: ipdForm.prescriptionNumber || undefined,
+                          prescriberName: ipdForm.prescriberName || undefined,
+                          prescriberRegNo: ipdForm.prescriberRegNo || undefined,
                         }),
                       }),
                     'IPD order created',
@@ -192,6 +260,13 @@ export function PharmacyDepthPanel({ apiFetch, tab }: { apiFetch: ApiFetch; tab:
                           </Button>
                         </Can>
                       ) : null}
+                      {row.status === 'DISPENSED' && !row.billed ? (
+                        <Can anyOf="pharmacy:write:stock">
+                          <Button size="sm" variant="outline" disabled={busy} onClick={() => void run(() => apiFetch(`/pharmacy/ipd-orders/${row.id}/bill`, { method: 'POST', body: '{}' }), 'Order charged to billing')}>
+                            Bill
+                          </Button>
+                        </Can>
+                      ) : null}
                       {row.status === 'PRESCRIBED' || row.status === 'VERIFIED' ? (
                         <Can anyOf="pharmacy:write:stock">
                           <Button size="sm" variant="ghost" disabled={busy} onClick={() => void run(() => apiFetch(`/pharmacy/ipd-orders/${row.id}/cancel`, { method: 'POST', body: '{}' }), 'Order cancelled')}>
@@ -212,11 +287,17 @@ export function PharmacyDepthPanel({ apiFetch, tab }: { apiFetch: ApiFetch; tab:
         <Stack gap={12}>
           <Can anyOf="pharmacy:write:stock">
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>
-              <div style={{ width: 230 }}>
-                <Input label="Patient ID" value={ivForm.patientId} onChange={(e) => setIvForm({ ...ivForm, patientId: e.target.value })} />
+              <div style={{ width: 260 }}>
+                <PatientField apiFetch={apiFetch} label="Patient" value={ivForm.patientId} onChange={(id) => setIvForm({ ...ivForm, patientId: id })} />
               </div>
-              <div style={{ width: 230 }}>
-                <Input label="Admission ID (optional)" value={ivForm.admissionId} onChange={(e) => setIvForm({ ...ivForm, admissionId: e.target.value })} />
+              <div style={{ width: 260 }}>
+                <AdmissionPicker
+                  apiFetch={apiFetch}
+                  label="Admission (optional)"
+                  value={ivForm.admissionId}
+                  patientId={ivForm.patientId || undefined}
+                  onChange={(id) => setIvForm({ ...ivForm, admissionId: id })}
+                />
               </div>
               <div style={{ width: 160 }}>
                 <Input label="Base fluid" value={ivForm.baseFluid} onChange={(e) => setIvForm({ ...ivForm, baseFluid: e.target.value })} />
@@ -337,8 +418,13 @@ export function PharmacyDepthPanel({ apiFetch, tab }: { apiFetch: ApiFetch; tab:
               <div style={{ width: 100 }}>
                 <Input label="Qty" type="number" value={ndpsForm.quantity} onChange={(e) => setNdpsForm({ ...ndpsForm, quantity: e.target.value })} />
               </div>
-              <div style={{ width: 220 }}>
-                <Input label="Patient ID (issue)" value={ndpsForm.patientId} onChange={(e) => setNdpsForm({ ...ndpsForm, patientId: e.target.value })} />
+              <div style={{ width: 260 }}>
+                <PatientField
+                  apiFetch={apiFetch}
+                  label="Patient (issue)"
+                  value={ndpsForm.patientId}
+                  onChange={(id) => setNdpsForm({ ...ndpsForm, patientId: id })}
+                />
               </div>
               <div style={{ width: 160 }}>
                 <Input label="Prescriber" value={ndpsForm.prescriber} onChange={(e) => setNdpsForm({ ...ndpsForm, prescriber: e.target.value })} />
@@ -682,11 +768,21 @@ export function PharmacyDepthPanel({ apiFetch, tab }: { apiFetch: ApiFetch; tab:
         <Stack gap={12}>
           <Can anyOf="pharmacy:write:stock">
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>
-              <div style={{ width: 220 }}>
-                <Input label="Prescription ID (optional)" value={auditForm.prescriptionId} onChange={(e) => setAuditForm({ ...auditForm, prescriptionId: e.target.value })} />
+              <div style={{ width: 260 }}>
+                <PatientField
+                  apiFetch={apiFetch}
+                  label="Patient (optional)"
+                  value={auditForm.patientId}
+                  onChange={(id) => setAuditForm({ ...auditForm, patientId: id })}
+                />
               </div>
-              <div style={{ width: 220 }}>
-                <Input label="Patient ID (optional)" value={auditForm.patientId} onChange={(e) => setAuditForm({ ...auditForm, patientId: e.target.value })} />
+              <div style={{ width: 260 }}>
+                <PrescriptionPicker
+                  apiFetch={apiFetch}
+                  patientId={auditForm.patientId}
+                  value={auditForm.prescriptionId}
+                  onChange={(id) => setAuditForm({ ...auditForm, prescriptionId: id })}
+                />
               </div>
               <div style={{ width: 150 }}>
                 <Select label="Audit type" value={auditForm.auditType} onChange={(e) => setAuditForm({ ...auditForm, auditType: e.target.value })}>

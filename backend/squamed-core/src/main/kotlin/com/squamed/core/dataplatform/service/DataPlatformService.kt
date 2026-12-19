@@ -4,6 +4,7 @@ import com.squamed.core.dataplatform.api.ArchivalRuleRequest
 import com.squamed.core.dataplatform.api.ArchivalRuleView
 import com.squamed.core.dataplatform.api.ArchivalRunView
 import com.squamed.core.dataplatform.api.DataSearchResponseView
+import com.squamed.core.dataplatform.api.JobRunSummaryView
 import com.squamed.core.dataplatform.api.QualityCheckRequest
 import com.squamed.core.dataplatform.api.QualityCheckView
 import com.squamed.core.dataplatform.api.QualityResultView
@@ -147,11 +148,35 @@ class DataPlatformService(
       val rows =
         tables.sumOf { tableName ->
           val table = allowedTable(tableName)
-          if (scopeHospitalId == null) {
-            count("SELECT COUNT(*) FROM ${table.name}", emptyArray<Any>())
-          } else {
-            count("SELECT COUNT(*) FROM ${table.name} WHERE hospital_id = ?", arrayOf(scopeHospitalId))
+          val selectSql =
+            if (scopeHospitalId == null) {
+              "SELECT id, row_to_json(t)::text AS payload FROM ${table.name} t LIMIT 2000"
+            } else {
+              "SELECT id, row_to_json(t)::text AS payload FROM ${table.name} t WHERE hospital_id = ? LIMIT 2000"
+            }
+          val sourceRows =
+            if (scopeHospitalId == null) {
+              jdbcTemplate.queryForList(selectSql)
+            } else {
+              jdbcTemplate.queryForList(selectSql, scopeHospitalId)
+            }
+          sourceRows.forEach { row ->
+            jdbcTemplate.update(
+              """
+              INSERT INTO data_platform.dp_warehouse_row
+                (hospital_id, dataset_id, source_table, source_id, payload, synced_at)
+              VALUES (?, ?, ?, ?, ?::jsonb, NOW())
+              ON CONFLICT (dataset_id, source_table, source_id)
+              DO UPDATE SET payload = EXCLUDED.payload, synced_at = NOW(), updated_at = NOW()
+              """.trimIndent(),
+              scopeHospitalId,
+              dataset.id!!,
+              table.name,
+              row["id"],
+              row["payload"] as String,
+            )
           }
+          sourceRows.size.toLong()
         }
       val run =
         syncRunRepository.save(
@@ -379,6 +404,23 @@ class DataPlatformService(
     require(req.entityType.isNotBlank()) { "ARCHIVAL_ENTITY_REQUIRED" }
     require(req.archiveAfterDays > 0) { "ARCHIVAL_DAYS_INVALID" }
     val table = allowedTable(req.tableName)
+    val archiveMode =
+      req.archiveMode
+        .trim()
+        .uppercase()
+        .ifBlank { "DRY_RUN" }
+    require(archiveMode in setOf("DRY_RUN", "MOVE", "DELETE")) { "ARCHIVAL_MODE_INVALID" }
+    val target =
+      req.archiveTarget
+        .trim()
+        .uppercase()
+        .ifEmpty { "COLD_STORAGE" }
+    if (archiveMode != "DRY_RUN" && table.name == "audit.audit_log") {
+      throw IllegalArgumentException("AUDIT_TABLE_WORM_PROTECTED")
+    }
+    if (archiveMode == "DELETE" && target != "PURGE") {
+      throw IllegalArgumentException("ARCHIVAL_DELETE_REQUIRES_PURGE_TARGET")
+    }
     val existing =
       archivalRuleRepository.findAllByOrderByCreatedAtDesc().firstOrNull {
         it.hospitalId == hospitalId && it.entityType.equals(req.entityType.trim(), true)
@@ -392,11 +434,8 @@ class DataPlatformService(
     row.entityType = req.entityType.trim()
     row.tableName = table.name
     row.archiveAfterDays = req.archiveAfterDays
-    row.archiveTarget =
-      req.archiveTarget
-        .trim()
-        .uppercase()
-        .ifEmpty { "COLD_STORAGE" }
+    row.archiveTarget = target
+    row.archiveMode = archiveMode
     row.enabled = req.enabled
     row.notes = req.notes
     row.updatedBy = actorId
@@ -414,29 +453,181 @@ class DataPlatformService(
     requireConfigAccess(boundHospitalId, rule.hospitalId)
     val table = allowedTable(rule.tableName)
     val scopeHospitalId = rule.hospitalId ?: hospitalId
+    val mode =
+      rule.archiveMode
+        .trim()
+        .uppercase()
+        .ifBlank { "DRY_RUN" }
+    require(mode in setOf("DRY_RUN", "MOVE", "DELETE")) { "ARCHIVAL_MODE_INVALID" }
+    if (mode != "DRY_RUN" && table.name == "audit.audit_log") throw IllegalStateException("AUDIT_TABLE_WORM_PROTECTED")
+    if (mode == "DELETE" && rule.archiveTarget.uppercase() != "PURGE") throw IllegalStateException("ARCHIVAL_DELETE_REQUIRES_PURGE_TARGET")
     val cutoff = Instant.now().minus(Duration.ofDays(rule.archiveAfterDays.toLong()))
+    val scopeSql = if (scopeHospitalId == null) "" else " AND hospital_id = ?"
+    val scopeArgs: List<Any> = if (scopeHospitalId == null) emptyList() else listOf(scopeHospitalId)
+    val cutoffArgs: Array<Any> = (listOf<Any>(Timestamp.from(cutoff)) + scopeArgs).toTypedArray()
     val candidates =
-      if (scopeHospitalId == null) {
-        count("SELECT COUNT(*) FROM ${table.name} WHERE ${table.timestampColumn} < ?", arrayOf(Timestamp.from(cutoff)))
-      } else {
-        count(
-          "SELECT COUNT(*) FROM ${table.name} WHERE hospital_id = ? AND ${table.timestampColumn} < ?",
-          arrayOf(scopeHospitalId, Timestamp.from(cutoff)),
+      count(
+        "SELECT COUNT(*) FROM ${table.name} WHERE ${table.timestampColumn} < ?$scopeSql",
+        cutoffArgs,
+      )
+    var archived = 0L
+    var deleted = 0L
+    val now = Instant.now()
+    if (mode == "MOVE" || mode == "DELETE") {
+      val eligible =
+        jdbcTemplate.queryForList(
+          "SELECT id, row_to_json(t)::text AS payload FROM ${table.name} t WHERE ${table.timestampColumn} < ?$scopeSql ORDER BY ${table.timestampColumn} ASC LIMIT 1000",
+          *cutoffArgs,
         )
+      if (mode == "MOVE") {
+        eligible.forEach { row ->
+          jdbcTemplate.update(
+            """
+            INSERT INTO data_platform.dp_archive_record
+              (hospital_id, rule_id, entity_type, table_name, source_id, payload, archived_at)
+            VALUES (?, ?, ?, ?, ?, ?::jsonb, NOW())
+            """.trimIndent(),
+            scopeHospitalId,
+            rule.id,
+            rule.entityType,
+            table.name,
+            row["id"],
+            row["payload"] as String,
+          )
+        }
+        archived = eligible.size.toLong()
       }
-    rule.lastRunAt = Instant.now()
-    rule.archivedCount = candidates
+      if (eligible.isNotEmpty()) {
+        val ids = eligible.map { it["id"] as UUID }
+        val placeholders = ids.joinToString(",") { "?" }
+        val deleteArgs: Array<out Any> = ids.toTypedArray()
+        deleted =
+          jdbcTemplate
+            .update("DELETE FROM ${table.name} WHERE id IN ($placeholders)", *deleteArgs)
+            .toLong()
+      }
+    }
+    rule.lastRunAt = now
+    rule.archivedCount = if (mode == "DRY_RUN") candidates else archived
+    rule.deletedCount = deleted
     rule.updatedBy = actorId
     archivalRuleRepository.save(rule)
+    jdbcTemplate.update(
+      """
+      INSERT INTO data_platform.dp_archival_run
+        (hospital_id, rule_id, entity_type, table_name, archive_mode, candidates, archived_count, deleted_count, status, detail, run_at, triggered_by)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'SUCCESS', ?, ?, ?)
+      """.trimIndent(),
+      scopeHospitalId,
+      rule.id,
+      rule.entityType,
+      table.name,
+      mode,
+      candidates,
+      archived,
+      deleted,
+      "mode=$mode candidates=$candidates archived=$archived deleted=$deleted",
+      Timestamp.from(now),
+      actorId,
+    )
+    val detail =
+      when (mode) {
+        "DRY_RUN" -> {
+          "Eligible rows older than ${rule.archiveAfterDays} day(s) recorded for archival to ${rule.archiveTarget} " +
+            "(dry-run; no rows moved or deleted)"
+        }
+
+        "MOVE" -> {
+          "Archived $archived row(s) to data_platform.dp_archive_record and deleted $deleted source row(s)"
+        }
+
+        else -> {
+          "Purged $deleted row(s) from ${table.name} (DELETE mode with PURGE target)"
+        }
+      }
     return ArchivalRunView(
       ruleId = rule.id,
       entityType = rule.entityType,
       tableName = rule.tableName,
       candidates = candidates,
-      archivedCount = candidates,
-      runAt = rule.lastRunAt!!,
-      dryRun = true,
-      detail = "Eligible rows older than ${rule.archiveAfterDays} day(s) recorded for archival to ${rule.archiveTarget} (metadata dry-run; no rows deleted)",
+      archivedCount = if (mode == "DRY_RUN") candidates else archived,
+      runAt = now,
+      dryRun = mode == "DRY_RUN",
+      detail = detail,
+      deletedCount = deleted,
+      mode = mode,
+    )
+  }
+
+  @Transactional(readOnly = true)
+  fun archivalRuns(hospitalId: UUID?): List<Map<String, Any?>> {
+    val sql =
+      if (hospitalId == null) {
+        "SELECT * FROM data_platform.dp_archival_run ORDER BY run_at DESC LIMIT 100"
+      } else {
+        "SELECT * FROM data_platform.dp_archival_run WHERE hospital_id = ? OR hospital_id IS NULL ORDER BY run_at DESC LIMIT 100"
+      }
+    val rows = if (hospitalId == null) jdbcTemplate.queryForList(sql) else jdbcTemplate.queryForList(sql, hospitalId)
+    return rows.map {
+      mapOf(
+        "id" to it["id"],
+        "hospitalId" to it["hospital_id"],
+        "ruleId" to it["rule_id"],
+        "entityType" to it["entity_type"],
+        "tableName" to it["table_name"],
+        "archiveMode" to it["archive_mode"],
+        "candidates" to it["candidates"],
+        "archivedCount" to it["archived_count"],
+        "deletedCount" to it["deleted_count"],
+        "status" to it["status"],
+        "detail" to it["detail"],
+        "runAt" to (it["run_at"] as? Timestamp)?.toInstant(),
+      )
+    }
+  }
+
+  @Transactional
+  fun runScheduledJobs(actorId: UUID?): JobRunSummaryView {
+    val started = Instant.now()
+    var datasetsSynced = 0
+    var syncFailures = 0
+    var rowsLoaded = 0L
+    datasetRepository.findAllByOrderByCreatedAtDesc().filter { it.status == "ACTIVE" }.forEach { dataset ->
+      try {
+        val run = triggerSync(dataset.id!!, null, dataset.hospitalId, actorId)
+        if (run.status == "SUCCESS") {
+          datasetsSynced++
+          rowsLoaded += run.rowsLoaded
+        } else {
+          syncFailures++
+        }
+      } catch (_: Exception) {
+        syncFailures++
+      }
+    }
+    var archivalRulesRun = 0
+    var archivalFailures = 0
+    var rowsArchived = 0L
+    var rowsDeleted = 0L
+    archivalRuleRepository.findAllByOrderByCreatedAtDesc().filter { it.enabled }.forEach { rule ->
+      try {
+        val run = runArchivalRule(rule.id!!, null, rule.hospitalId, actorId)
+        archivalRulesRun++
+        rowsArchived += run.archivedCount
+        rowsDeleted += run.deletedCount
+      } catch (_: Exception) {
+        archivalFailures++
+      }
+    }
+    return JobRunSummaryView(
+      runAt = started,
+      datasetsSynced = datasetsSynced,
+      syncFailures = syncFailures,
+      archivalRulesRun = archivalRulesRun,
+      archivalFailures = archivalFailures,
+      rowsLoaded = rowsLoaded,
+      rowsArchived = rowsArchived,
+      rowsDeleted = rowsDeleted,
     )
   }
 
@@ -610,6 +801,8 @@ class DataPlatformService(
       entity.lastRunAt,
       entity.archivedCount,
       entity.notes,
+      entity.archiveMode,
+      entity.deletedCount,
     )
 
   private fun searchConfigView(entity: DpSearchIndexConfig) =

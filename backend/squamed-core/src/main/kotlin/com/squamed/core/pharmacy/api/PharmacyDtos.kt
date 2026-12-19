@@ -27,6 +27,13 @@ data class StockRequestDto(
   // H2.5: OTC | H | H1 | X - the statutory register keys off this.
   val schedule: String? = null,
   val isActive: Boolean? = null,
+  val ward: String? = null,
+  val binCode: String? = null,
+  val barcode: String? = null,
+  val vendorId: UUID? = null,
+  val consignment: Boolean? = null,
+  val gstRate: BigDecimal? = null,
+  val hsnCode: String? = null,
 )
 
 data class StockUpdateDto(
@@ -42,6 +49,13 @@ data class StockUpdateDto(
   // H2.5: OTC | H | H1 | X - the statutory register keys off this.
   val schedule: String? = null,
   val isActive: Boolean? = null,
+  val ward: String? = null,
+  val binCode: String? = null,
+  val barcode: String? = null,
+  val vendorId: UUID? = null,
+  val consignment: Boolean? = null,
+  val gstRate: BigDecimal? = null,
+  val hsnCode: String? = null,
 )
 
 data class DispenseRequestDto(
@@ -62,11 +76,24 @@ data class DispenseRequestDto(
   val secondAuthorizerId: UUID? = null,
   // 02.07 safety gate: mandatory when dispensing past a BLOCK finding; audited override.
   val safetyOverrideReason: String? = null,
+  // Indian drug regulatory workflow: Schedule H/H1/X prescription fields, barcode + FEFO enforcement.
+  val prescriptionNumber: String? = null,
+  val prescriberName: String? = null,
+  val prescriberRegNo: String? = null,
+  val patientName: String? = null,
+  val patientAddress: String? = null,
+  val barcode: String? = null,
+  val fefoOverrideReason: String? = null,
+  val doctorApprovalId: UUID? = null,
 )
 
 data class FormularyRequestDto(
   val drugId: UUID,
   val notes: String? = null,
+  val isGenericSubstituteAllowed: Boolean? = null,
+  val janAushadhiAvailable: Boolean? = null,
+  val substitutionRequiresDoctorApproval: Boolean? = null,
+  val brandPreferred: String? = null,
 )
 
 data class IndentRequestDto(
@@ -75,6 +102,8 @@ data class IndentRequestDto(
   val quantityRequested: Int,
   val note: String? = null,
   val ward: String? = null,
+  val binCode: String? = null,
+  val stockId: UUID? = null,
 )
 
 data class IndentReceiveRequestDto(
@@ -85,6 +114,7 @@ data class IndentIssueRequestDto(
   val quantity: Int? = null,
   val stockId: UUID? = null,
   val note: String? = null,
+  val binCode: String? = null,
 )
 
 data class IndentReturnRequestDto(
@@ -155,6 +185,13 @@ data class PharmacyStockView(
   val updatedAt: Instant?,
   val daysToExpiry: Long? = null,
   val expiryStatus: String? = null,
+  val ward: String? = null,
+  val binCode: String? = null,
+  val barcode: String? = null,
+  val vendorId: UUID? = null,
+  val consignment: Boolean = false,
+  val gstRate: BigDecimal = BigDecimal("5.00"),
+  val hsnCode: String? = null,
 ) {
   companion object {
     fun from(entity: PharmacyStock): PharmacyStockView {
@@ -184,6 +221,13 @@ data class PharmacyStockView(
         updatedAt = entity.updatedAt,
         daysToExpiry = days,
         expiryStatus = expiryStatus,
+        ward = entity.ward,
+        binCode = entity.binCode,
+        barcode = entity.barcode,
+        vendorId = entity.vendorId,
+        consignment = entity.consignment,
+        gstRate = entity.gstRate,
+        hsnCode = entity.hsnCode,
       )
     }
   }
@@ -217,6 +261,19 @@ data class DispensationView(
   val updatedAt: Instant?,
   val returnedQuantity: Int = 0,
   val schedule: String? = null,
+  val prescriptionNumber: String? = null,
+  val prescriberName: String? = null,
+  val prescriberRegNo: String? = null,
+  val patientName: String? = null,
+  val patientAddress: String? = null,
+  val barcode: String? = null,
+  val fefoOverrideReason: String? = null,
+  val doctorApprovalId: UUID? = null,
+  val isJanAushadhi: Boolean = false,
+  val chargeId: UUID? = null,
+  val invoiceId: UUID? = null,
+  val billed: Boolean = false,
+  val billedAt: Instant? = null,
 ) {
   companion object {
     fun from(entity: Dispensation) =
@@ -247,6 +304,19 @@ data class DispensationView(
         updatedAt = entity.updatedAt,
         returnedQuantity = entity.returnedQuantity,
         schedule = entity.schedule,
+        prescriptionNumber = entity.prescriptionNumber,
+        prescriberName = entity.prescriberName,
+        prescriberRegNo = entity.prescriberRegNo,
+        patientName = entity.patientName,
+        patientAddress = entity.patientAddress,
+        barcode = entity.barcode,
+        fefoOverrideReason = entity.fefoOverrideReason,
+        doctorApprovalId = entity.doctorApprovalId,
+        isJanAushadhi = entity.isJanAushadhi,
+        chargeId = entity.chargeId,
+        invoiceId = entity.invoiceId,
+        billed = entity.billed,
+        billedAt = entity.billedAt,
       )
   }
 }
@@ -260,6 +330,13 @@ data class FormularyEntryView(
   val isActive: Boolean,
   val notes: String?,
   val createdAt: Instant?,
+  val isGenericSubstituteAllowed: Boolean = true,
+  val janAushadhiAvailable: Boolean = false,
+  val substitutionRequiresDoctorApproval: Boolean = true,
+  val brandPreferred: String? = null,
+  val saltComposition: String? = null,
+  val manufacturer: String? = null,
+  val isJanAushadhi: Boolean = false,
 ) {
   companion object {
     fun from(
@@ -274,6 +351,13 @@ data class FormularyEntryView(
       isActive = entity.isActive,
       notes = entity.notes,
       createdAt = entity.createdAt,
+      isGenericSubstituteAllowed = entity.isGenericSubstituteAllowed,
+      janAushadhiAvailable = entity.janAushadhiAvailable,
+      substitutionRequiresDoctorApproval = entity.substitutionRequiresDoctorApproval,
+      brandPreferred = entity.brandPreferred,
+      saltComposition = drug?.saltComposition,
+      manufacturer = drug?.manufacturer,
+      isJanAushadhi = drug?.isJanAushadhi ?: false,
     )
   }
 }
@@ -297,6 +381,8 @@ data class IndentView(
   val issuedBy: UUID? = null,
   val issuedAt: Instant? = null,
   val returnedAt: Instant? = null,
+  val binCode: String? = null,
+  val stockId: UUID? = null,
 ) {
   companion object {
     fun from(entity: Indent) =
@@ -319,6 +405,8 @@ data class IndentView(
         issuedBy = entity.issuedBy,
         issuedAt = entity.issuedAt,
         returnedAt = entity.returnedAt,
+        binCode = entity.binCode,
+        stockId = entity.stockId,
       )
   }
 }

@@ -131,6 +131,18 @@ class DataPlatformController(
       ),
     )
 
+  @GetMapping("/retention/archival-runs")
+  @RequiresPermission("data-platform:read:retention")
+  fun archivalRuns(
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<List<Map<String, Any?>>> = ApiResponse.ok(service.archivalRuns(tenantResolver.pin(principal, null)))
+
+  @PostMapping("/jobs/run")
+  @RequiresPermission("data-platform:manage:retention")
+  fun runJobs(
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<JobRunSummaryView> = ApiResponse.ok(service.runScheduledJobs(principal.userId))
+
   @GetMapping("/search/indices")
   @RequiresPermission("data-platform:read:search")
   fun searchIndexes(

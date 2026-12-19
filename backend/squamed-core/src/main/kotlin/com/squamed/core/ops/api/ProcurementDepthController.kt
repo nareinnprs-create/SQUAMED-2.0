@@ -39,6 +39,14 @@ class ProcurementDepthController(
     @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ApiResponse<VendorInvoiceView> = ApiResponse.ok(service.createInvoice(tenantResolver.pinOrDefault(principal, null), dto, principal.userId))
 
+  @GetMapping("/invoices/{id}")
+  @RequiresPermission("ops:read:ops")
+  @Transactional(readOnly = true)
+  fun invoice(
+    @PathVariable id: UUID,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<VendorInvoiceView> = ApiResponse.ok(service.invoice(id, tenantResolver.pinOrDefault(principal, null)))
+
   @PostMapping("/invoices/{id}/match")
   @RequiresPermission("ops:write:procurement")
   @Transactional
@@ -64,7 +72,43 @@ class ProcurementDepthController(
     @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ApiResponse<VendorInvoiceView> = ApiResponse.ok(service.payInvoice(id, tenantResolver.pinOrDefault(principal, null), dto, principal.userId))
 
+  // ---- GST ITC register ----
+  @GetMapping("/gst/itc")
+  @RequiresPermission("ops:read:ops")
+  @Transactional(readOnly = true)
+  fun itcEntries(
+    @RequestParam(name = "status", required = false) status: String?,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<List<ItcEntryView>> = ApiResponse.ok(service.itcEntries(tenantResolver.pinOrDefault(principal, null), status))
+
+  @PostMapping("/gst/itc/{id}/claim")
+  @RequiresPermission("ops:manage:gst_itc")
+  @Transactional
+  fun claimItc(
+    @PathVariable id: UUID,
+    @RequestBody dto: ItcClaimDto,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<ItcEntryView> = ApiResponse.ok(service.claimItc(id, tenantResolver.pinOrDefault(principal, null), dto, principal.userId))
+
+  @PostMapping("/gst/itc/{id}/reverse")
+  @RequiresPermission("ops:manage:gst_itc")
+  @Transactional
+  fun reverseItc(
+    @PathVariable id: UUID,
+    @RequestBody dto: ItcReverseDto,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<ItcEntryView> = ApiResponse.ok(service.reverseItc(id, tenantResolver.pinOrDefault(principal, null), dto, principal.userId))
+
   // ---- vendor scorecards ----
+  @PostMapping("/scorecards/auto-generate")
+  @RequiresPermission("ops:manage:vendor_portal")
+  @Transactional
+  fun autoGenerateScorecards(
+    @RequestBody dto: AutoScorecardDto,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<List<VendorScorecardView>> =
+    ApiResponse.ok(service.autoGenerateScorecards(tenantResolver.pinOrDefault(principal, null), dto, principal.userId))
+
   @GetMapping("/scorecards")
   @RequiresPermission("ops:read:ops")
   @Transactional(readOnly = true)
@@ -140,6 +184,14 @@ class ProcurementDepthController(
     @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ApiResponse<TenderView> = ApiResponse.ok(service.awardTender(id, tenantResolver.pinOrDefault(principal, null), dto, principal.userId))
 
+  @PostMapping("/tenders/{id}/auto-award")
+  @RequiresPermission("ops:write:procurement")
+  @Transactional
+  fun autoAwardTender(
+    @PathVariable id: UUID,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<TenderView> = ApiResponse.ok(service.autoAwardTender(id, tenantResolver.pinOrDefault(principal, null), principal.userId))
+
   @GetMapping("/tenders/{id}/bids")
   @RequiresPermission("ops:read:ops")
   @Transactional(readOnly = true)
@@ -191,6 +243,66 @@ class ProcurementDepthController(
     @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ApiResponse<StockTransferView> =
     ApiResponse.ok(service.transitionStockTransfer(id, tenantResolver.pinOrDefault(principal, null), dto.status, principal.userId))
+
+  @GetMapping("/bin-stock")
+  @RequiresPermission("ops:read:ops")
+  @Transactional(readOnly = true)
+  fun binStock(
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<List<BinStockView>> = ApiResponse.ok(service.binStock(tenantResolver.pinOrDefault(principal, null)))
+
+  // ---- vendor portal ----
+  @GetMapping("/vendor-portal/access")
+  @RequiresPermission("ops:manage:vendor_portal")
+  @Transactional(readOnly = true)
+  fun vendorPortalAccess(
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<List<VendorPortalAccessView>> = ApiResponse.ok(service.vendorPortalAccess(tenantResolver.pinOrDefault(principal, null)))
+
+  @PostMapping("/vendor-portal/access")
+  @RequiresPermission("ops:manage:vendor_portal")
+  @Transactional
+  fun upsertVendorPortalAccess(
+    @RequestBody dto: VendorPortalAccessDto,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<VendorPortalAccessView> = ApiResponse.ok(service.upsertVendorPortalAccess(tenantResolver.pinOrDefault(principal, null), dto, principal.userId))
+
+  @PostMapping("/vendor-portal/access/{id}/toggle")
+  @RequiresPermission("ops:manage:vendor_portal")
+  @Transactional
+  fun toggleVendorPortalAccess(
+    @PathVariable id: UUID,
+    @RequestParam(name = "active") active: Boolean,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<VendorPortalAccessView> =
+    ApiResponse.ok(service.setVendorPortalActive(id, tenantResolver.pinOrDefault(principal, null), active, principal.userId))
+
+  @GetMapping("/vendor-portal/portal/{token}/summary")
+  @RequiresPermission("ops:read:ops")
+  @Transactional
+  fun vendorPortalSummary(
+    @PathVariable token: String,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<VendorPortalSummaryView> = ApiResponse.ok(service.vendorPortalSummary(token, tenantResolver.pinOrDefault(principal, null)))
+
+  @PostMapping("/vendor-portal/portal/{token}/invoices")
+  @RequiresPermission("ops:write:procurement")
+  @Transactional
+  fun vendorPortalSubmitInvoice(
+    @PathVariable token: String,
+    @RequestBody dto: VendorPortalInvoiceSubmitDto,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<VendorInvoiceView> =
+    ApiResponse.ok(service.vendorPortalSubmitInvoice(token, tenantResolver.pinOrDefault(principal, null), dto, principal.userId))
+
+  @PostMapping("/vendor-portal/portal/{token}/bids")
+  @RequiresPermission("ops:write:procurement")
+  @Transactional
+  fun vendorPortalSubmitBid(
+    @PathVariable token: String,
+    @RequestBody dto: VendorPortalBidSubmitDto,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<TenderBidView> = ApiResponse.ok(service.vendorPortalSubmitBid(token, tenantResolver.pinOrDefault(principal, null), dto, principal.userId))
 
   // ---- barcode / RFID tags ----
   @GetMapping("/stock-tags")

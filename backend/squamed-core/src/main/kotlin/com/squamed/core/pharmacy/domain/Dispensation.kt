@@ -58,4 +58,31 @@ class Dispensation(
   var returnedQuantity: Int = 0,
   @Column(name = "schedule", length = 10)
   var schedule: String? = null,
+  // Indian drug regulatory workflow: Schedule H/H1/X prescription snapshot + FEFO/barcode enforcement.
+  @Column(name = "prescription_number", length = 80)
+  var prescriptionNumber: String? = null,
+  @Column(name = "prescriber_name", length = 200)
+  var prescriberName: String? = null,
+  @Column(name = "prescriber_reg_no", length = 80)
+  var prescriberRegNo: String? = null,
+  @Column(name = "patient_name", length = 200)
+  var patientName: String? = null,
+  @Column(name = "patient_address", length = 400)
+  var patientAddress: String? = null,
+  @Column(name = "barcode", length = 100)
+  var barcode: String? = null,
+  @Column(name = "fefo_override_reason", length = 400)
+  var fefoOverrideReason: String? = null,
+  @Column(name = "doctor_approval_id")
+  var doctorApprovalId: UUID? = null,
+  @Column(name = "is_jan_aushadhi", nullable = false)
+  var isJanAushadhi: Boolean = false,
+  @Column(name = "charge_id")
+  var chargeId: UUID? = null,
+  @Column(name = "invoice_id")
+  var invoiceId: UUID? = null,
+  @Column(name = "billed", nullable = false)
+  var billed: Boolean = false,
+  @Column(name = "billed_at")
+  var billedAt: Instant? = null,
 ) : BaseEntity()

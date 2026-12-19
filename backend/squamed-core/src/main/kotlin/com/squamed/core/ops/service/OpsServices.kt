@@ -36,6 +36,7 @@ import com.squamed.core.ops.api.VendorPerformanceView
 import com.squamed.core.ops.api.WorkOrderCreateDto
 import com.squamed.core.ops.api.WorkOrderView
 import com.squamed.core.ops.domain.Asset
+import com.squamed.core.ops.domain.BinStock
 import com.squamed.core.ops.domain.CssdCycle
 import com.squamed.core.ops.domain.CssdIssue
 import com.squamed.core.ops.domain.CssdTray
@@ -49,6 +50,7 @@ import com.squamed.core.ops.domain.StockItem
 import com.squamed.core.ops.domain.VendorPayment
 import com.squamed.core.ops.domain.WorkOrder
 import com.squamed.core.ops.repository.AssetRepository
+import com.squamed.core.ops.repository.BinStockRepository
 import com.squamed.core.ops.repository.CssdCycleRepository
 import com.squamed.core.ops.repository.CssdIssueRepository
 import com.squamed.core.ops.repository.CssdTrayRepository
@@ -57,6 +59,7 @@ import com.squamed.core.ops.repository.GoodsReceiptLineRepository
 import com.squamed.core.ops.repository.GoodsReceiptRepository
 import com.squamed.core.ops.repository.PurchaseOrderRepository
 import com.squamed.core.ops.repository.PurchaseRequisitionRepository
+import com.squamed.core.ops.repository.RateContractRepository
 import com.squamed.core.ops.repository.RequisitionLineRepository
 import com.squamed.core.ops.repository.StockItemRepository
 import com.squamed.core.ops.repository.VendorPaymentRepository
@@ -87,6 +90,8 @@ class ProcurementService(
   private val pharmacyStockRepository: PharmacyStockRepository,
   private val stockLedgerRepository: StockLedgerRepository,
   private val eventPublisher: DomainEventPublisher,
+  private val rateContractRepository: RateContractRepository,
+  private val binStockRepository: BinStockRepository,
 ) {
   private fun requireActiveDrug(drugId: UUID) {
     val drug = drugRepository.findById(drugId).orElseThrow { IllegalArgumentException("DRUG_NOT_FOUND") }
@@ -225,6 +230,25 @@ class ProcurementService(
       }
     if (vendor != null && vendor.hospitalId != hospitalId) throw IllegalArgumentException("VENDOR_NOT_FOUND")
     val lines = lineRepository.findByRequisitionId(id)
+    if (vendorId != null) {
+      val today = LocalDate.now()
+      val contracts =
+        rateContractRepository
+          .findByHospitalIdAndVendorId(hospitalId, vendorId)
+          .filter { it.status == "ACTIVE" && !today.isBefore(it.validFrom) && !today.isAfter(it.validTo) }
+      lines.forEach { line ->
+        val contract = contracts.filter { it.itemCode.equals(line.itemCode, ignoreCase = true) }.maxByOrNull { it.validTo }
+        if (contract != null) {
+          if (line.unitPriceInr.signum() == 0) {
+            line.unitPriceInr = contract.rate
+            line.updatedBy = actorId
+            lineRepository.save(line)
+          } else if (line.unitPriceInr.subtract(contract.rate).abs() > BigDecimal("0.01")) {
+            throw IllegalArgumentException("RATE_CONTRACT_MISMATCH:${line.itemCode}")
+          }
+        }
+      }
+    }
     val total = lines.fold(BigDecimal.ZERO) { acc, line -> acc.add(line.unitPriceInr.multiply(BigDecimal.valueOf(line.quantity.toLong()))) }
     val order =
       orderRepository.save(
@@ -290,6 +314,22 @@ class ProcurementService(
       stock.quantityOnHand += line.quantity
       stock.updatedBy = actorId
       stockRepository.save(stock)
+      val binStock =
+        binStockRepository.findByHospitalIdAndLocationAndItemCodeAndBatchNumber(hospitalId, "CENTRAL_STORE", line.itemCode, batch)
+          ?: BinStock(
+            hospitalId = hospitalId,
+            location = "CENTRAL_STORE",
+            itemCode = line.itemCode,
+            itemName = requisitionLine.itemName,
+            batchNumber = batch,
+            expiryDate = line.expiryDate,
+            unitPrice = line.unitPrice ?: requisitionLine.unitPriceInr,
+          ).also { it.createdBy = actorId }
+      binStock.quantityOnHand += line.quantity
+      binStock.expiryDate = line.expiryDate ?: binStock.expiryDate
+      binStock.unitPrice = line.unitPrice ?: binStock.unitPrice
+      binStock.updatedBy = actorId
+      binStockRepository.save(binStock)
       addPharmacyStockFromReceipt(hospitalId, receipt, line.copy(drugId = drugId, batchNumber = batch), requisitionLine, actorId)
       responseLines += line.copy(itemName = requisitionLine.itemName, drugId = drugId, batchNumber = batch)
     }
@@ -319,6 +359,21 @@ class ProcurementService(
       val vendorName = order.vendorId?.let { vendorRepository.findById(it).orElse(null)?.name }
       orderView(order, lines, vendorName)
     }
+
+  @Transactional(readOnly = true)
+  fun order(
+    id: UUID,
+    hospitalId: UUID,
+  ): OrderView {
+    val order = orderRepository.findByIdAndHospitalId(id, hospitalId) ?: throw IllegalArgumentException("ORDER_NOT_FOUND")
+    return orderView(order)
+  }
+
+  @Transactional(readOnly = true)
+  fun receipt(
+    id: UUID,
+    hospitalId: UUID,
+  ): ReceiptView = receipts(hospitalId).firstOrNull { it.id == id } ?: throw IllegalArgumentException("RECEIPT_NOT_FOUND")
 
   @Transactional(readOnly = true)
   fun receipts(hospitalId: UUID): List<ReceiptView> {

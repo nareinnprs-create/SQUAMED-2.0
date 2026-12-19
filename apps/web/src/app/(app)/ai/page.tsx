@@ -8,7 +8,7 @@ import { useApi } from '../../../lib/use-api';
 import { AiWorkspace } from './workspace';
 
 export default function AiPage() {
-  const { apiFetch, isReady } = useApi();
+  const { apiFetch, apiFetchRaw, isReady } = useApi();
   const { user } = useAuth();
   const canGovern = user?.permissions?.includes('ai:governance:read') ?? false;
   const canReadExternalAgents = usePermission('agent-sdk:read:agent');
@@ -17,6 +17,10 @@ export default function AiPage() {
   const canApprove = usePermission('ai:approve:agent');
   const canReadAgent = usePermission('ai:read:agent');
   const canManageAgent = usePermission('ai:manage:agent');
+  const canRunWorkflow = usePermission('ai:run:workflow');
+  const canReadOutput = usePermission('ai:read:output');
+  const canReviewOutput = usePermission('ai:review:output');
+  const canManageEvidence = usePermission('ai:manage:evidence');
 
   if (!isReady) {
     return (
@@ -32,6 +36,7 @@ export default function AiPage() {
   return (
     <AiWorkspace
       apiFetch={apiFetch}
+      apiFetchRaw={apiFetchRaw}
       canGovern={canGovern}
       canReadExternalAgents={canReadExternalAgents}
       canReadRegistry={canReadRegistry}
@@ -39,6 +44,10 @@ export default function AiPage() {
       canApprove={canApprove}
       canReadAgent={canReadAgent}
       canManageAgent={canManageAgent}
+      canRunWorkflow={canRunWorkflow}
+      canReadOutput={canReadOutput}
+      canReviewOutput={canReviewOutput}
+      canManageEvidence={canManageEvidence}
     />
   );
 }

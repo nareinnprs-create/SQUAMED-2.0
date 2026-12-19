@@ -96,6 +96,14 @@ class MasterDataController(
           isAntibiotic = dto.isAntibiotic ?: false,
           requiresPrescription = dto.requiresPrescription ?: true,
           isActive = dto.isActive ?: true,
+          saltComposition = dto.saltComposition,
+          manufacturer = dto.manufacturer,
+          marketer = dto.marketer,
+          isJanAushadhi = dto.isJanAushadhi ?: false,
+          janAushadhiCode = dto.janAushadhiCode,
+          hsnCode = dto.hsnCode,
+          gstRate = dto.gstRate ?: BigDecimal("5.00"),
+          barcode = dto.barcode,
         ),
       )
     return ApiResponse.ok(DrugDto.from(drug))
@@ -123,6 +131,14 @@ class MasterDataController(
     drug.isAntibiotic = dto.isAntibiotic ?: drug.isAntibiotic
     drug.requiresPrescription = dto.requiresPrescription ?: drug.requiresPrescription
     drug.isActive = dto.isActive ?: drug.isActive
+    drug.saltComposition = dto.saltComposition ?: drug.saltComposition
+    drug.manufacturer = dto.manufacturer ?: drug.manufacturer
+    drug.marketer = dto.marketer ?: drug.marketer
+    drug.isJanAushadhi = dto.isJanAushadhi ?: drug.isJanAushadhi
+    drug.janAushadhiCode = dto.janAushadhiCode ?: drug.janAushadhiCode
+    drug.hsnCode = dto.hsnCode ?: drug.hsnCode
+    drug.gstRate = dto.gstRate ?: drug.gstRate
+    drug.barcode = dto.barcode ?: drug.barcode
     drugRepository.save(drug)
     return ApiResponse.ok(DrugDto.from(drug))
   }

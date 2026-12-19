@@ -107,6 +107,12 @@ class InteractionLog(
   var costUsd: java.math.BigDecimal = java.math.BigDecimal.ZERO,
   @Column(name = "redacted", nullable = false)
   var redacted: Boolean = false,
+  @Column(name = "model_version", length = 60)
+  var modelVersion: String? = null,
+  @Column(name = "confidence", precision = 5, scale = 2)
+  var confidence: java.math.BigDecimal? = null,
+  @Column(name = "review_status", nullable = false, length = 20)
+  var reviewStatus: String = "NOT_REVIEWED",
 ) : BaseEntity()
 
 // 05.01 gateway governance: per-hospital, per-capability kill switch + daily token cap.
@@ -212,6 +218,12 @@ class AiIncident(
   var closedAt: java.time.Instant? = null,
   @Column(name = "resolution", length = 400)
   var resolution: String? = null,
+  @Column(name = "model_key", length = 160)
+  var modelKey: String? = null,
+  @Column(name = "model_version", length = 60)
+  var modelVersion: String? = null,
+  @Column(name = "output_id")
+  var outputId: UUID? = null,
 ) : BaseEntity()
 
 // 05.04 intelligence rail: an attention item assembled from governed platform state.

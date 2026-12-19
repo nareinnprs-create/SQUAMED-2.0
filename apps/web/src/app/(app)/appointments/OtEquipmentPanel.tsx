@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Badge, Button, ContentPanel, Input, Select, Stack, StatusIndicator, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@squamed/ui';
 import { Can } from '@/components/can';
+import { PatientPicker, type PatientOption } from '@/components/patient-picker';
+import { DoctorPicker } from '@/components/doctor-picker';
 
 type ApiFetch = <T>(path: string, options?: RequestInit) => Promise<T>;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -17,6 +19,7 @@ export function OtEquipmentPanel({ apiFetch }: { apiFetch: ApiFetch }) {
   const [schedules, setSchedules] = useState<Row[]>([]);
   const [bookings, setBookings] = useState<Row[]>([]);
 
+  const [selectedPatient, setSelectedPatient] = useState<PatientOption | null>(null);
   const [otForm, setOtForm] = useState({
     patientId: '',
     surgeonId: '',
@@ -85,10 +88,38 @@ export function OtEquipmentPanel({ apiFetch }: { apiFetch: ApiFetch }) {
       {tab === 'ot' ? (
         <Stack gap={12}>
           <Can anyOf="scheduling:write:schedule">
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>
-              <div style={{ width: 230 }}>
-                <Input label="Patient ID" value={otForm.patientId} onChange={(e) => setOtForm({ ...otForm, patientId: e.target.value })} />
+            <Stack gap={8}>
+              <div style={{ maxWidth: 520 }}>
+                <PatientPicker
+                  apiFetch={apiFetch}
+                  value={selectedPatient}
+                  onSelect={(p) => {
+                    setSelectedPatient(p);
+                    setOtForm({ ...otForm, patientId: p.id });
+                  }}
+                  onClear={() => {
+                    setSelectedPatient(null);
+                    setOtForm({ ...otForm, patientId: '' });
+                  }}
+                  label="Patient"
+                />
+                {selectedPatient ? (
+                  <div style={{ fontSize: 12, color: 'var(--sq-fg-muted)' }}>
+                    Selected patient: {selectedPatient.label}
+                    {selectedPatient.mrn ? ` · ${selectedPatient.mrn}` : ''}
+                  </div>
+                ) : null}
               </div>
+              <div style={{ maxWidth: 420 }}>
+                <DoctorPicker
+                  apiFetch={apiFetch}
+                  label="Surgeon (optional)"
+                  value={otForm.surgeonId}
+                  onChange={(surgeonId) => setOtForm({ ...otForm, surgeonId })}
+                />
+              </div>
+            </Stack>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>
               <div style={{ width: 180 }}>
                 <Input label="Theatre" value={otForm.theatre} onChange={(e) => setOtForm({ ...otForm, theatre: e.target.value })} />
               </div>

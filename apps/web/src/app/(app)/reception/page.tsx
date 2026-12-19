@@ -27,6 +27,9 @@ import { useShellStore } from '@/lib/shell-store';
 import { Can } from '@/components/can';
 import { formatInr, formatIndianDateTime } from '@/lib/format-inr';
 import { FrontOfficeDepth } from './front-office-depth';
+import { CasePaperModal, FeeRulesPanel, OpdCounterWorkspace } from './opd-counter-workspace';
+import { ExternalReferralPanel } from './external-referral-panel';
+import { PrintableDocumentModal, type PrintableDocumentView } from './printable-document';
 
 interface Visit {
   id: string | null;
@@ -313,6 +316,25 @@ export default function ReceptionPage() {
   const [admissionRequests, setAdmissionRequests] = useState<AdmissionRequestRow[]>([]);
   const [admissionBusy, setAdmissionBusy] = useState<string | null>(null);
   const [admissionMessage, setAdmissionMessage] = useState<string | null>(null);
+
+  // V266 Indian OPD counter: printable documents and case paper per visit.
+  const [printDoc, setPrintDoc] = useState<PrintableDocumentView | null>(null);
+  const [printBusy, setPrintBusy] = useState<string | null>(null);
+  const [casePaperVisit, setCasePaperVisit] = useState<Visit | null>(null);
+
+  async function printVisitDoc(visit: Visit, type: string) {
+    if (!visit.id) return;
+    setPrintBusy(`${visit.id}:${type}`);
+    setError(null);
+    try {
+      const doc = await apiFetch<PrintableDocumentView>(`/reception/visits/${visit.id}/print/${type}`);
+      setPrintDoc(doc);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to load printable document');
+    } finally {
+      setPrintBusy(null);
+    }
+  }
 
   const loadAdmissionRequests = useCallback(async () => {
     try {
@@ -612,6 +634,15 @@ export default function ReceptionPage() {
       {error ? <StatusIndicator tone="critical" label={error} /> : null}
 
       <Stack gap={16}>
+        <Can anyOf="reception:read:visit">
+          <OpdCounterWorkspace apiFetch={apiFetch} onCreated={() => void loadVisits()} />
+        </Can>
+        <Can anyOf="reception:read:fee">
+          <FeeRulesPanel apiFetch={apiFetch} />
+        </Can>
+        <Can anyOf="reception:read:referral">
+          <ExternalReferralPanel apiFetch={apiFetch} />
+        </Can>
         <Can anyOf={['frontoffice:read:frontoffice', 'abdm:read:abdm', 'qms:read:qms']}>
           <FrontOfficeDepth apiFetch={apiFetch} />
         </Can>
@@ -747,6 +778,27 @@ export default function ReceptionPage() {
                         </Can>
                         {visit.status === 'registered' || visit.status === 'checked-in' ? (
                           <>
+                            <Can anyOf="reception:read:visit">
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                loading={printBusy === `${visit.id}:opd-slip`}
+                                onClick={() => void printVisitDoc(visit, 'opd-slip')}
+                              >
+                                OPD slip
+                              </Button>
+                              <Button size="sm" variant="outline" onClick={() => setCasePaperVisit(visit)}>
+                                Case paper
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                loading={printBusy === `${visit.id}:consultation-receipt`}
+                                onClick={() => void printVisitDoc(visit, 'consultation-receipt')}
+                              >
+                                Print receipt
+                              </Button>
+                            </Can>
                             <Button size="sm" variant="outline" onClick={() => openPasses(visit)}>
                               Passes
                             </Button>
@@ -1061,6 +1113,9 @@ export default function ReceptionPage() {
           )}
         </Stack>
       </Modal>
+
+      <CasePaperModal apiFetch={apiFetch} visit={casePaperVisit} onClose={() => setCasePaperVisit(null)} />
+      <PrintableDocumentModal doc={printDoc} onClose={() => setPrintDoc(null)} />
     </div>
   );
 }

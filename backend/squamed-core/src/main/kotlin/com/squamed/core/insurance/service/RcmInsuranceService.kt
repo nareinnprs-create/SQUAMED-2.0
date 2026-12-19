@@ -9,6 +9,7 @@ import com.squamed.core.billing.service.BillingService
 import com.squamed.core.insurance.api.ArFollowUpActivityRequest
 import com.squamed.core.insurance.api.ArFollowUpRequest
 import com.squamed.core.insurance.api.DenialAssignRequest
+import com.squamed.core.insurance.api.DenialFollowUpRequest
 import com.squamed.core.insurance.api.DenialResolveRequest
 import com.squamed.core.insurance.api.RemittanceCreateRequest
 import com.squamed.core.insurance.api.RemittanceLineRequest
@@ -83,6 +84,11 @@ data class DenialWorkItemView(
   val patientId: UUID,
   val payerId: UUID,
   val invoiceId: UUID,
+  val invoiceNumber: String? = null,
+  val invoiceTotalInr: BigDecimal? = null,
+  val invoiceAmountDueInr: BigDecimal? = null,
+  val patientName: String? = null,
+  val admissionId: UUID? = null,
   val code: String,
   val reason: String,
   val status: String,
@@ -249,6 +255,7 @@ class RcmInsuranceService(
   private val paymentRepository: PaymentRepository,
   private val billingService: BillingService,
   private val objectMapper: ObjectMapper,
+  private val jdbcTemplate: org.springframework.jdbc.core.JdbcTemplate,
 ) {
   private val money = BigDecimal("0.01")
   private val denialPriorities = setOf("LOW", "MEDIUM", "HIGH", "CRITICAL")
@@ -398,13 +405,30 @@ class RcmInsuranceService(
     val claim =
       claimRepository.findById(denial.claimId).orElseThrow { IllegalArgumentException("INSURANCE_CLAIM_NOT_FOUND") }
     val effectiveStatus = if (denial.resolved) "RESOLVED" else denial.status
+    val invoiceId = denial.invoiceId ?: claim.invoiceId
+    val invoice = invoiceRepository.findById(invoiceId).orElse(null)
+    val patientName =
+      jdbcTemplate
+        .queryForList(
+          "select trim(coalesce(first_name, '') || ' ' || coalesce(last_name, '')) as name from patient.patient_record where id = ?",
+          claim.patientId,
+        ).firstOrNull()
+        ?.get("name")
+        ?.toString()
+        ?.trim()
+        ?.ifBlank { null }
     return DenialWorkItemView(
       id = denial.id,
       claimId = denial.claimId,
       claimNumber = claim.claimNumber,
       patientId = claim.patientId,
       payerId = claim.payerId,
-      invoiceId = claim.invoiceId,
+      invoiceId = invoiceId,
+      invoiceNumber = invoice?.invoiceNumber,
+      invoiceTotalInr = invoice?.totalInr,
+      invoiceAmountDueInr = invoice?.amountDueInr,
+      patientName = patientName,
+      admissionId = claim.admissionId,
       code = denial.code,
       reason = denial.reason,
       status = effectiveStatus,
@@ -423,9 +447,13 @@ class RcmInsuranceService(
   fun denialWorklist(
     hospitalId: UUID,
     status: String?,
+    assignedTo: UUID? = null,
   ): List<DenialWorkItemView> {
     val filter = status?.trim()?.uppercase()?.ifBlank { null }
-    return denialRepository.findAllForHospital(hospitalId).map(::denialView).filter { filter == null || it.status == filter }
+    return denialRepository
+      .findAllForHospital(hospitalId)
+      .map(::denialView)
+      .filter { (filter == null || it.status == filter) && (assignedTo == null || it.assignedTo == assignedTo) }
   }
 
   @Transactional
@@ -456,6 +484,45 @@ class RcmInsuranceService(
     if (denial.status == "OPEN") denial.status = "IN_PROGRESS"
     denial.updatedBy = actorId
     return denialView(denialRepository.save(denial))
+  }
+
+  @Transactional
+  fun createDenialFollowUp(
+    hospitalId: UUID,
+    denialId: UUID,
+    request: DenialFollowUpRequest,
+    actorId: UUID?,
+  ): ArFollowUpView {
+    val denial =
+      denialRepository.findByIdForHospital(denialId, hospitalId)
+        ?: throw IllegalArgumentException("INSURANCE_DENIAL_NOT_FOUND")
+    if (denial.resolved) throw IllegalStateException("INSURANCE_DENIAL_ALREADY_RESOLVED")
+    val claim =
+      claimRepository.findByIdAndHospitalId(denial.claimId, hospitalId)
+        ?: throw IllegalArgumentException("INSURANCE_CLAIM_NOT_FOUND")
+    val promised = request.promisedAmountInr?.setScale(2, RoundingMode.HALF_UP)
+    if (promised != null && promised.signum() < 0) throw IllegalArgumentException("AR_PROMISED_AMOUNT_INVALID")
+    val noteParts =
+      listOfNotNull(
+        "Denial ${denial.code}: ${denial.reason}",
+        request.notes?.trim()?.ifBlank { null },
+        request.promisedDate?.let { "Promised date $it" },
+      )
+    val saved =
+      arFollowUpRepository.save(
+        ArFollowUp(
+          hospitalId = hospitalId,
+          claimId = claim.id,
+          invoiceId = denial.invoiceId ?: claim.invoiceId,
+          payerId = claim.payerId,
+          ownerId = request.ownerId ?: actorId,
+          status = "OPEN",
+          promisedAmountInr = promised,
+          nextFollowUpDate = request.nextFollowUpDate ?: LocalDate.now().plusDays(7),
+          notes = noteParts.joinToString(" | ").take(400),
+        ).also { it.createdBy = actorId },
+      )
+    return ArFollowUpView.from(saved)
   }
 
   @Transactional
@@ -722,6 +789,7 @@ class RcmInsuranceService(
               code = denialCode.take(40),
               reason = (line.denialReason ?: "Denied in remittance ${batch.batchNumber}").take(400),
               hospitalId = hospitalId,
+              invoiceId = claim.invoiceId,
               priority = "HIGH",
             ).also { it.createdBy = actorId },
           )

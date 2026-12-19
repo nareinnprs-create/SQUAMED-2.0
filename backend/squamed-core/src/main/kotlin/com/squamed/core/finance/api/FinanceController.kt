@@ -95,12 +95,14 @@ data class AssetRequest(
   val costInr: BigDecimal,
   val usefulLifeMonths: Int,
   @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) val acquiredOn: LocalDate,
+  val costCentre: String? = null,
 )
 
 @RestController
 @RequestMapping("/api/v1/finance")
 class FinanceController(
   private val financeService: FinanceService,
+  private val financeReportingService: com.squamed.core.finance.service.FinanceReportingService,
   private val fxForwardService: com.squamed.core.finance.service.FxForwardService,
   private val tenantResolver: TenantResolver,
 ) {
@@ -299,6 +301,23 @@ class FinanceController(
       ),
     )
 
+  @PostMapping("/bank/accounts/{id}/statement-lines/import")
+  @RequiresPermission("finance:write:finance")
+  fun importStatementLines(
+    @PathVariable id: UUID,
+    @RequestBody dto: BankStatementImportRequest,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<Any> =
+    ApiResponse.ok(
+      financeService.importStatementLines(
+        tenantResolver.pinOrDefault(principal, null),
+        id,
+        dto.lines,
+        dto.importBatch,
+        principal.userId,
+      ),
+    )
+
   @GetMapping("/bank/statement-lines")
   @RequiresPermission("finance:read:finance")
   fun statementLines(
@@ -329,12 +348,40 @@ class FinanceController(
       ),
     )
 
+  @GetMapping("/budgets")
+  @RequiresPermission("finance:read:finance")
+  fun budgets(
+    @RequestParam(name = "period", required = false) period: String?,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<Any> = ApiResponse.ok(financeService.listBudgets(tenantResolver.pinOrDefault(principal, null), period))
+
   @GetMapping("/budgets/vs-actual")
   @RequiresPermission("finance:read:finance")
   fun budgetVsActual(
     @RequestParam(name = "period") period: String,
     @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ApiResponse<Any> = ApiResponse.ok(financeService.budgetVsActual(tenantResolver.pinOrDefault(principal, null), period))
+
+  @GetMapping("/reports/fiscal-year")
+  @RequiresPermission("finance:read:finance")
+  fun fiscalYear(
+    @RequestParam(name = "fy") fy: String,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<Any> = ApiResponse.ok(financeReportingService.fiscalYearReport(tenantResolver.pinOrDefault(principal, null), fy))
+
+  @GetMapping("/reports/cost-centre-pnl")
+  @RequiresPermission("finance:read:finance")
+  fun costCentrePnl(
+    @RequestParam(name = "period") period: String,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<Any> = ApiResponse.ok(financeReportingService.costCentrePnl(tenantResolver.pinOrDefault(principal, null), period))
+
+  @GetMapping("/reports/payer-margin")
+  @RequiresPermission("finance:read:finance")
+  fun payerMargin(
+    @RequestParam(name = "period") period: String,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<Any> = ApiResponse.ok(financeReportingService.payerMargin(tenantResolver.pinOrDefault(principal, null), period))
 
   @PostMapping("/assets")
   @RequiresPermission("finance:write:finance")
@@ -351,6 +398,25 @@ class FinanceController(
         dto.costInr,
         dto.usefulLifeMonths,
         dto.acquiredOn,
+        principal.userId,
+        dto.costCentre,
+      ),
+    )
+
+  @PostMapping("/assets/{id}/dispose")
+  @RequiresPermission("finance:write:finance")
+  fun disposeAsset(
+    @PathVariable id: UUID,
+    @RequestBody dto: AssetDisposeRequest,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<Any> =
+    ApiResponse.ok(
+      financeService.disposeAsset(
+        tenantResolver.pinOrDefault(principal, null),
+        id,
+        dto.disposalDate,
+        dto.proceedsInr,
+        dto.note,
         principal.userId,
       ),
     )

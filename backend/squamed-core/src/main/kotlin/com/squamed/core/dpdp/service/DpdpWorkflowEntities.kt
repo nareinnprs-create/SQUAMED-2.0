@@ -74,6 +74,28 @@ class DpdpBreach(
   var notifiedPrincipalsAt: Instant? = null,
   @Column(name = "remediation", length = 1000)
   var remediation: String? = null,
+  @Column(name = "dpo_name", length = 200)
+  var dpoName: String? = null,
+  @Column(name = "dpo_email", length = 200)
+  var dpoEmail: String? = null,
+  @Column(name = "dpo_contact", length = 120)
+  var dpoContact: String? = null,
+  @Column(name = "escalated_to_dpo_at")
+  var escalatedToDpoAt: Instant? = null,
+  @Column(name = "escalation_level", nullable = false, length = 30)
+  var escalationLevel: String = "NONE",
+  @Column(name = "due_to_authority_at")
+  var dueToAuthorityAt: Instant? = null,
+  @Column(name = "due_to_principals_at")
+  var dueToPrincipalsAt: Instant? = null,
+  @Column(name = "notified_authority_ref", length = 120)
+  var notifiedAuthorityRef: String? = null,
+  @Column(name = "notified_principals_count", nullable = false)
+  var notifiedPrincipalsCount: Int = 0,
+  @Column(name = "root_cause", columnDefinition = "text")
+  var rootCause: String? = null,
+  @Column(name = "closed_at")
+  var closedAt: Instant? = null,
 ) : BaseEntity()
 
 @Entity

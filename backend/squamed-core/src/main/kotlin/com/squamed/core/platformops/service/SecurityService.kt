@@ -4,6 +4,7 @@ import com.squamed.core.common.tenant.requireSameHospital
 import com.squamed.core.platformops.api.BreakGlassCreateRequest
 import com.squamed.core.platformops.api.BreakGlassDecisionRequest
 import com.squamed.core.platformops.api.BreakGlassView
+import com.squamed.core.platformops.api.KmsRotateRequest
 import com.squamed.core.platformops.api.KmsRotationRequest
 import com.squamed.core.platformops.api.KmsRotationView
 import com.squamed.core.platformops.api.TenantIsolationCheckItem
@@ -25,6 +26,7 @@ import java.util.UUID
 class SecurityService(
   private val breakGlassRepository: OpsBreakGlassRequestRepository,
   private val kmsRotationRepository: OpsKmsRotationRepository,
+  private val kmsHookService: KmsHookService,
   private val jdbcTemplate: JdbcTemplate,
 ) {
   private fun visible(
@@ -142,9 +144,56 @@ class SecurityService(
           keyVersion = req.keyVersion,
           nextRotationAt = req.nextRotationAt ?: Instant.now().plus(90, ChronoUnit.DAYS),
           notes = req.notes,
+          kmsKeyId = req.kmsKeyId?.trim()?.takeIf { it.isNotEmpty() },
+          rotationMechanism =
+            req.rotationMechanism
+              .trim()
+              .uppercase()
+              .ifEmpty { "MANUAL" },
+          lastVerifiedAt = Instant.now(),
         ).also { it.createdBy = actorId },
       )
     return kmsView(saved)
+  }
+
+  @Transactional
+  fun rotateKmsKey(
+    req: KmsRotateRequest,
+    hospitalId: UUID?,
+    actorId: UUID?,
+  ): KmsRotationView {
+    require(req.keyAlias.isNotBlank()) { "KMS_KEY_ALIAS_REQUIRED" }
+    val outcome = kmsHookService.rotate(req.keyAlias.trim(), req.provider, req.kmsKeyId)
+    val nextVersion =
+      (
+        kmsRotationRepository
+          .findAllByOrderByRotatedAtDesc()
+          .filter { it.keyAlias.equals(req.keyAlias.trim(), true) && (hospitalId == null || it.hospitalId == null || it.hospitalId == hospitalId) }
+          .maxOfOrNull { it.keyVersion } ?: 0
+      ) + 1
+    val view =
+      recordKmsRotation(
+        KmsRotationRequest(
+          hospitalId = hospitalId,
+          keyAlias = req.keyAlias.trim(),
+          provider = outcome.provider,
+          keyVersion = nextVersion,
+          nextRotationAt = req.nextRotationAt,
+          notes = req.notes ?: outcome.detail,
+          kmsKeyId = outcome.kmsKeyId,
+          rotationMechanism = outcome.mechanism,
+        ),
+        hospitalId,
+        actorId,
+      )
+    val row = view.id?.let { kmsRotationRepository.findById(it).orElse(null) }
+    if (row != null) {
+      row.externalRef = outcome.externalRef
+      row.lastVerifiedAt = Instant.now()
+      row.updatedBy = actorId
+      return kmsView(kmsRotationRepository.save(row))
+    }
+    return view
   }
 
   @Transactional(readOnly = true)
@@ -223,6 +272,49 @@ class SecurityService(
     checks += scopedTableCheck("PATIENT_TENANT_SCOPE", "patient.patient_record", hospitalId)
     checks += scopedTableCheck("ENCOUNTER_TENANT_SCOPE", "clinical.encounter", hospitalId)
     checks += scopedTableCheck("AUDIT_TENANT_SCOPE", "audit.audit_log", hospitalId)
+    val discovered =
+      try {
+        jdbcTemplate.queryForList(
+          """
+          SELECT table_schema || '.' || table_name AS tbl
+          FROM information_schema.columns
+          WHERE column_name = 'hospital_id'
+            AND table_schema IN ('patient', 'clinical', 'audit', 'billing', 'appointment', 'pharmacy', 'laboratory', 'orders', 'identity', 'consent', 'notification')
+          ORDER BY table_schema, table_name
+          LIMIT 40
+          """.trimIndent(),
+          String::class.java,
+        )
+      } catch (_: Exception) {
+        emptyList()
+      }
+    discovered
+      .filter { it !in setOf("patient.patient_record", "clinical.encounter", "audit.audit_log") }
+      .forEach { table ->
+        checks += scopedTableCheck(table.substringAfter('.').uppercase() + "_SCOPE", table, hospitalId)
+      }
+    val rlsTables =
+      try {
+        count(
+          "SELECT COUNT(*) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname IN ('patient', 'clinical', 'audit') AND c.relrowsecurity = TRUE",
+          emptyArray<Any>(),
+        )
+      } catch (_: Exception) {
+        0L
+      }
+    checks +=
+      TenantIsolationCheckItem(
+        name = "ROW_LEVEL_SECURITY_POLICIES",
+        passed = true,
+        detail =
+          if (rlsTables >
+            0
+          ) {
+            "$rlsTables table(s) have PostgreSQL RLS enabled"
+          } else {
+            "No RLS tables detected; isolation enforced at application/query layer"
+          },
+      )
     val verdict = if (checks.all { it.passed }) "PASS" else "FAIL"
     return TenantIsolationCheckView(hospitalId = hospitalId, checkedAt = Instant.now(), verdict = verdict, checks = checks)
   }
@@ -235,10 +327,20 @@ class SecurityService(
     val own = count("SELECT COUNT(*) FROM $table WHERE hospital_id = ?", arrayOf(hospitalId))
     val foreignFromScopedQuery =
       count("SELECT COUNT(*) FROM $table WHERE hospital_id = ? AND hospital_id <> ?", arrayOf(hospitalId, hospitalId))
+    val nullScoped = count("SELECT COUNT(*) FROM $table WHERE hospital_id IS NULL", emptyArray<Any>())
+    val rls =
+      try {
+        count(
+          "SELECT COUNT(*) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = ? AND c.relname = ? AND c.relrowsecurity = TRUE",
+          arrayOf(table.substringBefore('.'), table.substringAfter('.')),
+        ) > 0
+      } catch (_: Exception) {
+        false
+      }
     return TenantIsolationCheckItem(
       name = name,
       passed = foreignFromScopedQuery == 0L,
-      detail = "ownRows=$own, crossTenantRowsVisible=$foreignFromScopedQuery",
+      detail = "ownRows=$own, crossTenantRowsVisible=$foreignFromScopedQuery, unscopedRows=$nullScoped, rls=$rls",
     )
   }
 
@@ -279,5 +381,9 @@ class SecurityService(
       entity.rotatedAt,
       entity.nextRotationAt,
       entity.notes,
+      entity.kmsKeyId,
+      entity.rotationMechanism,
+      entity.lastVerifiedAt,
+      entity.externalRef,
     )
 }

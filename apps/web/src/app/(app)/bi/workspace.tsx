@@ -181,6 +181,9 @@ export function BiWorkspace({
             <Button variant="outline" loading={busy} onClick={() => void load()}>
               {t('Refresh')}
             </Button>
+            <Button variant="outline" onClick={() => window.print()}>
+              Print
+            </Button>
           </div>
         }
       />
@@ -217,11 +220,18 @@ export function BiWorkspace({
           {twin ? (
             <Stack gap={8}>
               {(['ed', 'beds', 'theatre'] as const).map((flow) => {
-                const node = twin[flow] as { current?: Row; projected?: Row; basis?: string[] } | undefined;
+                const node = twin[flow] as {
+                  current?: Row;
+                  projected?: Row;
+                  basis?: string[];
+                  confidence?: string | number;
+                  explanation?: string[];
+                } | undefined;
                 if (!node) return null;
                 return (
                   <div key={flow} style={{ fontSize: 13 }}>
                     <strong style={{ textTransform: 'capitalize' }}>{flow}</strong>
+                    {node.confidence != null ? ` | confidence ${String(node.confidence)}%` : ''}
                     {' | now: '}
                     {Object.entries(node.current ?? {})
                       .map(([k, v]) => `${k} ${v}`)
@@ -230,6 +240,9 @@ export function BiWorkspace({
                     {Object.entries(node.projected ?? {})
                       .map(([k, v]) => `${k} ${v}`)
                       .join(', ')}
+                    {node.explanation?.length ? (
+                      <div style={{ color: 'var(--sq-fg)', fontSize: 12, marginTop: 2 }}>{node.explanation.join(' ')}</div>
+                    ) : null}
                     {node.basis?.length ? (
                       <div style={{ color: 'var(--sq-fg-muted)', fontSize: 12 }}>{node.basis.join(' | ')}</div>
                     ) : null}

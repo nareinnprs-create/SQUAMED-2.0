@@ -51,6 +51,11 @@ interface BmwLogRepository : JpaRepository<BmwLog, UUID> {
   fun findAllForHospital(
     @Param("hid") hospitalId: UUID?,
   ): List<BmwLog>
+
+  fun findByIdAndHospitalId(
+    id: UUID,
+    hospitalId: UUID,
+  ): BmwLog?
 }
 
 interface IdspNotificationRepository : JpaRepository<IdspNotification, UUID> {
@@ -58,4 +63,11 @@ interface IdspNotificationRepository : JpaRepository<IdspNotification, UUID> {
   fun findAllForHospital(
     @Param("hid") hospitalId: UUID?,
   ): List<IdspNotification>
+
+  fun findByHospitalIdOrderByNotifiedAtDesc(hospitalId: UUID): List<IdspNotification>
+
+  fun findByIdAndHospitalId(
+    id: UUID,
+    hospitalId: UUID,
+  ): IdspNotification?
 }

@@ -24,6 +24,8 @@ import { statusLabel } from '@/lib/labels';
 import { DataTable } from '@/components/data-table';
 import { AiProductionPanel } from './production-panel';
 import { AiExpansionPanel } from './expansion-panel';
+import { AiWorkflowsPanel } from './workflows-panel';
+import { AiEvidencePanel } from './evidence-panel';
 
 type Row = Record<string, unknown>;
 
@@ -48,12 +50,13 @@ interface SpeechRecognitionLike {
   onerror: (() => void) | null;
   start: () => void;
 }
-const TABS = ['Chat', 'Approvals', 'Agents', 'Voice', 'Production', 'Expansion', 'Governance'] as const;
+const TABS = ['Chat', 'Approvals', 'Agents', 'Voice', 'Workflows', 'Production', 'Evidence', 'Expansion', 'Governance'] as const;
 type Tab = (typeof TABS)[number];
 
 /** The AI workspace: talk to the assistant, approve what it drafts, run agents, and review governance. */
 export function AiWorkspace({
   apiFetch,
+  apiFetchRaw,
   canGovern = false,
   canReadExternalAgents = false,
   canReadRegistry = false,
@@ -61,8 +64,13 @@ export function AiWorkspace({
   canApprove = false,
   canReadAgent = false,
   canManageAgent = false,
+  canRunWorkflow = false,
+  canReadOutput = false,
+  canReviewOutput = false,
+  canManageEvidence = false,
 }: {
   apiFetch: <T>(p: string, o?: RequestInit) => Promise<T>;
+  apiFetchRaw?: (p: string, o?: RequestInit) => Promise<Response>;
   // Governance is admin-only; everyone else gets the assistant, approvals, agents and voice.
   canGovern?: boolean;
   canReadExternalAgents?: boolean;
@@ -71,12 +79,18 @@ export function AiWorkspace({
   canApprove?: boolean;
   canReadAgent?: boolean;
   canManageAgent?: boolean;
+  canRunWorkflow?: boolean;
+  canReadOutput?: boolean;
+  canReviewOutput?: boolean;
+  canManageEvidence?: boolean;
 }) {
-  // Governance is admin-only; production/expansion tabs follow their own permission gates.
+  // Governance is admin-only; production/expansion/workflow tabs follow their own permission gates.
   const tabs = TABS.filter((entry) => {
     if (entry === 'Governance') return canGovern;
     if (entry === 'Production') return canReadRegistry;
     if (entry === 'Expansion') return canReadAgent;
+    if (entry === 'Workflows') return canReadOutput || canRunWorkflow;
+    if (entry === 'Evidence') return canReadOutput || canReadRegistry;
     return true;
   });
   const [tab, setTab] = useState<Tab>('Chat');
@@ -708,8 +722,25 @@ export function AiWorkspace({
         </Stack>
       </Modal>
 
+      {tab === 'Workflows' ? (
+        <AiWorkflowsPanel
+          apiFetch={apiFetch}
+          apiFetchRaw={apiFetchRaw}
+          canRun={canRunWorkflow}
+          canReview={canReviewOutput}
+        />
+      ) : null}
+
       {tab === 'Production' ? (
         <AiProductionPanel apiFetch={apiFetch} canManageRegistry={canManageRegistry} canApprove={canApprove} canReadAgent={canReadAgent} />
+      ) : null}
+
+      {tab === 'Evidence' ? (
+        <AiEvidencePanel
+          apiFetch={apiFetch}
+          apiFetchRaw={apiFetchRaw}
+          canManageEvidence={canManageEvidence}
+        />
       ) : null}
 
       {tab === 'Expansion' ? <AiExpansionPanel apiFetch={apiFetch} canManage={canManageAgent} /> : null}

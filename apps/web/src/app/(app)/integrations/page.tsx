@@ -24,6 +24,8 @@ import { useOptionalAuth } from '@squamed/auth'
 import { useApi } from '@/lib/use-api'
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 import { HiePanel, ReliabilityPanel, TerminologyPanel } from './extended-panels';
+import { IndiaIntegrationHubPanel, IndiaResidencyPanel } from './india-hub-panels';
+import { Can } from '@/components/can';
 import { statusLabel } from '@/lib/labels';
 
 interface FhirBundle {
@@ -533,6 +535,7 @@ export default function IntegrationsPage() {
           <TabsTrigger value="terminology">{t('Terminology & FHIR metadata')}</TabsTrigger>
           <TabsTrigger value="hie">{t('HIE exchange')}</TabsTrigger>
           <TabsTrigger value="reliability">{t('Reliability & DLQ')}</TabsTrigger>
+          <TabsTrigger value="india-hub">India hub & residency</TabsTrigger>
         </TabsList>
 
         <TabsContent value="fhir">
@@ -1006,6 +1009,19 @@ export default function IntegrationsPage() {
 
         <TabsContent value="reliability">
           <ReliabilityPanel apiFetch={apiFetch} />
+        </TabsContent>
+
+        <TabsContent value="india-hub">
+          <Can anyOf={['integrationhub:read:integration', 'integrationhub:read:residency']}>
+            <Stack gap={16}>
+              <Can anyOf="integrationhub:read:integration">
+                <IndiaIntegrationHubPanel apiFetch={apiFetch} />
+              </Can>
+              <Can anyOf="integrationhub:read:residency">
+                <IndiaResidencyPanel apiFetch={apiFetch} />
+              </Can>
+            </Stack>
+          </Can>
         </TabsContent>
       </Tabs>
 

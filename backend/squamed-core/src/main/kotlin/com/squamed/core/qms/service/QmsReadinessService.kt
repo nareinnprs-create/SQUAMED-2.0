@@ -46,6 +46,7 @@ data class MockAuditCreateDto(
   val title: String? = null,
   val standard: String? = null,
   val scheduledOn: LocalDate? = null,
+  val inspector: String? = null,
 )
 
 data class MockAuditUpdateDto(
@@ -53,6 +54,8 @@ data class MockAuditUpdateDto(
   val scheduledOn: LocalDate? = null,
   val status: String? = null,
   val findings: String? = null,
+  val inspector: String? = null,
+  val closureNotes: String? = null,
 )
 
 data class MockAuditItemUpdateDto(
@@ -229,6 +232,7 @@ class QmsReadinessService(
               ?.uppercase()
               ?.ifEmpty { null } ?: template?.standard ?: "NABH",
           scheduledOn = dto.scheduledOn ?: LocalDate.now(),
+          inspector = dto.inspector?.trim()?.ifEmpty { null },
         ).also { it.createdBy = actorId },
       )
     val items =
@@ -270,6 +274,8 @@ class QmsReadinessService(
     dto.title?.let { audit.title = it.trim().ifEmpty { throw IllegalArgumentException("MOCK_AUDIT_TITLE_REQUIRED") } }
     dto.scheduledOn?.let { audit.scheduledOn = it }
     dto.findings?.let { audit.findings = it.trim().ifEmpty { null } }
+    dto.inspector?.let { audit.inspector = it.trim().ifEmpty { null } }
+    dto.closureNotes?.let { audit.closureNotes = it.trim().ifEmpty { null } }
     dto.status?.let {
       val next = it.trim().uppercase()
       if (next !in setOf("PLANNED", "IN_PROGRESS", "COMPLETED")) throw IllegalArgumentException("MOCK_AUDIT_STATUS_INVALID")
@@ -295,6 +301,14 @@ class QmsReadinessService(
     dto.compliant?.let {
       item.compliant = it
       if (dto.score == null) item.score = if (it) 1 else 0
+      item.closureStatus =
+        if (it) {
+          "NA"
+        } else if (item.closureStatus == "CLOSED") {
+          "CLOSED"
+        } else {
+          "OPEN"
+        }
     }
     dto.score?.let {
       if (it < 0) throw IllegalArgumentException("MOCK_AUDIT_SCORE_INVALID")
@@ -321,6 +335,9 @@ class QmsReadinessService(
     audit.status = "COMPLETED"
     audit.completedAt = Instant.now()
     findings?.let { audit.findings = it.trim().ifEmpty { null } }
+    val gaps = items.count { it.compliant == false }
+    audit.closureStatus = if (gaps > 0) "GAPS_OPEN" else "CLOSED"
+    if (gaps == 0) audit.closedAt = Instant.now()
     audit.updatedBy = actorId
     mockAuditRepository.save(audit)
     return mapOf("audit" to audit, "items" to items)

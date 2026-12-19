@@ -5,6 +5,8 @@ import com.squamed.core.common.tenant.TenantResolver
 import com.squamed.core.finance.service.AccountingExportView
 import com.squamed.core.finance.service.ComplianceService
 import com.squamed.core.finance.service.FinanceService
+import com.squamed.core.finance.service.StatutorySubmissionService
+import com.squamed.core.finance.service.StatutorySubmissionView
 import com.squamed.core.finance.service.TdsRecordView
 import com.squamed.core.identity.security.RequiresPermission
 import com.squamed.core.identity.security.SquamedPrincipal
@@ -26,6 +28,7 @@ import java.util.UUID
 class ComplianceController(
   private val complianceService: ComplianceService,
   private val financeService: FinanceService,
+  private val statutorySubmissionService: StatutorySubmissionService,
   private val tenantResolver: TenantResolver,
 ) {
   // -- M19 accounting integration exports (Tally / Zoho / SAP) --
@@ -85,6 +88,45 @@ class ComplianceController(
       complianceService.markAccountingExportExported(
         tenantResolver.pinOrDefault(principal, null),
         id,
+        principal.userId,
+      ),
+    )
+
+  @GetMapping("/integrations/adapters")
+  @RequiresPermission("finance:read:finance")
+  @Transactional(readOnly = true)
+  fun adapters(
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<List<Map<String, Any?>>> = ApiResponse.ok(complianceService.adapterStatus(tenantResolver.pinOrDefault(principal, null)))
+
+  @PostMapping("/integrations/adapters")
+  @RequiresPermission("finance:manage:compliance")
+  @Transactional
+  fun upsertAdapter(
+    @RequestBody request: AdapterConfigRequest,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<Map<String, Any?>> =
+    ApiResponse.ok(
+      complianceService.upsertAdapter(
+        tenantResolver.pinOrDefault(principal, request.hospitalId),
+        request,
+        principal.userId,
+      ),
+    )
+
+  @PostMapping("/integrations/exports/{id}/push")
+  @RequiresPermission("finance:manage:compliance")
+  @Transactional
+  fun pushExport(
+    @PathVariable id: UUID,
+    @RequestBody(required = false) request: AdapterPushRequest?,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<AccountingExportView> =
+    ApiResponse.ok(
+      complianceService.pushAccountingExport(
+        tenantResolver.pinOrDefault(principal, null),
+        id,
+        request?.mode,
         principal.userId,
       ),
     )
@@ -199,6 +241,70 @@ class ComplianceController(
       financeService.bankReconciliationSummary(
         tenantResolver.pinOrDefault(principal, null),
         bankAccountId,
+      ),
+    )
+
+  // -- V274 statutory portal hooks/status (GST / TDS / E-WAY / IRP) ---------------------------
+
+  @GetMapping("/compliance/portal-status")
+  @RequiresPermission("finance:read:finance")
+  fun portalStatus(): ApiResponse<Map<String, Any?>> = ApiResponse.ok(statutorySubmissionService.portalStatus())
+
+  @GetMapping("/compliance/submissions")
+  @RequiresPermission("finance:read:finance")
+  @Transactional(readOnly = true)
+  fun submissions(
+    @RequestParam(name = "type", required = false) type: String?,
+    @RequestParam(name = "status", required = false) status: String?,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<List<StatutorySubmissionView>> = ApiResponse.ok(statutorySubmissionService.list(tenantResolver.pinOrDefault(principal, null), type, status))
+
+  @PostMapping("/compliance/submissions")
+  @RequiresPermission("finance:manage:compliance")
+  @Transactional
+  fun submitStatutory(
+    @RequestBody request: StatutorySubmitRequest,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<StatutorySubmissionView> =
+    ApiResponse.ok(
+      statutorySubmissionService.submit(
+        tenantResolver.pinOrDefault(principal, request.hospitalId),
+        request,
+        principal.userId,
+      ),
+    )
+
+  @PostMapping("/gst/{period}/submit-portal")
+  @RequiresPermission("finance:manage:compliance")
+  @Transactional
+  fun submitGstPortal(
+    @PathVariable period: String,
+    @RequestBody(required = false) request: AdapterPushRequest?,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<StatutorySubmissionView> =
+    ApiResponse.ok(
+      complianceService.submitGstPortal(
+        tenantResolver.pinOrDefault(principal, null),
+        period,
+        request?.mode,
+        principal.userId,
+      ),
+    )
+
+  @PostMapping("/tds/{period}/submit-portal")
+  @RequiresPermission("finance:manage:compliance")
+  @Transactional
+  fun submitTdsPortal(
+    @PathVariable period: String,
+    @RequestBody(required = false) request: AdapterPushRequest?,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<StatutorySubmissionView> =
+    ApiResponse.ok(
+      complianceService.submitTdsPortal(
+        tenantResolver.pinOrDefault(principal, null),
+        period,
+        request?.mode,
+        principal.userId,
       ),
     )
 }

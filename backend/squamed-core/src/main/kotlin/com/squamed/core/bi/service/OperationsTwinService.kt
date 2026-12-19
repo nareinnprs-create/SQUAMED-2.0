@@ -18,6 +18,8 @@ data class FlowForecast(
   /** The deterministic projection, with the rule that produced it. */
   val projected: Map<String, Int>,
   val basis: List<String>,
+  val confidence: java.math.BigDecimal = java.math.BigDecimal("0.70"),
+  val explanation: List<String> = basis,
 )
 
 data class OperationsTwinView(
@@ -80,6 +82,9 @@ class OperationsTwinService(
     val rooms = otRoomRepository.findByHospitalId(hospitalId).count { it.status == "operational" }.coerceAtLeast(1)
     val otLoad = ((todayMinutes.toDouble() / (rooms * 480)) * 100).toInt().coerceIn(0, 200)
 
+    val edConfidence = (0.55 + minOf(0.25, arrivals.size * 0.03) + (if (dispositions.isNotEmpty()) 0.1 else 0.0)).coerceIn(0.4, 0.92)
+    val bedConfidence = (if (beds.isEmpty()) 0.4 else 0.6 + minOf(0.25, beds.size * 0.01) + minOf(0.08, admissionsToday * 0.01)).coerceIn(0.4, 0.93)
+    val theatreConfidence = (0.62 + minOf(0.18, surgeries.size * 0.03)).coerceIn(0.4, 0.92)
     return OperationsTwinView(
       generatedAt = now,
       ed =
@@ -91,6 +96,15 @@ class OperationsTwinService(
               "mean triage-to-disposition today: $meanEdMinutes min over ${dispositions.size} closed arrivals",
               "ED rooms in use: $edRooms, waiting: $waiting",
             ),
+          confidence =
+            java.math.BigDecimal
+              .valueOf(edConfidence)
+              .setScale(2, java.math.RoundingMode.HALF_UP),
+          explanation =
+            listOf(
+              "Waiting $waiting x mean disposition $meanEdMinutes min / $edRooms ED rooms = $edWait min for the next arrival.",
+              "Confidence rises with the number of closed arrivals today (${dispositions.size}).",
+            ),
         ),
       beds =
         FlowForecast(
@@ -101,12 +115,26 @@ class OperationsTwinService(
               "ED arrivals today: $admissionsToday used as the admission rate proxy",
               "no discharge plan is counted; the projection is an upper bound",
             ),
+          confidence =
+            java.math.BigDecimal
+              .valueOf(bedConfidence)
+              .setScale(2, java.math.RoundingMode.HALF_UP),
+          explanation =
+            listOf(
+              "Occupied $occupied/$beds.size plus ED arrival rate ($admissionsToday today / 24h x 4h) = ${bedForecast.coerceAtMost(beds.size)} beds in 4h.",
+              "No discharge plan is counted, so this is an upper bound.",
+            ),
         ),
       theatre =
         FlowForecast(
           current = mapOf("roomsOperational" to rooms, "scheduledMinutesToday" to todayMinutes.toInt()),
           projected = mapOf("loadPercent" to otLoad),
           basis = listOf("$rooms operational OT rooms x 480 min as the day's capacity"),
+          confidence =
+            java.math.BigDecimal
+              .valueOf(theatreConfidence)
+              .setScale(2, java.math.RoundingMode.HALF_UP),
+          explanation = listOf("$todayMinutes scheduled minutes / ($rooms rooms x 480 min) = $otLoad% theatre load."),
         ),
     )
   }

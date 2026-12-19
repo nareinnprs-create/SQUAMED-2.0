@@ -6,15 +6,27 @@
  * API traffic. Bump VERSION to invalidate every old cache on activate.
  */
 // Bump on every deploy: a cached chunk from an older build hides new shell behaviour.
-const VERSION = 'squamed-offline-v4';
+const VERSION = 'squamed-offline-v5';
 const OFFLINE_URL = '/offline';
 
 // H3.2: the read surfaces a ward keeps needing when the link drops. Everything else stays online-only.
+// PWA portal read surfaces are also cached so patients keep their appointments, bills and documents offline.
 const OFFLINE_READ = [
   /\/api\/v1\/queue\/board$/,
   /\/api\/v1\/nursing\/mar(\?.*)?$/,
   /\/api\/v1\/encounters\/[^/]+\/notes$/,
   /\/api\/v1\/patients(\?.*)?$/,
+  /\/api\/v1\/portal\/me$/,
+  /\/api\/v1\/portal\/appointments$/,
+  /\/api\/v1\/portal\/reports$/,
+  /\/api\/v1\/portal\/prescriptions$/,
+  /\/api\/v1\/portal\/bills$/,
+  /\/api\/v1\/portal\/notifications$/,
+  /\/api\/v1\/portal\/discharge$/,
+  /\/api\/v1\/portal\/careplans$/,
+  /\/api\/v1\/portal\/visitor-passes$/,
+  /\/api\/v1\/portal\/documents\/.*$/,
+  /\/api\/v1\/portal\/rights-charter(\?.*)?$/,
 ];
 const API_CACHE = `${VERSION}-api`;
 
@@ -110,5 +122,46 @@ self.addEventListener('fetch', (event) => {
           return response;
         }),
     ),
+  );
+});
+
+// Real Web Push delivery: the backend/VAPID sender posts a payload; the service worker shows it
+// even when the PWA is closed, and clicking opens the relevant portal page.
+self.addEventListener('push', (event) => {
+  let payload = {};
+  try {
+    payload = event.data ? event.data.json() : {};
+  } catch {
+    payload = { body: event.data ? event.data.text() : '' };
+  }
+  const title = payload.title || 'SQUAMED';
+  const options = {
+    body: payload.body || 'You have a new update from your hospital.',
+    icon: '/icons/icon-192.png',
+    badge: '/icons/icon-192.png',
+    tag: payload.tag || payload.type || 'squamed-portal',
+    renotify: false,
+    data: {
+      url: payload.url || '/portal/notifications',
+      type: payload.type || null,
+    },
+  };
+  event.waitUntil(self.registration.showNotification(title, options));
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const targetUrl = (event.notification.data && event.notification.data.url) || '/portal/notifications';
+  event.waitUntil(
+    clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windowClients) => {
+      for (const client of windowClients) {
+        if ('focus' in client) {
+          client.navigate(targetUrl).catch(() => undefined);
+          return client.focus();
+        }
+      }
+      if (clients.openWindow) return clients.openWindow(targetUrl);
+      return undefined;
+    }),
   );
 });

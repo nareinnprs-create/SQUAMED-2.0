@@ -22,11 +22,13 @@ import {
 import type { BadgeVariant, StatusTone } from '@squamed/ui';
 import { Can } from '@/components/can';
 import { DataTable } from '@/components/data-table';
-import { formatInr, formatIndianDateTime } from '@/lib/format-inr';
+import { formatInr, formatIndianDateTime, localDate } from '@/lib/format-inr';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 import { useApi } from '../../../lib/use-api';
+import { BillingDoctorPicker } from './doctor-picker';
+import { PrintViewModal } from './print-view';
 
-const TABS = ['Charges', 'Invoices', 'Tariffs', 'Packages', 'Price lists', 'Payouts', 'Compliance', 'Collections'];
+const TABS = ['Charges', 'Invoices', 'Tariffs', 'Packages', 'Price lists', 'Payouts', 'Compliance', 'Collections', 'Credit'];
 
 type Row = Record<string, unknown>;
 
@@ -272,6 +274,9 @@ export default function BillingPage() {
     category: '',
     sharePct: '30',
     tdsPct: '10',
+    consultantGstin: '',
+    gstRatePct: '0',
+    gstApplicable: false,
   });
   const [doctorPayoutForm, setDoctorPayoutForm] = useState({
     doctorId: '',
@@ -309,7 +314,7 @@ export default function BillingPage() {
 
   // M17/M19: collections — cashups, recon, handovers.
   const [cashups, setCashups] = useState<Row[]>([]);
-  const [cashupOpenForm, setCashupOpenForm] = useState({ openingFloatInr: '0' });
+  const [cashupOpenForm, setCashupOpenForm] = useState({ openingFloatInr: '0', counterCode: '', counterName: '' });
   const [cashupCloseForm, setCashupCloseForm] = useState({ cashupId: '', countedCashInr: '', note: '' });
   const [reconStatements, setReconStatements] = useState<Row[]>([]);
   const [reconForm, setReconForm] = useState({
@@ -330,6 +335,29 @@ export default function BillingPage() {
   });
   const [finalAudits, setFinalAudits] = useState<Row[]>([]);
   const [finalAuditNote, setFinalAuditNote] = useState('');
+
+  // Audit depth: payout generation/payments, counter split, credit ledger, print preview.
+  const [payoutGenerateForm, setPayoutGenerateForm] = useState({ basis: 'INVOICE', period: '', from: '', to: '' });
+  const [payoutGenerateResult, setPayoutGenerateResult] = useState<Row | null>(null);
+  const [payoutPayForm, setPayoutPayForm] = useState({ payoutId: '', method: 'bank', reference: '', paidOn: localDate(new Date()), note: '' });
+  const [counterStaff, setCounterStaff] = useState<Row[]>([]);
+  const [collectionSplitForm, setCollectionSplitForm] = useState({ date: localDate(new Date()), counterCode: '' });
+  const [collectionSplit, setCollectionSplit] = useState<Row | null>(null);
+  const [printState, setPrintState] = useState<{ open: boolean; title: string; html: string; thermalText?: string | null; format: 'a4' | 'thermal'; path: string } | null>(null);
+  const [creditPatient, setCreditPatient] = useState<PatientSummary | null>(null);
+  const [creditQuery, setCreditQuery] = useState('');
+  const [creditPatientResults, setCreditPatientResults] = useState<PatientSummary[]>([]);
+  const [creditLedger, setCreditLedger] = useState<Row | null>(null);
+  const [creditAging, setCreditAging] = useState<Row | null>(null);
+  const [creditFollowUps, setCreditFollowUps] = useState<Row[]>([]);
+  const [creditReminders, setCreditReminders] = useState<Row[]>([]);
+  const [creditAdjustForm, setCreditAdjustForm] = useState({ entryType: 'CREDIT', amountInr: '', reason: '' });
+  const [creditFollowUpForm, setCreditFollowUpForm] = useState({ invoiceId: '', nextFollowUpDate: '', promisedAmountInr: '', notes: '' });
+  const [creditFollowUpActivity, setCreditFollowUpActivity] = useState({ id: '', status: 'CONTACTED', note: '', nextFollowUpDate: '' });
+  const [creditReminderForm, setCreditReminderForm] = useState({ channel: 'SMS', invoiceId: '', dueDate: localDate(new Date()), message: '' });
+  const [packageValidateForm, setPackageValidateForm] = useState({ packageCode: '', schemeCode: '', stateCode: '', amountInr: '' });
+  const [packageValidation, setPackageValidation] = useState<Row | null>(null);
+  const [priceApplyForm, setPriceApplyForm] = useState({ priceListId: '', invoiceId: '', payerClass: 'general', scheme: '' });
 
   const loadCharges = useCallback(async () => {
     if (!isReady || !chargePatient) return;
@@ -421,18 +449,40 @@ export default function BillingPage() {
   const loadCollections = useCallback(async () => {
     if (!isReady) return;
     try {
-      const [cashupRows, reconRows, handoverRows] = await Promise.all([
+      const [cashupRows, reconRows, handoverRows, staffRows] = await Promise.all([
         apiFetch<Row[]>('/billing/cashups').catch(() => [] as Row[]),
         apiFetch<Row[]>('/billing/recon/statements').catch(() => [] as Row[]),
         apiFetch<Row[]>('/billing/cashier-handovers').catch(() => [] as Row[]),
+        apiFetch<Row[]>('/billing/counter-staff').catch(() => [] as Row[]),
       ]);
       setCashups(asRows(cashupRows));
       setReconStatements(asRows(reconRows));
       setHandovers(asRows(handoverRows));
+      setCounterStaff(asRows(staffRows));
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to load collections');
     }
   }, [apiFetch, isReady]);
+
+  const loadCredit = useCallback(async () => {
+    if (!isReady) return;
+    try {
+      const [agingRow, followRows, reminderRows] = await Promise.all([
+        apiFetch<Row>('/billing/credit/aging').catch(() => null),
+        apiFetch<Row[]>('/billing/credit/follow-ups').catch(() => [] as Row[]),
+        apiFetch<Row[]>('/billing/credit/reminders').catch(() => [] as Row[]),
+      ]);
+      setCreditAging(agingRow && typeof agingRow === 'object' ? (agingRow as Row) : null);
+      setCreditFollowUps(asRows(followRows));
+      setCreditReminders(asRows(reminderRows));
+      if (creditPatient) {
+        const ledger = await apiFetch<Row>(`/billing/credit/ledger?patientId=${encodeURIComponent(creditPatient.id)}`).catch(() => null);
+        setCreditLedger(ledger && typeof ledger === 'object' ? (ledger as Row) : null);
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to load credit ledger');
+    }
+  }, [apiFetch, isReady, creditPatient]);
 
   useEffect(() => {
     if (tab === 'Charges') void loadCharges();
@@ -474,6 +524,10 @@ export default function BillingPage() {
     if (tab === 'Collections') void loadCollections();
   }, [tab, loadCollections]);
 
+  useEffect(() => {
+    if (tab === 'Credit') void loadCredit();
+  }, [tab, loadCredit]);
+
   async function searchChargePatients() {
     const term = chargeQuery.trim();
     if (!term || !isReady) return;
@@ -488,6 +542,41 @@ export default function BillingPage() {
     } finally {
       setSearchingChargePatient(false);
     }
+  }
+
+  async function searchCreditPatients() {
+    const term = creditQuery.trim();
+    if (!term || !isReady) return;
+    setError(null);
+    try {
+      const data = await apiFetch<PatientSummary[]>(`/patients?query=${encodeURIComponent(term)}`);
+      setCreditPatientResults(data ?? []);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to search patients');
+      setCreditPatientResults([]);
+    }
+  }
+
+  async function openPrint(path: string, title: string, format: 'a4' | 'thermal' = 'a4') {
+    setError(null);
+    try {
+      const data = await apiFetch<Row>(`${path}${path.includes('?') ? '&' : '?'}format=${format}`);
+      setPrintState({
+        open: true,
+        title,
+        html: String(data.html ?? ''),
+        thermalText: data.thermalText != null ? String(data.thermalText) : null,
+        format,
+        path,
+      });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to load print view');
+    }
+  }
+
+  async function changePrintFormat(format: 'a4' | 'thermal') {
+    if (!printState) return;
+    await openPrint(printState.path, printState.title, format);
   }
 
   async function searchInvoicePatients() {
@@ -886,6 +975,36 @@ export default function BillingPage() {
     }
   }
 
+  async function updatePriceList() {
+    if (!selectedPriceListId) return;
+    const result = await postAction(
+      `/billing/price-lists/${encodeURIComponent(selectedPriceListId)}`,
+      {
+        name: priceListForm.name.trim(),
+        payerClass: priceListForm.payerClass,
+        scheme: priceListForm.scheme.trim() || undefined,
+        effectiveFrom: priceListForm.effectiveFrom || undefined,
+        effectiveTo: priceListForm.effectiveTo || undefined,
+        isActive: true,
+      },
+      'Price list updated',
+      'PUT',
+    );
+    if (result) await loadPriceLists();
+  }
+
+  async function deletePriceItem(itemId: string) {
+    if (!selectedPriceListId) return;
+    setError(null);
+    try {
+      await apiFetch(`/billing/price-lists/${encodeURIComponent(selectedPriceListId)}/items/${encodeURIComponent(itemId)}`, { method: 'DELETE' });
+      setNotice({ tone: 'success', label: 'Price list item removed' });
+      await loadPriceLists();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to remove price list item');
+    }
+  }
+
   async function resolvePrice() {
     setError(null);
     try {
@@ -910,10 +1029,178 @@ export default function BillingPage() {
         category: doctorRuleForm.category.trim() || undefined,
         sharePct: Number(doctorRuleForm.sharePct),
         tdsPct: Number(doctorRuleForm.tdsPct),
+        consultantGstin: doctorRuleForm.consultantGstin.trim() || undefined,
+        gstRatePct: Number(doctorRuleForm.gstRatePct || 0),
+        gstApplicable: doctorRuleForm.gstApplicable,
       },
       'Doctor share rule saved',
     );
     if (result) await loadPayouts();
+  }
+
+  async function generateDoctorPayouts() {
+    const result = await postAction(
+      '/billing/doctor-payouts/generate',
+      {
+        basis: payoutGenerateForm.basis,
+        period: payoutGenerateForm.period.trim() || undefined,
+        from: payoutGenerateForm.from || undefined,
+        to: payoutGenerateForm.to || undefined,
+      },
+      'Doctor payouts generated',
+    );
+    if (result) {
+      setPayoutGenerateResult(result as Row);
+      await loadPayouts();
+    }
+  }
+
+  async function payDoctorPayout() {
+    if (!payoutPayForm.payoutId) return;
+    const result = await postAction(
+      `/billing/doctor-payouts/${encodeURIComponent(payoutPayForm.payoutId)}/pay`,
+      {
+        method: payoutPayForm.method,
+        reference: payoutPayForm.reference.trim() || undefined,
+        paidOn: payoutPayForm.paidOn || undefined,
+        note: payoutPayForm.note.trim() || undefined,
+      },
+      'Payout payment recorded',
+    );
+    if (result) {
+      setPayoutPayForm({ ...payoutPayForm, payoutId: '', reference: '', note: '' });
+      await loadPayouts();
+    }
+  }
+
+  async function validatePackageScheme() {
+    if (!packageValidateForm.packageCode.trim()) return;
+    setError(null);
+    try {
+      const query = new URLSearchParams({ packageCode: packageValidateForm.packageCode.trim() });
+      if (packageValidateForm.schemeCode.trim()) query.set('schemeCode', packageValidateForm.schemeCode.trim());
+      if (packageValidateForm.stateCode.trim()) query.set('stateCode', packageValidateForm.stateCode.trim());
+      if (packageValidateForm.amountInr.trim()) query.set('amountInr', packageValidateForm.amountInr.trim());
+      const result = await apiFetch<Row>(`/billing/packages/validate?${query.toString()}`);
+      setPackageValidation(result);
+    } catch (e) {
+      setPackageValidation(null);
+      setError(e instanceof Error ? e.message : 'Failed to validate package');
+    }
+  }
+
+  async function applyPriceListToInvoice() {
+    if (!priceApplyForm.invoiceId) return;
+    const result = await postAction(
+      `/billing/invoices/${encodeURIComponent(priceApplyForm.invoiceId)}/apply-price-list`,
+      {
+        priceListId: priceApplyForm.priceListId || undefined,
+        payerClass: priceApplyForm.payerClass || undefined,
+        scheme: priceApplyForm.scheme.trim() || undefined,
+      },
+      'Price list applied to invoice',
+    );
+    if (result) await loadInvoices();
+  }
+
+  async function loadCollectionSplit() {
+    setError(null);
+    try {
+      const query = new URLSearchParams({ date: collectionSplitForm.date });
+      if (collectionSplitForm.counterCode.trim()) query.set('counterCode', collectionSplitForm.counterCode.trim());
+      const result = await apiFetch<Row>(`/billing/collections/daily-split?${query.toString()}`);
+      setCollectionSplit(result);
+    } catch (e) {
+      setCollectionSplit(null);
+      setError(e instanceof Error ? e.message : 'Failed to load daily collection split');
+    }
+  }
+
+  async function createCreditAdjustment() {
+    if (!creditPatient) return;
+    const result = await postAction(
+      '/billing/credit/adjustments',
+      {
+        patientId: creditPatient.id,
+        entryType: creditAdjustForm.entryType,
+        amountInr: Number(creditAdjustForm.amountInr),
+        reason: creditAdjustForm.reason.trim(),
+      },
+      'Credit adjustment recorded',
+    );
+    if (result) {
+      setCreditAdjustForm({ entryType: 'CREDIT', amountInr: '', reason: '' });
+      await loadCredit();
+    }
+  }
+
+  async function createCreditFollowUp() {
+    if (!creditPatient) return;
+    const result = await postAction(
+      '/billing/credit/follow-ups',
+      {
+        patientId: creditPatient.id,
+        invoiceId: creditFollowUpForm.invoiceId || undefined,
+        nextFollowUpDate: creditFollowUpForm.nextFollowUpDate || undefined,
+        promisedAmountInr: creditFollowUpForm.promisedAmountInr.trim() ? Number(creditFollowUpForm.promisedAmountInr) : undefined,
+        notes: creditFollowUpForm.notes.trim() || undefined,
+      },
+      'Collection follow-up created',
+    );
+    if (result) {
+      setCreditFollowUpForm({ invoiceId: '', nextFollowUpDate: '', promisedAmountInr: '', notes: '' });
+      await loadCredit();
+    }
+  }
+
+  async function recordCreditFollowUp() {
+    if (!creditFollowUpActivity.id) return;
+    const result = await postAction(
+      `/billing/credit/follow-ups/${encodeURIComponent(creditFollowUpActivity.id)}/activity`,
+      {
+        status: creditFollowUpActivity.status,
+        note: creditFollowUpActivity.note.trim() || undefined,
+        nextFollowUpDate: creditFollowUpActivity.nextFollowUpDate || undefined,
+      },
+      'Collection follow-up updated',
+    );
+    if (result) {
+      setCreditFollowUpActivity({ ...creditFollowUpActivity, note: '' });
+      await loadCredit();
+    }
+  }
+
+  async function createCreditReminder() {
+    if (!creditPatient) return;
+    const result = await postAction(
+      '/billing/credit/reminders',
+      {
+        patientId: creditPatient.id,
+        invoiceId: creditReminderForm.invoiceId || undefined,
+        channel: creditReminderForm.channel,
+        dueDate: creditReminderForm.dueDate || undefined,
+        message: creditReminderForm.message.trim() || undefined,
+      },
+      'Reminder queued',
+    );
+    if (result) {
+      setCreditReminderForm({ ...creditReminderForm, message: '' });
+      await loadCredit();
+    }
+  }
+
+  async function generateCreditReminders() {
+    const result = await postAction(
+      '/billing/credit/reminders/generate',
+      { channel: creditReminderForm.channel, minDaysOverdue: 1 },
+      'Overdue reminders generated',
+    );
+    if (result) await loadCredit();
+  }
+
+  async function markReminderSent(id: string) {
+    const result = await postAction(`/billing/credit/reminders/${encodeURIComponent(id)}/mark-sent`, {}, 'Reminder marked sent');
+    if (result) await loadCredit();
   }
 
   async function createDoctorPayout() {
@@ -990,7 +1277,11 @@ export default function BillingPage() {
   async function openCashup() {
     const result = await postAction(
       '/billing/cashups',
-      { openingFloatInr: Number(cashupOpenForm.openingFloatInr || 0) },
+      {
+        openingFloatInr: Number(cashupOpenForm.openingFloatInr || 0),
+        counterCode: cashupOpenForm.counterCode.trim() || undefined,
+        counterName: cashupOpenForm.counterName.trim() || undefined,
+      },
       'Cashier shift opened',
     );
     if (result) await loadCollections();
@@ -1512,6 +1803,48 @@ export default function BillingPage() {
               </Stack>
             </Can>
           </ContentPanel>
+          <ContentPanel>
+            <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Scheme package inclusion/exclusion &amp; ceiling validation</h2>
+            <Stack direction="row" gap={8} align="flex-end" wrap>
+              <div style={{ width: 260 }}>
+                <Select label="Validate package code" value={packageValidateForm.packageCode} onChange={(e) => setPackageValidateForm({ ...packageValidateForm, packageCode: e.target.value })}>
+                  <option value="">Select package</option>
+                  {packages.map((pkg) => (
+                    <option key={pkg.code} value={pkg.code}>
+                      {pkg.code} — {pkg.name}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+              <div style={{ width: 150 }}>
+                <Select label="Validate scheme" value={packageValidateForm.schemeCode} onChange={(e) => setPackageValidateForm({ ...packageValidateForm, schemeCode: e.target.value })}>
+                  <option value="">No scheme</option>
+                  <option value="PMJAY">PM-JAY</option>
+                  <option value="CGHS">CGHS</option>
+                  <option value="ESIC">ESIC</option>
+                  <option value="STATE_SCHEME">State scheme</option>
+                </Select>
+              </div>
+              <div style={{ width: 120 }}>
+                <Input label="Validate state code" value={packageValidateForm.stateCode} onChange={(e) => setPackageValidateForm({ ...packageValidateForm, stateCode: e.target.value })} />
+              </div>
+              <div style={{ width: 150 }}>
+                <Input label="Validate amount (₹)" type="number" min={0} value={packageValidateForm.amountInr} onChange={(e) => setPackageValidateForm({ ...packageValidateForm, amountInr: e.target.value })} />
+              </div>
+              <Button variant="outline" disabled={!packageValidateForm.packageCode} onClick={() => void validatePackageScheme()}>
+                Validate package
+              </Button>
+            </Stack>
+            {packageValidation ? (
+              <div style={{ marginTop: 10 }}>
+                <StatusIndicator
+                  tone={packageValidation.valid ? 'success' : 'critical'}
+                  label={`${String(packageValidation.packageCode ?? '')}: ${packageValidation.valid ? 'Valid' : `Invalid (${Array.isArray(packageValidation.issues) ? (packageValidation.issues as unknown[]).join(', ') : String(packageValidation.issues ?? '')})`}${packageValidation.rateCeilingInr != null ? ` — ceiling ${formatInr(Number(packageValidation.rateCeilingInr))}` : ''}`}
+                />
+                <DataTable rows={packageValidation} empty="No validation result." />
+              </div>
+            ) : null}
+          </ContentPanel>
         </Stack>
       ) : null}
 
@@ -1559,6 +1892,9 @@ export default function BillingPage() {
                   <Button disabled={!priceListForm.name.trim()} onClick={() => void createPriceList()}>
                     Create price list
                   </Button>
+                  <Button variant="outline" disabled={!selectedPriceListId || !priceListForm.name.trim()} onClick={() => void updatePriceList()}>
+                    Update price list
+                  </Button>
                 </Stack>
                 <h3 style={{ margin: '8px 0 0', fontSize: 14 }}>Add procedure price</h3>
                 <Stack direction="row" gap={8} align="flex-end" wrap>
@@ -1598,6 +1934,41 @@ export default function BillingPage() {
                     Add price item
                   </Button>
                 </Stack>
+                {selectedPriceListId ? (
+                  <div style={{ marginTop: 10 }}>
+                    <h3 style={{ margin: '0 0 6px', fontSize: 14 }}>Items in selected price list</h3>
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Code</TableHead>
+                          <TableHead>Name</TableHead>
+                          <TableHead>Price</TableHead>
+                          <TableHead>Actions</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {((priceLists.find((row) => String(((row.list as Row | undefined) ?? row).id) === selectedPriceListId)?.items as Row[] | undefined) ?? []).length === 0 ? (
+                          <TableRow>
+                            <TableCell>No items.</TableCell>
+                          </TableRow>
+                        ) : (
+                          (((priceLists.find((row) => String(((row.list as Row | undefined) ?? row).id) === selectedPriceListId)?.items as Row[] | undefined) ?? []) as Row[]).map((item) => (
+                            <TableRow key={String(item.id)}>
+                              <TableCell>{String(item.code ?? '')}</TableCell>
+                              <TableCell>{String(item.name ?? '')}</TableCell>
+                              <TableCell>{formatInr(Number(item.priceInr ?? 0))}</TableCell>
+                              <TableCell>
+                                <Button size="sm" variant="outline" onClick={() => void deletePriceItem(String(item.id))}>
+                                  Delete item
+                                </Button>
+                              </TableCell>
+                            </TableRow>
+                          ))
+                        )}
+                      </TableBody>
+                    </Table>
+                  </div>
+                ) : null}
               </Stack>
             </Can>
           </ContentPanel>
@@ -1634,6 +2005,53 @@ export default function BillingPage() {
               </div>
             ) : null}
           </ContentPanel>
+          <ContentPanel>
+            <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Apply price list to an invoice</h2>
+            <Can anyOf="billing:write:invoice">
+              <Stack direction="row" gap={8} align="flex-end" wrap>
+                <div style={{ width: 260 }}>
+                  <Select label="Apply price list" value={priceApplyForm.priceListId} onChange={(e) => setPriceApplyForm({ ...priceApplyForm, priceListId: e.target.value })}>
+                    <option value="">Auto-resolve by payer/scheme</option>
+                    {priceLists.map((row) => {
+                      const list = (row.list as Row | undefined) ?? row;
+                      return (
+                        <option key={String(list.id ?? list.name)} value={String(list.id ?? '')}>
+                          {String(list.name ?? '')}
+                        </option>
+                      );
+                    })}
+                  </Select>
+                </div>
+                <div style={{ width: 180 }}>
+                  <Select label="Apply payer class" value={priceApplyForm.payerClass} onChange={(e) => setPriceApplyForm({ ...priceApplyForm, payerClass: e.target.value })}>
+                    <option value="general">General</option>
+                    <option value="cghs">CGHS</option>
+                    <option value="pmjay">PM-JAY</option>
+                    <option value="state_scheme">State scheme</option>
+                    <option value="esic">ESIC</option>
+                    <option value="tpa">TPA</option>
+                    <option value="corporate">Corporate</option>
+                  </Select>
+                </div>
+                <div style={{ width: 150 }}>
+                  <Input label="Apply scheme" value={priceApplyForm.scheme} onChange={(e) => setPriceApplyForm({ ...priceApplyForm, scheme: e.target.value })} />
+                </div>
+                <div style={{ width: 260 }}>
+                  <Select label="Apply invoice" value={priceApplyForm.invoiceId} onChange={(e) => setPriceApplyForm({ ...priceApplyForm, invoiceId: e.target.value })}>
+                    <option value="">Select invoice</option>
+                    {invoices.map((invoice) => (
+                      <option key={invoice.id} value={invoice.id}>
+                        {invoice.invoiceNumber} — {formatInr(invoice.totalInr)} ({invoice.status})
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+                <Button variant="outline" disabled={!priceApplyForm.invoiceId} onClick={() => void applyPriceListToInvoice()}>
+                  Apply price list
+                </Button>
+              </Stack>
+            </Can>
+          </ContentPanel>
         </Stack>
       ) : null}
 
@@ -1643,25 +2061,46 @@ export default function BillingPage() {
             <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Doctor share rules</h2>
             <DataTable rows={doctorRules} empty="No doctor share rules." />
             <Can anyOf={['billing:manage:payout', 'billing:approve:creditnote']}>
-              <Stack direction="row" gap={8} align="flex-end" wrap style={{ marginTop: 12 }}>
-                <div style={{ width: 250 }}>
-                  <Input label="Rule doctor id" value={doctorRuleForm.doctorId} onChange={(e) => setDoctorRuleForm({ ...doctorRuleForm, doctorId: e.target.value })} />
+              <Stack gap={10} style={{ marginTop: 12 }}>
+                <div style={{ maxWidth: 520 }}>
+                  <BillingDoctorPicker
+                    apiFetch={apiFetch}
+                    value={doctorRuleForm.doctorId}
+                    onChange={(doctorId) => setDoctorRuleForm({ ...doctorRuleForm, doctorId })}
+                    label="Rule doctor"
+                  />
                 </div>
-                <div style={{ width: 170 }}>
-                  <Input label="Rule doctor name" value={doctorRuleForm.doctorName} onChange={(e) => setDoctorRuleForm({ ...doctorRuleForm, doctorName: e.target.value })} />
-                </div>
-                <div style={{ width: 140 }}>
-                  <Input label="Rule service code" value={doctorRuleForm.serviceCode} onChange={(e) => setDoctorRuleForm({ ...doctorRuleForm, serviceCode: e.target.value })} />
-                </div>
-                <div style={{ width: 120 }}>
-                  <Input label="Rule share %" type="number" value={doctorRuleForm.sharePct} onChange={(e) => setDoctorRuleForm({ ...doctorRuleForm, sharePct: e.target.value })} />
-                </div>
-                <div style={{ width: 120 }}>
-                  <Input label="Rule TDS %" type="number" value={doctorRuleForm.tdsPct} onChange={(e) => setDoctorRuleForm({ ...doctorRuleForm, tdsPct: e.target.value })} />
-                </div>
-                <Button variant="outline" disabled={!doctorRuleForm.doctorId.trim()} onClick={() => void createDoctorRule()}>
-                  Save share rule
-                </Button>
+                <Stack direction="row" gap={8} align="flex-end" wrap>
+                  <div style={{ width: 170 }}>
+                    <Input label="Rule doctor name" value={doctorRuleForm.doctorName} onChange={(e) => setDoctorRuleForm({ ...doctorRuleForm, doctorName: e.target.value })} />
+                  </div>
+                  <div style={{ width: 140 }}>
+                    <Input label="Rule service code" value={doctorRuleForm.serviceCode} onChange={(e) => setDoctorRuleForm({ ...doctorRuleForm, serviceCode: e.target.value })} />
+                  </div>
+                  <div style={{ width: 120 }}>
+                    <Input label="Rule share %" type="number" value={doctorRuleForm.sharePct} onChange={(e) => setDoctorRuleForm({ ...doctorRuleForm, sharePct: e.target.value })} />
+                  </div>
+                  <div style={{ width: 120 }}>
+                    <Input label="Rule TDS %" type="number" value={doctorRuleForm.tdsPct} onChange={(e) => setDoctorRuleForm({ ...doctorRuleForm, tdsPct: e.target.value })} />
+                  </div>
+                  <div style={{ width: 180 }}>
+                    <Input label="Consultant GSTIN" value={doctorRuleForm.consultantGstin} onChange={(e) => setDoctorRuleForm({ ...doctorRuleForm, consultantGstin: e.target.value })} />
+                  </div>
+                  <div style={{ width: 120 }}>
+                    <Input label="Consultant GST %" type="number" value={doctorRuleForm.gstRatePct} onChange={(e) => setDoctorRuleForm({ ...doctorRuleForm, gstRatePct: e.target.value })} />
+                  </div>
+                  <label style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 13 }}>
+                    <input
+                      type="checkbox"
+                      checked={doctorRuleForm.gstApplicable}
+                      onChange={(e) => setDoctorRuleForm({ ...doctorRuleForm, gstApplicable: e.target.checked })}
+                    />
+                    GST applicable
+                  </label>
+                  <Button variant="outline" disabled={!doctorRuleForm.doctorId.trim()} onClick={() => void createDoctorRule()}>
+                    Save share rule
+                  </Button>
+                </Stack>
               </Stack>
             </Can>
           </ContentPanel>
@@ -1674,8 +2113,10 @@ export default function BillingPage() {
                   <TableHead>Period</TableHead>
                   <TableHead>Gross</TableHead>
                   <TableHead>Share</TableHead>
-                  <TableHead>TDS</TableHead>
+                  <TableHead>TDS 194J</TableHead>
+                  <TableHead>GST</TableHead>
                   <TableHead>Net payout</TableHead>
+                  <TableHead>Source</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead>Actions</TableHead>
                 </TableRow>
@@ -1693,7 +2134,9 @@ export default function BillingPage() {
                       <TableCell>{formatInr(Number(row.grossAmountInr ?? 0))}</TableCell>
                       <TableCell>{String(row.sharePct ?? '')}%</TableCell>
                       <TableCell>{formatInr(Number(row.tdsAmountInr ?? 0))}</TableCell>
+                      <TableCell>{formatInr(Number(row.gstAmountInr ?? 0))}</TableCell>
                       <TableCell>{formatInr(Number(row.netPayoutInr ?? 0))}</TableCell>
+                      <TableCell>{String(row.sourceType ?? 'MANUAL')}</TableCell>
                       <TableCell>
                         <Badge variant="neutral">{String(row.status ?? '')}</Badge>
                       </TableCell>
@@ -1730,31 +2173,100 @@ export default function BillingPage() {
               </TableBody>
             </Table>
             <Can anyOf={['billing:manage:payout', 'billing:approve:creditnote']}>
-              <Stack direction="row" gap={8} align="flex-end" wrap style={{ marginTop: 12 }}>
-                <div style={{ width: 250 }}>
-                  <Input label="Payout doctor id" value={doctorPayoutForm.doctorId} onChange={(e) => setDoctorPayoutForm({ ...doctorPayoutForm, doctorId: e.target.value })} />
+              <Stack gap={12} style={{ marginTop: 12 }}>
+                <h3 style={{ margin: 0, fontSize: 14 }}>Automatic payout generation</h3>
+                <Stack direction="row" gap={8} align="flex-end" wrap>
+                  <div style={{ width: 170 }}>
+                    <Select label="Payout basis" value={payoutGenerateForm.basis} onChange={(e) => setPayoutGenerateForm({ ...payoutGenerateForm, basis: e.target.value })}>
+                      <option value="INVOICE">Invoiced lines</option>
+                      <option value="PAYMENT">Paid amounts</option>
+                      <option value="CONSULTATION">Consultation charges</option>
+                    </Select>
+                  </div>
+                  <div style={{ width: 140 }}>
+                    <Input label="Payout generate period" value={payoutGenerateForm.period} placeholder="2026-12" onChange={(e) => setPayoutGenerateForm({ ...payoutGenerateForm, period: e.target.value })} />
+                  </div>
+                  <div style={{ width: 150 }}>
+                    <Input label="Payout from date" type="date" value={payoutGenerateForm.from} onChange={(e) => setPayoutGenerateForm({ ...payoutGenerateForm, from: e.target.value })} />
+                  </div>
+                  <div style={{ width: 150 }}>
+                    <Input label="Payout to date" type="date" value={payoutGenerateForm.to} onChange={(e) => setPayoutGenerateForm({ ...payoutGenerateForm, to: e.target.value })} />
+                  </div>
+                  <Button variant="outline" onClick={() => void generateDoctorPayouts()}>
+                    Generate doctor payouts
+                  </Button>
+                </Stack>
+                {payoutGenerateResult ? (
+                  <StatusIndicator
+                    tone="information"
+                    label={`Generated ${String(payoutGenerateResult.generatedCount ?? 0)} payout(s), net ${formatInr(Number(payoutGenerateResult.totalNetPayoutInr ?? 0))}; duplicates ${String(payoutGenerateResult.duplicateCount ?? 0)}, skipped ${String(payoutGenerateResult.skippedCount ?? 0)}`}
+                  />
+                ) : null}
+                <h3 style={{ margin: 0, fontSize: 14 }}>Record payout payment</h3>
+                <Stack direction="row" gap={8} align="flex-end" wrap>
+                  <div style={{ width: 280 }}>
+                    <Select label="Payout to pay" value={payoutPayForm.payoutId} onChange={(e) => setPayoutPayForm({ ...payoutPayForm, payoutId: e.target.value })}>
+                      <option value="">Select approved payout</option>
+                      {doctorPayouts
+                        .filter((row) => row.status === 'APPROVED')
+                        .map((row) => (
+                          <option key={String(row.id)} value={String(row.id)}>
+                            {String(row.doctorName ?? '')} — {formatInr(Number(row.netPayoutInr ?? 0))}
+                          </option>
+                        ))}
+                    </Select>
+                  </div>
+                  <div style={{ width: 140 }}>
+                    <Select label="Payout payment method" value={payoutPayForm.method} onChange={(e) => setPayoutPayForm({ ...payoutPayForm, method: e.target.value })}>
+                      {['bank', 'neft', 'rtgs', 'upi', 'cheque', 'dd', 'cash'].map((method) => (
+                        <option key={method} value={method}>
+                          {method.toUpperCase()}
+                        </option>
+                      ))}
+                    </Select>
+                  </div>
+                  <div style={{ width: 160 }}>
+                    <Input label="Payout payment ref" value={payoutPayForm.reference} onChange={(e) => setPayoutPayForm({ ...payoutPayForm, reference: e.target.value })} />
+                  </div>
+                  <div style={{ width: 150 }}>
+                    <Input label="Payout paid on" type="date" value={payoutPayForm.paidOn} onChange={(e) => setPayoutPayForm({ ...payoutPayForm, paidOn: e.target.value })} />
+                  </div>
+                  <Button variant="outline" disabled={!payoutPayForm.payoutId} onClick={() => void payDoctorPayout()}>
+                    Record payout payment
+                  </Button>
+                </Stack>
+                <h3 style={{ margin: 0, fontSize: 14 }}>Manual doctor payout</h3>
+                <div style={{ maxWidth: 520 }}>
+                  <BillingDoctorPicker
+                    apiFetch={apiFetch}
+                    value={doctorPayoutForm.doctorId}
+                    onChange={(doctorId) => setDoctorPayoutForm({ ...doctorPayoutForm, doctorId })}
+                    label="Payout doctor"
+                  />
                 </div>
-                <div style={{ width: 170 }}>
-                  <Input label="Payout doctor name" value={doctorPayoutForm.doctorName} onChange={(e) => setDoctorPayoutForm({ ...doctorPayoutForm, doctorName: e.target.value })} />
-                </div>
-                <div style={{ width: 120 }}>
-                  <Input label="Payout period" value={doctorPayoutForm.period} placeholder="2026-12" onChange={(e) => setDoctorPayoutForm({ ...doctorPayoutForm, period: e.target.value })} />
-                </div>
-                <div style={{ width: 150 }}>
-                  <Input label="Payout gross (₹)" type="number" min={0} value={doctorPayoutForm.grossAmountInr} onChange={(e) => setDoctorPayoutForm({ ...doctorPayoutForm, grossAmountInr: e.target.value })} />
-                </div>
-                <div style={{ width: 130 }}>
-                  <Input label="Payout share %" type="number" value={doctorPayoutForm.sharePct} onChange={(e) => setDoctorPayoutForm({ ...doctorPayoutForm, sharePct: e.target.value })} />
-                </div>
-                <div style={{ width: 130 }}>
-                  <Input label="Payout TDS %" type="number" value={doctorPayoutForm.tdsPct} onChange={(e) => setDoctorPayoutForm({ ...doctorPayoutForm, tdsPct: e.target.value })} />
-                </div>
-                <Button
-                  disabled={!doctorPayoutForm.doctorId.trim() || !(Number(doctorPayoutForm.grossAmountInr) >= 0) || doctorPayoutForm.grossAmountInr === ''}
-                  onClick={() => void createDoctorPayout()}
-                >
-                  Create doctor payout
-                </Button>
+                <Stack direction="row" gap={8} align="flex-end" wrap>
+                  <div style={{ width: 170 }}>
+                    <Input label="Payout doctor name" value={doctorPayoutForm.doctorName} onChange={(e) => setDoctorPayoutForm({ ...doctorPayoutForm, doctorName: e.target.value })} />
+                  </div>
+                  <div style={{ width: 120 }}>
+                    <Input label="Payout period" value={doctorPayoutForm.period} placeholder="2026-12" onChange={(e) => setDoctorPayoutForm({ ...doctorPayoutForm, period: e.target.value })} />
+                  </div>
+                  <div style={{ width: 150 }}>
+                    <Input label="Payout gross (₹)" type="number" min={0} value={doctorPayoutForm.grossAmountInr} onChange={(e) => setDoctorPayoutForm({ ...doctorPayoutForm, grossAmountInr: e.target.value })} />
+                  </div>
+                  <div style={{ width: 130 }}>
+                    <Input label="Payout share %" type="number" value={doctorPayoutForm.sharePct} onChange={(e) => setDoctorPayoutForm({ ...doctorPayoutForm, sharePct: e.target.value })} />
+                  </div>
+                  <div style={{ width: 130 }}>
+                    <Input label="Payout TDS %" type="number" value={doctorPayoutForm.tdsPct} onChange={(e) => setDoctorPayoutForm({ ...doctorPayoutForm, tdsPct: e.target.value })} />
+                  </div>
+                  <Button
+                    disabled={!doctorPayoutForm.doctorId.trim() || !(Number(doctorPayoutForm.grossAmountInr) >= 0) || doctorPayoutForm.grossAmountInr === ''}
+                    onClick={() => void createDoctorPayout()}
+                  >
+                    Create doctor payout
+                  </Button>
+                </Stack>
               </Stack>
             </Can>
           </ContentPanel>
@@ -1876,7 +2388,13 @@ export default function BillingPage() {
             <Can anyOf="billing:collect:payment">
               <Stack direction="row" gap={8} align="flex-end" wrap style={{ marginTop: 12 }}>
                 <div style={{ width: 150 }}>
-                  <Input label="Opening float (₹)" type="number" min={0} value={cashupOpenForm.openingFloatInr} onChange={(e) => setCashupOpenForm({ openingFloatInr: e.target.value })} />
+                  <Input label="Opening float (₹)" type="number" min={0} value={cashupOpenForm.openingFloatInr} onChange={(e) => setCashupOpenForm({ ...cashupOpenForm, openingFloatInr: e.target.value })} />
+                </div>
+                <div style={{ width: 140 }}>
+                  <Input label="Counter code" value={cashupOpenForm.counterCode} onChange={(e) => setCashupOpenForm({ ...cashupOpenForm, counterCode: e.target.value })} />
+                </div>
+                <div style={{ width: 180 }}>
+                  <Input label="Counter name" value={cashupOpenForm.counterName} onChange={(e) => setCashupOpenForm({ ...cashupOpenForm, counterName: e.target.value })} />
                 </div>
                 <Button variant="outline" onClick={() => void openCashup()}>
                   Open cashier shift
@@ -1904,6 +2422,30 @@ export default function BillingPage() {
                 </Button>
               </Stack>
             </Can>
+            <div style={{ marginTop: 14 }}>
+              <h3 style={{ margin: '0 0 8px', fontSize: 14 }}>Counter-wise daily collection split (cash / UPI / card)</h3>
+              <Stack direction="row" gap={8} align="flex-end" wrap>
+                <div style={{ width: 160 }}>
+                  <Input label="Collection date" type="date" value={collectionSplitForm.date} onChange={(e) => setCollectionSplitForm({ ...collectionSplitForm, date: e.target.value })} />
+                </div>
+                <div style={{ width: 150 }}>
+                  <Input label="Collection counter code" value={collectionSplitForm.counterCode} onChange={(e) => setCollectionSplitForm({ ...collectionSplitForm, counterCode: e.target.value })} />
+                </div>
+                <Button variant="outline" onClick={() => void loadCollectionSplit()}>
+                  Load daily split
+                </Button>
+              </Stack>
+              {collectionSplit ? (
+                <div style={{ marginTop: 10 }}>
+                  <StatusIndicator
+                    tone="information"
+                    label={`${String(collectionSplit.date ?? '')}: ${String(collectionSplit.paymentCount ?? 0)} payment(s), total ${formatInr(Number(collectionSplit.grandTotalInr ?? 0))}`}
+                  />
+                  <DataTable rows={asRows(collectionSplit.counters)} empty="No collections for this day." />
+                  <DataTable rows={asRows(collectionSplit.shifts)} empty="No shifts for this day." />
+                </div>
+              ) : null}
+            </div>
           </ContentPanel>
           <ContentPanel>
             <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Payment reconciliation</h2>
@@ -2008,8 +2550,15 @@ export default function BillingPage() {
                     ))}
                   </Select>
                 </div>
-                <div style={{ width: 260 }}>
-                  <Input label="To cashier id" value={handoverForm.toCashierId} onChange={(e) => setHandoverForm({ ...handoverForm, toCashierId: e.target.value })} />
+                <div style={{ width: 280 }}>
+                  <Select label="To cashier" value={handoverForm.toCashierId} onChange={(e) => setHandoverForm({ ...handoverForm, toCashierId: e.target.value })}>
+                    <option value="">Select cashier</option>
+                    {counterStaff.map((staff) => (
+                      <option key={String(staff.id)} value={String(staff.id)}>
+                        {String(staff.displayName ?? staff.email ?? '')} {Array.isArray(staff.roles) ? `(${(staff.roles as unknown[]).join(', ')})` : ''}
+                      </option>
+                    ))}
+                  </Select>
                 </div>
                 <div style={{ width: 150 }}>
                   <Input label="Cash handed (₹)" type="number" min={0} value={handoverForm.cashHandedInr} onChange={(e) => setHandoverForm({ ...handoverForm, cashHandedInr: e.target.value })} />
@@ -2024,6 +2573,271 @@ export default function BillingPage() {
             </Can>
           </ContentPanel>
         </Stack>
+      ) : null}
+
+      {tab === 'Credit' ? (
+        <Stack gap={12}>
+          <ContentPanel>
+            <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Patient credit ledger &amp; outstanding aging</h2>
+            <Stack direction="row" gap={8} align="flex-end" wrap>
+              <div style={{ flex: 1, minWidth: 220 }}>
+                <Input
+                  label={t('Find patient')}
+                  placeholder={t('Name, MRN, phone...')}
+                  value={creditQuery}
+                  onChange={(e) => setCreditQuery(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') void searchCreditPatients();
+                  }}
+                />
+              </div>
+              <Button variant="outline" onClick={() => void searchCreditPatients()}>
+                Search credit patient
+              </Button>
+            </Stack>
+            {creditPatientResults.length > 0 ? (
+              <Stack gap={4} style={{ marginTop: 8 }}>
+                {creditPatientResults.map((patient) => (
+                  <button
+                    key={patient.id}
+                    type="button"
+                    onClick={() => {
+                      setCreditPatient(patient);
+                      setCreditPatientResults([]);
+                      setCreditQuery('');
+                    }}
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      gap: 12,
+                      width: '100%',
+                      padding: '8px 10px',
+                      border: '1px solid var(--sq-border)',
+                      borderRadius: 8,
+                      background: 'var(--sq-surface)',
+                      color: 'var(--sq-fg)',
+                      textAlign: 'left',
+                      fontFamily: 'inherit',
+                      fontSize: 14,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <strong>{fullName(patient)}</strong>
+                    <span style={{ fontSize: 12, color: 'var(--sq-fg-muted)' }}>MRN {patient.mrn ?? '—'}</span>
+                  </button>
+                ))}
+              </Stack>
+            ) : null}
+            {creditPatient ? (
+              <Stack direction="row" gap={8} align="center" style={{ marginTop: 8 }}>
+                <StatusIndicator tone="success" label={`Credit patient: ${fullName(creditPatient)} (MRN ${creditPatient.mrn ?? '—'})`} />
+                <Button variant="outline" size="sm" onClick={() => void loadCredit()}>
+                  Load ledger
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => void openPrint(`/billing/patients/${encodeURIComponent(creditPatient.id)}/statement`, 'Patient credit statement', 'a4')}
+                >
+                  Print statement
+                </Button>
+              </Stack>
+            ) : null}
+            {creditLedger ? (
+              <div style={{ marginTop: 10 }}>
+                <StatusIndicator
+                  tone="information"
+                  label={`Outstanding ${formatInr(Number(creditLedger.outstandingInr ?? 0))}; advance ${formatInr(Number(creditLedger.advanceInr ?? 0))}; debited ${formatInr(Number(creditLedger.totalDebitedInr ?? 0))}; credited ${formatInr(Number(creditLedger.totalCreditedInr ?? 0))}`}
+                />
+                <DataTable rows={asRows(creditLedger.entries)} empty="No credit ledger entries." />
+              </div>
+            ) : null}
+            {creditAging ? (
+              <div style={{ marginTop: 12 }}>
+                <h3 style={{ margin: '0 0 6px', fontSize: 14 }}>{`Outstanding aging (${String(creditAging.asOf ?? '')})`}</h3>
+                <StatusIndicator tone="information" label={`Total outstanding ${formatInr(Number(creditAging.totalOutstandingInr ?? 0))} across ${String(creditAging.openInvoices ?? 0)} invoice(s)`} />
+                <DataTable rows={asRows(creditAging.rows)} empty="No outstanding invoices." />
+                <DataTable rows={asRows(creditAging.byPatient)} empty="No patient balances." />
+              </div>
+            ) : null}
+          </ContentPanel>
+
+          <ContentPanel>
+            <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Collection follow-up &amp; reminders</h2>
+            <Can anyOf="billing:manage:credit">
+              <Stack gap={10}>
+                <h3 style={{ margin: 0, fontSize: 14 }}>Credit / debit adjustment</h3>
+                <Stack direction="row" gap={8} align="flex-end" wrap>
+                  <div style={{ width: 150 }}>
+                    <Select label="Adjustment type" value={creditAdjustForm.entryType} onChange={(e) => setCreditAdjustForm({ ...creditAdjustForm, entryType: e.target.value })}>
+                      <option value="CREDIT">Credit (reduce balance)</option>
+                      <option value="DEBIT">Debit (increase balance)</option>
+                    </Select>
+                  </div>
+                  <div style={{ width: 150 }}>
+                    <Input label="Adjustment amount (₹)" type="number" min={0} value={creditAdjustForm.amountInr} onChange={(e) => setCreditAdjustForm({ ...creditAdjustForm, amountInr: e.target.value })} />
+                  </div>
+                  <div style={{ flex: 1, minWidth: 220 }}>
+                    <Input label="Adjustment reason" value={creditAdjustForm.reason} onChange={(e) => setCreditAdjustForm({ ...creditAdjustForm, reason: e.target.value })} />
+                  </div>
+                  <Button
+                    variant="outline"
+                    disabled={!creditPatient || !(Number(creditAdjustForm.amountInr) > 0) || !creditAdjustForm.reason.trim()}
+                    onClick={() => void createCreditAdjustment()}
+                  >
+                    Record adjustment
+                  </Button>
+                </Stack>
+                <h3 style={{ margin: 0, fontSize: 14 }}>Create collection follow-up</h3>
+                <Stack direction="row" gap={8} align="flex-end" wrap>
+                  <div style={{ width: 240 }}>
+                    <Select label="Follow-up invoice" value={creditFollowUpForm.invoiceId} onChange={(e) => setCreditFollowUpForm({ ...creditFollowUpForm, invoiceId: e.target.value })}>
+                      <option value="">Patient-level follow-up</option>
+                      {asRows(creditAging?.rows)
+                        .filter((row) => !creditPatient || String(row.patientId) === creditPatient.id)
+                        .map((row) => (
+                          <option key={String(row.invoiceId)} value={String(row.invoiceId)}>
+                            {String(row.invoiceNumber ?? '')} — due {formatInr(Number(row.amountDueInr ?? 0))}
+                          </option>
+                        ))}
+                    </Select>
+                  </div>
+                  <div style={{ width: 150 }}>
+                    <Input label="Follow-up next date" type="date" value={creditFollowUpForm.nextFollowUpDate} onChange={(e) => setCreditFollowUpForm({ ...creditFollowUpForm, nextFollowUpDate: e.target.value })} />
+                  </div>
+                  <div style={{ width: 160 }}>
+                    <Input label="Follow-up promised (₹)" type="number" min={0} value={creditFollowUpForm.promisedAmountInr} onChange={(e) => setCreditFollowUpForm({ ...creditFollowUpForm, promisedAmountInr: e.target.value })} />
+                  </div>
+                  <div style={{ flex: 1, minWidth: 220 }}>
+                    <Input label="Follow-up notes" value={creditFollowUpForm.notes} onChange={(e) => setCreditFollowUpForm({ ...creditFollowUpForm, notes: e.target.value })} />
+                  </div>
+                  <Button variant="outline" disabled={!creditPatient} onClick={() => void createCreditFollowUp()}>
+                    Create follow-up
+                  </Button>
+                </Stack>
+                <Stack direction="row" gap={8} align="flex-end" wrap>
+                  <div style={{ width: 280 }}>
+                    <Select label="Follow-up item" value={creditFollowUpActivity.id} onChange={(e) => setCreditFollowUpActivity({ ...creditFollowUpActivity, id: e.target.value })}>
+                      <option value="">Select follow-up</option>
+                      {creditFollowUps.map((row) => (
+                        <option key={String(row.id)} value={String(row.id)}>
+                          {String(row.status ?? '')} — {String(row.nextFollowUpDate ?? '—')} ({formatInr(Number(row.promisedAmountInr ?? 0))})
+                        </option>
+                      ))}
+                    </Select>
+                  </div>
+                  <div style={{ width: 150 }}>
+                    <Select label="Follow-up status" value={creditFollowUpActivity.status} onChange={(e) => setCreditFollowUpActivity({ ...creditFollowUpActivity, status: e.target.value })}>
+                      <option value="OPEN">Open</option>
+                      <option value="CONTACTED">Contacted</option>
+                      <option value="PROMISED">Promised</option>
+                      <option value="ESCALATED">Escalated</option>
+                      <option value="RESOLVED">Resolved</option>
+                    </Select>
+                  </div>
+                  <div style={{ flex: 1, minWidth: 200 }}>
+                    <Input label="Follow-up activity note" value={creditFollowUpActivity.note} onChange={(e) => setCreditFollowUpActivity({ ...creditFollowUpActivity, note: e.target.value })} />
+                  </div>
+                  <div style={{ width: 160 }}>
+                    <Input label="Follow-up activity next date" type="date" value={creditFollowUpActivity.nextFollowUpDate} onChange={(e) => setCreditFollowUpActivity({ ...creditFollowUpActivity, nextFollowUpDate: e.target.value })} />
+                  </div>
+                  <Button variant="outline" disabled={!creditFollowUpActivity.id} onClick={() => void recordCreditFollowUp()}>
+                    Record follow-up activity
+                  </Button>
+                </Stack>
+                <h3 style={{ margin: 0, fontSize: 14 }}>Reminders</h3>
+                <Stack direction="row" gap={8} align="flex-end" wrap>
+                  <div style={{ width: 240 }}>
+                    <Select label="Reminder invoice" value={creditReminderForm.invoiceId} onChange={(e) => setCreditReminderForm({ ...creditReminderForm, invoiceId: e.target.value })}>
+                      <option value="">Patient-level reminder</option>
+                      {asRows(creditAging?.rows)
+                        .filter((row) => !creditPatient || String(row.patientId) === creditPatient.id)
+                        .map((row) => (
+                          <option key={String(row.invoiceId)} value={String(row.invoiceId)}>
+                            {String(row.invoiceNumber ?? '')} — due {formatInr(Number(row.amountDueInr ?? 0))}
+                          </option>
+                        ))}
+                    </Select>
+                  </div>
+                  <div style={{ width: 150 }}>
+                    <Select label="Reminder channel" value={creditReminderForm.channel} onChange={(e) => setCreditReminderForm({ ...creditReminderForm, channel: e.target.value })}>
+                      <option value="SMS">SMS</option>
+                      <option value="WHATSAPP">WhatsApp</option>
+                      <option value="CALL">Call</option>
+                      <option value="EMAIL">Email</option>
+                      <option value="LETTER">Letter</option>
+                    </Select>
+                  </div>
+                  <div style={{ width: 160 }}>
+                    <Input label="Reminder due date" type="date" value={creditReminderForm.dueDate} onChange={(e) => setCreditReminderForm({ ...creditReminderForm, dueDate: e.target.value })} />
+                  </div>
+                  <div style={{ flex: 1, minWidth: 220 }}>
+                    <Input label="Reminder message" value={creditReminderForm.message} onChange={(e) => setCreditReminderForm({ ...creditReminderForm, message: e.target.value })} />
+                  </div>
+                  <Button variant="outline" disabled={!creditPatient} onClick={() => void createCreditReminder()}>
+                    Queue reminder
+                  </Button>
+                  <Button variant="outline" onClick={() => void generateCreditReminders()}>
+                    Generate overdue reminders
+                  </Button>
+                </Stack>
+              </Stack>
+            </Can>
+            <div style={{ marginTop: 10 }}>
+              <h3 style={{ margin: '0 0 6px', fontSize: 14 }}>Follow-ups</h3>
+              <DataTable rows={creditFollowUps} empty="No collection follow-ups." />
+              <h3 style={{ margin: '10px 0 6px', fontSize: 14 }}>Reminder queue</h3>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Channel</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Due</TableHead>
+                    <TableHead>Message</TableHead>
+                    <TableHead>Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {creditReminders.length === 0 ? (
+                    <TableRow>
+                      <TableCell>No reminders.</TableCell>
+                    </TableRow>
+                  ) : (
+                    creditReminders.map((row) => (
+                      <TableRow key={String(row.id)}>
+                        <TableCell>{String(row.channel ?? '')}</TableCell>
+                        <TableCell>{String(row.status ?? '')}</TableCell>
+                        <TableCell>{String(row.dueDate ?? '—')}</TableCell>
+                        <TableCell>{String(row.message ?? '')}</TableCell>
+                        <TableCell>
+                          {row.status === 'PENDING' ? (
+                            <Can anyOf="billing:manage:credit">
+                              <Button size="sm" variant="outline" onClick={() => void markReminderSent(String(row.id))}>
+                                Mark reminder sent
+                              </Button>
+                            </Can>
+                          ) : null}
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  )}
+                </TableBody>
+              </Table>
+            </div>
+          </ContentPanel>
+        </Stack>
+      ) : null}
+
+      {printState ? (
+        <PrintViewModal
+          open={printState.open}
+          title={printState.title}
+          html={printState.html}
+          thermalText={printState.thermalText}
+          format={printState.format}
+          onFormatChange={(format) => void changePrintFormat(format)}
+          onClose={() => setPrintState(null)}
+        />
       ) : null}
 
       <Modal
@@ -2192,6 +3006,13 @@ export default function BillingPage() {
               <span>{t('Due')} <strong>{formatInr(detail.invoice.amountDueInr)}</strong></span>
               <Badge variant={invoiceStatusVariants[detail.invoice.status] ?? 'neutral'}>{detail.invoice.status}</Badge>
               {detail.invoice.eInvoiceRequired ? <Badge variant="warning">E-invoice required</Badge> : null}
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => void openPrint(`/billing/invoices/${encodeURIComponent(detail.invoice.id)}/print`, `Invoice ${detail.invoice.invoiceNumber}`, 'a4')}
+              >
+                Print final bill
+              </Button>
             </Stack>
 
             <div>
@@ -2266,6 +3087,7 @@ export default function BillingPage() {
                     <TableHead>{t('Method')}</TableHead>
                     <TableHead>{t('Amount')}</TableHead>
                     <TableHead>{t('Reference')}</TableHead>
+                    <TableHead>Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -2279,6 +3101,15 @@ export default function BillingPage() {
                         <TableCell>{p.method}</TableCell>
                         <TableCell>{formatInr(p.amountInr)}</TableCell>
                         <TableCell>{p.reference ?? '—'}</TableCell>
+                        <TableCell>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => void openPrint(`/billing/payments/${encodeURIComponent(p.id)}/receipt`, `Receipt ${p.id.slice(0, 8)}`, 'thermal')}
+                          >
+                            Print receipt
+                          </Button>
+                        </TableCell>
                       </TableRow>
                     ))
                   )}

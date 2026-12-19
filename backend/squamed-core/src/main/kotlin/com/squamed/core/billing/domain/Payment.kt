@@ -27,4 +27,8 @@ class Payment(
   var receivedBy: UUID? = null,
   @Column(name = "received_at", nullable = false)
   var receivedAt: Instant = Instant.now(),
+  @Column(name = "counter_code", length = 30)
+  var counterCode: String? = null,
+  @Column(name = "counter_name", length = 80)
+  var counterName: String? = null,
 ) : BaseEntity()

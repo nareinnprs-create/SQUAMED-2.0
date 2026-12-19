@@ -1,5 +1,12 @@
 package com.squamed.core.ipd.service
 
+import com.squamed.core.admissionrcm.domain.AdmissionBillingLink
+import com.squamed.core.admissionrcm.domain.AdmissionPackageLink
+import com.squamed.core.admissionrcm.repository.AdmissionBillingLinkRepository
+import com.squamed.core.admissionrcm.repository.AdmissionPackageRepository
+import com.squamed.core.admissionrcm.repository.DischargeExceptionRepository
+import com.squamed.core.admissionrcm.repository.FinalBillReconciliationRepository
+import com.squamed.core.admissionrcm.service.AdmissionSetupService
 import com.squamed.core.billing.api.PostChargeDto
 import com.squamed.core.billing.repository.InvoiceRepository
 import com.squamed.core.billing.repository.TariffItemRepository
@@ -47,6 +54,7 @@ import com.squamed.core.task.api.TaskCreateDto
 import com.squamed.core.task.service.TaskService
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import java.math.BigDecimal
 import java.time.Instant
 import java.util.UUID
 
@@ -70,11 +78,23 @@ class AdmissionService(
   private val taskService: TaskService,
   private val eventPublisher: DomainEventPublisher,
   private val notificationEventService: com.squamed.core.notification.service.NotificationEventService,
+  private val admissionSetupService: AdmissionSetupService,
+  private val admissionPackageRepository: AdmissionPackageRepository,
+  private val admissionBillingLinkRepository: AdmissionBillingLinkRepository,
+  private val dischargeExceptionRepository: DischargeExceptionRepository,
+  private val finalBillReconciliationRepository: FinalBillReconciliationRepository,
 ) {
   @Transactional
   fun admit(
     dto: AdmissionCreateDto,
     actorId: UUID,
+  ): AdmissionView = admit(dto, actorId, null)
+
+  @Transactional
+  fun admit(
+    dto: AdmissionCreateDto,
+    actorId: UUID,
+    principal: SquamedPrincipal?,
   ): AdmissionView {
     val patientId = dto.patientId ?: throw IllegalArgumentException("ADMISSION_PATIENT_REQUIRED")
     val hospitalId = dto.hospitalId ?: throw IllegalArgumentException("ADMISSION_HOSPITAL_REQUIRED")
@@ -84,8 +104,21 @@ class AdmissionService(
     if (source !in ADMISSION_SOURCES) throw IllegalArgumentException("ADMISSION_INVALID_SOURCE")
     val isolation = (dto.isolationType ?: "NONE").uppercase()
     if (isolation !in ISOLATION_TYPES) throw IllegalArgumentException("ADMISSION_ISOLATION_INVALID")
+    val payerType = normalizePayerType(dto.payerType ?: "cash")
+    val estimatedCost = dto.estimatedCost ?: BigDecimal.ZERO
+    if (estimatedCost.signum() < 0) throw IllegalArgumentException("ADMISSION_ESTIMATED_COST_INVALID")
+    val advanceDeposit = dto.advanceDeposit ?: BigDecimal.ZERO
+    if (advanceDeposit.signum() < 0) throw IllegalArgumentException("ADMISSION_ADVANCE_DEPOSIT_INVALID")
+    val creditLimit = dto.creditLimit ?: BigDecimal.ZERO
+    if (creditLimit.signum() < 0) throw IllegalArgumentException("ADMISSION_CREDIT_LIMIT_INVALID")
+    val admitting = dto.admittingConsultantId ?: dto.attendingDoctorId
+    val treating = dto.treatingConsultantId ?: admitting
 
     val bed = allocateBed(hospitalId, dto.bedId, dto.wardId, isolation, patientId)
+    val roomCategory =
+      dto.roomCategory?.trim()?.ifBlank { null }
+        ?: bed.roomId?.let { roomRepository.findById(it).orElse(null)?.type }
+        ?: bed.type
     val now = Instant.now()
     val admission =
       admissionRepository.save(
@@ -97,18 +130,38 @@ class AdmissionService(
           bedId = bed.id,
           wardId = dto.wardId ?: bed.wardId,
           roomId = bed.roomId,
-          attendingDoctorId = dto.attendingDoctorId,
+          attendingDoctorId = dto.attendingDoctorId ?: treating,
           admissionDiagnosis = dto.admissionDiagnosis,
           source = source,
           admittedAt = now,
           admittedBy = actorId,
           isolationType = isolation,
+          payerType = payerType,
+          payerName = dto.payerName?.trim()?.ifBlank { null },
+          policyId = dto.policyId,
+          policyNumber = dto.policyNumber?.trim()?.ifBlank { null },
+          memberId = dto.memberId?.trim()?.ifBlank { null },
+          preauthId = dto.preauthId,
+          preauthNumber = dto.preauthNumber?.trim()?.ifBlank { null },
+          packageId = dto.packageId,
+          packageVersionId = dto.packageVersionId,
+          packageCode = dto.packageCode?.trim()?.ifBlank { null },
+          estimatedCost = estimatedCost,
+          advanceDeposit = advanceDeposit,
+          creditLimit = creditLimit,
+          admittingConsultantId = admitting,
+          treatingConsultantId = treating,
+          roomCategory = roomCategory,
+          admissionConsentSigned = dto.admissionConsentSigned == true,
+          admissionConsentAt = if (dto.admissionConsentSigned == true) now else null,
+          admissionConsentByName = dto.admissionConsentByName?.trim()?.ifBlank { null },
         ).also { it.createdBy = actorId },
       )
     occupyBed(bed)
     val admissionId = admission.id ?: throw IllegalStateException("ADMISSION_ID_MISSING")
+    admissionSetupService.applyAdmissionSetup(admission, dto, actorId, principal)
     // 04.01: created + admitted + bed assignment are separate cataloged events.
-    publish(admission, "admission.created", now, mapOf("patientId" to patientId, "admissionType" to admissionType))
+    publish(admission, "admission.created", now, mapOf("patientId" to patientId, "admissionType" to admissionType, "payerType" to payerType))
     publish(admission, "admission.admitted", now, mapOf("patientId" to patientId, "bedId" to bed.id, "admissionType" to admissionType))
     publish(admission, "admission.bed_assigned", now, mapOf("bedId" to bed.id, "isolationType" to isolation))
     return admissionView(admission)
@@ -178,6 +231,13 @@ class AdmissionService(
     if (toBed.genderPolicy != "ANY" && patientGender != null && toBed.genderPolicy.lowercase() != patientGender) {
       throw IllegalArgumentException("ADMISSION_BED_RULE_VIOLATION")
     }
+    val activePackage = admissionPackageRepository.findFirstByAdmissionIdAndStatusOrderBySelectedAtDesc(admissionId, "ACTIVE")
+    val toRoomCategory = toBed.roomId?.let { roomRepository.findById(it).orElse(null)?.type } ?: toBed.type
+    val allowedRoomCategories = activePackage?.allowedRoomCategories
+    if (!allowedRoomCategories.isNullOrBlank()) {
+      val allowed = allowedRoomCategories.split(",").map { it.trim().lowercase() }
+      if (toRoomCategory.trim().lowercase() !in allowed) throw IllegalArgumentException("ADMISSION_PACKAGE_ROOM_CATEGORY_MISMATCH")
+    }
 
     val oldBed = currentBedId?.let { bedRepository.findById(it).orElseThrow { IllegalArgumentException("ADMISSION_BED_NOT_FOUND") } }
     val now = Instant.now()
@@ -194,6 +254,7 @@ class AdmissionService(
     admission.bedId = toBedId
     admission.wardId = toBed.wardId
     admission.roomId = toBed.roomId
+    admission.roomCategory = toRoomCategory
     admission.updatedBy = actorId
     admissionRepository.save(admission)
     oldBed?.status = "available"
@@ -223,17 +284,42 @@ class AdmissionService(
   ): AdmissionView {
     val admission = findAdmission(admissionId)
     if (admission.status != "admitted") throw IllegalArgumentException("ADMISSION_NOT_ADMITTED")
+    val dischargeType = (dto.dischargeType ?: "routine").trim().lowercase()
+    if (dischargeType !in DISCHARGE_TYPES) throw IllegalArgumentException("DISCHARGE_TYPE_INVALID")
     // 04.01: the discharge checklist gates the state machine.
     val checklist = dischargeChecklistRepository.findByAdmissionId(admissionId).orElse(null)
     val summary = dischargeSummaryRepository.findByAdmissionId(admissionId).orElse(null)
-    val hasUnpaid = invoiceRepository.findByPatientId(null, admission.patientId).any { it.status == "unpaid" || it.status == "partial" }
+    val hasUnpaid = hasBlockingUnpaidInvoice(admission)
     if (checklist?.pharmacyReturnDone != true || checklist.finalBillVerified != true || summary?.status != "SIGNED" || hasUnpaid) {
       throw IllegalStateException("DISCHARGE_CHECKLIST_INCOMPLETE")
+    }
+    val activeChecklist = checklist ?: throw IllegalStateException("DISCHARGE_CHECKLIST_INCOMPLETE")
+    val insured = admission.payerType != "cash" && admission.payerType != "credit"
+    if (insured) {
+      if (!activeChecklist.preauthClosureDone) throw IllegalStateException("DISCHARGE_PREAUTH_CLOSURE_REQUIRED")
+      if (!activeChecklist.summarySubmitted) throw IllegalStateException("DISCHARGE_SUMMARY_SUBMISSION_REQUIRED")
+      if (!activeChecklist.claimPacketAssembled) throw IllegalStateException("DISCHARGE_CLAIM_PACKET_REQUIRED")
+      if (!activeChecklist.shareSplitDone) throw IllegalStateException("DISCHARGE_SHARE_SPLIT_REQUIRED")
+      if (!activeChecklist.finalBillReconciled) throw IllegalStateException("DISCHARGE_FINAL_BILL_RECONCILIATION_REQUIRED")
+    } else if (admission.payerType == "credit") {
+      if (!activeChecklist.summarySubmitted) throw IllegalStateException("DISCHARGE_SUMMARY_SUBMISSION_REQUIRED")
+      if (!activeChecklist.finalBillReconciled) throw IllegalStateException("DISCHARGE_FINAL_BILL_RECONCILIATION_REQUIRED")
+    }
+    val exception = dischargeExceptionRepository.findByAdmissionId(admissionId)
+    if (dischargeType in RISK_CONSENT_DISCHARGE_TYPES) {
+      if (exception?.riskConsentSigned != true && !activeChecklist.riskConsentDone) {
+        throw IllegalStateException("DISCHARGE_RISK_CONSENT_REQUIRED")
+      }
+    }
+    if (dischargeType in DEATH_DISCHARGE_TYPES) {
+      val deathOk = exception != null && (!exception.deathSummary.isNullOrBlank() || !exception.causeOfDeath.isNullOrBlank())
+      val handoverOk = exception != null && !exception.bodyHandoverTo.isNullOrBlank() && exception.bodyHandoverAt != null
+      if (!deathOk || !handoverOk) throw IllegalStateException("DISCHARGE_DEATH_WORKFLOW_REQUIRED")
     }
     val now = Instant.now()
     admission.status = "discharged"
     admission.dischargedAt = now
-    admission.dischargeType = dto.dischargeType
+    admission.dischargeType = dischargeType
     admission.dischargeNotes = dto.dischargeNotes
     admission.updatedBy = actorId
     admissionRepository.save(admission)
@@ -251,7 +337,7 @@ class AdmissionService(
         actorId,
       )
     }
-    publish(admission, "admission.discharged", now, mapOf("patientId" to admission.patientId, "dischargeType" to dto.dischargeType))
+    publish(admission, "admission.discharged", now, mapOf("patientId" to admission.patientId, "dischargeType" to dischargeType))
     notificationEventService.notifyPatient(
       patientId = admission.patientId,
       hospitalId = admission.hospitalId,
@@ -313,8 +399,7 @@ class AdmissionService(
       }
 
       "final_bill" -> {
-        val hasUnpaid = invoiceRepository.findByPatientId(null, admission.patientId).any { it.status == "unpaid" || it.status == "partial" }
-        if (hasUnpaid) throw IllegalStateException("DISCHARGE_BILL_UNSETTLED")
+        if (hasBlockingUnpaidInvoice(admission)) throw IllegalStateException("DISCHARGE_BILL_UNSETTLED")
         checklist.finalBillVerified = true
       }
 
@@ -334,6 +419,51 @@ class AdmissionService(
           ),
           actorId,
         )
+      }
+
+      "preauth_closure" -> {
+        checklist.preauthClosureDone = true
+        checklist.preauthClosureAt = Instant.now()
+      }
+
+      "summary_submitted" -> {
+        checklist.summarySubmitted = true
+        checklist.summarySubmittedAt = Instant.now()
+      }
+
+      "claim_packet" -> {
+        checklist.claimPacketAssembled = true
+        checklist.claimPacketAt = Instant.now()
+      }
+
+      "share_split" -> {
+        checklist.shareSplitDone = true
+        checklist.shareSplitAt = Instant.now()
+      }
+
+      "final_bill_reconciled" -> {
+        checklist.finalBillReconciled = true
+        checklist.finalBillReconciledAt = Instant.now()
+      }
+
+      "risk_consent" -> {
+        checklist.riskConsentDone = true
+        checklist.riskConsentAt = Instant.now()
+      }
+
+      "death_summary" -> {
+        checklist.deathSummaryDone = true
+        checklist.deathSummaryAt = Instant.now()
+      }
+
+      "body_handover" -> {
+        checklist.bodyHandoverDone = true
+        checklist.bodyHandoverAt = Instant.now()
+      }
+
+      "attendant_pass" -> {
+        checklist.attendantPassReturned = true
+        checklist.attendantPassReturnedAt = Instant.now()
       }
 
       else -> {
@@ -365,6 +495,10 @@ class AdmissionService(
     summary.signedBy = actorId
     summary.signedAt = Instant.now()
     val saved = dischargeSummaryRepository.save(summary)
+    checklist.summarySubmitted = true
+    checklist.summarySubmittedAt = checklist.summarySubmittedAt ?: Instant.now()
+    checklist.updatedBy = actorId
+    dischargeChecklistRepository.save(checklist)
     val admission = findAdmission(admissionId)
     publish(admission, "admission.summary_signed", Instant.now(), mapOf("icdCodes" to saved.icdCodes))
     return DischargeSummaryView.from(saved)
@@ -385,6 +519,7 @@ class AdmissionService(
         .mapNotNull { it.patientId }
         .distinct()
         .associateWith { patientName(it) }
+    val rooms = (if (hospitalId == null) roomRepository.findAll() else roomRepository.findByHospitalId(hospitalId)).associateBy { it.id }
     return beds
       .sortedWith(compareBy({ it.wardId?.toString() ?: "" }, { it.label }))
       .map { bed ->
@@ -401,6 +536,8 @@ class AdmissionService(
           patientId = occupant?.patientId,
           admittedAt = occupant?.admittedAt,
           patientName = occupant?.patientId?.let { names[it] },
+          roomCategory = bed.roomId?.let { rooms[it]?.type } ?: bed.type,
+          bedType = bed.type,
         )
       }
   }
@@ -594,26 +731,63 @@ class AdmissionService(
     if (hours <= 0) throw IllegalArgumentException("ROOM_CHARGE_HOURS_INVALID")
     // India: the room master carries the per-day tariff; fall back to a tariff item when absent.
     val room = bed?.roomId?.let { roomRepository.findById(it).orElse(null) }
+    val roomCategory = (admission.roomCategory ?: room?.type ?: bed?.type ?: "standard").trim().lowercase()
+    val activePackage = admissionPackageRepository.findFirstByAdmissionIdAndStatusOrderBySelectedAtDesc(admissionId, "ACTIVE")
+    if (activePackage != null) {
+      if (!packageRoomAllowed(activePackage, roomCategory)) throw IllegalArgumentException("PACKAGE_ROOM_CATEGORY_VIOLATION")
+      val packageHours = activePackage.packageDays * 24
+      if (packageHours > 0 && hours <= packageHours) throw IllegalStateException("ROOM_CHARGE_INCLUDED_IN_PACKAGE")
+    }
     val roomCode = "ROOM-" + (bed?.type ?: "standard").uppercase()
     val rate =
       dto.unitPriceInr
         ?: room?.tariffPerDay?.takeIf { it.signum() > 0 }
         ?: tariffItemRepository.findByCode(admission.hospitalId, roomCode).firstOrNull { it.isActive }?.priceInr
         ?: throw IllegalArgumentException("ROOM_RATE_NOT_CONFIGURED")
-    return billingService.postCharge(
-      PostChargeDto(
-        patientId = admission.patientId,
+    val posted =
+      billingService.postCharge(
+        PostChargeDto(
+          patientId = admission.patientId,
+          hospitalId = admission.hospitalId,
+          chargeCode = roomCode,
+          chargeName = "IPD room charge (${bed?.type ?: "standard"})",
+          category = "room",
+          quantity = hours,
+          unitPriceInr = rate,
+          reason = "IPD room charge: $hours hour(s) at $rate",
+        ),
+        principal.userId,
+        admission.hospitalId,
+      )
+    admissionBillingLinkRepository.save(
+      AdmissionBillingLink(
         hospitalId = admission.hospitalId,
-        chargeCode = roomCode,
-        chargeName = "IPD room charge (${bed?.type ?: "standard"})",
+        admissionId = admissionId,
+        patientId = admission.patientId,
+        chargeId = posted.id,
+        packageVersionId = activePackage?.packageVersionId,
         category = "room",
-        quantity = hours,
-        unitPriceInr = rate,
-        reason = "IPD room charge: $hours hour(s) at $rate",
-      ),
-      principal.userId,
-      admission.hospitalId,
+        description = "IPD room charge (${bed?.type ?: "standard"})",
+        amount = rate.multiply(BigDecimal.valueOf(hours.toLong())),
+        includedInPackage = false,
+        deviation = activePackage != null,
+      ).also { it.createdBy = principal.userId },
     )
+    return posted
+  }
+
+  private fun packageRoomAllowed(
+    link: AdmissionPackageLink,
+    category: String?,
+  ): Boolean {
+    val allowed =
+      link.allowedRoomCategories
+        ?.split(",")
+        ?.map { it.trim().lowercase() }
+        ?.filter { it.isNotEmpty() }
+        .orEmpty()
+    if (allowed.isEmpty()) return true
+    return category?.trim()?.lowercase() in allowed
   }
 
   @Transactional
@@ -623,7 +797,27 @@ class AdmissionService(
   ): com.squamed.core.billing.api.InvoiceDetailView {
     val admission = findAdmission(admissionId)
     postRoomRent(admission, principal)
-    return billingService.issueInvoice(admission.patientId, null, "IP", null, null, null, principal, admission.hospitalId)
+    val payerClass =
+      when (admission.payerType.lowercase()) {
+        "cash" -> "general"
+        "tpa", "insurance" -> "tpa"
+        "corporate", "credit" -> "corporate"
+        "cghs" -> "cghs"
+        "esic" -> "esic"
+        "pmjay" -> "pmjay"
+        "state_scheme" -> "state_scheme"
+        else -> "general"
+      }
+    val issued = billingService.issueInvoice(admission.patientId, null, "IP", null, payerClass, null, principal, admission.hospitalId)
+    val invoiceId = issued.invoice.id
+    if (invoiceId != null) {
+      admissionBillingLinkRepository.findByAdmissionIdOrderByCreatedAtDesc(admissionId).filter { it.invoiceId == null }.forEach {
+        it.invoiceId = invoiceId
+        it.updatedBy = principal.userId
+        admissionBillingLinkRepository.save(it)
+      }
+    }
+    return issued
   }
 
   /**
@@ -634,29 +828,106 @@ class AdmissionService(
     admission: Admission,
     principal: SquamedPrincipal,
   ) {
+    val admissionId = admission.id ?: return
     val admittedAt = admission.admittedAt ?: return
     val roomId = admission.roomId ?: admission.bedId?.let { bedRepository.findById(it).orElse(null)?.roomId } ?: return
     val room = roomRepository.findById(roomId).orElse(null) ?: return
     val tariff = room.tariffPerDay
     if (tariff.signum() <= 0) return
-    val sourceId = UUID.nameUUIDFromBytes("room-rent:${admission.id}".toByteArray())
-    if (chargeRepository.findBySourceEventId(sourceId) != null) return
     val elapsed = java.time.Duration.between(admittedAt, Instant.now())
     val hours = elapsed.toHours()
     val days = ((hours + 23) / 24).coerceAtLeast(1).toInt()
-    billingService.postCharge(
-      com.squamed.core.billing.api.PostChargeDto(
+    val roomCategory = (admission.roomCategory ?: room.type).trim().lowercase()
+    val activePackage = admissionPackageRepository.findFirstByAdmissionIdAndStatusOrderBySelectedAtDesc(admissionId, "ACTIVE")
+    if (activePackage != null) {
+      if (!packageRoomAllowed(activePackage, roomCategory)) throw IllegalArgumentException("PACKAGE_ROOM_CATEGORY_VIOLATION")
+      val includedDays = activePackage.packageDays.coerceAtLeast(0)
+      val billableDays = (days - includedDays).coerceAtLeast(0)
+      if (billableDays == 0) {
+        val existingLink =
+          admissionBillingLinkRepository
+            .findByAdmissionIdOrderByCreatedAtDesc(admissionId)
+            .any { it.category == "room" && it.includedInPackage }
+        if (!existingLink) {
+          admissionBillingLinkRepository.save(
+            AdmissionBillingLink(
+              hospitalId = admission.hospitalId,
+              admissionId = admissionId,
+              patientId = admission.patientId,
+              packageVersionId = activePackage.packageVersionId,
+              category = "room",
+              description = "Room rent included in package (${room.type})",
+              amount = tariff.multiply(BigDecimal.valueOf(days.toLong())),
+              includedInPackage = true,
+              deviation = false,
+            ).also { it.createdBy = principal.userId },
+          )
+        }
+        return
+      }
+      val sourceId = UUID.nameUUIDFromBytes("room-rent-deviation:$admissionId".toByteArray())
+      if (chargeRepository.findBySourceEventId(sourceId) != null) return
+      val posted =
+        billingService.postCharge(
+          PostChargeDto(
+            patientId = admission.patientId,
+            hospitalId = admission.hospitalId,
+            chargeCode = "ROOM-${room.code ?: room.id}",
+            chargeName = "Room rent deviation (${room.type})",
+            category = "room",
+            quantity = billableDays,
+            unitPriceInr = tariff,
+            reason = "Room rent beyond package days: $billableDays day(s)",
+            sourceEventId = sourceId,
+          ),
+          principal.userId,
+          admission.hospitalId,
+        )
+      admissionBillingLinkRepository.save(
+        AdmissionBillingLink(
+          hospitalId = admission.hospitalId,
+          admissionId = admissionId,
+          patientId = admission.patientId,
+          chargeId = posted.id,
+          packageVersionId = activePackage.packageVersionId,
+          category = "room",
+          description = "Room rent deviation (${room.type})",
+          amount = tariff.multiply(BigDecimal.valueOf(billableDays.toLong())),
+          includedInPackage = false,
+          deviation = true,
+        ).also { it.createdBy = principal.userId },
+      )
+      return
+    }
+    val sourceId = UUID.nameUUIDFromBytes("room-rent:$admissionId".toByteArray())
+    if (chargeRepository.findBySourceEventId(sourceId) != null) return
+    val posted =
+      billingService.postCharge(
+        PostChargeDto(
+          patientId = admission.patientId,
+          chargeCode = "ROOM-${room.code ?: room.id}",
+          chargeName = "Room rent (${room.type})",
+          category = "room",
+          quantity = days,
+          unitPriceInr = tariff,
+          reason = "Room rent for $days day(s)",
+          sourceEventId = sourceId,
+        ),
+        principal.userId,
+        admission.hospitalId ?: throw IllegalArgumentException("ADMISSION_HOSPITAL_REQUIRED"),
+      )
+    admissionBillingLinkRepository.save(
+      AdmissionBillingLink(
+        hospitalId = admission.hospitalId,
+        admissionId = admissionId,
         patientId = admission.patientId,
-        chargeCode = "ROOM-${room.code ?: room.id}",
-        chargeName = "Room rent (${room.type})",
+        chargeId = posted.id,
         category = "room",
-        quantity = days,
-        unitPriceInr = tariff,
-        reason = "Room rent for $days day(s)",
-        sourceEventId = sourceId,
-      ),
-      principal.userId,
-      admission.hospitalId ?: throw IllegalArgumentException("ADMISSION_HOSPITAL_REQUIRED"),
+        description = "Room rent (${room.type})",
+        amount = tariff.multiply(BigDecimal.valueOf(days.toLong())),
+        includedInPackage = false,
+        deviation = false,
+      ).also { it.createdBy = principal.userId },
     )
   }
 
@@ -768,6 +1039,31 @@ class AdmissionService(
           admissionDiagnosis = dto.admissionDiagnosis ?: request.reason,
           source = "opd",
           isolationType = dto.isolationType,
+          payerType = dto.payerType,
+          payerName = dto.payerName,
+          policyId = dto.policyId,
+          policyNumber = dto.policyNumber,
+          memberId = dto.memberId,
+          preauthId = dto.preauthId,
+          preauthNumber = dto.preauthNumber,
+          packageId = dto.packageId,
+          packageVersionId = dto.packageVersionId,
+          packageCode = dto.packageCode,
+          packageDays = dto.packageDays,
+          roomCategory = dto.roomCategory,
+          allowedRoomCategories = dto.allowedRoomCategories,
+          estimatedCost = dto.estimatedCost,
+          advanceDeposit = dto.advanceDeposit,
+          advanceDepositMethod = dto.advanceDepositMethod,
+          advanceDepositReference = dto.advanceDepositReference,
+          creditLimit = dto.creditLimit,
+          admittingConsultantId = dto.admittingConsultantId,
+          treatingConsultantId = dto.treatingConsultantId,
+          admissionConsentSigned = dto.admissionConsentSigned,
+          admissionConsentByName = dto.admissionConsentByName,
+          admissionConsentRelationship = dto.admissionConsentRelationship,
+          admissionConsentWitness = dto.admissionConsentWitness,
+          admissionConsentLanguage = dto.admissionConsentLanguage,
         ),
         actorId,
       )
@@ -809,10 +1105,40 @@ class AdmissionService(
 
   private fun findAdmission(id: UUID): Admission = admissionRepository.findById(id).orElseThrow { IllegalArgumentException("ADMISSION_NOT_FOUND") }
 
+  private fun hasBlockingUnpaidInvoice(admission: Admission): Boolean {
+    if (admission.payerType == "cash") {
+      return invoiceRepository.findByPatientId(null, admission.patientId).any { it.status == "unpaid" || it.status == "partial" }
+    }
+    val admissionId = admission.id ?: return true
+    val reconciliation = finalBillReconciliationRepository.findByAdmissionId(admissionId)
+    if (reconciliation == null) return true
+    return reconciliation.balanceDue.signum() > 0
+  }
+
+  private fun normalizePayerType(raw: String): String {
+    val value = raw.trim().lowercase().replace("-", "_")
+    val canonical =
+      when (value) {
+        "pm_jay" -> "pmjay"
+        "state" -> "state_scheme"
+        "insurance_tpa" -> "tpa"
+        "self_pay", "self" -> "cash"
+        else -> value
+      }
+    if (canonical !in setOf("cash", "tpa", "insurance", "corporate", "cghs", "esic", "pmjay", "state_scheme", "credit")) {
+      throw IllegalArgumentException("ADMISSION_PAYER_TYPE_INVALID")
+    }
+    return canonical
+  }
+
   companion object {
     val ADMISSION_TYPES = setOf("emergency", "elective", "day_care", "transfer", "observation")
     val ADMISSION_SOURCES = setOf("reception", "er", "opd", "transfer")
     val ISOLATION_TYPES = setOf("NONE", "CONTACT", "DROPLET", "AIRBORNE")
     val REQUEST_PRIORITIES = setOf("routine", "urgent", "emergency")
+    val DISCHARGE_TYPES =
+      setOf("routine", "home", "against_advice", "dama", "lama", "absconded", "deceased", "death", "brought_dead", "transfer", "referred")
+    val RISK_CONSENT_DISCHARGE_TYPES = setOf("against_advice", "dama", "lama", "absconded")
+    val DEATH_DISCHARGE_TYPES = setOf("deceased", "death", "brought_dead")
   }
 }

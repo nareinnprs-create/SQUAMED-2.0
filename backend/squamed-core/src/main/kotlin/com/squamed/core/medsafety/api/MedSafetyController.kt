@@ -53,4 +53,12 @@ class MedSafetyController(
     @RequestParam(defaultValue = "30") days: Int,
     @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ApiResponse<List<OverrideKpiRowView>> = ApiResponse.ok(medicationSafetyService.overrideKpis(days, principal.hospitalId))
+
+  // Indian brand/generic awareness: searchable formulary for the consultation Rx picker.
+  @GetMapping("/formulary")
+  @RequiresPermission("medsafety:read:formulary")
+  @Transactional(readOnly = true)
+  fun searchFormulary(
+    @RequestParam(name = "query") query: String,
+  ): ApiResponse<List<DrugSearchView>> = ApiResponse.ok(medicationSafetyService.searchFormulary(query))
 }

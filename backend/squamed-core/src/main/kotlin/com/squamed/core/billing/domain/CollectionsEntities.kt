@@ -32,6 +32,16 @@ class ShiftCashup(
   var status: String = "OPEN",
   @Column(name = "note", length = 400)
   var note: String? = null,
+  @Column(name = "counter_code", length = 30)
+  var counterCode: String? = null,
+  @Column(name = "counter_name", length = 80)
+  var counterName: String? = null,
+  @Column(name = "total_collected_qar", nullable = false, precision = 12, scale = 2)
+  var totalCollectedInr: BigDecimal = BigDecimal.ZERO,
+  @com.fasterxml.jackson.annotation.JsonIgnore
+  @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.JSON)
+  @Column(name = "method_breakdown", columnDefinition = "jsonb")
+  var methodBreakdown: com.fasterxml.jackson.databind.JsonNode? = null,
 ) : BaseEntity()
 
 // 03.06 payment reconciliation statement (gateway/bank total vs recorded payments).

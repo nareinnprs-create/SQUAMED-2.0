@@ -144,6 +144,44 @@ export function FinanceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Re
   const [bankSummary, setBankSummary] = useState<Row | null>(null);
   const [complianceSummary, setComplianceSummary] = useState<Row | null>(null);
 
+  // Audit depth: Indian FY, cost-centre/payer margin, budgets/assets, adapters, portal hooks.
+  const [fy, setFy] = useState(() => {
+    const month = Number(localMonth().slice(5, 7));
+    const year = Number(localMonth().slice(0, 4));
+    const startYear = month >= 4 ? year : year - 1;
+    return `${startYear}-${String((startYear + 1) % 100).padStart(2, '0')}`;
+  });
+  const [fyReport, setFyReport] = useState<Row | null>(null);
+  const [costCentrePnl, setCostCentrePnl] = useState<Row | null>(null);
+  const [payerMargin, setPayerMargin] = useState<Row | null>(null);
+  const [budgets, setBudgets] = useState<Row[]>([]);
+  const [budgetForm, setBudgetForm] = useState({ accountCode: '', period: localMonth(), amountInr: '', costCentre: '' });
+  const [assets, setAssets] = useState<Row[]>([]);
+  const [assetForm, setAssetForm] = useState({
+    code: '',
+    name: '',
+    category: 'equipment',
+    costInr: '',
+    usefulLifeMonths: '60',
+    acquiredOn: localDate(new Date()),
+    costCentre: '',
+  });
+  const [assetDisposeForm, setAssetDisposeForm] = useState({ assetId: '', disposalDate: localDate(new Date()), proceedsInr: '0', note: '' });
+  const [adapters, setAdapters] = useState<Row[]>([]);
+  const [adapterForm, setAdapterForm] = useState({
+    provider: 'TALLY',
+    mode: 'SANDBOX',
+    endpointUrl: '',
+    clientId: '',
+    companyCode: '',
+    enabled: true,
+    notes: '',
+  });
+  const [portalStatus, setPortalStatus] = useState<Row | null>(null);
+  const [statutorySubmissions, setStatutorySubmissions] = useState<Row[]>([]);
+  const [statutoryResult, setStatutoryResult] = useState<Row | null>(null);
+  const [irpInvoiceId, setIrpInvoiceId] = useState('');
+
   const load = useCallback(async () => {
     try {
       const [
@@ -187,6 +225,15 @@ export function FinanceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Re
         apiFetch<Row>(`/finance/compliance/summary?period=${encodeURIComponent(period)}`).catch(() => null),
         apiFetch<Row[]>('/billing/invoices').catch(() => [] as Row[]),
       ]);
+      const [budgetList, assetList, adapterList, portalRow, submissionList, centrePnlRow, payerMarginRow] = await Promise.all([
+        apiFetch<Row[]>(`/finance/budgets?period=${encodeURIComponent(period)}`).catch(() => [] as Row[]),
+        apiFetch<Row[]>('/finance/assets').catch(() => [] as Row[]),
+        apiFetch<Row[]>('/finance/integrations/adapters').catch(() => [] as Row[]),
+        apiFetch<Row>('/finance/compliance/portal-status').catch(() => null),
+        apiFetch<Row[]>('/finance/compliance/submissions').catch(() => [] as Row[]),
+        apiFetch<Row>(`/finance/reports/cost-centre-pnl?period=${encodeURIComponent(period)}`).catch(() => null),
+        apiFetch<Row>(`/finance/reports/payer-margin?period=${encodeURIComponent(period)}`).catch(() => null),
+      ]);
       setTrialBalance(tb);
       setPnl(p);
       setBalanceSheet(bs);
@@ -206,6 +253,13 @@ export function FinanceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Re
       setBankSummary(bankSummaryRow && typeof bankSummaryRow === 'object' ? (bankSummaryRow as Row) : null);
       setComplianceSummary(complianceRow && typeof complianceRow === 'object' ? (complianceRow as Row) : null);
       setFinanceInvoices(asRows(invoiceList));
+      setBudgets(asRows(budgetList));
+      setAssets(asRows(assetList));
+      setAdapters(asRows(adapterList));
+      setPortalStatus(portalRow && typeof portalRow === 'object' && Object.keys(portalRow as Row).length > 0 ? (portalRow as Row) : null);
+      setStatutorySubmissions(asRows(submissionList));
+      setCostCentrePnl(centrePnlRow && typeof centrePnlRow === 'object' && Object.keys(centrePnlRow as Row).length > 0 ? (centrePnlRow as Row) : null);
+      setPayerMargin(payerMarginRow && typeof payerMarginRow === 'object' && Object.keys(payerMarginRow as Row).length > 0 ? (payerMarginRow as Row) : null);
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to load finance');
@@ -511,6 +565,149 @@ export function FinanceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Re
     if (result) await load();
   }
 
+  async function loadFiscalYear() {
+    setBusy(true);
+    setError(null);
+    try {
+      const report = await apiFetch<Row>(`/finance/reports/fiscal-year?fy=${encodeURIComponent(fy.trim())}`);
+      setFyReport(report);
+    } catch (e) {
+      setFyReport(null);
+      setError(e instanceof Error ? e.message : 'Failed to load fiscal year report');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function saveBudget() {
+    const result = await run(
+      '/finance/budgets',
+      {
+        accountCode: budgetForm.accountCode,
+        period: budgetForm.period.trim(),
+        amountInr: Number(budgetForm.amountInr),
+        costCentre: budgetForm.costCentre,
+      },
+      'Budget saved',
+    );
+    if (result) {
+      setBudgetForm({ ...budgetForm, amountInr: '' });
+      await load();
+    }
+  }
+
+  async function createAsset() {
+    const result = await run(
+      '/finance/assets',
+      {
+        code: assetForm.code.trim(),
+        name: assetForm.name.trim(),
+        category: assetForm.category.trim() || 'equipment',
+        costInr: Number(assetForm.costInr),
+        usefulLifeMonths: Number(assetForm.usefulLifeMonths),
+        acquiredOn: assetForm.acquiredOn,
+        costCentre: assetForm.costCentre || undefined,
+      },
+      'Fixed asset added',
+    );
+    if (result) {
+      setAssetForm({ ...assetForm, code: '', name: '', costInr: '' });
+      await load();
+    }
+  }
+
+  async function runAssetDepreciation() {
+    const result = await run(`/finance/depreciation/${encodeURIComponent(period)}`, {}, `Depreciation posted for ${period}`);
+    if (result) await load();
+  }
+
+  async function disposeAsset() {
+    if (!assetDisposeForm.assetId) return;
+    const result = await run(
+      `/finance/assets/${encodeURIComponent(assetDisposeForm.assetId)}/dispose`,
+      {
+        disposalDate: assetDisposeForm.disposalDate,
+        proceedsInr: Number(assetDisposeForm.proceedsInr || 0),
+        note: assetDisposeForm.note.trim() || undefined,
+      },
+      'Asset disposed',
+    );
+    if (result) {
+      setAssetDisposeForm({ ...assetDisposeForm, assetId: '', proceedsInr: '0', note: '' });
+      await load();
+    }
+  }
+
+  async function saveAdapter() {
+    const result = await run(
+      '/finance/integrations/adapters',
+      {
+        provider: adapterForm.provider,
+        mode: adapterForm.mode,
+        endpointUrl: adapterForm.endpointUrl.trim() || undefined,
+        clientId: adapterForm.clientId.trim() || undefined,
+        companyCode: adapterForm.companyCode.trim() || undefined,
+        enabled: adapterForm.enabled,
+        notes: adapterForm.notes.trim() || undefined,
+      },
+      'Accounting adapter saved',
+    );
+    if (result) await load();
+  }
+
+  async function pushAccountingExport(id: string, mode?: string) {
+    const result = await run(
+      `/finance/integrations/exports/${encodeURIComponent(id)}/push`,
+      mode ? { mode } : {},
+      `Accounting export pushed (${mode ?? 'adapter default'})`,
+    );
+    if (result) {
+      setExportDetail(result as Row);
+      await load();
+    }
+  }
+
+  async function submitStatutory(type: string, referenceId?: string, periodValue?: string) {
+    const result = await run(
+      '/finance/compliance/submissions',
+      {
+        submissionType: type,
+        referenceType: type === 'IRP' ? 'INVOICE' : type === 'EWAY' ? 'EWAY_BILL' : `${type}_RETURN`,
+        referenceId: referenceId || undefined,
+        period: periodValue || undefined,
+      },
+      `${type} portal submission recorded`,
+    );
+    if (result) {
+      setStatutoryResult(result as Row);
+      await load();
+    }
+  }
+
+  async function submitGstPortal() {
+    const result = await run(`/finance/gst/${encodeURIComponent(period)}/submit-portal`, {}, `GST portal submission for ${period}`);
+    if (result) {
+      setStatutoryResult(result as Row);
+      await load();
+    }
+  }
+
+  async function submitTdsPortal() {
+    const result = await run(`/finance/tds/${encodeURIComponent(period)}/submit-portal`, {}, `TDS portal submission for ${period}`);
+    if (result) {
+      setStatutoryResult(result as Row);
+      await load();
+    }
+  }
+
+  async function submitEwayPortal(id: string) {
+    const result = await run(`/billing/eway-bills/${encodeURIComponent(id)}/submit-portal`, {}, 'E-way portal submission recorded');
+    if (result) {
+      setStatutoryResult(result as Row);
+      await load();
+    }
+  }
+
   const journalDebit = journalForm.lines.reduce((sum, line) => sum + (Number(line.debitInr) || 0), 0);
   const journalCredit = journalForm.lines.reduce((sum, line) => sum + (Number(line.creditInr) || 0), 0);
   const openApInvoices = apInvoices.filter((row) => String(row.status ?? '') !== 'PAID');
@@ -537,6 +734,12 @@ export function FinanceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Re
             <div style={{ width: 140 }}>
               <Input label={t('Period')} value={period} onChange={(e) => setPeriod(e.target.value)} placeholder="2026-12" />
             </div>
+            <div style={{ width: 130 }}>
+              <Input label="Financial year" value={fy} onChange={(e) => setFy(e.target.value)} placeholder="2026-27" />
+            </div>
+            <Button variant="outline" loading={busy} onClick={() => void loadFiscalYear()}>
+              Load FY report
+            </Button>
             <Button variant="outline" onClick={() => void load()}>
               {t('Refresh')}
             </Button>
@@ -569,6 +772,50 @@ export function FinanceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Re
           <ContentPanel>
             <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>AR aging</h2>
             <DataTable rows={arAging} empty="No receivables." />
+          </ContentPanel>
+        </div>
+
+        {fyReport ? (
+          <ContentPanel>
+            <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Indian financial year (Apr–Mar) report {String(fyReport.fy ?? '')}</h2>
+            <Stack gap={8}>
+              <StatusIndicator
+                tone="information"
+                label={`${String(fyReport.startDate ?? '')} to ${String(fyReport.endDate ?? '')}: revenue ${formatInr(Number(fyReport.revenueInr ?? 0))}, expense ${formatInr(Number(fyReport.expenseInr ?? 0))}, net ${formatInr(Number(fyReport.netInr ?? 0))}`}
+              />
+              <DataTable rows={asRows(fyReport.monthly)} empty="No monthly FY figures." />
+            </Stack>
+          </ContentPanel>
+        ) : null}
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(380px, 1fr))', gap: 16 }}>
+          <ContentPanel>
+            <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Cost-centre / department P&amp;L</h2>
+            {costCentrePnl ? (
+              <Stack gap={8}>
+                <StatusIndicator
+                  tone="information"
+                  label={`${String(costCentrePnl.period ?? '')}: revenue ${formatInr(Number(costCentrePnl.totalRevenueInr ?? 0))}, expense ${formatInr(Number(costCentrePnl.totalExpenseInr ?? 0))}, net ${formatInr(Number(costCentrePnl.netInr ?? 0))}`}
+                />
+                <DataTable rows={asRows(costCentrePnl.rows)} empty="No cost-centre postings." />
+              </Stack>
+            ) : (
+              <span style={{ fontSize: 13 }}>No cost-centre P&amp;L for this period.</span>
+            )}
+          </ContentPanel>
+          <ContentPanel>
+            <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Payer-wise margin</h2>
+            {payerMargin ? (
+              <Stack gap={8}>
+                <StatusIndicator
+                  tone="information"
+                  label={`${String(payerMargin.period ?? '')}: revenue ${formatInr(Number(payerMargin.totalRevenueInr ?? 0))}, margin ${formatInr(Number(payerMargin.totalMarginInr ?? 0))} (${String(payerMargin.method ?? '')})`}
+                />
+                <DataTable rows={asRows(payerMargin.rows)} empty="No payer margin data." />
+              </Stack>
+            ) : (
+              <span style={{ fontSize: 13 }}>No payer margin data for this period.</span>
+            )}
           </ContentPanel>
         </div>
 
@@ -661,6 +908,115 @@ export function FinanceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Re
               </Stack>
             </div>
           </Can>
+        </ContentPanel>
+
+        <ContentPanel>
+          <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Budgets &amp; fixed assets</h2>
+          <h3 style={{ margin: '0 0 6px', fontSize: 14 }}>Budgets ({period})</h3>
+          <DataTable rows={budgets} empty="No budgets for this period." />
+          <Can anyOf={['finance:write:finance', 'finance:manage:reporting']}>
+            <Stack direction="row" gap={8} align="flex-end" wrap style={{ marginTop: 10 }}>
+              <div style={{ width: 220 }}>
+                <Select label="Budget account" value={budgetForm.accountCode} onChange={(e) => setBudgetForm({ ...budgetForm, accountCode: e.target.value })}>
+                  <option value="">Select account</option>
+                  {accounts.map((a) => (
+                    <option key={String(a.code)} value={String(a.code)}>
+                      {String(a.code)} — {String(a.name)}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+              <div style={{ width: 150 }}>
+                <Input label="Budget period" value={budgetForm.period} placeholder="2026-12" onChange={(e) => setBudgetForm({ ...budgetForm, period: e.target.value })} />
+              </div>
+              <div style={{ width: 150 }}>
+                <Input label="Budget amount (₹)" type="number" min={0} value={budgetForm.amountInr} onChange={(e) => setBudgetForm({ ...budgetForm, amountInr: e.target.value })} />
+              </div>
+              <div style={{ width: 170 }}>
+                <Select label="Budget cost centre" value={budgetForm.costCentre} onChange={(e) => setBudgetForm({ ...budgetForm, costCentre: e.target.value })}>
+                  <option value="">All / none</option>
+                  {costCentres.map((c) => (
+                    <option key={String(c.code)} value={String(c.code)}>
+                      {String(c.code)} — {String(c.name)}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+              <Button variant="outline" disabled={!budgetForm.accountCode || !(Number(budgetForm.amountInr) >= 0) || budgetForm.amountInr === ''} onClick={() => void saveBudget()}>
+                Save budget
+              </Button>
+            </Stack>
+          </Can>
+          <div style={{ marginTop: 14 }}>
+            <h3 style={{ margin: '0 0 6px', fontSize: 14 }}>Fixed asset register</h3>
+            <DataTable rows={assets} empty="No fixed assets." />
+            <Can anyOf="finance:write:finance">
+              <Stack gap={10} style={{ marginTop: 10 }}>
+                <Stack direction="row" gap={8} align="flex-end" wrap>
+                  <div style={{ width: 120 }}>
+                    <Input label="Asset code" value={assetForm.code} onChange={(e) => setAssetForm({ ...assetForm, code: e.target.value })} />
+                  </div>
+                  <div style={{ width: 180 }}>
+                    <Input label="Asset name" value={assetForm.name} onChange={(e) => setAssetForm({ ...assetForm, name: e.target.value })} />
+                  </div>
+                  <div style={{ width: 140 }}>
+                    <Input label="Asset category" value={assetForm.category} onChange={(e) => setAssetForm({ ...assetForm, category: e.target.value })} />
+                  </div>
+                  <div style={{ width: 140 }}>
+                    <Input label="Asset cost (₹)" type="number" min={0} value={assetForm.costInr} onChange={(e) => setAssetForm({ ...assetForm, costInr: e.target.value })} />
+                  </div>
+                  <div style={{ width: 130 }}>
+                    <Input label="Asset life (months)" type="number" min={1} value={assetForm.usefulLifeMonths} onChange={(e) => setAssetForm({ ...assetForm, usefulLifeMonths: e.target.value })} />
+                  </div>
+                  <div style={{ width: 150 }}>
+                    <Input label="Asset acquired on" type="date" value={assetForm.acquiredOn} onChange={(e) => setAssetForm({ ...assetForm, acquiredOn: e.target.value })} />
+                  </div>
+                  <div style={{ width: 160 }}>
+                    <Select label="Asset cost centre" value={assetForm.costCentre} onChange={(e) => setAssetForm({ ...assetForm, costCentre: e.target.value })}>
+                      <option value="">None</option>
+                      {costCentres.map((c) => (
+                        <option key={String(c.code)} value={String(c.code)}>
+                          {String(c.code)} — {String(c.name)}
+                        </option>
+                      ))}
+                    </Select>
+                  </div>
+                  <Button variant="outline" disabled={!assetForm.code.trim() || !assetForm.name.trim() || !(Number(assetForm.costInr) > 0)} onClick={() => void createAsset()}>
+                    Add fixed asset
+                  </Button>
+                  <Button variant="outline" loading={busy} onClick={() => void runAssetDepreciation()}>
+                    Run depreciation
+                  </Button>
+                </Stack>
+                <Stack direction="row" gap={8} align="flex-end" wrap>
+                  <div style={{ width: 260 }}>
+                    <Select label="Asset to dispose" value={assetDisposeForm.assetId} onChange={(e) => setAssetDisposeForm({ ...assetDisposeForm, assetId: e.target.value })}>
+                      <option value="">Select active asset</option>
+                      {assets
+                        .filter((row) => String(row.status ?? '') === 'ACTIVE')
+                        .map((row) => (
+                          <option key={String(row.id)} value={String(row.id)}>
+                            {String(row.code ?? '')} — {String(row.name ?? '')}
+                          </option>
+                        ))}
+                    </Select>
+                  </div>
+                  <div style={{ width: 150 }}>
+                    <Input label="Disposal date" type="date" value={assetDisposeForm.disposalDate} onChange={(e) => setAssetDisposeForm({ ...assetDisposeForm, disposalDate: e.target.value })} />
+                  </div>
+                  <div style={{ width: 160 }}>
+                    <Input label="Disposal proceeds (₹)" type="number" min={0} value={assetDisposeForm.proceedsInr} onChange={(e) => setAssetDisposeForm({ ...assetDisposeForm, proceedsInr: e.target.value })} />
+                  </div>
+                  <div style={{ flex: 1, minWidth: 180 }}>
+                    <Input label="Disposal note" value={assetDisposeForm.note} onChange={(e) => setAssetDisposeForm({ ...assetDisposeForm, note: e.target.value })} />
+                  </div>
+                  <Button variant="outline" disabled={!assetDisposeForm.assetId} onClick={() => void disposeAsset()}>
+                    Dispose asset
+                  </Button>
+                </Stack>
+              </Stack>
+            </Can>
+          </div>
         </ContentPanel>
 
         <ContentPanel>
@@ -807,6 +1163,11 @@ export function FinanceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Re
                 File GST return
               </Button>
             </Can>
+            <Can anyOf="finance:manage:compliance">
+              <Button variant="outline" loading={busy} onClick={() => void submitGstPortal()}>
+                Submit GST portal hook
+              </Button>
+            </Can>
             <Button variant="outline" loading={busy} onClick={() => void loadGstSummary()}>
               Load GST summary
             </Button>
@@ -937,6 +1298,12 @@ export function FinanceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Re
                             <Button size="sm" onClick={() => void markExportExported(String(row.id))}>
                               Mark exported
                             </Button>
+                            <Button size="sm" variant="outline" loading={busy} onClick={() => void pushAccountingExport(String(row.id), 'LIVE')}>
+                              Push live
+                            </Button>
+                            <Button size="sm" variant="outline" loading={busy} onClick={() => void pushAccountingExport(String(row.id), 'SANDBOX')}>
+                              Push sandbox
+                            </Button>
                           </Can>
                         ) : null}
                       </Stack>
@@ -972,12 +1339,52 @@ export function FinanceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Re
           </Can>
           {exportDetail ? (
             <div style={{ marginTop: 10 }}>
-              <StatusIndicator tone="information" label={`Export ${String(exportDetail.provider ?? '')} ${String(exportDetail.period ?? '')} (${String(exportDetail.status ?? '')})`} />
+              <StatusIndicator
+                tone="information"
+                label={`Export ${String(exportDetail.provider ?? '')} ${String(exportDetail.period ?? '')} (${String(exportDetail.status ?? '')}${exportDetail.externalReference ? ` ref ${String(exportDetail.externalReference)}` : ''})`}
+              />
               <pre style={{ fontSize: 12, overflow: 'auto', maxHeight: 220, padding: 8, border: '1px solid var(--sq-border)', borderRadius: 8 }}>
-                {JSON.stringify(exportDetail.payload ?? exportDetail, null, 2)}
+                {JSON.stringify(exportDetail.responsePayload ?? exportDetail.payload ?? exportDetail, null, 2)}
               </pre>
             </div>
           ) : null}
+          <div style={{ marginTop: 14 }}>
+            <h3 style={{ margin: '0 0 8px', fontSize: 14 }}>Accounting adapter configuration (live / sandbox fallback)</h3>
+            <DataTable rows={adapters} empty="No accounting adapters configured." />
+            <Can anyOf="finance:manage:compliance">
+              <Stack direction="row" gap={8} align="flex-end" wrap style={{ marginTop: 10 }}>
+                <div style={{ width: 130 }}>
+                  <Select label="Adapter provider" value={adapterForm.provider} onChange={(e) => setAdapterForm({ ...adapterForm, provider: e.target.value })}>
+                    <option value="TALLY">Tally</option>
+                    <option value="ZOHO">Zoho Books</option>
+                    <option value="SAP">SAP</option>
+                  </Select>
+                </div>
+                <div style={{ width: 130 }}>
+                  <Select label="Adapter mode" value={adapterForm.mode} onChange={(e) => setAdapterForm({ ...adapterForm, mode: e.target.value })}>
+                    <option value="SANDBOX">Sandbox</option>
+                    <option value="LIVE">Live</option>
+                  </Select>
+                </div>
+                <div style={{ width: 260 }}>
+                  <Input label="Adapter endpoint URL" value={adapterForm.endpointUrl} onChange={(e) => setAdapterForm({ ...adapterForm, endpointUrl: e.target.value })} />
+                </div>
+                <div style={{ width: 160 }}>
+                  <Input label="Adapter client id" value={adapterForm.clientId} onChange={(e) => setAdapterForm({ ...adapterForm, clientId: e.target.value })} />
+                </div>
+                <div style={{ width: 140 }}>
+                  <Input label="Adapter company code" value={adapterForm.companyCode} onChange={(e) => setAdapterForm({ ...adapterForm, companyCode: e.target.value })} />
+                </div>
+                <label style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 13 }}>
+                  <input type="checkbox" checked={adapterForm.enabled} onChange={(e) => setAdapterForm({ ...adapterForm, enabled: e.target.checked })} />
+                  Enabled
+                </label>
+                <Button variant="outline" onClick={() => void saveAdapter()}>
+                  Save accounting adapter
+                </Button>
+              </Stack>
+            </Can>
+          </div>
         </ContentPanel>
 
         <ContentPanel>
@@ -1041,13 +1448,51 @@ export function FinanceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Re
               <Button variant="outline" disabled={!tdsDepositForm.id || !tdsDepositForm.challanNo.trim()} onClick={() => void depositTds()}>
                 Deposit TDS
               </Button>
+              <Button variant="outline" loading={busy} onClick={() => void submitTdsPortal()}>
+                Submit TDS portal hook
+              </Button>
             </Stack>
           </Can>
         </ContentPanel>
 
         <ContentPanel>
           <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>E-way bills</h2>
-          <DataTable rows={ewayBills} empty="No e-way bills." />
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>E-way no</TableHead>
+                <TableHead>Document</TableHead>
+                <TableHead>Vehicle</TableHead>
+                <TableHead>Total</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {ewayBills.length === 0 ? (
+                <TableRow>
+                  <TableCell>No e-way bills.</TableCell>
+                </TableRow>
+              ) : (
+                ewayBills.map((row) => (
+                  <TableRow key={String(row.id)}>
+                    <TableCell>{String(row.ewayBillNo ?? '')}</TableCell>
+                    <TableCell>{String(row.documentNo ?? '')}</TableCell>
+                    <TableCell>{String(row.vehicleNo ?? '')}</TableCell>
+                    <TableCell>{formatInr(Number(row.totalValueInr ?? 0))}</TableCell>
+                    <TableCell>{String(row.status ?? '')}</TableCell>
+                    <TableCell>
+                      <Can anyOf="finance:manage:compliance">
+                        <Button size="sm" variant="outline" loading={busy} onClick={() => void submitEwayPortal(String(row.id))}>
+                          Submit e-way portal hook
+                        </Button>
+                      </Can>
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
           <Can anyOf={['finance:manage:compliance', 'finance:write:finance']}>
             <Stack direction="row" gap={8} align="flex-end" wrap style={{ marginTop: 12 }}>
               <div style={{ width: 300 }}>
@@ -1142,10 +1587,17 @@ export function FinanceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Re
                     ))}
                   </Select>
                 </div>
-                <div style={{ width: 280 }}>
-                  <Input label="Match journal entry id" value={matchForm.entryId} onChange={(e) => setMatchForm({ ...matchForm, entryId: e.target.value })} />
+                <div style={{ width: 300 }}>
+                  <Select label="Match journal entry" value={matchForm.entryId} onChange={(e) => setMatchForm({ ...matchForm, entryId: e.target.value })}>
+                    <option value="">Select journal entry</option>
+                    {journals.map((entry) => (
+                      <option key={String(entry.id)} value={String(entry.id)}>
+                        {String(entry.entryNo ?? '')} — {String(entry.entryDate ?? '')} — {String(entry.description ?? '')}
+                      </option>
+                    ))}
+                  </Select>
                 </div>
-                <Button variant="outline" disabled={!matchForm.lineId || !matchForm.entryId.trim()} onClick={() => void matchStatementLine()}>
+                <Button variant="outline" disabled={!matchForm.lineId || !matchForm.entryId} onClick={() => void matchStatementLine()}>
                   Match statement line
                 </Button>
                 {matchForm.lineId ? (
@@ -1156,6 +1608,48 @@ export function FinanceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Re
               </Stack>
             </Stack>
           </Can>
+        </ContentPanel>
+
+        <ContentPanel>
+          <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Statutory portal hooks &amp; status (GST / TDS / E-WAY / IRP)</h2>
+          {portalStatus ? (
+            <Stack gap={8}>
+              <StatusIndicator tone="information" label={`Sandbox fallback: ${String(portalStatus.sandboxFallback ?? true)} — ${String(portalStatus.note ?? '')}`} />
+              <DataTable rows={asRows(portalStatus.portals)} empty="No statutory portal status." />
+            </Stack>
+          ) : (
+            <span style={{ fontSize: 13 }}>Portal status not loaded.</span>
+          )}
+          <div style={{ marginTop: 10 }}>
+            <Can anyOf="finance:manage:compliance">
+              <Stack direction="row" gap={8} align="flex-end" wrap>
+                <div style={{ width: 320 }}>
+                  <Select label="Statutory submission invoice" value={irpInvoiceId} onChange={(e) => setIrpInvoiceId(e.target.value)}>
+                    <option value="">Select invoice for IRP hook</option>
+                    {financeInvoices.map((row) => (
+                      <option key={String(row.id)} value={String(row.id)}>
+                        {String(row.invoiceNumber ?? row.id)} — {formatInr(Number(row.totalInr ?? 0))}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+                <Button variant="outline" loading={busy} disabled={!irpInvoiceId} onClick={() => void submitStatutory('IRP', irpInvoiceId, period)}>
+                  Submit IRP portal hook
+                </Button>
+              </Stack>
+            </Can>
+            {statutoryResult ? (
+              <div style={{ marginTop: 8 }}>
+                <StatusIndicator
+                  tone={String(statutoryResult.status ?? '').includes('FAILED') ? 'critical' : 'success'}
+                  label={`${String(statutoryResult.submissionType ?? '')} ${String(statutoryResult.status ?? '')} — ref ${String(statutoryResult.portalReference ?? '—')}`}
+                />
+              </div>
+            ) : null}
+            <div style={{ marginTop: 8 }}>
+              <DataTable rows={statutorySubmissions} empty="No statutory submissions." />
+            </div>
+          </div>
         </ContentPanel>
 
         <ContentPanel>

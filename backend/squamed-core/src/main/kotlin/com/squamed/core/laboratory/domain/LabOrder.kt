@@ -60,4 +60,22 @@ class LabOrder(
   var rejectedAt: Instant? = null,
   @Column(name = "recollect_of")
   var recollectOf: UUID? = null,
+  @Column(name = "collection_mode", nullable = false, length = 20)
+  var collectionMode: String = "CENTER",
+  @Column(name = "collection_center_id")
+  var collectionCenterId: UUID? = null,
+  @Column(name = "collection_center_name", length = 120)
+  var collectionCenterName: String? = null,
+  @Column(name = "home_collection_address", length = 400)
+  var homeCollectionAddress: String? = null,
+  @Column(name = "home_collection_at")
+  var homeCollectionAt: Instant? = null,
+  @Column(name = "home_phlebotomist_id")
+  var homePhlebotomistId: UUID? = null,
+  @Column(name = "outsourced", nullable = false)
+  var outsourced: Boolean = false,
+  @Column(name = "outsourced_lab_name", length = 200)
+  var outsourcedLabName: String? = null,
+  @Column(name = "label_printed_at")
+  var labelPrintedAt: Instant? = null,
 ) : BaseEntity()

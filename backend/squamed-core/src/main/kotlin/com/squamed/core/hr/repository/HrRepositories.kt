@@ -44,6 +44,12 @@ interface ShiftRepository : JpaRepository<Shift, UUID> {
     from: LocalDate,
     to: LocalDate,
   ): List<Shift>
+
+  fun findFirstByHospitalIdAndEmployeeIdAndShiftDate(
+    hospitalId: UUID,
+    employeeId: UUID,
+    shiftDate: LocalDate,
+  ): Shift?
 }
 
 interface LeaveRequestRepository : JpaRepository<LeaveRequest, UUID> {
@@ -71,6 +77,12 @@ interface AttendanceRepository : JpaRepository<Attendance, UUID> {
     hospitalId: UUID,
     workDate: LocalDate,
   ): List<Attendance>
+
+  fun findByHospitalIdAndWorkDateBetween(
+    hospitalId: UUID,
+    from: LocalDate,
+    to: LocalDate,
+  ): List<Attendance>
 }
 
 interface CredentialRepository : JpaRepository<Credential, UUID> {
@@ -80,6 +92,11 @@ interface CredentialRepository : JpaRepository<Credential, UUID> {
     hospitalId: UUID,
     status: String,
     expiresOn: LocalDate,
+  ): List<Credential>
+
+  fun findByHospitalIdAndEmployeeIdOrderByExpiresOnDesc(
+    hospitalId: UUID,
+    employeeId: UUID,
   ): List<Credential>
 }
 

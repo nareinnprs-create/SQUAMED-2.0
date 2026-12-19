@@ -35,4 +35,8 @@ class RadOrder(
   var orderedAt: Instant = Instant.now(),
   @Column(name = "scheduled_at")
   var scheduledAt: Instant? = null,
+  @Column(name = "contrast_required", nullable = false)
+  var contrastRequired: Boolean = false,
+  @Column(name = "contrast_agent", length = 120)
+  var contrastAgent: String? = null,
 ) : BaseEntity()

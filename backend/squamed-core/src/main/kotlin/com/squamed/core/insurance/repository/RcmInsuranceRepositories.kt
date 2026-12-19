@@ -2,8 +2,10 @@ package com.squamed.core.insurance.repository
 
 import com.squamed.core.insurance.domain.ArFollowUp
 import com.squamed.core.insurance.domain.ClaimScrubRun
+import com.squamed.core.insurance.domain.PortalSubmission
 import com.squamed.core.insurance.domain.RemittanceBatch
 import com.squamed.core.insurance.domain.RemittanceLine
+import com.squamed.core.insurance.domain.SchemeRule
 import com.squamed.core.insurance.domain.SettlementRecon
 import org.springframework.data.jpa.repository.JpaRepository
 import java.util.UUID
@@ -55,4 +57,37 @@ interface RemittanceLineRepository : JpaRepository<RemittanceLine, UUID> {
 
 interface SettlementReconRepository : JpaRepository<SettlementRecon, UUID> {
   fun findByHospitalIdOrderByPeriodEndDesc(hospitalId: UUID): List<SettlementRecon>
+}
+
+interface SchemeRuleRepository : JpaRepository<SchemeRule, UUID> {
+  fun findByIdAndHospitalId(
+    id: UUID,
+    hospitalId: UUID,
+  ): SchemeRule?
+
+  fun findByHospitalIdOrderBySchemeCodeAscStateCodeAscPackageCodeAsc(hospitalId: UUID): List<SchemeRule>
+
+  fun findByHospitalIdAndSchemeCodeOrderByStateCodeAscPackageCodeAsc(
+    hospitalId: UUID,
+    schemeCode: String,
+  ): List<SchemeRule>
+}
+
+interface PortalSubmissionRepository : JpaRepository<PortalSubmission, UUID> {
+  fun findByIdAndHospitalId(
+    id: UUID,
+    hospitalId: UUID,
+  ): PortalSubmission?
+
+  fun findByHospitalIdOrderBySubmittedAtDesc(hospitalId: UUID): List<PortalSubmission>
+
+  fun findByHospitalIdAndClaimIdOrderBySubmittedAtDesc(
+    hospitalId: UUID,
+    claimId: UUID,
+  ): List<PortalSubmission>
+
+  fun findByHospitalIdAndPreauthIdOrderBySubmittedAtDesc(
+    hospitalId: UUID,
+    preauthId: UUID,
+  ): List<PortalSubmission>
 }

@@ -2,6 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { EmergencyWorkspace } from './workspace';
 import { chooseOption, clickButton, fixtureApi, flush, mount, textIncludes, typeInto } from '@/test-support/react-dom-test';
 
+function visibleDialog(): HTMLElement {
+  const dialog = Array.from(document.querySelectorAll<HTMLElement>('[role="dialog"]')).find(
+    (element) => (element.parentElement as HTMLElement | null)?.style.display !== 'none',
+  );
+  if (!dialog) throw new Error('No visible dialog');
+  return dialog;
+}
+
 const registration = {
   id: 'r1',
   patientId: 'p1',
@@ -116,15 +124,16 @@ describe('EmergencyWorkspace', () => {
     await flush();
 
     await clickButton(mounted.container, 'Register arrival');
-    await typeInto(document.body, 'Patient search', 'Asha');
-    await clickButton(document.body, 'Search');
+    const arrivalDialog = visibleDialog();
+    await typeInto(arrivalDialog, 'Patient search', 'Asha');
+    await clickButton(arrivalDialog, 'Search');
     await flush();
-    await clickButton(document.body, 'Asha Rao · M-1');
-    await chooseOption(document.body, 'Arrival mode', 'ambulance');
-    await typeInto(document.body, 'EMS agency', 'Hamad EMS');
-    await typeInto(document.body, 'EMS unit / call sign', 'A-12');
-    await typeInto(document.body, 'Presenting complaint', 'Chest pain');
-    await clickButton(document.body, 'Register');
+    await clickButton(arrivalDialog, 'Asha Rao · M-1');
+    await chooseOption(arrivalDialog, 'Arrival mode', 'ambulance');
+    await typeInto(arrivalDialog, 'EMS agency', 'Hamad EMS');
+    await typeInto(arrivalDialog, 'EMS unit / call sign', 'A-12');
+    await typeInto(arrivalDialog, 'Presenting complaint', 'Chest pain');
+    await clickButton(arrivalDialog, 'Register');
     await flush();
 
     const call = fixture.calls.find((entry) => entry.path === '/emergency/registrations' && entry.options?.method === 'POST');
@@ -147,8 +156,9 @@ describe('EmergencyWorkspace', () => {
     await flush();
 
     await clickButton(mounted.container, 'MLC');
-    await typeInto(document.body, 'MLC / police notes', 'Brought by police, station 4');
-    await clickButton(document.body, 'Save');
+    const mlcDialog = visibleDialog();
+    await typeInto(mlcDialog, 'MLC / police notes', 'Brought by police, station 4');
+    await clickButton(mlcDialog, 'Save');
     await flush();
 
     const call = fixture.calls.find((entry) => entry.path === '/emergency/registrations/r1/mlc');

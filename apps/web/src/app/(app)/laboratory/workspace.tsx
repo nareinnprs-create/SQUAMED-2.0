@@ -22,22 +22,44 @@ import {
 } from '@squamed/ui';
 import type { BadgeVariant, StatusTone } from '@squamed/ui';
 import { Can } from '@/components/can';
+import { PatientPicker, type PatientOption } from '@/components/patient-picker';
 import { formatIndianDateTime } from '@/lib/format-inr';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 import { statusLabel } from '@/lib/labels';
+import {
+  LabCollectionPanel,
+  LabCompliancePanel,
+  LabConnectorPanel,
+  LabCriticalPanel,
+  LabOrderPrintActions,
+  LabReferralsPanel,
+  LabSynopticPanel,
+} from './lab-india-panels';
 
 type ApiFetch = <T>(path: string, options?: RequestInit) => Promise<T>;
 
 const TABS = [
   'Orders',
+  'Collection',
   'Microbiology',
   'Histopathology',
+  'Synoptic',
+  'Critical results',
+  'Referrals',
+  'Compliance',
   'Quality control',
   'Calibrations',
   'Chain of custody',
   'Reference ranges',
   'Analyzer',
 ];
+
+interface CollectionCenterOption {
+  id: string;
+  code: string;
+  name: string;
+  isActive: boolean;
+}
 
 const ORDER_STATUS_OPTIONS = ['all', 'ordered', 'collected', 'received', 'processing', 'resulted', 'rejected'];
 const RESULT_STATUS_OPTIONS = ['all', 'pending', 'verified', 'released'];
@@ -288,6 +310,11 @@ export function LaboratoryWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
   const [selectedPatient, setSelectedPatient] = useState<PatientSummary | null>(null);
   const [tests, setTests] = useState<TestRow[]>([{ testCode: '', testName: '' }]);
   const [priority, setPriority] = useState('routine');
+  const [collectionMode, setCollectionMode] = useState('CENTER');
+  const [collectionCenterId, setCollectionCenterId] = useState('');
+  const [homeAddress, setHomeAddress] = useState('');
+  const [homeCollectionAt, setHomeCollectionAt] = useState('');
+  const [collectionCenters, setCollectionCenters] = useState<CollectionCenterOption[]>([]);
 
   const [detailOpen, setDetailOpen] = useState(false);
   const [detail, setDetail] = useState<LabOrderDetail | null>(null);
@@ -326,6 +353,7 @@ export function LaboratoryWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
   // Histopathology / cytology
   const [specimens, setSpecimens] = useState<PathSpecimen[]>([]);
   const [specimenForm, setSpecimenForm] = useState({ patientId: '', specimenType: 'HISTO', site: '' });
+  const [specimenPatient, setSpecimenPatient] = useState<PatientOption | null>(null);
   const [specimenDetail, setSpecimenDetail] = useState<SpecimenDetail | null>(null);
   const [grossText, setGrossText] = useState('');
   const [slideStain, setSlideStain] = useState('H&E');
@@ -462,6 +490,9 @@ export function LaboratoryWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
     void apiFetch<{ enabled: boolean; supportedMessages: string[] }>('/lab/analyzer/config')
       .then((cfg) => setHl7Config(cfg))
       .catch(() => setHl7Config(null));
+    void apiFetch<CollectionCenterOption[]>('/lab/collection-centers')
+      .then((rows) => setCollectionCenters(Array.isArray(rows) ? rows : []))
+      .catch(() => setCollectionCenters([]));
   }, [apiFetch]);
 
   useEffect(() => {
@@ -526,6 +557,16 @@ export function LaboratoryWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
       setModalError('Add at least one test with a code and name.');
       return;
     }
+    if (collectionMode === 'HOME') {
+      if (!homeAddress.trim()) {
+        setModalError('Home collection address is required.');
+        return;
+      }
+      if (!homeCollectionAt) {
+        setModalError('Home collection date and time are required.');
+        return;
+      }
+    }
     setSubmitting(true);
     try {
       await apiFetch('/lab/orders', {
@@ -534,6 +575,10 @@ export function LaboratoryWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
           patientId: selectedPatient.id,
           priority,
           tests: validTests.map((t) => ({ testCode: t.testCode.trim(), testName: t.testName.trim() })),
+          collectionMode,
+          collectionCenterId: collectionMode === 'CENTER' && collectionCenterId ? collectionCenterId : undefined,
+          homeCollectionAddress: collectionMode === 'HOME' ? homeAddress.trim() : undefined,
+          homeCollectionAt: collectionMode === 'HOME' ? new Date(homeCollectionAt).toISOString() : undefined,
         }),
       });
       setNotice({ tone: 'success', label: 'Lab order created' });
@@ -543,6 +588,10 @@ export function LaboratoryWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
       setPatientResults([]);
       setTests([{ testCode: '', testName: '' }]);
       setPriority('routine');
+      setCollectionMode('CENTER');
+      setCollectionCenterId('');
+      setHomeAddress('');
+      setHomeCollectionAt('');
       await loadOrders();
     } catch (e) {
       setModalError(e instanceof Error ? e.message : 'Failed to create lab order');
@@ -843,8 +892,8 @@ export function LaboratoryWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
   // ---- Histopathology / cytology actions ----
   async function accessionSpecimen() {
     setError(null);
-    if (!specimenForm.patientId.trim()) {
-      setError('Patient ID is required.');
+    if (!specimenPatient) {
+      setError('Select a patient first.');
       return;
     }
     setWorking('specimen');
@@ -852,12 +901,13 @@ export function LaboratoryWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
       const saved = await apiFetch<PathSpecimen>('/lab/pathology/specimens', {
         method: 'POST',
         body: JSON.stringify({
-          patientId: specimenForm.patientId.trim(),
+          patientId: specimenPatient.id,
           specimenType: specimenForm.specimenType,
           site: specimenForm.site.trim() || undefined,
         }),
       });
       setSpecimenForm({ patientId: '', specimenType: 'HISTO', site: '' });
+      setSpecimenPatient(null);
       setNotice({ tone: 'success', label: 'Specimen accessioned' });
       await loadSpecimens();
       if (saved?.id) {
@@ -1450,14 +1500,15 @@ export function LaboratoryWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
           <Can anyOf="laboratory:write:lab">
             <ContentPanel>
               <h3 style={{ marginTop: 0 }}>Accession specimen</h3>
+              <Stack gap={8}>
+                <PatientPicker
+                  apiFetch={apiFetch}
+                  value={specimenPatient}
+                  onSelect={(patient) => setSpecimenPatient(patient)}
+                  onClear={() => setSpecimenPatient(null)}
+                  label={t('Patient')}
+                />
               <Stack direction="row" gap={8} wrap align="flex-end">
-                <div style={{ width: 280 }}>
-                  <Input
-                    label="Patient ID (UUID)"
-                    value={specimenForm.patientId}
-                    onChange={(e) => setSpecimenForm({ ...specimenForm, patientId: e.target.value })}
-                  />
-                </div>
                 <div style={{ width: 140 }}>
                   <Select
                     label="Specimen type"
@@ -1478,6 +1529,7 @@ export function LaboratoryWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
                 <Button loading={working === 'specimen'} onClick={() => void accessionSpecimen()}>
                   Accession
                 </Button>
+              </Stack>
               </Stack>
             </ContentPanel>
           </Can>
@@ -2161,8 +2213,25 @@ export function LaboratoryWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
         </Stack>
       ) : null}
 
+      {tab === 'Collection' ? (
+        <LabCollectionPanel apiFetch={apiFetch} onNotice={setNotice} onRefreshOrders={loadOrders} />
+      ) : null}
+
+      {tab === 'Referrals' ? (
+        <LabReferralsPanel apiFetch={apiFetch} orders={orders} onNotice={setNotice} onRefreshOrders={loadOrders} />
+      ) : null}
+
+      {tab === 'Compliance' ? (
+        <LabCompliancePanel apiFetch={apiFetch} orders={orders} onNotice={setNotice} />
+      ) : null}
+
+      {tab === 'Synoptic' ? <LabSynopticPanel apiFetch={apiFetch} onNotice={setNotice} /> : null}
+
+      {tab === 'Critical results' ? <LabCriticalPanel apiFetch={apiFetch} onNotice={setNotice} /> : null}
+
       {tab === 'Analyzer' ? (
         <Stack gap={12}>
+          <LabConnectorPanel apiFetch={apiFetch} orders={orders} onNotice={setNotice} onRefreshOrders={loadOrders} />
           <ContentPanel>
             <h3 style={{ marginTop: 0 }}>HL7 analyzer inbound</h3>
             <p style={{ marginTop: 0, color: 'var(--sq-fg-muted)', fontSize: 13 }}>
@@ -2277,10 +2346,36 @@ export function LaboratoryWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
                 ))}
               </Select>
             </div>
+            <div style={{ width: 190 }}>
+              <Select label="Collection mode" value={collectionMode} onChange={(e) => setCollectionMode(e.target.value)}>
+                <option value="CENTER">Collection centre</option>
+                <option value="HOME">Home collection</option>
+              </Select>
+            </div>
             <Button variant="outline" size="sm" onClick={() => setTests((prev) => [...prev, { testCode: '', testName: '' }])}>
               Add test
             </Button>
           </Stack>
+
+          {collectionMode === 'CENTER' ? (
+            <Select label="Collection centre (optional)" value={collectionCenterId} onChange={(e) => setCollectionCenterId(e.target.value)}>
+              <option value="">Main laboratory</option>
+              {collectionCenters.filter((center) => center.isActive).map((center) => (
+                <option key={center.id} value={center.id}>
+                  {center.name} ({center.code})
+                </option>
+              ))}
+            </Select>
+          ) : (
+            <Stack direction="row" gap={8} wrap align="flex-end">
+              <div style={{ flex: 1, minWidth: 220 }}>
+                <Input label="Home collection address" value={homeAddress} onChange={(e) => setHomeAddress(e.target.value)} />
+              </div>
+              <div style={{ width: 220 }}>
+                <Input label="Home visit date & time" type="datetime-local" value={homeCollectionAt} onChange={(e) => setHomeCollectionAt(e.target.value)} />
+              </div>
+            </Stack>
+          )}
 
           {tests.map((test, index) => (
             <Stack key={index} gap={8} style={{ border: '1px solid var(--sq-border)', borderRadius: 8, padding: 10 }}>
@@ -2402,6 +2497,8 @@ export function LaboratoryWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
                   ))}
                 </div>
               ) : null}
+
+              <LabOrderPrintActions apiFetch={apiFetch} order={detail.order} onNotice={setNotice} />
 
               <Stack direction="row" gap={8} wrap align="flex-end">
                 {orderStatus === 'ordered' ? (

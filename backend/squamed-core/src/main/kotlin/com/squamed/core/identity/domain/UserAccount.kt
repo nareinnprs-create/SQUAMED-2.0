@@ -31,6 +31,10 @@ class UserAccount(
   var failedLoginAttempts: Int = 0,
   @Column(name = "locked_until")
   var lockedUntil: Instant? = null,
+  @Column(name = "external_id", length = 200)
+  var externalId: String? = null,
+  @Column(name = "auth_provider", nullable = false, length = 40)
+  var authProvider: String = "LOCAL",
 ) : BaseEntity() {
   fun isLocked(): Boolean {
     val until = lockedUntil ?: return false

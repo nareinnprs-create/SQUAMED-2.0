@@ -190,16 +190,26 @@ export function BiExpansionPanel({
             <strong>{String(forecast.summary ?? '')}</strong>
             <div style={{ color: 'var(--sq-fg-muted)', fontSize: 12, marginTop: 4 }}>
               Generated {String(forecast.generatedAt ?? '')} · horizon {String(forecast.horizonHours ?? '')}h
+              {forecastNode?.confidence != null ? ` · confidence ${String(forecastNode.confidence)}%` : ''}
             </div>
             {forecastNode
-              ? Object.entries(forecastNode).map(([flow, values]) => (
-                  <div key={flow} style={{ marginTop: 6 }}>
-                    <strong style={{ textTransform: 'capitalize' }}>{flow}</strong>:{' '}
-                    {Object.entries((values ?? {}) as Row)
-                      .map(([k, v]) => `${k} ${String(v)}`)
-                      .join(', ')}
-                  </div>
-                ))
+              ? Object.entries(forecastNode)
+                  .filter(([flow]) => !['confidence', 'explanation'].includes(flow))
+                  .map(([flow, values]) => (
+                    <div key={flow} style={{ marginTop: 6 }}>
+                      <strong style={{ textTransform: 'capitalize' }}>{flow}</strong>:{' '}
+                      {Object.entries((values ?? {}) as Row)
+                        .filter(([k]) => !['confidence', 'explanation'].includes(k))
+                        .map(([k, v]) => `${k} ${String(v)}`)
+                        .join(', ')}
+                      {(values as Row)?.confidence != null ? ` · confidence ${String((values as Row).confidence)}%` : ''}
+                      {Array.isArray((values as Row)?.explanation) ? (
+                        <div style={{ color: 'var(--sq-fg-muted)', fontSize: 12 }}>
+                          {((values as Row).explanation as string[]).join(' ')}
+                        </div>
+                      ) : null}
+                    </div>
+                  ))
               : null}
           </div>
         ) : (

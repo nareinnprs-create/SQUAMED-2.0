@@ -329,6 +329,8 @@ data class KmsRotationRequest(
   val keyVersion: Int = 1,
   val nextRotationAt: Instant? = null,
   val notes: String? = null,
+  val kmsKeyId: String? = null,
+  val rotationMechanism: String = "MANUAL",
 )
 
 data class KmsRotationView(
@@ -341,6 +343,10 @@ data class KmsRotationView(
   val rotatedAt: Instant,
   val nextRotationAt: Instant?,
   val notes: String?,
+  val kmsKeyId: String? = null,
+  val rotationMechanism: String = "MANUAL",
+  val lastVerifiedAt: Instant? = null,
+  val externalRef: String? = null,
 )
 
 data class WormCheckView(
@@ -769,4 +775,180 @@ data class CostSummaryView(
   val currency: String,
   val byCategory: Map<String, BigDecimal>,
   val records: Int,
+)
+
+// ---- G4 security assurance ----
+
+data class IncidentRequest(
+  val hospitalId: UUID? = null,
+  val title: String,
+  val severity: String = "SEV3",
+  val category: String = "SECURITY",
+  val detectedAt: Instant? = null,
+  val commander: String? = null,
+  val summary: String? = null,
+  val linkedAlertCode: String? = null,
+)
+
+data class IncidentUpdateRequest(
+  val status: String? = null,
+  val severity: String? = null,
+  val commander: String? = null,
+  val summary: String? = null,
+  val rootCause: String? = null,
+  val actions: String? = null,
+)
+
+data class IncidentEventRequest(
+  val eventType: String = "UPDATE",
+  val message: String,
+)
+
+data class IncidentEventView(
+  val id: UUID?,
+  val incidentId: UUID,
+  val eventType: String,
+  val message: String,
+  val actorId: UUID?,
+  val occurredAt: Instant,
+)
+
+data class IncidentView(
+  val id: UUID?,
+  val hospitalId: UUID?,
+  val incidentRef: String,
+  val title: String,
+  val severity: String,
+  val status: String,
+  val category: String,
+  val detectedAt: Instant,
+  val acknowledgedAt: Instant?,
+  val mitigatedAt: Instant?,
+  val resolvedAt: Instant?,
+  val commander: String?,
+  val summary: String?,
+  val rootCause: String?,
+  val actions: String?,
+  val linkedAlertCode: String?,
+  val events: List<IncidentEventView> = emptyList(),
+)
+
+data class AlertEvaluateRequest(
+  val ruleId: UUID? = null,
+)
+
+data class AlertEvalView(
+  val id: UUID?,
+  val hospitalId: UUID?,
+  val ruleId: UUID,
+  val ruleCode: String,
+  val metric: String,
+  val observedValue: BigDecimal,
+  val threshold: BigDecimal,
+  val comparison: String,
+  val status: String,
+  val severity: String,
+  val detail: String?,
+  val evaluatedAt: Instant,
+)
+
+data class VaptFindingRequest(
+  val hospitalId: UUID? = null,
+  val scanType: String = "VAPT",
+  val title: String,
+  val severity: String = "MEDIUM",
+  val cvss: BigDecimal? = null,
+  val component: String? = null,
+  val description: String? = null,
+  val evidence: String? = null,
+  val remediation: String? = null,
+  val owner: String? = null,
+  val dueDate: LocalDate? = null,
+)
+
+data class VaptFindingUpdateRequest(
+  val status: String? = null,
+  val severity: String? = null,
+  val remediation: String? = null,
+  val evidence: String? = null,
+  val owner: String? = null,
+  val dueDate: LocalDate? = null,
+)
+
+data class VaptFindingView(
+  val id: UUID?,
+  val hospitalId: UUID?,
+  val scanType: String,
+  val title: String,
+  val severity: String,
+  val status: String,
+  val cvss: BigDecimal?,
+  val component: String?,
+  val description: String?,
+  val evidence: String?,
+  val remediation: String?,
+  val owner: String?,
+  val dueDate: LocalDate?,
+  val closedAt: Instant?,
+  val createdAt: Instant?,
+)
+
+data class KmsRotateRequest(
+  val hospitalId: UUID? = null,
+  val keyAlias: String,
+  val provider: String? = null,
+  val kmsKeyId: String? = null,
+  val nextRotationAt: Instant? = null,
+  val notes: String? = null,
+)
+
+data class KmsStatusView(
+  val provider: String,
+  val endpointConfigured: Boolean,
+  val apiKeyConfigured: Boolean,
+  val keyIdConfigured: Boolean,
+  val mode: String,
+  val ready: Boolean,
+  val detail: String,
+)
+
+data class EncryptionStatusView(
+  val checkedAt: Instant,
+  val databaseSsl: Boolean,
+  val pgcryptoInstalled: Boolean,
+  val encryptionAtRest: String,
+  val wormRetentionYears: Int,
+  val kms: KmsStatusView,
+  val controls: List<TenantIsolationCheckItem>,
+)
+
+data class AssuranceControlView(
+  val code: String,
+  val name: String,
+  val status: String,
+  val detail: String,
+)
+
+data class AssuranceSummaryView(
+  val hospitalId: UUID?,
+  val checkedAt: Instant,
+  val verdict: String,
+  val controls: List<AssuranceControlView>,
+  val openIncidents: Int,
+  val openVaptFindings: Int,
+  val criticalVaptFindings: Int,
+  val kmsKeysDue: Int,
+)
+
+data class DrRestoreDrillRequest(
+  val hospitalId: UUID? = null,
+  val backupType: String = "FULL",
+  val notes: String? = null,
+)
+
+data class DrRestoreDrillView(
+  val drill: BackupDrillView,
+  val tablesChecked: List<Map<String, Any?>>,
+  val totalRows: Long,
+  val detail: String,
 )

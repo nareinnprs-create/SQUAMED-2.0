@@ -4,6 +4,7 @@ import com.squamed.core.common.domain.BaseEntity
 import jakarta.persistence.Column
 import jakarta.persistence.Entity
 import jakarta.persistence.Table
+import java.math.BigDecimal
 
 @Entity
 @Table(name = "drug", schema = "master_data")
@@ -41,4 +42,21 @@ class Drug(
   var atcCode: String? = null,
   @Column(name = "ingredients")
   var ingredients: String? = null,
+  // Indian formulary: salt composition, manufacturer/brand mapping and Jan Aushadhi generic flag.
+  @Column(name = "salt_composition", length = 500)
+  var saltComposition: String? = null,
+  @Column(name = "manufacturer", length = 200)
+  var manufacturer: String? = null,
+  @Column(name = "marketer", length = 200)
+  var marketer: String? = null,
+  @Column(name = "is_jan_aushadhi", nullable = false)
+  var isJanAushadhi: Boolean = false,
+  @Column(name = "jan_aushadhi_code", length = 60)
+  var janAushadhiCode: String? = null,
+  @Column(name = "hsn_code", length = 12)
+  var hsnCode: String? = null,
+  @Column(name = "gst_rate", nullable = false, precision = 5, scale = 2)
+  var gstRate: BigDecimal = BigDecimal("5.00"),
+  @Column(name = "barcode", length = 80)
+  var barcode: String? = null,
 ) : BaseEntity()

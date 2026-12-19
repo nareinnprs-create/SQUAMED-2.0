@@ -63,6 +63,7 @@ data class PreauthView(
   val reason: String?,
   val requestedAt: Instant,
   val decidedAt: Instant?,
+  val admissionId: UUID? = null,
 )
 
 data class ClaimLineView(
@@ -97,6 +98,7 @@ data class ClaimView(
   val history: List<String>,
   val denials: List<String>,
   val policyId: UUID? = null,
+  val admissionId: UUID? = null,
 )
 
 // 03.04: pre-auth, claim assembly, submission and the denial loop. The payer adapter (TPA / PM-JAY /
@@ -118,6 +120,8 @@ class InsuranceService(
   private val codingAssignmentRepository: com.squamed.core.him.repository.CodingAssignmentRepository,
   // Settlement posts the payer's share against the invoice as an insurance payment.
   private val billingService: BillingService,
+  // Cross-domain read of the admission package owned by ipd (IDs/API only, no ipd edits).
+  private val jdbcTemplate: org.springframework.jdbc.core.JdbcTemplate,
 ) {
   companion object {
     private val PAYER_TYPES =
@@ -207,12 +211,17 @@ class InsuranceService(
     encounterId: UUID?,
     requestedAmount: BigDecimal,
     actorId: UUID?,
+    admissionId: UUID? = null,
   ): PreauthView {
     require(requestedAmount.signum() > 0) { "INSURANCE_PREAUTH_AMOUNT_INVALID" }
     val policy = policyRepository.findByIdAndHospitalId(policyId, hospitalId) ?: throw IllegalArgumentException("INSURANCE_POLICY_NOT_FOUND")
     require(isCovered(policy)) { "INSURANCE_POLICY_NOT_ACTIVE" }
     val remaining = remainingCoverage(policy)
     require(requestedAmount <= remaining) { "INSURANCE_PREAUTH_EXCEEDS_COVERAGE" }
+    if (admissionId != null) {
+      val admission = admission(admissionId, hospitalId)
+      require(admission["patientId"] == policy.patientId) { "INSURANCE_PREAUTH_ADMISSION_PATIENT_MISMATCH" }
+    }
     val preauth =
       preauthRepository.save(
         Preauth(
@@ -220,10 +229,18 @@ class InsuranceService(
           policyId = policyId,
           patientId = policy.patientId,
           encounterId = encounterId,
+          admissionId = admissionId,
           requestedAmount = requestedAmount,
         ).also { it.createdBy = actorId },
       )
-    publish("insurance.preauth_requested", hospitalId, "Preauth", preauth.id, actorId, mapOf("requestedAmount" to requestedAmount))
+    publish(
+      "insurance.preauth_requested",
+      hospitalId,
+      "Preauth",
+      preauth.id,
+      actorId,
+      mapOf("requestedAmount" to requestedAmount, "admissionId" to admissionId),
+    )
     return view(preauth)
   }
 
@@ -296,6 +313,8 @@ class InsuranceService(
     invoiceId: UUID,
     actorId: UUID?,
     encounterId: UUID? = null,
+    admissionId: UUID? = null,
+    icdCodesOverride: String? = null,
   ): ClaimView {
     val policy = policyRepository.findByIdAndHospitalId(policyId, hospitalId) ?: throw IllegalArgumentException("INSURANCE_POLICY_NOT_FOUND")
     require(isCovered(policy)) { "INSURANCE_POLICY_NOT_ACTIVE" }
@@ -303,6 +322,10 @@ class InsuranceService(
     require(invoice.hospitalId == hospitalId) { "INSURANCE_INVOICE_NOT_FOUND" }
     require(invoice.patientId == policy.patientId) { "INSURANCE_INVOICE_PATIENT_MISMATCH" }
     require(claimRepository.findByInvoiceId(invoiceId) == null) { "INSURANCE_CLAIM_ALREADY_EXISTS" }
+    if (admissionId != null) {
+      val admission = admission(admissionId, hospitalId)
+      require(admission["patientId"] == policy.patientId) { "INSURANCE_CLAIM_ADMISSION_PATIENT_MISMATCH" }
+    }
     val lines = invoiceLineRepository.findByInvoiceId(invoiceId)
     require(lines.isNotEmpty()) { "INSURANCE_INVOICE_EMPTY" }
     // H2.1: a claim built on a named encounter must carry that encounter's coding, or it is refused.
@@ -312,7 +335,7 @@ class InsuranceService(
           codingAssignmentRepository.findByEncounterId(id)
             ?: throw IllegalStateException("CLAIM_CODING_REQUIRED")
         assignment.icdCodes
-      }
+      } ?: icdCodesOverride?.trim()?.ifBlank { null } ?: admissionId?.let { dischargeIcdCodes(it) }
     val total = lines.fold(BigDecimal.ZERO) { acc, line -> acc + line.totalInr }
     // H2.2: predict the denial before the payer does, from the facts the desk can still fix.
     val risk = denialRisk(hospitalId, policy, icdCodes, total)
@@ -324,6 +347,7 @@ class InsuranceService(
           patientId = policy.patientId,
           payerId = policy.payerId,
           invoiceId = invoiceId,
+          admissionId = admissionId,
           claimNumber =
             "CLM-" +
               UUID
@@ -396,6 +420,7 @@ class InsuranceService(
             code = denialCode!!.take(40),
             reason = denialReason!!.take(400),
             hospitalId = hospitalId,
+            invoiceId = claim.invoiceId,
             priority = "HIGH",
           ).also {
             it.createdBy = actorId
@@ -580,6 +605,7 @@ class InsuranceService(
       reason = preauth.reason,
       requestedAt = preauth.requestedAt,
       decidedAt = preauth.decidedAt,
+      admissionId = preauth.admissionId,
     )
 
   /**
@@ -664,5 +690,151 @@ class InsuranceService(
       history = historyRepository.findByClaimIdOrderByChangedAtAsc(claim.id!!).map { "${it.status}${it.note?.let { note -> ": $note" } ?: ""}" },
       denials = denialRepository.findByClaimIdOrderByCreatedAtDesc(claim.id!!).map { "${it.code} - ${it.reason}" },
       policyId = claim.policyId,
+      admissionId = claim.admissionId,
     )
+
+  // -- admission linkage (read-only against ipd tables; admission package is owned by ipd) ------
+
+  private fun admission(
+    admissionId: UUID,
+    hospitalId: UUID,
+  ): Map<String, Any?> {
+    val rows =
+      jdbcTemplate.queryForList(
+        "select id, hospital_id, patient_id, status, admission_type, bed_id, ward_id, attending_doctor_id, admitted_at, discharged_at " +
+          "from ipd.admission where id = ? and hospital_id = ?",
+        admissionId,
+        hospitalId,
+      )
+    val row = rows.firstOrNull() ?: throw IllegalArgumentException("INSURANCE_ADMISSION_NOT_FOUND")
+    return mapOf(
+      "id" to row["id"],
+      "hospitalId" to row["hospital_id"],
+      "patientId" to row["patient_id"],
+      "status" to row["status"],
+      "admissionType" to row["admission_type"],
+      "bedId" to row["bed_id"],
+      "wardId" to row["ward_id"],
+      "attendingDoctorId" to row["attending_doctor_id"],
+      "admittedAt" to row["admitted_at"],
+      "dischargedAt" to row["discharged_at"],
+    )
+  }
+
+  private fun dischargeIcdCodes(admissionId: UUID): String? =
+    jdbcTemplate
+      .queryForList(
+        "select icd_codes from ipd.discharge_summary where admission_id = ? order by created_at desc limit 1",
+        admissionId,
+      ).firstOrNull()
+      ?.get("icd_codes")
+      ?.toString()
+      ?.trim()
+      ?.ifBlank { null }
+
+  @Transactional(readOnly = true)
+  fun admissions(hospitalId: UUID): List<Map<String, Any?>> =
+    jdbcTemplate
+      .queryForList(
+        "select a.id, a.patient_id, a.admission_type, a.status, a.bed_id, a.ward_id, a.attending_doctor_id, " +
+          "a.admitted_at, a.discharged_at, p.mrn, " +
+          "trim(coalesce(p.first_name, '') || ' ' || coalesce(p.last_name, '')) as patient_name " +
+          "from ipd.admission a left join patient.patient_record p on p.id = a.patient_id " +
+          "where a.hospital_id = ? order by a.admitted_at desc nulls last limit 200",
+        hospitalId,
+      ).map { row ->
+        mapOf(
+          "id" to row["id"],
+          "patientId" to row["patient_id"],
+          "patientName" to row["patient_name"],
+          "mrn" to row["mrn"],
+          "admissionType" to row["admission_type"],
+          "status" to row["status"],
+          "bedId" to row["bed_id"],
+          "wardId" to row["ward_id"],
+          "attendingDoctorId" to row["attending_doctor_id"],
+          "admittedAt" to row["admitted_at"],
+          "dischargedAt" to row["discharged_at"],
+        )
+      }
+
+  @Transactional(readOnly = true)
+  fun dischargePacket(
+    hospitalId: UUID,
+    admissionId: UUID,
+  ): Map<String, Any?> {
+    val admission = admission(admissionId, hospitalId)
+    val patientId = admission["patientId"] as UUID
+    val summary =
+      jdbcTemplate
+        .queryForList("select * from ipd.discharge_summary where admission_id = ? order by created_at desc limit 1", admissionId)
+        .firstOrNull()
+    val checklist =
+      jdbcTemplate
+        .queryForList("select * from ipd.discharge_checklist where admission_id = ? limit 1", admissionId)
+        .firstOrNull()
+    val invoices =
+      invoiceRepository.findByPatientId(hospitalId, patientId).filter { it.status != "cancelled" }.sortedByDescending { it.issuedAt }
+    val preauths = preauthRepository.findByHospitalIdOrderByRequestedAtDesc(hospitalId).filter { it.patientId == patientId }
+    val claims = claimRepository.findByHospitalIdOrderByCreatedAtDesc(hospitalId).filter { it.patientId == patientId }
+    val selectedInvoice = invoices.firstOrNull()
+    val icdCodes =
+      summary
+        ?.get("icd_codes")
+        ?.toString()
+        ?.trim()
+        ?.ifBlank { null }
+    val approvedPreauth = preauths.filter { it.status == "APPROVED" }
+    val readiness =
+      mapOf(
+        "hasAdmission" to true,
+        "hasDischargeSummary" to (summary != null),
+        "dischargeSummarySigned" to (summary?.get("status")?.toString() == "SIGNED" || summary?.get("signed_at") != null),
+        "hasIcdCodes" to (icdCodes != null),
+        "hasFinalBill" to (selectedInvoice != null),
+        "finalBillVerified" to (checklist?.get("final_bill_verified") == true),
+        "hasApprovedPreauth" to approvedPreauth.isNotEmpty(),
+        "readyForClaim" to (selectedInvoice != null && summary != null),
+      )
+    return mapOf(
+      "admission" to admission,
+      "dischargeSummary" to summary,
+      "checklist" to checklist,
+      "icdCodes" to (icdCodes?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() } ?: emptyList<String>()),
+      "invoices" to
+        invoices.map {
+          mapOf(
+            "id" to it.id,
+            "invoiceNumber" to it.invoiceNumber,
+            "totalInr" to it.totalInr,
+            "amountDueInr" to it.amountDueInr,
+            "status" to it.status,
+            "issuedAt" to it.issuedAt,
+          )
+        },
+      "preauths" to preauths.map(::view),
+      "claims" to claims.map { mapOf("id" to it.id, "claimNumber" to it.claimNumber, "status" to it.status, "totalAmount" to it.totalAmount) },
+      "readiness" to readiness,
+    )
+  }
+
+  @Transactional
+  fun assembleFromAdmission(
+    hospitalId: UUID,
+    admissionId: UUID,
+    policyId: UUID,
+    invoiceId: UUID?,
+    actorId: UUID?,
+  ): ClaimView {
+    val admission = admission(admissionId, hospitalId)
+    val patientId = admission["patientId"] as UUID
+    val resolvedInvoiceId =
+      invoiceId ?: invoiceRepository
+        .findByPatientId(hospitalId, patientId)
+        .filter { it.status != "cancelled" }
+        .maxByOrNull { it.issuedAt }
+        ?.id
+        ?: throw IllegalArgumentException("INSURANCE_INVOICE_NOT_FOUND")
+    return assemble(hospitalId, policyId, resolvedInvoiceId, actorId, null, admissionId, dischargeIcdCodes(admissionId))
+  }
 }

@@ -27,6 +27,8 @@ import { useApi } from '@/lib/use-api';
 import { Can } from '@/components/can';
 import { DoctorPicker } from '@/components/doctor-picker';
 import { OtEquipmentPanel } from './OtEquipmentPanel';
+import { OpdSchedulingPanel } from './OpdSchedulingPanel';
+import { ExternalReferralPanel } from '../reception/external-referral-panel';
 
 interface Appointment {
   id: string | null;
@@ -189,6 +191,7 @@ function PatientPicker({ apiFetch, value, onSelect }: PatientPickerProps) {
 }
 
 interface AppointmentForm {
+  departmentId: string;
   doctorId: string;
   appointmentType: string;
   date: string;
@@ -199,6 +202,7 @@ interface AppointmentForm {
 }
 
 const initialForm: AppointmentForm = {
+  departmentId: '',
   doctorId: '',
   appointmentType: 'consultation',
   date: '',
@@ -238,6 +242,25 @@ export default function AppointmentsPage() {
   const [rescheduleSlotId, setRescheduleSlotId] = useState('');
   const [rescheduleSlotsLoading, setRescheduleSlotsLoading] = useState(false);
   const [rescheduleSubmitting, setRescheduleSubmitting] = useState(false);
+  const [departments, setDepartments] = useState<Array<{ id: string; name: string }>>([]);
+
+  useEffect(() => {
+    if (!isReady) return;
+    let cancelled = false;
+    apiFetch<{ departments?: Array<{ id: string; name: string }> }>('/schedules/opd/options')
+      .then((data) => {
+        if (!cancelled) {
+          const list = data?.departments;
+          setDepartments(Array.isArray(list) ? list : []);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setDepartments([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [apiFetch, isReady]);
 
   const loadAppointments = useCallback(async () => {
     setLoading(true);
@@ -376,6 +399,7 @@ export default function AppointmentsPage() {
               {
                 slotId: slot.id,
                 patientId: selectedPatient.id,
+                departmentId: form.departmentId || undefined,
                 appointmentType: form.appointmentType,
                 reason: form.reason,
                 priority: form.priority,
@@ -384,6 +408,7 @@ export default function AppointmentsPage() {
             : {
                 patientId: selectedPatient.id,
                 doctorId: form.doctorId.trim(),
+                departmentId: form.departmentId || undefined,
                 appointmentType: form.appointmentType,
                 scheduledStart: localStart.toISOString(),
                 scheduledEnd: new Date(localStart.getTime() + durationMinutes * 60_000).toISOString(),
@@ -568,6 +593,18 @@ export default function AppointmentsPage() {
           <Stack gap={12}>
             {error ? <StatusIndicator tone="critical" label={error} /> : null}
             <PatientPicker apiFetch={apiFetch} value={selectedPatient} onSelect={setSelectedPatient} />
+            <Select
+              label="Department"
+              value={form.departmentId}
+              onChange={(e) => setForm({ ...form, departmentId: e.target.value })}
+            >
+              <option value="">Any department</option>
+              {departments.map((dept) => (
+                <option key={dept.id} value={dept.id}>
+                  {dept.name}
+                </option>
+              ))}
+            </Select>
             <DoctorPicker
               apiFetch={apiFetch}
               label={t('Doctor')}
@@ -732,6 +769,16 @@ export default function AppointmentsPage() {
         ) : null}
       </Modal>
 
+      <div style={{ marginTop: 16 }}>
+        <Can anyOf="scheduling:read:opd">
+          <OpdSchedulingPanel apiFetch={apiFetch} />
+        </Can>
+      </div>
+      <div style={{ marginTop: 16 }}>
+        <Can anyOf="reception:read:referral">
+          <ExternalReferralPanel apiFetch={apiFetch} />
+        </Can>
+      </div>
       <div style={{ marginTop: 16 }}>
         <OtEquipmentPanel apiFetch={apiFetch} />
       </div>

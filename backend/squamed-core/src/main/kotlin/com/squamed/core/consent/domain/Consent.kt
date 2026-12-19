@@ -58,6 +58,24 @@ class Consent(
   var signatureMethod: String? = null,
   @Column(name = "signature_hash", length = 128)
   var signatureHash: String? = null,
+  @Column(name = "witness_id_type", length = 40)
+  var witnessIdType: String? = null,
+  @Column(name = "witness_id_number", length = 80)
+  var witnessIdNumber: String? = null,
+  @Column(name = "witness_photo_data", columnDefinition = "text")
+  var witnessPhotoData: String? = null,
+  @Column(name = "witness_photo_hash", length = 128)
+  var witnessPhotoHash: String? = null,
+  @Column(name = "statutory_form_code", length = 60)
+  var statutoryFormCode: String? = null,
+  @Column(name = "procedure_code", length = 60)
+  var procedureCode: String? = null,
+  @Column(name = "procedure_name", length = 200)
+  var procedureName: String? = null,
+  @Column(name = "print_count", nullable = false)
+  var printCount: Int = 0,
+  @Column(name = "last_printed_at")
+  var lastPrintedAt: Instant? = null,
 ) : BaseEntity() {
   companion object {
     val PURPOSES: Set<String> = setOf("treatment", "data_sharing", "communications")

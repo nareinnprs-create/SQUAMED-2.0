@@ -30,9 +30,12 @@ import com.squamed.core.hr.domain.TrainingProgram
 import com.squamed.core.hr.repository.AppraisalRepository
 import com.squamed.core.hr.repository.AttendanceRepository
 import com.squamed.core.hr.repository.BiometricPunchRepository
+import com.squamed.core.hr.repository.EmployeeStatutoryProfileRepository
 import com.squamed.core.hr.repository.PayrollLineRepository
 import com.squamed.core.hr.repository.PayrollRunRepository
 import com.squamed.core.hr.repository.PrivilegeRepository
+import com.squamed.core.hr.repository.ProfessionalTaxSlabRepository
+import com.squamed.core.hr.repository.ShiftRepository
 import com.squamed.core.hr.repository.StatutorySettingRepository
 import com.squamed.core.hr.repository.TrainingAssignmentRepository
 import com.squamed.core.hr.repository.TrainingProgramRepository
@@ -60,6 +63,9 @@ class HrDepthService(
   private val trainingAssignmentRepository: TrainingAssignmentRepository,
   private val appraisalRepository: AppraisalRepository,
   private val employeeRepository: EmployeeRepository,
+  private val statutoryProfileRepository: EmployeeStatutoryProfileRepository,
+  private val professionalTaxSlabRepository: ProfessionalTaxSlabRepository,
+  private val shiftRepository: ShiftRepository,
 ) {
   private fun requireEmployee(
     hospitalId: UUID,
@@ -94,18 +100,13 @@ class HrDepthService(
         ?.trim()
         ?.uppercase()
         ?.ifEmpty { null } ?: "DEFAULT"
-    val existing = statutorySettingRepository.findFirstByHospitalIdAndActiveTrueOrderByEffectiveFromDesc(hospitalId)
+    val existing = statutorySettingRepository.findFirstByHospitalIdAndStateAndActiveTrueOrderByEffectiveFromDesc(hospitalId, state)
     val base =
-      if (existing != null && existing.state == state) {
+      if (existing != null) {
         existing
       } else {
         StatutorySetting(hospitalId = hospitalId, state = state).also { it.createdBy = actorId }
       }
-    if (existing != null && existing.id != base.id) {
-      existing.active = false
-      existing.updatedBy = actorId
-      statutorySettingRepository.save(existing)
-    }
     dto.pfRate?.let { base.pfRate = it }
     dto.pfWageCeiling?.let { base.pfWageCeiling = it }
     dto.esiRateEmployee?.let { base.esiRateEmployee = it }
@@ -160,6 +161,7 @@ class HrDepthService(
         ?: StatutorySetting(hospitalId = hospitalId, state = "DEFAULT")
     val employees = employeeRepository.findAll().filter { it.hospitalId == hospitalId && it.isActive }.sortedBy { it.code }
     if (employees.isEmpty()) throw IllegalArgumentException("NO_ACTIVE_EMPLOYEES")
+    val profiles = statutoryProfileRepository.findByHospitalId(hospitalId).associateBy { it.employeeId }
     val attendanceByEmployee = mutableMapOf<UUID, Int>()
     var day = dto.periodStart
     while (!day.isAfter(dto.periodEnd)) {
@@ -184,32 +186,72 @@ class HrDepthService(
     var totalNet = BigDecimal.ZERO
     employees.forEach { employee ->
       val designation = (employee.designation ?: "").uppercase()
+      val profile = profiles[employee.id]
+      val state =
+        profile
+          ?.state
+          ?.trim()
+          ?.uppercase()
+          ?.ifEmpty { null } ?: "DEFAULT"
+      val effectiveSetting = settingFor(hospitalId, state, setting)
       val basic =
         when {
-          designation.contains("CONSULTANT") || designation.contains("DOCTOR") || designation.contains("SURGEON") -> BigDecimal("80000.00")
-          designation.contains("NURSE") -> BigDecimal("35000.00")
-          designation.contains("TECHNICIAN") || designation.contains("PHARMACIST") -> BigDecimal("30000.00")
-          else -> BigDecimal("25000.00")
+          designation.contains("CONSULTANT") ||
+            designation.contains("DOCTOR") ||
+            designation.contains("SURGEON") ||
+            designation.contains("RMO") -> {
+            BigDecimal("80000.00")
+          }
+
+          designation.contains("NURSE") -> {
+            BigDecimal("35000.00")
+          }
+
+          designation.contains("TECHNICIAN") ||
+            designation.contains("PHARMACIST") ||
+            designation.contains("PHLEBOTOMIST") -> {
+            BigDecimal("30000.00")
+          }
+
+          else -> {
+            BigDecimal("25000.00")
+          }
         }
       val allowances = scale2(basic.multiply(BigDecimal("0.20")))
       val gross = scale2(basic.add(allowances))
-      val pfWage = basic.min(setting.pfWageCeiling)
-      val pfEmployee = scale2(pfWage.multiply(setting.pfRate).divide(BigDecimal("100"), 4, RoundingMode.HALF_UP))
+      val pfApplicable = profile?.pfExempt != true && profile?.pfMember != false
+      val pfWage = basic.min(effectiveSetting.pfWageCeiling)
+      val pfEmployee =
+        if (pfApplicable) {
+          scale2(pfWage.multiply(effectiveSetting.pfRate).divide(BigDecimal("100"), 4, RoundingMode.HALF_UP))
+        } else {
+          BigDecimal("0.00")
+        }
       val pfEmployer = pfEmployee
+      val esiApplicable = profile?.esiEligible != false && gross <= effectiveSetting.esiWageLimit
       val esiEmployee =
-        if (gross <= setting.esiWageLimit) {
-          scale2(gross.multiply(setting.esiRateEmployee).divide(BigDecimal("100"), 4, RoundingMode.HALF_UP))
+        if (esiApplicable) {
+          scale2(gross.multiply(effectiveSetting.esiRateEmployee).divide(BigDecimal("100"), 4, RoundingMode.HALF_UP))
         } else {
           BigDecimal("0.00")
         }
       val esiEmployer =
-        if (gross <= setting.esiWageLimit) {
-          scale2(gross.multiply(setting.esiRateEmployer).divide(BigDecimal("100"), 4, RoundingMode.HALF_UP))
+        if (esiApplicable) {
+          scale2(gross.multiply(effectiveSetting.esiRateEmployer).divide(BigDecimal("100"), 4, RoundingMode.HALF_UP))
         } else {
           BigDecimal("0.00")
         }
-      val pt = if (gross >= setting.ptThreshold) setting.ptAmount else BigDecimal("0.00")
-      val tds = BigDecimal.ZERO.setScale(2)
+      val slabs =
+        professionalTaxSlabRepository
+          .findByHospitalIdAndStateIgnoreCaseAndActiveTrueOrderByMinAmountAsc(hospitalId, state)
+          .ifEmpty { professionalTaxSlabRepository.findByHospitalIdIsNullAndStateIgnoreCaseAndActiveTrueOrderByMinAmountAsc(state) }
+      val pt = HrStatutoryMath.ptFor(slabs, employee.gender, gross, effectiveSetting)
+      val tds =
+        if (profile?.tds194jApplicable == true && gross >= BigDecimal("30000.00")) {
+          HrStatutoryMath.tds194j(gross, profile?.pan, profile?.tdsRate)
+        } else {
+          BigDecimal("0.00")
+        }
       val other = BigDecimal.ZERO.setScale(2)
       val deductions =
         scale2(
@@ -253,6 +295,15 @@ class HrDepthService(
     val saved = payrollRunRepository.save(run)
     return PayrollRunView.from(saved, lineViews(saved.id!!, hospitalId))
   }
+
+  private fun settingFor(
+    hospitalId: UUID,
+    state: String,
+    fallback: StatutorySetting,
+  ): StatutorySetting =
+    statutorySettingRepository.findFirstByHospitalIdAndStateAndActiveTrueOrderByEffectiveFromDesc(hospitalId, state)
+      ?: statutorySettingRepository.findFirstByHospitalIdAndStateAndActiveTrueOrderByEffectiveFromDesc(hospitalId, "DEFAULT")
+      ?: fallback
 
   @Transactional
   fun approvePayrollRun(
@@ -374,6 +425,13 @@ class HrDepthService(
       if (existingOut == null || punchedAt.isAfter(existingOut)) attendance.checkOutAt = punchedAt
     }
     if (attendance.status == "ABSENT") attendance.status = "PRESENT"
+    if (attendance.rosterId == null) {
+      shiftRepository.findFirstByHospitalIdAndEmployeeIdAndShiftDate(hospitalId, dto.employeeId, workDate)?.let { shift ->
+        attendance.rosterId = shift.rosterId
+        attendance.shiftId = shift.id
+        if (attendance.wardId == null) attendance.wardId = shift.wardId
+      }
+    }
     attendance.updatedBy = actorId
     val savedAttendance = attendanceRepository.save(attendance)
     val saved =

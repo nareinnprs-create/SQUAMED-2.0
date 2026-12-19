@@ -120,6 +120,8 @@ interface BankStatementLineRepository : JpaRepository<BankStatementLine, UUID> {
     hospitalId: UUID,
     bankAccountId: UUID,
   ): List<BankStatementLine>
+
+  fun findByHospitalIdOrderByStatementDateAsc(hospitalId: UUID): List<BankStatementLine>
 }
 
 interface FixedAssetRepository : JpaRepository<FixedAsset, UUID> {

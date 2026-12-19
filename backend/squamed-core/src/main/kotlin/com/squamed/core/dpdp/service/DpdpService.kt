@@ -20,6 +20,8 @@ data class DpdpRequestCreateDto(
   val note: String? = null,
   /** For CORRECTION: fields to update (phone, email, addressLine1, addressLine2, firstName, lastName). */
   val details: JsonNode? = null,
+  /** STAFF | PORTAL */
+  val channel: String? = null,
 )
 
 data class DpdpRequestView(
@@ -34,6 +36,8 @@ data class DpdpRequestView(
   val dueAt: Instant? = null,
   val resolutionNote: String? = null,
   val details: JsonNode? = null,
+  val responsePayload: JsonNode? = null,
+  val channel: String? = "STAFF",
 ) {
   companion object {
     fun from(e: DpdpRequest) =
@@ -49,6 +53,8 @@ data class DpdpRequestView(
         e.dueAt,
         e.resolutionNote,
         e.details,
+        e.responsePayload,
+        e.channel,
       )
   }
 }
@@ -93,6 +99,7 @@ class DpdpService(
   private val encounterRepository: EncounterRepository,
   private val admissionRepository: AdmissionRepository,
   private val consentRepository: ConsentRepository,
+  private val objectMapper: com.fasterxml.jackson.databind.ObjectMapper,
 ) {
   @Transactional
   fun raise(
@@ -111,6 +118,11 @@ class DpdpService(
         note = dto.note,
         dueAt = Instant.now().plus(Duration.ofDays(30)),
         details = dto.details,
+        channel =
+          dto.channel
+            ?.trim()
+            ?.uppercase()
+            ?.ifEmpty { null } ?: "STAFF",
       ).also { it.createdBy = actorId }
     return DpdpRequestView.from(requestRepository.save(saved))
   }
@@ -223,6 +235,7 @@ class DpdpService(
     request.status = "FULFILLED"
     request.fulfilledAt = Instant.now()
     request.resolutionNote = request.note
+    request.responsePayload = objectMapper.valueToTree(data)
     request.updatedBy = actorId
     return DpdpFulfilResult(DpdpRequestView.from(requestRepository.save(request)), data)
   }

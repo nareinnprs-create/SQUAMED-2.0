@@ -17,6 +17,16 @@ interface StatutorySettingRepository : JpaRepository<StatutorySetting, UUID> {
 
   fun findFirstByHospitalIdAndActiveTrueOrderByEffectiveFromDesc(hospitalId: UUID): StatutorySetting?
 
+  fun findFirstByHospitalIdAndStateAndActiveTrueOrderByEffectiveFromDesc(
+    hospitalId: UUID,
+    state: String,
+  ): StatutorySetting?
+
+  fun findByHospitalIdAndStateAndActiveTrueOrderByEffectiveFromDesc(
+    hospitalId: UUID,
+    state: String,
+  ): List<StatutorySetting>
+
   fun findByIdAndHospitalId(
     id: UUID,
     hospitalId: UUID,

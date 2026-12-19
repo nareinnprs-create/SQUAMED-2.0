@@ -34,6 +34,12 @@ class PromptRedactor {
   private val email = Regex("[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}")
   private val mrn = Regex("\\bMQ-\\d{4}-\\d{4}\\b")
   private val qid = Regex("\\b\\d{11}\\b")
+
+  // Indian identifiers: Aadhaar (12 digits), ABHA (14-digit health id), PAN, +91 mobile.
+  private val aadhaar = Regex("\\b\\d{4}\\s?\\d{4}\\s?\\d{4}\\b")
+  private val abha = Regex("\\b\\d{2}-\\d{4}-\\d{4}-\\d{4}\\b")
+  private val pan = Regex("\\b[A-Z]{5}\\d{4}[A-Z]\\b")
+  private val indianMobile = Regex("(?<!\\d)(?:\\+?91[\\s-]?)?[6-9]\\d{9}(?!\\d)")
   private val phone = Regex("(?<!\\d)(?:\\+?974)?[\\s-]?\\d{8}(?!\\d)")
 
   // A UUID's first group is 8 hex characters, so ~2% of ids are 8 digits and match the phone rule.
@@ -49,7 +55,16 @@ class PromptRedactor {
         "\u0000ID${ids.size - 1}\u0000"
       }
     var hits = 0
-    listOf(email to "[EMAIL]", mrn to "[MRN]", qid to "[QID]", phone to "[PHONE]").forEach { (pattern, token) ->
+    listOf(
+      email to "[EMAIL]",
+      mrn to "[MRN]",
+      abha to "[ABHA]",
+      aadhaar to "[AADHAAR]",
+      pan to "[PAN]",
+      indianMobile to "[PHONE]",
+      qid to "[QID]",
+      phone to "[PHONE]",
+    ).forEach { (pattern, token) ->
       val found = pattern.findAll(out).count()
       if (found > 0) {
         hits += found
@@ -109,6 +124,9 @@ data class AiIncidentView(
   val reportedAt: Instant,
   val closedAt: Instant?,
   val resolution: String?,
+  val modelKey: String? = null,
+  val modelVersion: String? = null,
+  val outputId: UUID? = null,
 ) {
   companion object {
     fun from(entity: AiIncident) =
@@ -122,6 +140,9 @@ data class AiIncidentView(
         entity.reportedAt,
         entity.closedAt,
         entity.resolution,
+        entity.modelKey,
+        entity.modelVersion,
+        entity.outputId,
       )
   }
 }
@@ -282,6 +303,9 @@ class AiGovernanceService(
     summary: String,
     detail: String?,
     actorId: UUID?,
+    modelKey: String? = null,
+    modelVersion: String? = null,
+    outputId: UUID? = null,
   ): AiIncidentView {
     val cap = capability.lowercase()
     if (cap !in CAPABILITIES) throw IllegalArgumentException("AI_CAPABILITY_INVALID")
@@ -297,6 +321,9 @@ class AiGovernanceService(
           summary = summary.trim().take(300),
           detail = detail,
           reportedBy = actorId,
+          modelKey = modelKey?.trim()?.take(160),
+          modelVersion = modelVersion?.trim()?.take(60),
+          outputId = outputId,
         ).also { it.createdBy = actorId },
       )
     eventPublisher.publish(

@@ -38,6 +38,11 @@ interface MobileMeta {
   lowBandwidth?: Record<string, unknown>;
 }
 
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+}
+
 const CATEGORIES = ['all', 'appointments', 'results', 'billing', 'campaign_reminder'];
 const CHANNELS = ['sms', 'whatsapp', 'email', 'push', 'in_app'];
 
@@ -58,6 +63,7 @@ export default function PortalNotifications() {
   const [pushStatus, setPushStatus] = useState<PushStatus | null>(null);
   const [subscriptions, setSubscriptions] = useState<PushSubscriptionRow[]>([]);
   const [mobileMeta, setMobileMeta] = useState<MobileMeta | null>(null);
+  const [installEvent, setInstallEvent] = useState<BeforeInstallPromptEvent | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -85,6 +91,22 @@ export default function PortalNotifications() {
   useEffect(() => {
     if (isReady) void load();
   }, [isReady, load]);
+
+  useEffect(() => {
+    const handler = (event: Event) => {
+      event.preventDefault();
+      setInstallEvent(event as BeforeInstallPromptEvent);
+    };
+    window.addEventListener('beforeinstallprompt', handler);
+    return () => window.removeEventListener('beforeinstallprompt', handler);
+  }, []);
+
+  async function installApp() {
+    if (!installEvent) return;
+    await installEvent.prompt();
+    await installEvent.userChoice.catch(() => undefined);
+    setInstallEvent(null);
+  }
 
   async function markRead(id: string) {
     try {
@@ -141,12 +163,16 @@ export default function PortalNotifications() {
           applicationServerKey: urlBase64ToUint8Array(pushStatus.vapidPublicKey) as unknown as BufferSource,
         }));
       const json = subscription.toJSON();
+      const standalone = window.matchMedia?.('(display-mode: standalone)').matches ?? false;
       await apiFetch('/portal/push/subscribe', {
         method: 'POST',
         body: JSON.stringify({
           endpoint: json.endpoint,
           p256dh: json.keys?.p256dh ?? '',
           auth: json.keys?.auth ?? '',
+          platform: standalone ? 'pwa' : 'web',
+          deviceName: navigator.userAgent.slice(0, 120),
+          userAgent: navigator.userAgent.slice(0, 300),
         }),
       });
       setNotice(t('Push notifications enabled on this device.'));
@@ -276,7 +302,17 @@ export default function PortalNotifications() {
           <Button disabled={busy === 'push' || !pushStatus?.configured} onClick={() => void subscribePush()}>
             {busy === 'push' ? t('Enabling.') : t('Enable push on this device')}
           </Button>
+          {installEvent && (
+            <Button variant="outline" onClick={() => void installApp()}>
+              {t('Install app')}
+            </Button>
+          )}
         </div>
+        {mobileMeta?.offlineRoutes && mobileMeta.offlineRoutes.length > 0 && (
+          <p style={{ margin: '10px 0 0', fontSize: 12, color: 'var(--sq-fg-muted)' }}>
+            {t('Available offline')}: {mobileMeta.offlineRoutes.join(', ')}
+          </p>
+        )}
         {subscriptions.length > 0 && (
           <div style={{ marginTop: 12, display: 'grid', gap: 8 }}>
             {subscriptions.map((sub) => (

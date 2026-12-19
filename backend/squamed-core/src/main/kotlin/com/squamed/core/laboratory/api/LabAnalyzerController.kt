@@ -18,6 +18,23 @@ data class LabHl7InboundRequest(
   val hospitalId: UUID? = null,
 )
 
+data class LabAstmInboundRequest(
+  val raw: String,
+  val hospitalId: UUID? = null,
+)
+
+data class LabAnalyzerValidateRequest(
+  val raw: String,
+  val format: String? = null,
+  val hospitalId: UUID? = null,
+)
+
+data class LabAnalyzerSendRequest(
+  val orderId: UUID,
+  val messageType: String = "ORM",
+  val hospitalId: UUID? = null,
+)
+
 @RestController
 @RequestMapping("/api/v1/lab/analyzer")
 class LabAnalyzerController(
@@ -28,6 +45,12 @@ class LabAnalyzerController(
   @RequiresPermission("laboratory:read:lab")
   fun config(): ApiResponse<Map<String, Any?>> = ApiResponse.ok(labAnalyzerService.config())
 
+  @GetMapping("/status")
+  @RequiresPermission("laboratory:read:lab")
+  fun status(
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<Map<String, Any?>> = ApiResponse.ok(labAnalyzerService.status(tenantResolver.pin(principal, null)))
+
   @PostMapping("/hl7", "/messages")
   @RequiresPermission("laboratory:write:lab")
   fun receiveHl7(
@@ -37,6 +60,50 @@ class LabAnalyzerController(
     ApiResponse.ok(
       labAnalyzerService.receiveHl7(
         raw = dto.raw,
+        hospitalId = tenantResolver.pin(principal, dto.hospitalId),
+        actorId = principal.userId,
+      ),
+    )
+
+  @PostMapping("/astm")
+  @RequiresPermission("laboratory:write:lab")
+  fun receiveAstm(
+    @RequestBody dto: LabAstmInboundRequest,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<Map<String, Any?>> =
+    ApiResponse.ok(
+      labAnalyzerService.receiveAstm(
+        raw = dto.raw,
+        hospitalId = tenantResolver.pin(principal, dto.hospitalId),
+        actorId = principal.userId,
+      ),
+    )
+
+  @PostMapping("/validate")
+  @RequiresPermission("laboratory:read:lab")
+  fun validate(
+    @RequestBody dto: LabAnalyzerValidateRequest,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<Map<String, Any?>> =
+    ApiResponse.ok(
+      labAnalyzerService.validate(
+        raw = dto.raw,
+        format = dto.format,
+        hospitalId = tenantResolver.pin(principal, dto.hospitalId),
+        actorId = principal.userId,
+      ),
+    )
+
+  @PostMapping("/send")
+  @RequiresPermission("laboratory:manage:analyzer")
+  fun send(
+    @RequestBody dto: LabAnalyzerSendRequest,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<Map<String, Any?>> =
+    ApiResponse.ok(
+      labAnalyzerService.sendOutbound(
+        orderId = dto.orderId,
+        messageType = dto.messageType,
         hospitalId = tenantResolver.pin(principal, dto.hospitalId),
         actorId = principal.userId,
       ),

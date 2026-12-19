@@ -21,6 +21,7 @@ import { Can } from '@/components/can';
 import { PatientPicker, type PatientOption } from '@/components/patient-picker';
 
 type ApiFetch = <T>(p: string, o?: RequestInit) => Promise<T>;
+type Row = Record<string, unknown>;
 
 interface AbdmStatus {
   mode: string;
@@ -111,6 +112,14 @@ export function AbdmPanel({ apiFetch }: { apiFetch: ApiFetch }) {
   const [links, setLinks] = useState<AbhaLink[]>([]);
   const [consents, setConsents] = useState<Consent[]>([]);
   const [pushes, setPushes] = useState<Push[]>([]);
+  const [onboarding, setOnboarding] = useState<Row[]>([]);
+  const [onboardingStatus, setOnboardingStatus] = useState<Row | null>(null);
+  const [careLinks, setCareLinks] = useState<Row[]>([]);
+  const [exchanges, setExchanges] = useState<Row[]>([]);
+  const [onboardingForm, setOnboardingForm] = useState({ facilityName: '', hipId: '', notes: '' });
+  const [carePatient, setCarePatient] = useState<PatientOption | null>(null);
+  const [careEncounters, setCareEncounters] = useState<Array<{ id: string; label: string }>>([]);
+  const [careForm, setCareForm] = useState({ encounterId: '', linkType: 'OPD', display: '' });
   const [bundle, setBundle] = useState<string | null>(null);
   const [verifyResult, setVerifyResult] = useState<AbhaVerifyView | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -136,16 +145,24 @@ export function AbdmPanel({ apiFetch }: { apiFetch: ApiFetch }) {
 
   const load = useCallback(async () => {
     try {
-      const [statusRow, linkRows, consentRows, pushRows] = await Promise.all([
+      const [statusRow, linkRows, consentRows, pushRows, onbRows, onbStatus, ccRows, exRows] = await Promise.all([
         apiFetch<AbdmStatus>('/abdm/status').catch(() => null),
         apiFetch<AbhaLink[]>('/abdm/abha/links').catch(() => [] as AbhaLink[]),
         apiFetch<Consent[]>('/abdm/consents').catch(() => [] as Consent[]),
         apiFetch<Push[]>('/abdm/pushes').catch(() => [] as Push[]),
+        apiFetch<Row[]>('/abdm/onboarding').catch(() => [] as Row[]),
+        apiFetch<Row>('/abdm/onboarding/status').catch(() => null),
+        apiFetch<Row[]>('/abdm/care-context-links').catch(() => [] as Row[]),
+        apiFetch<Row[]>('/abdm/exchanges').catch(() => [] as Row[]),
       ]);
       setStatus(statusRow);
       setLinks(Array.isArray(linkRows) ? linkRows : []);
       setConsents(Array.isArray(consentRows) ? consentRows : []);
       setPushes(Array.isArray(pushRows) ? pushRows : []);
+      setOnboarding(Array.isArray(onbRows) ? onbRows : []);
+      setOnboardingStatus(onbStatus);
+      setCareLinks(Array.isArray(ccRows) ? ccRows : []);
+      setExchanges(Array.isArray(exRows) ? exRows : []);
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to load ABDM data');
@@ -248,6 +265,79 @@ export function AbdmPanel({ apiFetch }: { apiFetch: ApiFetch }) {
       const result = await apiFetch<Record<string, unknown>>(`/abdm/care-context/${id}`);
       setBundle(JSON.stringify(result, null, 2));
       setNotice('Care-context FHIR bundle loaded.');
+    });
+  }
+
+  async function createOnboarding() {
+    await run('onboarding-create', async () => {
+      await apiFetch('/abdm/onboarding', {
+        method: 'POST',
+        body: JSON.stringify({
+          facilityName: onboardingForm.facilityName.trim(),
+          hipId: onboardingForm.hipId.trim() || undefined,
+          notes: onboardingForm.notes.trim() || undefined,
+        }),
+      });
+      setOnboardingForm({ facilityName: '', hipId: '', notes: '' });
+      setNotice('ABDM facility onboarding draft created.');
+      await load();
+    });
+  }
+
+  async function submitOnboarding(id: string) {
+    await run(`onboarding-submit:${id}`, async () => {
+      const result = await apiFetch<Row>(`/abdm/onboarding/${id}/submit`, { method: 'POST', body: '{}' });
+      setNotice(`ABDM onboarding ${String(result.status ?? '')} - HFR ${String(result.hfrFacilityId ?? '-')}`);
+      await load();
+    });
+  }
+
+  async function selectCarePatient(patient: PatientOption | null) {
+    setCarePatient(patient);
+    setCareForm((current) => ({ ...current, encounterId: '' }));
+    setCareEncounters([]);
+    if (!patient) return;
+    try {
+      const context = await apiFetch<Row>(`/encounters/patient-context/${encodeURIComponent(patient.id)}`);
+      if (context?.openEncounterId) {
+        setCareEncounters([{ id: String(context.openEncounterId), label: `Open ${String(context.openEncounterType ?? 'encounter')}` }]);
+      }
+    } catch {
+      setCareEncounters([]);
+    }
+  }
+
+  async function linkCareContext() {
+    await run('care-link', async () => {
+      if (!carePatient) throw new Error('Select a patient first.');
+      await apiFetch('/abdm/care-context-links', {
+        method: 'POST',
+        body: JSON.stringify({
+          patientId: carePatient.id,
+          encounterId: careForm.encounterId || undefined,
+          linkType: careForm.linkType,
+          display: careForm.display.trim() || undefined,
+        }),
+      });
+      setNotice('Care context linked.');
+      setCareForm({ ...careForm, encounterId: '', display: '' });
+      await load();
+    });
+  }
+
+  async function unlinkCareContext(id: string) {
+    await run(`care-unlink:${id}`, async () => {
+      await apiFetch(`/abdm/care-context-links/${id}/unlink`, { method: 'POST', body: '{}' });
+      setNotice('Care context unlinked.');
+      await load();
+    });
+  }
+
+  async function retryExchange(id: string) {
+    await run(`exchange-retry:${id}`, async () => {
+      const result = await apiFetch<Row>(`/abdm/exchanges/${id}/retry`, { method: 'POST', body: '{}' });
+      setNotice(`Exchange retry: ${String(result.status ?? '')}`);
+      await load();
     });
   }
 
@@ -579,6 +669,197 @@ export function AbdmPanel({ apiFetch }: { apiFetch: ApiFetch }) {
           <pre style={{ margin: 0, maxHeight: 320, overflow: 'auto', fontSize: 12 }}>{bundle}</pre>
         </ContentPanel>
       ) : null}
+
+      <ContentPanel>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 10 }}>
+          <h2 style={{ margin: 0, fontSize: 16 }}>ABDM production onboarding (HFR / HIP)</h2>
+          <span style={{ fontSize: 12, color: 'var(--sq-fg-muted)' }}>
+            {onboardingStatus ? `onboarding ready: ${Boolean(onboardingStatus.onboardingReady) ? 'yes' : 'no'} · endpoint: ${String(onboardingStatus.onboardingEndpoint ?? 'sandbox')}` : 'status unavailable'}
+          </span>
+        </div>
+        <Can anyOf="abdm:manage:onboarding">
+          <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end', flexWrap: 'wrap', marginBottom: 12 }}>
+            <div style={{ width: 240 }}>
+              <Input label="Facility name" value={onboardingForm.facilityName} onChange={(e) => setOnboardingForm({ ...onboardingForm, facilityName: e.target.value })} />
+            </div>
+            <div style={{ width: 180 }}>
+              <Input label="HIP ID (optional)" value={onboardingForm.hipId} onChange={(e) => setOnboardingForm({ ...onboardingForm, hipId: e.target.value })} />
+            </div>
+            <div style={{ flex: 1, minWidth: 200 }}>
+              <Input label="Notes" value={onboardingForm.notes} onChange={(e) => setOnboardingForm({ ...onboardingForm, notes: e.target.value })} />
+            </div>
+            <Button loading={busy === 'onboarding-create'} disabled={!onboardingForm.facilityName.trim()} onClick={() => void createOnboarding()}>
+              Create onboarding draft
+            </Button>
+          </div>
+        </Can>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Facility</TableHead>
+              <TableHead>HFR facility ID</TableHead>
+              <TableHead>HIP ID</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead>Mode</TableHead>
+              <TableHead>Registration</TableHead>
+              <TableHead>Actions</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {onboarding.length === 0 ? (
+              <TableRow>
+                <TableCell>No onboarding records yet.</TableCell>
+              </TableRow>
+            ) : (
+              onboarding.map((row) => (
+                <TableRow key={String(row.id)}>
+                  <TableCell>{String(row.facilityName ?? '')}</TableCell>
+                  <TableCell>{String(row.hfrFacilityId ?? '-')}</TableCell>
+                  <TableCell>{String(row.hipId ?? '-')}</TableCell>
+                  <TableCell>{String(row.status ?? '')}</TableCell>
+                  <TableCell>{String(row.mode ?? '')}</TableCell>
+                  <TableCell>{String(row.registrationNo ?? '-')}</TableCell>
+                  <TableCell>
+                    <Can anyOf="abdm:manage:onboarding">
+                      {row.status !== 'REGISTERED' ? (
+                        <Button size="sm" loading={busy === `onboarding-submit:${String(row.id)}`} onClick={() => void submitOnboarding(String(row.id))}>
+                          Submit onboarding
+                        </Button>
+                      ) : null}
+                    </Can>
+                  </TableCell>
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </Table>
+      </ContentPanel>
+
+      <ContentPanel>
+        <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Care-context linking</h2>
+        <Can anyOf="abdm:write:abdm">
+          <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end', flexWrap: 'wrap', marginBottom: 12 }}>
+            <div style={{ width: 280 }}>
+              <PatientPicker apiFetch={apiFetch} label={t('Patient')} value={carePatient} onSelect={(p) => void selectCarePatient(p)} onClear={() => void selectCarePatient(null)} />
+            </div>
+            <div style={{ width: 220 }}>
+              <Select label="Encounter" value={careForm.encounterId} onChange={(e) => setCareForm({ ...careForm, encounterId: e.target.value })}>
+                <option value="">No encounter linked</option>
+                {careEncounters.map((enc) => (
+                  <option key={enc.id} value={enc.id}>
+                    {enc.label}
+                  </option>
+                ))}
+              </Select>
+            </div>
+            <div style={{ width: 150 }}>
+              <Select label="Link type" value={careForm.linkType} onChange={(e) => setCareForm({ ...careForm, linkType: e.target.value })}>
+                {['OPD', 'IPD', 'ED', 'LAB', 'DIAGNOSTIC', 'DISCHARGE', 'TELEMEDICINE', 'WELLNESS'].map((type) => (
+                  <option key={type} value={type}>
+                    {type}
+                  </option>
+                ))}
+              </Select>
+            </div>
+            <div style={{ width: 220 }}>
+              <Input label="Display label" value={careForm.display} onChange={(e) => setCareForm({ ...careForm, display: e.target.value })} />
+            </div>
+            <Button loading={busy === 'care-link'} disabled={!carePatient} onClick={() => void linkCareContext()}>
+              Link care context
+            </Button>
+          </div>
+        </Can>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Care context ID</TableHead>
+              <TableHead>Patient</TableHead>
+              <TableHead>Display</TableHead>
+              <TableHead>Type</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead>Mode</TableHead>
+              <TableHead>Linked</TableHead>
+              <TableHead />
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {careLinks.length === 0 ? (
+              <TableRow>
+                <TableCell>No care contexts linked yet.</TableCell>
+              </TableRow>
+            ) : (
+              careLinks.map((row) => (
+                <TableRow key={String(row.id)}>
+                  <TableCell>{String(row.careContextId ?? '')}</TableCell>
+                  <TableCell>{String(row.patientId ?? '').slice(0, 8)}</TableCell>
+                  <TableCell>{String(row.display ?? '')}</TableCell>
+                  <TableCell>{String(row.linkType ?? '')}</TableCell>
+                  <TableCell>{String(row.status ?? '')}</TableCell>
+                  <TableCell>{String(row.mode ?? '')}</TableCell>
+                  <TableCell>{row.linkedAt ? new Date(String(row.linkedAt)).toLocaleString() : '-'}</TableCell>
+                  <TableCell>
+                    <Can anyOf="abdm:write:abdm">
+                      {row.status === 'LINKED' ? (
+                        <Button size="sm" variant="outline" loading={busy === `care-unlink:${String(row.id)}`} onClick={() => void unlinkCareContext(String(row.id))}>
+                          Unlink
+                        </Button>
+                      ) : null}
+                    </Can>
+                  </TableCell>
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </Table>
+      </ContentPanel>
+
+      <ContentPanel>
+        <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Consent exchange connector log</h2>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>When</TableHead>
+              <TableHead>Direction</TableHead>
+              <TableHead>Action</TableHead>
+              <TableHead>Consent</TableHead>
+              <TableHead>Mode</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead>HTTP</TableHead>
+              <TableHead>Detail</TableHead>
+              <TableHead />
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {exchanges.length === 0 ? (
+              <TableRow>
+                <TableCell>No consent exchange records yet.</TableCell>
+              </TableRow>
+            ) : (
+              exchanges.map((row) => (
+                <TableRow key={String(row.id)}>
+                  <TableCell>{row.occurredAt ? new Date(String(row.occurredAt)).toLocaleString() : '-'}</TableCell>
+                  <TableCell>{String(row.direction ?? '')}</TableCell>
+                  <TableCell>{String(row.action ?? '')}</TableCell>
+                  <TableCell>{row.artefactId ? String(row.artefactId).slice(0, 8) : '-'}</TableCell>
+                  <TableCell>{String(row.mode ?? '')}</TableCell>
+                  <TableCell>{String(row.status ?? '')}</TableCell>
+                  <TableCell>{row.httpStatus != null ? String(row.httpStatus) : '-'}</TableCell>
+                  <TableCell>{String(row.responseDetail ?? '-')}</TableCell>
+                  <TableCell>
+                    <Can anyOf="abdm:write:abdm">
+                      {row.status === 'FAILED' ? (
+                        <Button size="sm" variant="outline" loading={busy === `exchange-retry:${String(row.id)}`} onClick={() => void retryExchange(String(row.id))}>
+                          Retry
+                        </Button>
+                      ) : null}
+                    </Can>
+                  </TableCell>
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </Table>
+      </ContentPanel>
 
       <ContentPanel>
         <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>HIU push log</h2>

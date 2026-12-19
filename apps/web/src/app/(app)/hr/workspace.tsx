@@ -6,10 +6,30 @@ import { Button, ContentPanel, Input, PageHeader, Select, Stack, StatusIndicator
 } from '@squamed/ui';
 import { Can } from '@/components/can';
 import { HrDepthPanel } from './HrDepthPanel';
+import { HrIndiaPanel } from './HrIndiaPanel';
 
 type Row = Record<string, unknown>;
-type Tab = 'roster' | 'schedule' | 'attendance' | 'leave' | 'credentials' | 'staff' | 'payroll' | 'biometric' | 'privileges' | 'training' | 'appraisals' | 'self';
+type Tab =
+  | 'roster'
+  | 'schedule'
+  | 'attendance'
+  | 'leave'
+  | 'credentials'
+  | 'staff'
+  | 'payroll'
+  | 'biometric'
+  | 'privileges'
+  | 'training'
+  | 'appraisals'
+  | 'self'
+  | 'organogram'
+  | 'consultants'
+  | 'credentialing'
+  | 'statutory'
+  | 'coverage'
+  | 'wellness';
 const DEPTH_TABS = new Set<Tab>(['payroll', 'biometric', 'privileges', 'training', 'appraisals', 'self']);
+const INDIA_TABS = new Set<Tab>(['organogram', 'consultants', 'credentialing', 'statutory', 'coverage', 'wellness']);
 
 const TABS: Array<{ id: Tab; label: string }> = [
   { id: 'roster', label: 'Roster & shifts' },
@@ -18,11 +38,17 @@ const TABS: Array<{ id: Tab; label: string }> = [
   { id: 'leave', label: 'Leave & balances' },
   { id: 'credentials', label: 'Credentials & expiry' },
   { id: 'staff', label: 'Staff directory' },
+  { id: 'organogram', label: 'Organogram & seats' },
+  { id: 'consultants', label: 'Visiting consultants' },
   { id: 'payroll', label: 'Payroll & statutory' },
+  { id: 'statutory', label: 'Statutory outputs, bank file & payslips' },
+  { id: 'credentialing', label: 'Credentialing enforcement' },
   { id: 'biometric', label: 'Biometric attendance' },
+  { id: 'coverage', label: 'Biometric devices & ward coverage' },
   { id: 'privileges', label: 'Credentialing & privileging' },
   { id: 'training', label: 'Training' },
   { id: 'appraisals', label: 'Appraisals' },
+  { id: 'wellness', label: 'Staff health, indemnity & exit' },
   { id: 'self', label: 'My self-service' },
 ];
 
@@ -190,6 +216,7 @@ export function HrWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Request
           </div>
 
           {DEPTH_TABS.has(tab) ? <HrDepthPanel apiFetch={apiFetch} tab={tab} employees={employees} /> : null}
+          {INDIA_TABS.has(tab) ? <HrIndiaPanel apiFetch={apiFetch} tab={tab} employees={employees} /> : null}
 
           {tab === 'roster' ? (
             <Stack gap={12}>

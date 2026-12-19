@@ -49,8 +49,26 @@ data class MfaVerifyDto(
   @field:NotBlank
   val mfaToken: String,
   @field:NotBlank
+  @field:Pattern(regexp = "^(\\d{6}|[A-Za-z0-9]{4}-[A-Za-z0-9]{4})$")
+  val code: String,
+)
+
+data class MfaEnrollBeginDto(
+  @field:NotBlank
+  val mfaToken: String,
+)
+
+data class MfaEnrollConfirmDto(
+  @field:NotBlank
+  val mfaToken: String,
+  @field:NotBlank
   @field:Pattern(regexp = "^\\d{6}$")
   val code: String,
+)
+
+data class MfaRecoveryCodesView(
+  val remaining: Int,
+  val codes: List<String>? = null,
 )
 
 data class RefreshDto(

@@ -18,4 +18,12 @@ class FormularyEntry(
   var isActive: Boolean = true,
   @Column(name = "notes", length = 400)
   var notes: String? = null,
+  @Column(name = "is_generic_substitute_allowed", nullable = false)
+  var isGenericSubstituteAllowed: Boolean = true,
+  @Column(name = "jan_aushadhi_available", nullable = false)
+  var janAushadhiAvailable: Boolean = false,
+  @Column(name = "substitution_requires_doctor_approval", nullable = false)
+  var substitutionRequiresDoctorApproval: Boolean = true,
+  @Column(name = "brand_preferred", length = 200)
+  var brandPreferred: String? = null,
 ) : BaseEntity()

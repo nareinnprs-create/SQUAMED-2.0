@@ -42,6 +42,8 @@ class AuthService(
   private val tokenBlacklistService: TokenBlacklistService,
   private val totpService: TotpService,
   private val deviceRegistryService: DeviceRegistryService,
+  private val recoveryCodeService: RecoveryCodeService,
+  private val securityPolicyService: IdentitySecurityPolicyService,
   @Value("\${squamed.security.jwt.refresh-token-ttl-days}") private val refreshTtlDays: Long,
 ) {
   data class RegisterRequest(
@@ -63,11 +65,13 @@ class AuthService(
     val mfaRequired: Boolean = false,
     val mfaToken: String? = null,
     val user: UserSummary? = null,
+    val message: String? = null,
   )
 
   enum class LoginStatus {
     SUCCESS,
     MFA_REQUIRED,
+    MFA_ENROLLMENT_REQUIRED,
     INVALID_CREDENTIALS,
     ACCOUNT_LOCKED,
     ACCOUNT_DISABLED,
@@ -172,12 +176,25 @@ class AuthService(
       Instant.now(),
     )
 
+    val userId = user.id ?: throw IllegalStateException("USER_ID_MISSING")
+    val effectiveHospital = resolveHospital(user, hospitalId)
     if (user.mfaEnabled) {
-      val mfaToken = jwtService.generateMfaToken(user.id ?: throw IllegalStateException("USER_ID_MISSING"))
-      return LoginResult(LoginStatus.MFA_REQUIRED, mfaRequired = true, mfaToken = mfaToken, userId = user.id)
+      val mfaToken = jwtService.generateMfaToken(userId)
+      return LoginResult(LoginStatus.MFA_REQUIRED, mfaRequired = true, mfaToken = mfaToken, userId = userId)
+    }
+    val roles = userRoleRepository.findByUserId(userId).mapNotNull { it.role.name }
+    if (securityPolicyService.mfaRequiredFor(effectiveHospital, roles)) {
+      val mfaToken = jwtService.generateMfaToken(userId)
+      return LoginResult(
+        LoginStatus.MFA_ENROLLMENT_REQUIRED,
+        mfaRequired = true,
+        mfaToken = mfaToken,
+        userId = userId,
+        message = "MFA_ENROLLMENT_REQUIRED",
+      )
     }
 
-    return completeLogin(user, ipAddress, userAgent, resolveHospital(user, hospitalId))
+    return completeLogin(user, ipAddress, userAgent, effectiveHospital)
   }
 
   @Transactional
@@ -191,10 +208,99 @@ class AuthService(
     val userId = jwtService.parseMfaToken(mfaToken) ?: return LoginResult(LoginStatus.INVALID_CREDENTIALS)
     val user = userRepository.findById(userId).orElse(null) ?: return LoginResult(LoginStatus.INVALID_CREDENTIALS)
     val secret = user.mfaSecret ?: return LoginResult(LoginStatus.INVALID_CREDENTIALS)
-    if (!totpService.validateCode(secret, code.trim())) {
+    val trimmed = code.trim()
+    val valid =
+      if (Regex("^\\d{6}$").matches(trimmed)) {
+        totpService.validateCode(secret, trimmed)
+      } else {
+        recoveryCodeService.consume(userId, trimmed)
+      }
+    if (!valid) {
       return LoginResult(LoginStatus.INVALID_CREDENTIALS)
     }
     return completeLogin(user, ipAddress, userAgent, resolveHospital(user, hospitalId))
+  }
+
+  @Transactional
+  fun completeMfaEnrollment(
+    mfaToken: String,
+    ipAddress: String?,
+    userAgent: String?,
+    hospitalId: UUID?,
+  ): LoginResult {
+    val userId = jwtService.parseMfaToken(mfaToken) ?: return LoginResult(LoginStatus.INVALID_CREDENTIALS)
+    val user = userRepository.findById(userId).orElse(null) ?: return LoginResult(LoginStatus.INVALID_CREDENTIALS)
+    if (!user.mfaEnabled) return LoginResult(LoginStatus.INVALID_CREDENTIALS)
+    return completeLogin(user, ipAddress, userAgent, resolveHospital(user, hospitalId))
+  }
+
+  /** SSO/LDAP/SCIM provisioning: find or create the external identity and mint a session. */
+  @Transactional
+  fun loginExternal(
+    email: String,
+    displayName: String?,
+    provider: String,
+    externalId: String?,
+    defaultRole: String?,
+    ipAddress: String?,
+    userAgent: String?,
+    hospitalId: UUID?,
+  ): LoginResult {
+    val normalizedEmail = email.trim().lowercase()
+    require(normalizedEmail.contains("@")) { "SSO_EMAIL_INVALID" }
+    var user = userRepository.findByEmailIgnoreCase(normalizedEmail).orElse(null)
+    if (user == null) {
+      val parts = (displayName?.trim().orEmpty().ifEmpty { normalizedEmail.substringBefore("@") }).split(" ", limit = 2)
+      user =
+        UserAccount(
+          email = normalizedEmail,
+          passwordHash = passwordEncoder.encode(UUID.randomUUID().toString()),
+          status = UserStatus.ACTIVE,
+          authProvider = provider.uppercase(),
+          externalId = externalId,
+        ).also { it.createdBy = null }
+      userRepository.save(user)
+      val userId = user.id ?: throw IllegalStateException("USER_ID_MISSING")
+      profileRepository.save(
+        UserProfile(
+          userId = userId,
+          firstName = parts.first().take(100),
+          lastName = (parts.getOrNull(1) ?: "User").take(100),
+          displayName = displayName?.take(200),
+        ),
+      )
+      defaultRole?.trim()?.takeIf { it.isNotEmpty() }?.let { roleName ->
+        roleRepository.findByName(roleName).ifPresent { role ->
+          userRoleRepository.save(UserRole(userId = userId, role = role, hospitalId = hospitalId))
+        }
+      }
+    } else {
+      user.authProvider = provider.uppercase()
+      if (externalId != null) user.externalId = externalId
+      if (user.status == UserStatus.PENDING) user.status = UserStatus.ACTIVE
+      userRepository.save(user)
+    }
+    val effectiveHospital = resolveHospital(user, hospitalId)
+    val userId = user.id ?: throw IllegalStateException("USER_ID_MISSING")
+    if (user.mfaEnabled) {
+      return LoginResult(
+        LoginStatus.MFA_REQUIRED,
+        mfaRequired = true,
+        mfaToken = jwtService.generateMfaToken(userId),
+        userId = userId,
+      )
+    }
+    val roles = userRoleRepository.findByUserId(userId).mapNotNull { it.role.name }
+    if (securityPolicyService.mfaRequiredFor(effectiveHospital, roles)) {
+      return LoginResult(
+        LoginStatus.MFA_ENROLLMENT_REQUIRED,
+        mfaRequired = true,
+        mfaToken = jwtService.generateMfaToken(userId),
+        userId = userId,
+        message = "MFA_ENROLLMENT_REQUIRED",
+      )
+    }
+    return completeLogin(user, ipAddress, userAgent, effectiveHospital)
   }
 
   @Transactional
@@ -276,6 +382,20 @@ class AuthService(
       return LoginResult(LoginStatus.ACCOUNT_DISABLED)
     }
     val userId = user.id ?: throw IllegalStateException("USER_ID_MISSING")
+    val maxSessions = securityPolicyService.effectivePolicy(hospitalId).maxActiveSessions
+    val activeSessions = sessionRepository.findByUserIdAndRevokedAtIsNull(userId)
+    val overflow = activeSessions.size - (maxSessions - 1)
+    if (overflow > 0) {
+      activeSessions.sortedBy { it.createdAt ?: Instant.EPOCH }.take(overflow).forEach { old ->
+        old.revokedAt = Instant.now()
+        sessionRepository.save(old)
+        tokenBlacklistService.revokeSession(
+          old.id ?: throw IllegalStateException("SESSION_ID_MISSING"),
+          old.refreshTokenHash,
+          Duration.ofDays(refreshTtlDays),
+        )
+      }
+    }
     val session =
       SessionRecord(
         userId = userId,

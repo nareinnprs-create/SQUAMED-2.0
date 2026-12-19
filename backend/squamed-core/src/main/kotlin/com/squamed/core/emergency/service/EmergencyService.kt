@@ -311,6 +311,6 @@ class EmergencyService(
   companion object {
     val ARRIVAL_MODES = setOf("walk_in", "ambulance", "transfer")
     val TRAUMA_PHASES = setOf("primary", "secondary", "tertiary", "completed")
-    val REGISTRATION_STATUSES = setOf("registered", "triaged", "in_treatment", "admitted", "discharged")
+    val REGISTRATION_STATUSES = setOf("registered", "triaged", "in_treatment", "admitted", "discharged", "brought_dead", "doa", "deceased")
   }
 }

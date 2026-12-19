@@ -24,6 +24,15 @@ import type { BadgeVariant, StatusTone } from '@squamed/ui';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 import { statusLabel } from '@/lib/labels';
 import { Can } from '@/components/can';
+import { StaffPicker, type StaffOption } from '@/components/staff-picker';
+import {
+  RadiologyAerbPanel,
+  RadiologyConnectorPanel,
+  RadiologyContrastPanel,
+  RadiologyCriticalPanel,
+  RadiologyReportPrintButton,
+  RadiologyTeleradPanel,
+} from './radiology-india-panels';
 
 type ApiFetch = <T>(path: string, options?: RequestInit) => Promise<T>;
 
@@ -31,8 +40,11 @@ const TABS = [
   'Radiologist worklist',
   'Modality worklist',
   'Critical findings',
+  'Critical communication',
+  'Contrast consent',
   'Dose tracking',
   'PACS / DICOM config',
+  'AERB & equipment',
   'Teleradiology',
 ];
 
@@ -70,6 +82,8 @@ interface RadOrder {
   orderedAt: string | null;
   study: StudyView | null;
   reports: ReportView[];
+  contrastRequired?: boolean;
+  contrastAgent?: string | null;
 }
 
 interface CriticalFinding {
@@ -284,6 +298,7 @@ export function RadiologyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
     dueAt: '',
     notes: '',
   });
+  const [assignee, setAssignee] = useState<StaffOption[]>([]);
   const [assignmentTarget, setAssignmentTarget] = useState<{ row: TeleradAssignment; next: string } | null>(null);
   const [assignmentNote, setAssignmentNote] = useState('');
 
@@ -709,15 +724,16 @@ export function RadiologyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
   // ---- Teleradiology ----
   const assignTeleradiology = () => {
     setError(null);
-    if (!assignOrderId || !assignForm.assignedTo.trim()) {
-      setError('Select an order and enter the assigned radiologist user ID.');
+    const assignedTo = assignForm.assignedTo || assignee[0]?.id || '';
+    if (!assignOrderId || !assignedTo.trim()) {
+      setError('Select an order and the assigned radiologist.');
       return;
     }
     setWorking('assign');
     void apiFetch(`/radiology/orders/${assignOrderId}/teleradiology/assignments`, {
       method: 'POST',
       body: JSON.stringify({
-        assignedTo: assignForm.assignedTo.trim(),
+        assignedTo: assignedTo.trim(),
         remoteOrganization: assignForm.remoteOrganization.trim() || undefined,
         dueAt: assignForm.dueAt ? new Date(assignForm.dueAt).toISOString() : undefined,
         notes: assignForm.notes.trim() || undefined,
@@ -725,6 +741,7 @@ export function RadiologyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
     })
       .then(async () => {
         setAssignForm({ assignedTo: '', remoteOrganization: '', dueAt: '', notes: '' });
+        setAssignee([]);
         setNotice({ tone: 'success', label: 'Teleradiology case assigned' });
         await loadAssignments();
       })
@@ -966,6 +983,7 @@ export function RadiologyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
                   <Button variant="secondary" onClick={openViewer} disabled={!selected.study || working === 'viewer'}>
                     Open in OHIF
                   </Button>
+                  <RadiologyReportPrintButton apiFetch={apiFetch} orderId={selected.id} />
                 </Stack>
 
                 {viewer &&
@@ -1148,6 +1166,12 @@ export function RadiologyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
         </ContentPanel>
       ) : null}
 
+      {tab === 'Critical communication' ? <RadiologyCriticalPanel apiFetch={apiFetch} onNotice={setNotice} /> : null}
+
+      {tab === 'Contrast consent' ? <RadiologyContrastPanel apiFetch={apiFetch} orders={orders} onNotice={setNotice} /> : null}
+
+      {tab === 'AERB & equipment' ? <RadiologyAerbPanel apiFetch={apiFetch} onNotice={setNotice} /> : null}
+
       {tab === 'Dose tracking' ? (
         <Stack gap={12}>
           <Can anyOf="radiology:record:dose">
@@ -1298,6 +1322,7 @@ export function RadiologyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
 
       {tab === 'PACS / DICOM config' ? (
         <Stack gap={12}>
+          <RadiologyConnectorPanel apiFetch={apiFetch} onNotice={setNotice} />
           <Can anyOf="radiology:manage:config">
             <ContentPanel>
               <h3 style={{ marginTop: 0 }}>Add DICOM / PACS / MWL configuration</h3>
@@ -1430,6 +1455,7 @@ export function RadiologyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
 
       {tab === 'Teleradiology' ? (
         <Stack gap={12}>
+          <RadiologyTeleradPanel apiFetch={apiFetch} onNotice={setNotice} />
           <Can anyOf="radiology:assign:telerad">
             <ContentPanel>
               <h3 style={{ marginTop: 0 }}>Assign teleradiology case</h3>
@@ -1445,10 +1471,14 @@ export function RadiologyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
                   </Select>
                 </div>
                 <div style={{ width: 260 }}>
-                  <Input
-                    label="Assigned radiologist user ID"
-                    value={assignForm.assignedTo}
-                    onChange={(e) => setAssignForm({ ...assignForm, assignedTo: e.target.value })}
+                  <StaffPicker
+                    apiFetch={apiFetch}
+                    value={assignee}
+                    onChange={(next) => {
+                      setAssignee(next);
+                      setAssignForm((prev) => ({ ...prev, assignedTo: next[0]?.id ?? '' }));
+                    }}
+                    label="Assigned radiologist"
                   />
                 </div>
                 <div style={{ width: 180 }}>

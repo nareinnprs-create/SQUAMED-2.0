@@ -46,6 +46,8 @@ class SecurityConfig(
             "/api/v1/auth/register",
             "/api/v1/auth/refresh",
             "/api/v1/auth/mfa/verify",
+            "/api/v1/auth/mfa/enroll",
+            "/api/v1/auth/mfa/enroll/confirm",
           ).permitAll()
           .requestMatchers("/ws", "/realtime")
           .permitAll()
@@ -53,6 +55,10 @@ class SecurityConfig(
           .requestMatchers("/api/v1/oauth/token")
           .permitAll()
           .requestMatchers("/api/v1/events/catalog")
+          .permitAll()
+          // G1: SSO start/callback/providers and SCIM provisioning authenticate themselves
+          // (SCIM bearer token validated in ScimService; SSO validates IdP response/state).
+          .requestMatchers("/api/v1/auth/sso/**", "/api/v1/scim/**")
           .permitAll()
           // H3.3/H3.5: the integration echo answers a peer endpoint that has no hospital session. It
           // stores nothing and returns a byte count; it exists to prove an outbound push before the

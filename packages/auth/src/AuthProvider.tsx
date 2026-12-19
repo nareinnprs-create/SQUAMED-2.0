@@ -139,6 +139,45 @@ export function AuthProvider({
     [authClient, applySuccessfulStep],
   );
 
+  const ssoCallback = useCallback(
+    async (code: string, params: Record<string, string>): Promise<LoginStep> => {
+      const result = await authClient.ssoCallback(code, params);
+      if (result.step === 'success') {
+        applySuccessfulStep(result);
+      }
+      return result;
+    },
+    [authClient, applySuccessfulStep],
+  );
+
+  const ldapLogin = useCallback(
+    async (code: string, username: string, password: string): Promise<LoginStep> => {
+      const result = await authClient.ldapLogin(code, username, password);
+      if (result.step === 'success') {
+        applySuccessfulStep(result);
+      }
+      return result;
+    },
+    [authClient, applySuccessfulStep],
+  );
+
+  const beginMfaEnrollment = useCallback(
+    async (mfaToken: string) => authClient.beginMfaEnrollment(mfaToken),
+    [authClient],
+  );
+
+  const confirmMfaEnrollment = useCallback(
+    async (mfaToken: string, code: string) => {
+      const outcome = await authClient.confirmMfaEnrollment(mfaToken, code);
+      const result = outcome.result;
+      if (result.step === 'success') {
+        applySuccessfulStep(result);
+      }
+      return outcome;
+    },
+    [authClient, applySuccessfulStep],
+  );
+
   const logout = useCallback(async (): Promise<void> => {
     try {
       const token = readStoredToken(ACCESS_KEY);
@@ -157,10 +196,14 @@ export function AuthProvider({
       accessToken,
       login,
       verifyMfa,
+      ssoCallback,
+      ldapLogin,
+      beginMfaEnrollment,
+      confirmMfaEnrollment,
       logout,
       refreshSession,
     }),
-    [user, isLoading, accessToken, login, verifyMfa, logout, refreshSession],
+    [user, isLoading, accessToken, login, verifyMfa, ssoCallback, ldapLogin, beginMfaEnrollment, confirmMfaEnrollment, logout, refreshSession],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

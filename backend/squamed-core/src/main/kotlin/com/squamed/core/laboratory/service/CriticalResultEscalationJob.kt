@@ -2,6 +2,8 @@ package com.squamed.core.laboratory.service
 
 import com.squamed.core.events.DomainEvent
 import com.squamed.core.events.DomainEventPublisher
+import com.squamed.core.laboratory.domain.CriticalResultCommunication
+import com.squamed.core.laboratory.repository.CriticalResultCommunicationRepository
 import com.squamed.core.laboratory.repository.CriticalResultRepository
 import com.squamed.core.task.api.TaskCreateDto
 import com.squamed.core.task.service.TaskService
@@ -21,6 +23,7 @@ import java.util.UUID
 @Service
 class CriticalResultEscalationJob(
   private val criticalResultRepository: CriticalResultRepository,
+  private val criticalCommunicationRepository: CriticalResultCommunicationRepository,
   private val taskService: TaskService,
   private val eventPublisher: DomainEventPublisher,
 ) {
@@ -60,6 +63,19 @@ class CriticalResultEscalationJob(
         result.createdBy ?: systemActor,
       )
       val resultId = result.id ?: continue
+      criticalCommunicationRepository.save(
+        CriticalResultCommunication(
+          hospitalId = result.hospitalId,
+          criticalResultId = resultId,
+          recipientType = if (level >= 2) "CMO" else "HOD",
+          recipientName = role,
+          channel = "IN_APP",
+          status = "NOTIFIED",
+          message = "Escalation L$level ($role): critical result ${result.testName} open $minutesOpen min",
+          attemptedBy = systemActor,
+          attemptedAt = now,
+        ),
+      )
       eventPublisher.publish(
         DomainEvent(
           eventId = UUID.randomUUID(),

@@ -1,8 +1,13 @@
 package com.squamed.core.abdm.api
 
 import com.squamed.core.abdm.service.AbdmAbhaService
+import com.squamed.core.abdm.service.AbdmCareContextService
+import com.squamed.core.abdm.service.AbdmExchangeService
 import com.squamed.core.abdm.service.AbdmGatewayService
+import com.squamed.core.abdm.service.AbdmOnboardingDto
+import com.squamed.core.abdm.service.AbdmOnboardingService
 import com.squamed.core.abdm.service.AbdmService
+import com.squamed.core.abdm.service.CareContextLinkDto
 import com.squamed.core.common.api.ApiResponse
 import com.squamed.core.common.tenant.TenantResolver
 import com.squamed.core.identity.security.RequiresPermission
@@ -26,6 +31,9 @@ class AbdmController(
   private val service: AbdmService,
   private val gateway: AbdmGatewayService,
   private val abhaService: AbdmAbhaService,
+  private val onboardingService: AbdmOnboardingService,
+  private val careContextService: AbdmCareContextService,
+  private val exchangeService: AbdmExchangeService,
   private val tenantResolver: TenantResolver,
 ) {
   private fun hospitalId(principal: SquamedPrincipal): UUID =
@@ -127,4 +135,70 @@ class AbdmController(
     @PathVariable id: UUID,
     @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ApiResponse<Map<String, Any?>> = ApiResponse.ok(service.careContext(hospitalId(principal), id))
+
+  // --- Production onboarding (HFR / HIP) -------------------------------------
+  @GetMapping("/onboarding")
+  @RequiresPermission("abdm:read:abdm")
+  fun onboarding(
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<Any> = ApiResponse.ok(onboardingService.list(hospitalId(principal)))
+
+  @GetMapping("/onboarding/status")
+  @RequiresPermission("abdm:read:abdm")
+  fun onboardingStatus(
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<Any> = ApiResponse.ok(onboardingService.status(hospitalId(principal)))
+
+  @PostMapping("/onboarding")
+  @ResponseStatus(HttpStatus.CREATED)
+  @RequiresPermission("abdm:manage:onboarding")
+  fun createOnboarding(
+    @RequestBody dto: AbdmOnboardingDto,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<Any> = ApiResponse.ok(onboardingService.create(hospitalId(principal), dto, principal.userId))
+
+  @PostMapping("/onboarding/{id}/submit")
+  @RequiresPermission("abdm:manage:onboarding")
+  fun submitOnboarding(
+    @PathVariable id: UUID,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<Any> = ApiResponse.ok(onboardingService.submit(id, hospitalId(principal), principal.userId))
+
+  // --- Care-context linking --------------------------------------------------
+  @GetMapping("/care-context-links")
+  @RequiresPermission("abdm:read:abdm")
+  fun careContextLinks(
+    @RequestParam(name = "patientId", required = false) patientId: UUID?,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<Any> = ApiResponse.ok(careContextService.list(hospitalId(principal), patientId))
+
+  @PostMapping("/care-context-links")
+  @ResponseStatus(HttpStatus.CREATED)
+  @RequiresPermission("abdm:write:abdm")
+  fun linkCareContext(
+    @RequestBody dto: CareContextLinkDto,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<Any> = ApiResponse.ok(careContextService.link(hospitalId(principal), dto, principal.userId))
+
+  @PostMapping("/care-context-links/{id}/unlink")
+  @RequiresPermission("abdm:write:abdm")
+  fun unlinkCareContext(
+    @PathVariable id: UUID,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<Any> = ApiResponse.ok(careContextService.unlink(id, hospitalId(principal), principal.userId))
+
+  // --- Consent exchange connector log ---------------------------------------
+  @GetMapping("/exchanges")
+  @RequiresPermission("abdm:read:abdm")
+  fun exchanges(
+    @RequestParam(name = "artefactId", required = false) artefactId: UUID?,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<Any> = ApiResponse.ok(exchangeService.list(hospitalId(principal), artefactId))
+
+  @PostMapping("/exchanges/{id}/retry")
+  @RequiresPermission("abdm:write:abdm")
+  fun retryExchange(
+    @PathVariable id: UUID,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<Any> = ApiResponse.ok(exchangeService.retry(id, hospitalId(principal), principal.userId))
 }

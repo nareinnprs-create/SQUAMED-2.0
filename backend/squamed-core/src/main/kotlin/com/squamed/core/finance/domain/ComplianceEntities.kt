@@ -41,6 +41,17 @@ class AccountingExport(
   var generatedAt: Instant = Instant.now(),
   @Column(name = "exported_at")
   var exportedAt: Instant? = null,
+  @Column(name = "submission_mode", length = 20)
+  var submissionMode: String? = null,
+  @Column(name = "external_reference", length = 120)
+  var externalReference: String? = null,
+  @JdbcTypeCode(SqlTypes.JSON)
+  @Column(name = "response_payload", columnDefinition = "jsonb")
+  var responsePayload: JsonNode? = null,
+  @Column(name = "error_message", length = 400)
+  var errorMessage: String? = null,
+  @Column(name = "attempted_at")
+  var attemptedAt: Instant? = null,
 ) : BaseEntity()
 
 // M19/H4: TDS deduction record.

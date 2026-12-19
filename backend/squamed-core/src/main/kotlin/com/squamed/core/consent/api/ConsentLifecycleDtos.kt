@@ -16,6 +16,7 @@ data class ConsentTemplateCreateDto(
   val body: String? = null,
   val requiresWitness: Boolean? = null,
   val requiresSignature: Boolean? = null,
+  val statutoryFormCode: String? = null,
 )
 
 data class ConsentTemplateView(
@@ -31,6 +32,7 @@ data class ConsentTemplateView(
   val requiresWitness: Boolean,
   val requiresSignature: Boolean,
   val active: Boolean,
+  val statutoryFormCode: String? = null,
 ) {
   companion object {
     fun from(e: ConsentTemplate) =
@@ -47,6 +49,7 @@ data class ConsentTemplateView(
         requiresWitness = e.requiresWitness,
         requiresSignature = e.requiresSignature,
         active = e.active,
+        statutoryFormCode = e.statutoryFormCode,
       )
   }
 }
@@ -60,6 +63,9 @@ data class ConsentSignDto(
 data class ConsentWitnessDto(
   val witnessName: String? = null,
   val witnessRelation: String? = null,
+  val witnessIdType: String? = null,
+  val witnessIdNumber: String? = null,
+  val witnessPhotoData: String? = null,
 )
 
 data class ConsentRevokeDto(

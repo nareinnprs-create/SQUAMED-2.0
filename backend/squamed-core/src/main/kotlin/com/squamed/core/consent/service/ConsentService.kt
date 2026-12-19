@@ -18,6 +18,8 @@ import com.squamed.core.consent.repository.ConsentRepository
 import com.squamed.core.consent.repository.ConsentTemplateRepository
 import com.squamed.core.events.DomainEvent
 import com.squamed.core.events.DomainEventPublisher
+import com.squamed.core.hospitalconfig.repository.HospitalRepository
+import com.squamed.core.patient.repository.PatientRecordRepository
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.security.MessageDigest
@@ -31,6 +33,8 @@ class ConsentService(
   private val eventPublisher: DomainEventPublisher,
   private val templateRepository: ConsentTemplateRepository,
   private val historyRepository: ConsentHistoryRepository,
+  private val patientRecordRepository: PatientRecordRepository,
+  private val hospitalRepository: HospitalRepository,
 ) {
   // --- G8: templates ---------------------------------------------------------
   @Transactional
@@ -74,6 +78,11 @@ class ConsentService(
           body = body,
           requiresWitness = dto.requiresWitness ?: false,
           requiresSignature = dto.requiresSignature ?: true,
+          statutoryFormCode =
+            dto.statutoryFormCode
+              ?.trim()
+              ?.uppercase()
+              ?.ifEmpty { null },
         ).also { it.createdBy = actorId },
       )
     return ConsentTemplateView.from(saved)
@@ -146,12 +155,14 @@ class ConsentService(
     }
     val signature = dto.signatureData?.trim()?.ifEmpty { null }
     val witness = dto.witnessName?.trim()?.ifEmpty { null }
+    val witnessIdNumber = dto.witnessIdNumber?.trim()?.ifEmpty { null }
+    val witnessComplete = witness != null && witnessIdNumber != null
     val requiresSignature = template?.requiresSignature ?: false
     val requiresWitness = template?.requiresWitness ?: false
     val status =
       when {
         requiresSignature && signature == null -> "pending"
-        requiresWitness && witness == null -> "pending_witness"
+        requiresWitness && !witnessComplete -> "pending_witness"
         else -> "granted"
       }
     val now = Instant.now()
@@ -180,10 +191,25 @@ class ConsentService(
                   ?.ifEmpty { null } ?: template?.language ?: "en"
               ).take(10),
             witnessName = witness,
-            witnessRelation = dto.witnessRelation,
-            witnessSignedAt = if (witness != null) now else null,
+            witnessRelation = dto.witnessRelation?.trim()?.ifEmpty { null },
+            witnessSignedAt = if (witnessComplete) now else null,
             signatureMethod = dto.signatureMethod ?: if (signature != null) "handwriting" else null,
             signatureHash = signature?.let(::sha256),
+            witnessIdType = dto.witnessIdType?.trim()?.ifEmpty { null },
+            witnessIdNumber = witnessIdNumber,
+            witnessPhotoData = dto.witnessPhotoData?.trim()?.ifEmpty { null },
+            witnessPhotoHash =
+              dto.witnessPhotoData
+                ?.trim()
+                ?.ifEmpty { null }
+                ?.let(::sha256),
+            statutoryFormCode =
+              dto.statutoryFormCode
+                ?.trim()
+                ?.uppercase()
+                ?.ifEmpty { null } ?: template?.statutoryFormCode,
+            procedureCode = dto.procedureCode?.trim()?.ifEmpty { null },
+            procedureName = dto.procedureName?.trim()?.ifEmpty { null },
           ).also { it.createdBy = actorId },
         )
     val consentId = consent.id ?: throw IllegalStateException("CONSENT_ID_MISSING")
@@ -227,7 +253,11 @@ class ConsentService(
     consent.signedAt = Instant.now()
     val template = consent.templateId?.let { templateRepository.findById(it).orElse(null) }
     consent.status =
-      if (template?.requiresWitness == true && consent.witnessName.isNullOrBlank()) "pending_witness" else "granted"
+      if (template?.requiresWitness == true && (consent.witnessName.isNullOrBlank() || consent.witnessIdNumber.isNullOrBlank())) {
+        "pending_witness"
+      } else {
+        "granted"
+      }
     consent.updatedBy = actorId
     consentRepository.save(consent)
     recordHistory(consent, "signed", actorId, null)
@@ -248,8 +278,15 @@ class ConsentService(
       throw IllegalStateException("CONSENT_NOT_WITNESSABLE")
     }
     val witnessName = dto.witnessName?.trim()?.ifEmpty { null } ?: throw IllegalArgumentException("CONSENT_WITNESS_REQUIRED")
+    val witnessIdNumber = dto.witnessIdNumber?.trim()?.ifEmpty { null } ?: throw IllegalArgumentException("CONSENT_WITNESS_ID_REQUIRED")
     consent.witnessName = witnessName
     consent.witnessRelation = dto.witnessRelation?.trim()?.ifEmpty { null }
+    consent.witnessIdType = dto.witnessIdType?.trim()?.ifEmpty { null } ?: consent.witnessIdType
+    consent.witnessIdNumber = witnessIdNumber
+    dto.witnessPhotoData?.trim()?.ifEmpty { null }?.let {
+      consent.witnessPhotoData = it
+      consent.witnessPhotoHash = sha256(it)
+    }
     consent.witnessSignedAt = Instant.now()
     val template = consent.templateId?.let { templateRepository.findById(it).orElse(null) }
     val needsSignature = template?.requiresSignature ?: false
@@ -373,6 +410,133 @@ class ConsentService(
           optInRepository.findByConsentId(consent.id!!).any { it.channel == channel && it.optedIn }
       }
   }
+
+  /** Printable signed copy: template body, signature, witness ID/photo and the immutable lifecycle trail. */
+  @Transactional
+  fun signedCopyHtml(
+    id: UUID,
+    hospitalId: UUID?,
+  ): String {
+    val consent = resolveConsent(id, hospitalId)
+    val patient = patientRecordRepository.findById(consent.patientId).orElse(null)
+    val template = consent.templateId?.let { templateRepository.findById(it).orElse(null) }
+    val hospitalName = consent.hospitalId?.let { hospitalRepository.findById(it).map { h -> h.name }.orElse("Hospital") } ?: "Hospital"
+    val history = historyRepository.findByConsentIdOrderByVersionNoAsc(id)
+    consent.printCount += 1
+    consent.lastPrintedAt = Instant.now()
+    consentRepository.save(consent)
+    val effective = Consent.effectiveStatus(consent.status, consent.expiresAt, consent.withdrawnAt, Instant.now(), consent.revokedAt)
+    val patientName =
+      patient?.let { listOf(it.title, it.firstName, it.middleName, it.lastName).filterNotNull().filter { p -> p.isNotBlank() }.joinToString(" ") } ?: ""
+    val title = template?.title ?: "Consent record"
+    val body = (template?.body ?: consent.scope ?: "").replace("\n", "<br/>")
+    val signatureBlock =
+      when {
+        consent.signatureData.isNullOrBlank() -> "<p>No signature captured.</p>"
+
+        consent.signatureData!!.startsWith(
+          "data:image",
+        ) -> "<img alt=\"Signature\" src=\"${escape(consent.signatureData)}\" style=\"max-width:320px;max-height:120px;border:1px solid #999;\" />"
+
+        else -> "<p>${escape(consent.signatureData)}</p>"
+      }
+    val witnessPhoto =
+      if (!consent.witnessPhotoData.isNullOrBlank() && consent.witnessPhotoData!!.startsWith("data:image")) {
+        "<img alt=\"Witness photo\" src=\"${escape(consent.witnessPhotoData)}\" style=\"max-width:140px;max-height:140px;border:1px solid #999;\" />"
+      } else {
+        ""
+      }
+    val historyRows =
+      history.joinToString("") {
+        "<tr><td>${it.versionNo}</td><td>${escape(
+          it.eventType,
+        )}</td><td>${escape(
+          it.status,
+        )}</td><td>${escape(it.witnessName ?: "")}</td><td>${escape(it.signatureHash?.take(16) ?: "")}</td><td>${formatInstant(it.occurredAt)}</td></tr>"
+      }
+    return """
+      <!doctype html>
+      <html lang="en">
+      <head>
+        <meta charset="utf-8" />
+        <title>${escape(title)}</title>
+        <style>
+          body { font-family: Georgia, 'Times New Roman', serif; color: #111; margin: 32px; }
+          h1 { font-size: 20px; margin: 0 0 4px; }
+          h2 { font-size: 15px; margin: 20px 0 6px; }
+          .muted { color: #555; margin: 0 0 18px; }
+          table { width: 100%; border-collapse: collapse; margin: 12px 0; }
+          th, td { border: 1px solid #999; padding: 8px 10px; text-align: left; vertical-align: top; font-size: 14px; }
+          th { width: 30%; background: #f5f5f5; font-weight: 600; }
+          .body-box { border: 1px solid #999; padding: 12px; margin: 10px 0; font-size: 14px; line-height: 1.5; }
+          .sign { display: flex; gap: 32px; margin-top: 28px; }
+          .sign > div { flex: 1; border-top: 1px solid #999; padding-top: 6px; font-size: 13px; }
+          @media print { body { margin: 12mm; } }
+        </style>
+      </head>
+      <body>
+        <h1>${escape(title)}</h1>
+        <p class="muted">${escape(hospitalName)}${consent.statutoryFormCode?.let { " - Statutory format: ${escape(it)}" } ?: ""}</p>
+        <table>
+          <tr><th>Consent ID</th><td>${escape(consent.id?.toString() ?: "")}</td></tr>
+          <tr><th>Patient</th><td>${escape(patientName)} (MRN ${escape(patient?.mrn ?: "")})</td></tr>
+          <tr><th>Consent type / purpose</th><td>${escape(consent.consentType ?: "general")} / ${escape(consent.purpose)}</td></tr>
+          <tr><th>Procedure</th><td>${escape(consent.procedureName ?: "")} ${escape(consent.procedureCode?.let { "($it)" } ?: "")}</td></tr>
+          <tr><th>Language</th><td>${escape(consent.language)}</td></tr>
+          <tr><th>Status</th><td>${escape(effective)}</td></tr>
+          <tr><th>Template version</th><td>${escape(consent.templateVersion?.toString() ?: "")}</td></tr>
+          <tr><th>Scope</th><td>${escape(consent.scope ?: "")}</td></tr>
+          <tr><th>Expires at</th><td>${formatInstant(consent.expiresAt)}</td></tr>
+        </table>
+        <div class="body-box">$body</div>
+        <h2>Patient / representative signature</h2>
+        <table>
+          <tr><th>Signed by</th><td>${escape(consent.signedByName ?: "")}</td></tr>
+          <tr><th>Signed at</th><td>${formatInstant(consent.signedAt)}</td></tr>
+          <tr><th>Signature method</th><td>${escape(consent.signatureMethod ?: "")}</td></tr>
+          <tr><th>Signature hash (SHA-256)</th><td>${escape(consent.signatureHash ?: "")}</td></tr>
+        </table>
+        $signatureBlock
+        <h2>Witness</h2>
+        <table>
+          <tr><th>Witness name</th><td>${escape(consent.witnessName ?: "")}</td></tr>
+          <tr><th>Relation</th><td>${escape(consent.witnessRelation ?: "")}</td></tr>
+          <tr><th>ID type / number</th><td>${escape(consent.witnessIdType ?: "")} / ${escape(consent.witnessIdNumber ?: "")}</td></tr>
+          <tr><th>Witnessed at</th><td>${formatInstant(consent.witnessSignedAt)}</td></tr>
+          <tr><th>Witness photo hash</th><td>${escape(consent.witnessPhotoHash ?: "")}</td></tr>
+        </table>
+        $witnessPhoto
+        <h2>Consent lifecycle trail</h2>
+        <table>
+          <tr><th>Version</th><th>Event</th><th>Status</th><th>Witness</th><th>Signature hash</th><th>At</th></tr>
+          $historyRows
+        </table>
+        <p class="muted">Printed copy generated ${formatInstant(Instant.now())} (print #${consent.printCount}).</p>
+        <div class="sign">
+          <div>Patient / representative signature</div>
+          <div>Witness signature</div>
+          <div>Clinician / authorised signatory</div>
+        </div>
+        <script>window.onload = function () { window.print(); };</script>
+      </body>
+      </html>
+      """.trimIndent()
+  }
+
+  private fun formatInstant(value: Instant?): String =
+    value?.let {
+      java.time.format.DateTimeFormatter
+        .ofPattern("dd MMM yyyy HH:mm")
+        .withZone(java.time.ZoneId.of("Asia/Kolkata"))
+        .format(it)
+    } ?: ""
+
+  private fun escape(value: String?): String =
+    (value ?: "")
+      .replace("&", "&amp;")
+      .replace("<", "&lt;")
+      .replace(">", "&gt;")
+      .replace("\"", "&quot;")
 
   private fun resolveConsent(
     id: UUID,

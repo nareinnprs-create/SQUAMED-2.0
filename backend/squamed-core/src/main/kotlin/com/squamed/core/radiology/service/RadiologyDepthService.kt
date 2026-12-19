@@ -31,6 +31,7 @@ class RadiologyDepthService(
   private val doseRepository: RadiationDoseRepository,
   private val dicomConfigRepository: DicomConfigRepository,
   private val assignmentRepository: TeleradiologyAssignmentRepository,
+  private val radiologyIndiaService: RadiologyIndiaService,
 ) {
   // -- radiation dose tracking ---------------------------------------------
 
@@ -42,6 +43,7 @@ class RadiologyDepthService(
   ): RadiationDoseView {
     val order = radOrderRepository.findById(orderId).orElseThrow { IllegalArgumentException("RAD_ORDER_NOT_FOUND") }
     requireSameHospital(principal.hospitalId, order.hospitalId)
+    radiologyIndiaService.requireAerbCompliance(order.hospitalId, order.modality)
     val metrics =
       listOf(
         dto.doseLengthProduct,
@@ -255,6 +257,7 @@ class RadiologyDepthService(
   ): TeleradAssignmentView {
     val order = radOrderRepository.findById(orderId).orElseThrow { IllegalArgumentException("RAD_ORDER_NOT_FOUND") }
     requireSameHospital(principal.hospitalId, order.hospitalId)
+    radiologyIndiaService.requireActiveCredential(order.hospitalId, dto.assignedTo)
     if (assignmentRepository.countByOrderIdAndStatusNotIn(orderId, listOf("COMPLETED", "CANCELLED")) > 0) {
       throw IllegalStateException("TELERAD_ACTIVE_ASSIGNMENT_EXISTS")
     }

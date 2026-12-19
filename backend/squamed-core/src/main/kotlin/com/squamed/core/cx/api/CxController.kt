@@ -33,6 +33,13 @@ data class IntlCaseRequest(
   val interpreterNeeded: Boolean = false,
   val coordinatorId: UUID? = null,
   val notes: String? = null,
+  val visaSupportNeeded: Boolean = false,
+  val translatorLanguage: String? = null,
+  val airportPickupRequired: Boolean = false,
+  val airportPickupAt: java.time.Instant? = null,
+  val airportPickupDetails: String? = null,
+  val packageEstimateNeeded: Boolean = false,
+  val recordsRequested: String? = null,
 )
 
 data class FeedbackRequest(
@@ -96,6 +103,13 @@ class CxController(
         dto.coordinatorId,
         dto.notes,
         principal.userId,
+        dto.visaSupportNeeded,
+        dto.translatorLanguage,
+        dto.airportPickupRequired,
+        dto.airportPickupAt,
+        dto.airportPickupDetails,
+        dto.packageEstimateNeeded,
+        dto.recordsRequested,
       ),
     )
 

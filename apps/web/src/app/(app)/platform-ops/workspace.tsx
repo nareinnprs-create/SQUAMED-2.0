@@ -10,6 +10,7 @@ import { DeveloperTab } from './tabs/DeveloperTab';
 import { ObservabilityTab } from './tabs/ObservabilityTab';
 import { OnboardingTab } from './tabs/OnboardingTab';
 import { ReliabilityTab } from './tabs/ReliabilityTab';
+import { ResidencyTab } from './tabs/ResidencyTab';
 import { SecurityTab } from './tabs/SecurityTab';
 import type { ApiFetch } from './shared';
 
@@ -33,6 +34,7 @@ export function PlatformOpsWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
             <TabsTrigger value="developer">Developer</TabsTrigger>
             <TabsTrigger value="automation">Automation</TabsTrigger>
             <TabsTrigger value="data-platform">Data platform</TabsTrigger>
+            <TabsTrigger value="residency">Residency</TabsTrigger>
           </TabsList>
 
           <TabsContent value="observability">
@@ -80,6 +82,11 @@ export function PlatformOpsWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
               ]}
             >
               <DataPlatformTab apiFetch={apiFetch} />
+            </Can>
+          </TabsContent>
+          <TabsContent value="residency">
+            <Can anyOf="integrationhub:read:residency">
+              <ResidencyTab apiFetch={apiFetch} />
             </Can>
           </TabsContent>
         </Tabs>

@@ -2,8 +2,15 @@ package com.squamed.core.dpdp.api
 
 import com.squamed.core.common.api.ApiResponse
 import com.squamed.core.common.tenant.TenantResolver
+import com.squamed.core.dpdp.service.BreachCloseDto
 import com.squamed.core.dpdp.service.BreachCreateDto
+import com.squamed.core.dpdp.service.BreachEscalateDto
+import com.squamed.core.dpdp.service.BreachNotifyDpbDto
+import com.squamed.core.dpdp.service.BreachNotifyPrincipalsDto
 import com.squamed.core.dpdp.service.BreachUpdateDto
+import com.squamed.core.dpdp.service.ConsentManagerSyncDto
+import com.squamed.core.dpdp.service.DpdpConsentManagerService
+import com.squamed.core.dpdp.service.DpdpRetentionService
 import com.squamed.core.dpdp.service.DpdpWorkflowService
 import com.squamed.core.dpdp.service.DpiaCreateDto
 import com.squamed.core.dpdp.service.DpiaUpdateDto
@@ -31,6 +38,8 @@ import java.util.UUID
 @RequestMapping("/api/v1/dpdp")
 class DpdpWorkflowController(
   private val service: DpdpWorkflowService,
+  private val consentManagerService: DpdpConsentManagerService,
+  private val retentionService: DpdpRetentionService,
   private val tenantResolver: TenantResolver,
 ) {
   private fun hospitalId(principal: SquamedPrincipal): UUID =
@@ -98,6 +107,51 @@ class DpdpWorkflowController(
     @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ApiResponse<Any> = ApiResponse.ok(service.updateBreach(id, hospitalId(principal), dto, principal.userId))
 
+  @PostMapping("/breaches/{id}/escalate")
+  @RequiresPermission("dpdp:manage:dpdp")
+  fun escalateBreach(
+    @PathVariable id: UUID,
+    @RequestBody dto: BreachEscalateDto,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<Any> = ApiResponse.ok(service.escalateBreach(id, hospitalId(principal), dto, principal.userId))
+
+  @PostMapping("/breaches/{id}/notify-dpb")
+  @RequiresPermission("dpdp:manage:dpdp")
+  fun notifyDpb(
+    @PathVariable id: UUID,
+    @RequestBody(required = false) dto: BreachNotifyDpbDto?,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<Any> = ApiResponse.ok(service.notifyDpb(id, hospitalId(principal), dto ?: BreachNotifyDpbDto(), principal.userId))
+
+  @PostMapping("/breaches/{id}/notify-principals")
+  @RequiresPermission("dpdp:manage:dpdp")
+  fun notifyPrincipals(
+    @PathVariable id: UUID,
+    @RequestBody(required = false) dto: BreachNotifyPrincipalsDto?,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<Any> = ApiResponse.ok(service.notifyPrincipals(id, hospitalId(principal), dto ?: BreachNotifyPrincipalsDto(), principal.userId))
+
+  @PostMapping("/breaches/{id}/close")
+  @RequiresPermission("dpdp:manage:dpdp")
+  fun closeBreach(
+    @PathVariable id: UUID,
+    @RequestBody dto: BreachCloseDto,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<Any> = ApiResponse.ok(service.closeBreach(id, hospitalId(principal), dto, principal.userId))
+
+  @GetMapping("/breaches/{id}/events")
+  @RequiresPermission("dpdp:read:dpdp")
+  fun breachEvents(
+    @PathVariable id: UUID,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<Any> = ApiResponse.ok(service.breachEvents(hospitalId(principal), id))
+
+  @GetMapping("/breaches/alerts")
+  @RequiresPermission("dpdp:read:dpdp")
+  fun breachAlerts(
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<Any> = ApiResponse.ok(service.breachAlerts(hospitalId(principal)))
+
   // --- retention rules -------------------------------------------------------
   @PostMapping("/retention-rules")
   @ResponseStatus(HttpStatus.CREATED)
@@ -144,9 +198,39 @@ class DpdpWorkflowController(
     @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ApiResponse<Any> = ApiResponse.ok(service.updateDpia(id, hospitalId(principal), dto, principal.userId))
 
+  @PostMapping("/retention-rules/run")
+  @RequiresPermission("dpdp:manage:retention")
+  fun runRetention(
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<Any> = ApiResponse.ok(retentionService.runForHospital(hospitalId(principal), principal.userId))
+
+  @GetMapping("/retention-runs")
+  @RequiresPermission("dpdp:read:dpdp")
+  fun retentionRuns(
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<Any> = ApiResponse.ok(retentionService.runs(hospitalId(principal)))
+
   @GetMapping("/consent-manager/summary")
   @RequiresPermission("dpdp:read:dpdp")
   fun consentSummary(
     @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ApiResponse<Any> = ApiResponse.ok(service.consentSummary(hospitalId(principal)))
+
+  @GetMapping("/consent-manager/status")
+  @RequiresPermission("dpdp:read:dpdp")
+  fun consentManagerStatus(): ApiResponse<Any> = ApiResponse.ok(consentManagerService.status())
+
+  @PostMapping("/consent-manager/sync")
+  @RequiresPermission("dpdp:manage:dpdp")
+  fun syncConsent(
+    @RequestBody dto: ConsentManagerSyncDto,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<Any> = ApiResponse.ok(consentManagerService.syncConsent(hospitalId(principal), dto, principal.userId))
+
+  @GetMapping("/consent-manager/syncs")
+  @RequiresPermission("dpdp:read:dpdp")
+  fun consentSyncs(
+    @RequestParam(name = "consentId", required = false) consentId: UUID?,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<Any> = ApiResponse.ok(consentManagerService.syncs(hospitalId(principal), consentId))
 }

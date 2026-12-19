@@ -60,6 +60,25 @@ class JwtService(
       ttl = Duration.ofMinutes(accessTtlMinutes),
     )
 
+  /** G1 break-glass: short-lived access token carrying the approved emergency scope. */
+  fun generateBreakGlassToken(
+    userId: UUID,
+    hospitalId: UUID?,
+    sessionId: UUID,
+    scope: String,
+    ttlMinutes: Long,
+  ): String =
+    generateToken(
+      subject = userId.toString(),
+      claims =
+        mapOf(
+          "sid" to sessionId.toString(),
+          "hp" to hospitalId?.toString(),
+          "bg" to scope.take(400),
+        ),
+      ttl = Duration.ofMinutes(ttlMinutes.coerceIn(5, 240)),
+    )
+
   fun generateRefreshToken(
     userId: UUID,
     sessionId: UUID,
@@ -198,6 +217,7 @@ data class TokenClaims(
   val hospitalId: UUID?,
   val issuedAt: Instant,
   val expiresAt: Instant,
+  val breakGlassScope: String? = null,
 ) {
   companion object {
     fun from(claims: Claims): TokenClaims =
@@ -207,6 +227,7 @@ data class TokenClaims(
         hospitalId = (claims["hp"] as? String)?.let(UUID::fromString),
         issuedAt = claims.issuedAt.toInstant(),
         expiresAt = claims.expiration.toInstant(),
+        breakGlassScope = claims["bg"] as? String,
       )
   }
 }

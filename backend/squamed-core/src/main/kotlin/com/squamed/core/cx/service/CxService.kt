@@ -129,6 +129,13 @@ class CxService(
     coordinatorId: UUID?,
     notes: String?,
     actorId: UUID?,
+    visaSupportNeeded: Boolean = false,
+    translatorLanguage: String? = null,
+    airportPickupRequired: Boolean = false,
+    airportPickupAt: Instant? = null,
+    airportPickupDetails: String? = null,
+    packageEstimateNeeded: Boolean = false,
+    recordsRequested: String? = null,
   ): IntlCase {
     if (country.isBlank() || language.isBlank()) throw IllegalArgumentException("CX_INTL_FIELDS_REQUIRED")
     return intlCaseRepository.save(
@@ -140,6 +147,15 @@ class CxService(
         interpreterNeeded = interpreterNeeded,
         coordinatorId = coordinatorId,
         notes = notes?.trim(),
+        visaSupportNeeded = visaSupportNeeded,
+        visaStatus = if (visaSupportNeeded) "REQUESTED" else "NOT_REQUIRED",
+        translatorLanguage = translatorLanguage?.trim()?.take(60)?.ifEmpty { null },
+        airportPickupRequired = airportPickupRequired,
+        airportPickupAt = airportPickupAt,
+        airportPickupDetails = airportPickupDetails?.trim()?.take(400)?.ifEmpty { null },
+        packageEstimateNeeded = packageEstimateNeeded,
+        recordsRequested = recordsRequested?.trim()?.take(2000)?.ifEmpty { null },
+        recordsStatus = if (recordsRequested.isNullOrBlank()) "NOT_REQUESTED" else "REQUESTED",
       ).also { it.createdBy = actorId },
     )
   }

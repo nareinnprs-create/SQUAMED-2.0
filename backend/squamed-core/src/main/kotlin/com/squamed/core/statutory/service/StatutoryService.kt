@@ -84,6 +84,9 @@ class StatutoryService(
           informedPoliceAt = dto.informedPoliceAt,
           notes = dto.notes,
           registeredBy = actorId,
+          broughtAt = dto.broughtAt,
+          department = dto.department?.trim()?.ifEmpty { null },
+          policeIntimationStatus = if (dto.informedPoliceAt != null) "INFORMED" else "PENDING",
         ).also { it.createdBy = actorId },
       )
     return MlcView.from(saved)
@@ -118,6 +121,11 @@ class StatutoryService(
           deliveryType = dto.deliveryType,
           informant = dto.informant,
           registeredBy = actorId,
+          babyName = dto.babyName?.trim()?.ifEmpty { null },
+          motherName = dto.motherName?.trim()?.ifEmpty { null },
+          fatherName = dto.fatherName?.trim()?.ifEmpty { null },
+          placeOfBirth = dto.placeOfBirth?.trim()?.ifEmpty { null },
+          municipalRegistrationNo = dto.municipalRegistrationNo?.trim()?.ifEmpty { null },
         ).also { it.createdBy = actorId },
       )
     return BirthView.from(saved)
@@ -154,6 +162,10 @@ class StatutoryService(
           manner = dto.manner,
           informant = dto.informant,
           registeredBy = actorId,
+          ageAtDeath = dto.ageAtDeath?.trim()?.ifEmpty { null },
+          sex = dto.sex?.trim()?.ifEmpty { null },
+          placeOfDeath = dto.placeOfDeath?.trim()?.ifEmpty { null },
+          municipalRegistrationNo = dto.municipalRegistrationNo?.trim()?.ifEmpty { null },
         ).also { it.createdBy = actorId },
       )
     return DeathView.from(saved)
@@ -183,6 +195,16 @@ class StatutoryService(
           handedTo = dto.handedTo,
           collectedAt = dto.collectedAt ?: Instant.now(),
           recordedBy = actorId,
+          binColor =
+            dto.binColor
+              ?.trim()
+              ?.uppercase()
+              ?.ifEmpty { null } ?: defaultBinColor(category),
+          department = dto.department?.trim()?.ifEmpty { null },
+          barcode = dto.barcode?.trim()?.ifEmpty { null },
+          cbmOperator = dto.cbmOperator?.trim()?.ifEmpty { null },
+          transportVehicle = dto.transportVehicle?.trim()?.ifEmpty { null },
+          manifestStatus = if (dto.manifestNumber.isNullOrBlank()) "OPEN" else "GENERATED",
         ).also { it.createdBy = actorId },
       )
     return BmwView.from(saved)
@@ -210,6 +232,12 @@ class StatutoryService(
           notifiedAt = dto.notifiedAt ?: Instant.now(),
           notes = dto.notes,
           registeredBy = actorId,
+          patientName = dto.patientName?.trim()?.ifEmpty { null },
+          age = dto.age?.trim()?.ifEmpty { null },
+          sex = dto.sex?.trim()?.ifEmpty { null },
+          address = dto.address?.trim()?.ifEmpty { null },
+          reportingWeek = dto.reportingWeek?.trim()?.ifEmpty { null } ?: isoWeek((dto.notifiedAt ?: Instant.now())),
+          facilityCode = dto.facilityCode?.trim()?.ifEmpty { null },
         ).also { it.createdBy = actorId },
       )
     return IdspView.from(saved)
@@ -403,7 +431,21 @@ class StatutoryService(
   @Transactional(readOnly = true)
   fun mlcCsv(hospitalId: UUID?): String =
     csv(
-      listOf("caseNumber", "patientId", "policeStation", "firNumber", "broughtBy", "injuryType", "informedPoliceAt", "status", "notes", "createdAt"),
+      listOf(
+        "caseNumber",
+        "patientId",
+        "policeStation",
+        "firNumber",
+        "broughtBy",
+        "injuryType",
+        "informedPoliceAt",
+        "policeIntimationStatus",
+        "policeIntimationRef",
+        "department",
+        "status",
+        "notes",
+        "createdAt",
+      ),
       mlcRepository.findAllForHospital(hospitalId).map {
         listOf(
           it.caseNumber,
@@ -413,6 +455,9 @@ class StatutoryService(
           it.broughtBy,
           it.injuryType,
           it.informedPoliceAt?.toString(),
+          it.policeIntimationStatus,
+          it.policeIntimationRef,
+          it.department,
           it.status.uppercase(),
           it.notes,
           it.createdAt?.toString(),
@@ -423,16 +468,37 @@ class StatutoryService(
   @Transactional(readOnly = true)
   fun birthsCsv(hospitalId: UUID?): String =
     csv(
-      listOf("registrationNumber", "motherPatientId", "babySex", "birthAt", "weightGrams", "deliveryType", "informant", "createdAt"),
+      listOf(
+        "registrationNumber",
+        "motherPatientId",
+        "babyName",
+        "babySex",
+        "birthAt",
+        "placeOfBirth",
+        "motherName",
+        "fatherName",
+        "weightGrams",
+        "deliveryType",
+        "informant",
+        "municipalRegistrationNo",
+        "municipalStatus",
+        "createdAt",
+      ),
       birthRepository.findAllForHospital(hospitalId).map {
         listOf(
           it.registrationNumber,
           it.motherPatientId.toString(),
+          it.babyName,
           it.babySex,
           it.birthAt.toString(),
+          it.placeOfBirth,
+          it.motherName,
+          it.fatherName,
           it.weightGrams?.toString(),
           it.deliveryType,
           it.informant,
+          it.municipalRegistrationNo,
+          it.municipalStatus,
           it.createdAt?.toString(),
         )
       },
@@ -441,16 +507,35 @@ class StatutoryService(
   @Transactional(readOnly = true)
   fun deathsCsv(hospitalId: UUID?): String =
     csv(
-      listOf("registrationNumber", "patientId", "deathAt", "immediateCause", "antecedentCause", "manner", "informant", "createdAt"),
+      listOf(
+        "registrationNumber",
+        "patientId",
+        "deathAt",
+        "ageAtDeath",
+        "sex",
+        "placeOfDeath",
+        "immediateCause",
+        "antecedentCause",
+        "manner",
+        "informant",
+        "municipalRegistrationNo",
+        "municipalStatus",
+        "createdAt",
+      ),
       deathRepository.findAllForHospital(hospitalId).map {
         listOf(
           it.registrationNumber,
           it.patientId.toString(),
           it.deathAt.toString(),
+          it.ageAtDeath,
+          it.sex,
+          it.placeOfDeath,
           it.immediateCause,
           it.antecedentCause,
           it.manner,
           it.informant,
+          it.municipalRegistrationNo,
+          it.municipalStatus,
           it.createdAt?.toString(),
         )
       },
@@ -459,18 +544,57 @@ class StatutoryService(
   @Transactional(readOnly = true)
   fun bmwCsv(hospitalId: UUID?): String =
     csv(
-      listOf("category", "weightKg", "manifestNumber", "handedTo", "collectedAt", "createdAt"),
+      listOf("category", "binColor", "department", "weightKg", "manifestNumber", "manifestStatus", "handedTo", "barcode", "collectedAt", "createdAt"),
       bmwRepository.findAllForHospital(hospitalId).map {
-        listOf(it.category, it.weightKg.toPlainString(), it.manifestNumber, it.handedTo, it.collectedAt.toString(), it.createdAt?.toString())
+        listOf(
+          it.category,
+          it.binColor,
+          it.department,
+          it.weightKg.toPlainString(),
+          it.manifestNumber,
+          it.manifestStatus,
+          it.handedTo,
+          it.barcode,
+          it.collectedAt.toString(),
+          it.createdAt?.toString(),
+        )
       },
     )
 
   @Transactional(readOnly = true)
   fun idspCsv(hospitalId: UUID?): String =
     csv(
-      listOf("diseaseCode", "patientId", "notifiedAt", "status", "notes", "createdAt"),
+      listOf(
+        "diseaseCode",
+        "patientId",
+        "patientName",
+        "age",
+        "sex",
+        "address",
+        "reportingWeek",
+        "facilityCode",
+        "portalReference",
+        "notifiedAt",
+        "status",
+        "notes",
+        "createdAt",
+      ),
       idspRepository.findAllForHospital(hospitalId).map {
-        listOf(it.diseaseCode, it.patientId.toString(), it.notifiedAt.toString(), it.status.uppercase(), it.notes, it.createdAt?.toString())
+        listOf(
+          it.diseaseCode,
+          it.patientId.toString(),
+          it.patientName,
+          it.age,
+          it.sex,
+          it.address,
+          it.reportingWeek,
+          it.facilityCode,
+          it.portalReference,
+          it.notifiedAt.toString(),
+          it.status.uppercase(),
+          it.notes,
+          it.createdAt?.toString(),
+        )
       },
     )
 
@@ -555,5 +679,24 @@ class StatutoryService(
   companion object {
     private val BMW_CATEGORIES = setOf("YELLOW", "RED", "WHITE", "BLUE", "GENERAL")
     private val SCHEDULED = setOf("H", "H1", "X")
+
+    fun defaultBinColor(category: String): String =
+      when (category.uppercase()) {
+        "YELLOW", "RED", "WHITE", "BLUE" -> category.uppercase()
+        else -> "BLACK"
+      }
+
+    fun isoWeek(instant: Instant): String {
+      val date = instant.atZone(ZoneId.of("Asia/Kolkata")).toLocalDate()
+      val week =
+        java.time.temporal.WeekFields.ISO
+          .weekOfWeekBasedYear()
+      val year =
+        date.get(
+          java.time.temporal.WeekFields.ISO
+            .weekBasedYear(),
+        )
+      return "$year-W" + date.get(week).toString().padStart(2, '0')
+    }
   }
 }

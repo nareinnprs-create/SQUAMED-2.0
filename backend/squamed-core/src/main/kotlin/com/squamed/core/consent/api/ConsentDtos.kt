@@ -19,6 +19,12 @@ data class ConsentCaptureDto(
   val signatureMethod: String? = null,
   val witnessName: String? = null,
   val witnessRelation: String? = null,
+  val witnessIdType: String? = null,
+  val witnessIdNumber: String? = null,
+  val witnessPhotoData: String? = null,
+  val procedureCode: String? = null,
+  val procedureName: String? = null,
+  val statutoryFormCode: String? = null,
   val expiresAt: Instant? = null,
   val channelOptIns: List<ChannelOptInDto>? = null,
 )
@@ -56,6 +62,15 @@ data class ConsentView(
   val revokedAt: Instant? = null,
   val revocationReason: String? = null,
   val signatureMethod: String? = null,
+  val witnessIdType: String? = null,
+  val witnessIdNumber: String? = null,
+  val witnessPhotoPresent: Boolean = false,
+  val witnessPhotoHash: String? = null,
+  val statutoryFormCode: String? = null,
+  val procedureCode: String? = null,
+  val procedureName: String? = null,
+  val printCount: Int = 0,
+  val lastPrintedAt: Instant? = null,
 ) {
   companion object {
     fun from(
@@ -94,6 +109,15 @@ data class ConsentView(
         revokedAt = consent.revokedAt,
         revocationReason = consent.revocationReason,
         signatureMethod = consent.signatureMethod,
+        witnessIdType = consent.witnessIdType,
+        witnessIdNumber = consent.witnessIdNumber,
+        witnessPhotoPresent = !consent.witnessPhotoData.isNullOrBlank(),
+        witnessPhotoHash = consent.witnessPhotoHash,
+        statutoryFormCode = consent.statutoryFormCode,
+        procedureCode = consent.procedureCode,
+        procedureName = consent.procedureName,
+        printCount = consent.printCount,
+        lastPrintedAt = consent.lastPrintedAt,
       )
   }
 }

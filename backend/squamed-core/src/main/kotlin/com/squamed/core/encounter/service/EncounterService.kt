@@ -8,10 +8,16 @@ import com.squamed.core.encounter.api.DiagnosisRequestDto
 import com.squamed.core.encounter.api.DiagnosisView
 import com.squamed.core.encounter.api.EncounterDetailView
 import com.squamed.core.encounter.api.EncounterView
+import com.squamed.core.encounter.api.FollowUpPlanDto
 import com.squamed.core.encounter.api.FollowUpRequestDto
 import com.squamed.core.encounter.api.NoteTemplateView
 import com.squamed.core.encounter.api.OrderRequestDto
 import com.squamed.core.encounter.api.OrderView
+import com.squamed.core.encounter.api.PrescriptionPrintDoctorView
+import com.squamed.core.encounter.api.PrescriptionPrintHospitalView
+import com.squamed.core.encounter.api.PrescriptionPrintItemView
+import com.squamed.core.encounter.api.PrescriptionPrintPatientView
+import com.squamed.core.encounter.api.PrescriptionPrintView
 import com.squamed.core.encounter.api.PrescriptionRequestDto
 import com.squamed.core.encounter.api.PrescriptionView
 import com.squamed.core.encounter.api.ProcedureRequestDto
@@ -43,9 +49,11 @@ import com.squamed.core.encounter.repository.ReferralRepository
 import com.squamed.core.encounter.repository.VitalSignRepository
 import com.squamed.core.events.DomainEvent
 import com.squamed.core.events.DomainEventPublisher
+import com.squamed.core.hospitalconfig.repository.HospitalRepository
 import com.squamed.core.identity.security.SquamedPermissionEvaluator
 import com.squamed.core.identity.security.SquamedPrincipal
 import com.squamed.core.medsafety.api.MedSafetyOverrideDto
+import com.squamed.core.medsafety.domain.IndiaDrugRules
 import com.squamed.core.medsafety.service.MedicationSafetyService
 import com.squamed.core.patient.domain.Allergy
 import com.squamed.core.patient.repository.AllergyRepository
@@ -60,6 +68,8 @@ import java.math.BigDecimal
 import java.math.RoundingMode
 import java.security.MessageDigest
 import java.time.Instant
+import java.time.LocalDate
+import java.time.Period
 import java.util.UUID
 
 @Service
@@ -90,6 +100,7 @@ class EncounterService(
   private val queueEntryRepository: com.squamed.core.receptionqueue.repository.QueueEntryRepository,
   private val emergencyRegistrationRepository: com.squamed.core.emergency.repository.EmergencyRegistrationRepository,
   private val triageAssessmentRepository: com.squamed.core.emergency.repository.TriageAssessmentRepository,
+  private val hospitalRepository: HospitalRepository,
 ) {
   @Transactional
   fun startEncounter(
@@ -628,10 +639,33 @@ class EncounterService(
       overrideReason = reason
       allergyStatus = "warn_override"
     }
-    // 02.07 medication safety engine: interactions/duplicate/dose/renal (allergy gate above).
+    // 02.07 medication safety engine: interactions/duplicate/dose/renal + India stewardship/double-check.
     val safetyDrug = medicationSafetyService.resolveDrug(dto.drugId, dto.drugName)
+    val durationDays = dto.durationDays ?: parseDurationDays(dto.duration)
+    val chemo = medicationSafetyService.isChemo(safetyDrug, dto.drugName)
+    val highAlert = medicationSafetyService.isHighAlert(safetyDrug, dto.drugName) || chemo
+    val antibiotic = medicationSafetyService.isAntibiotic(safetyDrug, dto.drugName)
+    val restrictedAntibiotic = medicationSafetyService.isRestrictedAntibiotic(safetyDrug, dto.drugName)
+    if (chemo && (dto.secondCheckerId == null || dto.secondCheckerId == principal.userId)) {
+      throw IllegalStateException("CHEMO_SECOND_CHECK_REQUIRED")
+    }
+    if (dto.secondCheckerId != null && dto.secondCheckerId == principal.userId) {
+      throw IllegalArgumentException("SECOND_CHECKER_MUST_DIFFER")
+    }
+    if (antibiotic && restrictedAntibiotic) {
+      if (dto.indication.isNullOrBlank()) throw IllegalStateException("ANTIBIOTIC_INDICATION_REQUIRED")
+      if (durationDays == null) throw IllegalStateException("ANTIBIOTIC_DURATION_REQUIRED")
+    }
     if (safetyDrug != null) {
-      val screen = medicationSafetyService.screenForPrescribing(encounter.patientId, safetyDrug.id!!)
+      val screen =
+        medicationSafetyService.screenForPrescribing(
+          encounter.patientId,
+          safetyDrug.id!!,
+          indication = dto.indication,
+          durationDays = durationDays,
+          secondCheckerId = dto.secondCheckerId,
+          prescriberId = principal.userId,
+        )
       val blockFindings = screen.findings.filter { it.severity == "BLOCK" }
       if (blockFindings.isNotEmpty()) {
         val reason = dto.overrideReason?.trim()
@@ -664,13 +698,145 @@ class EncounterService(
           quantity = dto.quantity,
           isPrn = dto.isPrn ?: false,
           status = "prescribed",
-          prescribedBy = dto.prescribedBy,
+          prescribedBy = dto.prescribedBy ?: principal.userId,
           prescribedAt = dto.prescribedAt ?: Instant.now(),
           overrideReason = overrideReason,
           allergyStatus = allergyStatus,
+          genericName = dto.genericName?.trim()?.takeIf { it.isNotEmpty() } ?: safetyDrug?.genericName,
+          brandName = dto.brandName?.trim()?.takeIf { it.isNotEmpty() } ?: safetyDrug?.brandName,
+          scheduleClass = IndiaDrugRules.scheduleClass(dto.scheduleClass ?: safetyDrug?.schedule),
+          indication = dto.indication?.trim()?.takeIf { it.isNotEmpty() },
+          durationDays = durationDays,
+          highAlert = highAlert,
+          chemo = chemo,
+          secondCheckerId = dto.secondCheckerId,
+          secondCheckedAt = if (dto.secondCheckerId != null) Instant.now() else null,
         ),
       )
+    if (dto.followUpDate != null || dto.followUpAdvice != null) {
+      encounter.followUpDate = dto.followUpDate ?: encounter.followUpDate
+      encounter.followUpAdvice = dto.followUpAdvice?.trim()?.takeIf { it.isNotEmpty() } ?: encounter.followUpAdvice
+      encounter.updatedBy = principal.userId
+      encounterRepository.save(encounter)
+    }
     return PrescriptionView.from(prescription)
+  }
+
+  @Transactional
+  fun updateFollowUpPlan(
+    encounterId: UUID,
+    dto: FollowUpPlanDto,
+    principal: SquamedPrincipal,
+    hospitalId: UUID?,
+  ): EncounterView {
+    val encounter = findEncounter(encounterId, hospitalId)
+    requireOpenEncounter(encounter)
+    requireOwner(encounter, principal)
+    if (dto.followUpDate != null) encounter.followUpDate = dto.followUpDate
+    if (dto.followUpAdvice != null) encounter.followUpAdvice = dto.followUpAdvice.trim().takeIf { it.isNotEmpty() }
+    encounter.updatedBy = principal.userId
+    encounterRepository.save(encounter)
+    return EncounterView.from(encounter)
+  }
+
+  @Transactional(readOnly = true)
+  fun prescriptionPrint(
+    encounterId: UUID,
+    hospitalId: UUID?,
+  ): PrescriptionPrintView {
+    val encounter = findEncounter(encounterId, hospitalId)
+    val hospital = (encounter.hospitalId?.let { hospitalRepository.findById(it).orElse(null) } ?: hospitalRepository.findFirstByOrderByCreatedAtAsc())
+    val patient = patientRecordRepository.findById(encounter.patientId).orElseThrow { IllegalArgumentException("PATIENT_NOT_FOUND") }
+    val prescriptions = prescriptionRepository.findByEncounterId(encounterId)
+    val doctorId = encounter.doctorId ?: prescriptions.firstOrNull()?.prescribedBy
+    val doctorProfile = doctorId?.let { profileRepository.findByUserId(it).orElse(null) }
+    val firstRx = prescriptions.firstOrNull()
+    val doctor =
+      PrescriptionPrintDoctorView(
+        doctorId = doctorId,
+        name = doctorProfile?.effectiveDisplayName,
+        registrationNumber = doctorProfile?.registrationNumber ?: firstRx?.prescriberRegistration,
+        qualification = doctorProfile?.qualification ?: firstRx?.prescriberQualification,
+      )
+    val items =
+      prescriptions.map { rx ->
+        val drug = medicationSafetyService.resolveDrug(rx.drugId, rx.drugName)
+        val scheduleClass = rx.scheduleClass ?: IndiaDrugRules.scheduleClass(drug?.schedule)
+        val checkerName = rx.secondCheckerId?.let { profileRepository.findByUserId(it).orElse(null)?.effectiveDisplayName }
+        PrescriptionPrintItemView(
+          id = rx.id,
+          drugName = rx.drugName,
+          genericName = rx.genericName ?: drug?.genericName,
+          brandName = rx.brandName ?: drug?.brandName,
+          strength = rx.strength ?: drug?.strength,
+          form = rx.form ?: drug?.form,
+          dose = rx.dose,
+          frequency = rx.frequency,
+          frequencyCode = rx.frequencyCode,
+          route = rx.route ?: drug?.route,
+          duration = rx.duration,
+          quantity = rx.quantity,
+          instructions = rx.instructions,
+          isPrn = rx.isPrn,
+          scheduleClass = scheduleClass,
+          scheduleNotation = IndiaDrugRules.scheduleNotation(scheduleClass),
+          highAlert = rx.highAlert,
+          chemo = rx.chemo,
+          secondCheckerName = checkerName,
+        )
+      }
+    val scheduleHNotation =
+      items
+        .mapNotNull { it.scheduleNotation }
+        .distinct()
+        .joinToString("\n")
+        .takeIf { it.isNotBlank() }
+    val diagnoses = diagnosisRepository.findByEncounterIdAndIsActiveTrue(encounterId).joinToString("; ") { "${it.code} ${it.name}" }
+    return PrescriptionPrintView(
+      encounterId = encounterId,
+      hospital =
+        PrescriptionPrintHospitalView(
+          name = hospital?.name ?: "Hospital",
+          legalName = hospital?.legalName,
+          addressLine1 = hospital?.addressLine1,
+          addressLine2 = hospital?.addressLine2,
+          city = hospital?.city,
+          region = hospital?.region,
+          postalCode = hospital?.postalCode,
+          phone = hospital?.phone,
+          email = hospital?.email,
+          licenseNumber = hospital?.licenseNumber,
+        ),
+      patient =
+        PrescriptionPrintPatientView(
+          patientId = patient.id!!,
+          mrn = patient.mrn,
+          name = listOfNotNull(patient.firstName, patient.middleName, patient.lastName).joinToString(" "),
+          ageYears = patient.ageYears ?: Period.between(patient.dateOfBirth, LocalDate.now()).years,
+          dateOfBirth = patient.dateOfBirth,
+          dobEstimated = patient.dobEstimated,
+          gender = patient.gender,
+          phone = patient.phone,
+        ),
+      doctor = doctor,
+      encounterDate = encounter.startedAt ?: encounter.createdAt,
+      diagnosisSummary = diagnoses.takeIf { it.isNotBlank() },
+      items = items,
+      scheduleHNotation = scheduleHNotation,
+      followUpDate = encounter.followUpDate,
+      followUpAdvice = encounter.followUpAdvice,
+    )
+  }
+
+  private fun parseDurationDays(duration: String?): Int? {
+    val raw = duration?.trim()?.lowercase() ?: return null
+    if (raw.isEmpty()) return null
+    val number = Regex("\\d+").find(raw)?.value?.toIntOrNull() ?: return null
+    return when {
+      raw.contains("week") -> number * 7
+      raw.contains("month") -> number * 30
+      else -> number
+    }
   }
 
   @Transactional(readOnly = true)

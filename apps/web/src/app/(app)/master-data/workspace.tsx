@@ -26,6 +26,7 @@ import {
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 import { Can } from '@/components/can';
 import { formatInr } from '@/lib/format-inr';
+import { SearchableDrugSelect, useDrugOptions } from '../pharmacy/Pickers';
 
 export type CatalogKey =
   | 'drugs'
@@ -39,7 +40,7 @@ export type CatalogKey =
   | 'employees'
   | 'price-lists';
 
-export type CatalogFieldKind = 'text' | 'number';
+export type CatalogFieldKind = 'text' | 'number' | 'boolean';
 
 export interface CatalogFieldSpec {
   key: string;
@@ -71,7 +72,25 @@ export const CATALOGS: CatalogSpec[] = [
       { key: 'form', label: 'Form' },
       { key: 'strength', label: 'Strength' },
     ],
-    fields: [CODE_FIELD, NAME_FIELD, { key: 'genericName', label: 'Generic name' }, { key: 'form', label: 'Form' }, { key: 'strength', label: 'Strength' }],
+    fields: [
+      CODE_FIELD,
+      NAME_FIELD,
+      { key: 'genericName', label: 'Generic name' },
+      { key: 'brandName', label: 'Brand name' },
+      { key: 'saltComposition', label: 'Salt composition' },
+      { key: 'manufacturer', label: 'Manufacturer' },
+      { key: 'marketer', label: 'Marketer' },
+      { key: 'form', label: 'Form' },
+      { key: 'strength', label: 'Strength' },
+      { key: 'schedule', label: 'Schedule (OTC/H/H1/X)' },
+      { key: 'hsnCode', label: 'HSN code' },
+      { key: 'gstRate', label: 'GST rate %', kind: 'number' },
+      { key: 'barcode', label: 'Barcode' },
+      { key: 'janAushadhiCode', label: 'Jan Aushadhi code' },
+      { key: 'isJanAushadhi', label: 'Jan Aushadhi generic', kind: 'boolean' },
+      { key: 'isControlled', label: 'Controlled drug', kind: 'boolean' },
+      { key: 'requiresPrescription', label: 'Requires prescription', kind: 'boolean' },
+    ],
   },
   {
     key: 'lab-tests',
@@ -173,6 +192,16 @@ export interface CatalogDto {
   code: string | null;
   name: string | null;
   genericName?: string | null;
+  brandName?: string | null;
+  saltComposition?: string | null;
+  manufacturer?: string | null;
+  marketer?: string | null;
+  schedule?: string | null;
+  hsnCode?: string | null;
+  gstRate?: number | null;
+  barcode?: string | null;
+  janAushadhiCode?: string | null;
+  isJanAushadhi?: boolean | null;
   form?: string | null;
   strength?: string | null;
   category?: string | null;
@@ -242,7 +271,11 @@ export function buildCreatePayload(catalog: CatalogKey, values: Record<string, s
   for (const field of spec.fields) {
     const raw = values[field.key]?.trim() ?? '';
     if (raw === '') continue;
-    payload[field.key] = field.kind === 'number' ? Number(raw) : raw;
+    if (field.kind === 'boolean') {
+      payload[field.key] = raw === 'true';
+    } else {
+      payload[field.key] = field.kind === 'number' ? Number(raw) : raw;
+    }
   }
   return payload;
 }
@@ -331,15 +364,28 @@ function CatalogCreateFields({
 
   return (
     <Stack gap={12}>
-      {spec.fields.map((field) => (
-        <Input
-          key={field.key}
-          label={field.label}
-          required={field.required}
-          value={values[field.key] ?? ''}
-          onChange={(e) => setValues({ ...values, [field.key]: e.target.value })}
-        />
-      ))}
+      {spec.fields.map((field) =>
+        field.kind === 'boolean' ? (
+          <Select
+            key={field.key}
+            label={field.label}
+            value={values[field.key] ?? ''}
+            onChange={(e) => setValues({ ...values, [field.key]: e.target.value })}
+          >
+            <option value="">Default</option>
+            <option value="true">Yes</option>
+            <option value="false">No</option>
+          </Select>
+        ) : (
+          <Input
+            key={field.key}
+            label={field.label}
+            required={field.required}
+            value={values[field.key] ?? ''}
+            onChange={(e) => setValues({ ...values, [field.key]: e.target.value })}
+          />
+        ),
+      )}
       {validationError ? <StatusIndicator tone="critical" label={validationError} /> : null}
       <Button loading={submitting} onClick={() => void submit()}>
         Create entry
@@ -365,6 +411,33 @@ export function MasterDataWorkspace({ apiFetch, hospitalId }: MasterDataWorkspac
   const [notice, setNotice] = useState<string | null>(null);
 
   const [createOpen, setCreateOpen] = useState(false);
+  const [selectedDrugId, setSelectedDrugId] = useState('');
+  const [alternatives, setAlternatives] = useState<CatalogDto[]>([]);
+  const [altError, setAltError] = useState<string | null>(null);
+  const drugOptions = useDrugOptions(apiFetch);
+
+  useEffect(() => {
+    if (!selectedDrugId) {
+      setAlternatives([]);
+      return;
+    }
+    let cancelled = false;
+    void apiFetch<CatalogDto[]>(`/pharmacy/formulary/alternatives?drugId=${encodeURIComponent(selectedDrugId)}`)
+      .then((rows) => {
+        if (cancelled) return;
+        setAlternatives(Array.isArray(rows) ? rows : []);
+        setAltError(null);
+      })
+      .catch((e) => {
+        if (!cancelled) {
+          setAlternatives([]);
+          setAltError(e instanceof Error ? e.message : 'Could not load generic alternatives');
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [apiFetch, selectedDrugId]);
 
   const spec = CATALOGS.find((entry) => entry.key === catalog) ?? CATALOGS[0];
 
@@ -520,6 +593,57 @@ export function MasterDataWorkspace({ apiFetch, hospitalId }: MasterDataWorkspac
                 </Table>
               )}
             </ContentPanel>
+
+            {catalog === 'drugs' ? (
+              <ContentPanel>
+                <Stack gap={10}>
+                  <div style={{ fontWeight: 600 }}>Brand / salt / manufacturer mapping and Jan Aushadhi generic alternatives</div>
+                  <div style={{ maxWidth: 380 }}>
+                    <SearchableDrugSelect
+                      label="Select drug to find salt-matched alternatives"
+                      options={drugOptions}
+                      value={selectedDrugId}
+                      onChange={setSelectedDrugId}
+                    />
+                  </div>
+                  {altError ? <StatusIndicator tone="critical" label={altError} /> : null}
+                  {selectedDrugId ? (
+                    alternatives.length === 0 && !altError ? (
+                      <span style={{ fontSize: 13, color: 'var(--sq-fg-muted)' }}>No salt-matched alternatives found in drug master.</span>
+                    ) : (
+                      <Table>
+                        <TableHeader>
+                          <TableRow>
+                            <TableHead>Drug</TableHead>
+                            <TableHead>Salt composition</TableHead>
+                            <TableHead>Manufacturer</TableHead>
+                            <TableHead>Type</TableHead>
+                            <TableHead>Schedule</TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {alternatives.map((alt) => (
+                            <TableRow key={alt.id ?? alt.code ?? alt.name ?? 'alternative'}>
+                              <TableCell>
+                                <strong>{alt.name}</strong> ({alt.code})
+                              </TableCell>
+                              <TableCell>{alt.saltComposition ?? '-'}</TableCell>
+                              <TableCell>{alt.manufacturer ?? '-'}</TableCell>
+                              <TableCell>
+                                <Badge variant={alt.isJanAushadhi ? 'success' : 'neutral'}>
+                                  {alt.isJanAushadhi ? 'JAN AUSHADHI' : 'BRANDED / GENERIC'}
+                                </Badge>
+                              </TableCell>
+                              <TableCell>{alt.schedule ?? '-'}</TableCell>
+                            </TableRow>
+                          ))}
+                        </TableBody>
+                      </Table>
+                    )
+                  ) : null}
+                </Stack>
+              </ContentPanel>
+            ) : null}
 
             <Stack direction="row" gap={8}>
               <Button size="sm" variant="outline" disabled={page === 0 || loading} onClick={() => setPage(page - 1)}>

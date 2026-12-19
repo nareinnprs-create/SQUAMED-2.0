@@ -44,6 +44,7 @@ data class PolicyCreateRequest(
 data class PreauthCreateRequest(
   val policyId: UUID,
   val encounterId: UUID? = null,
+  val admissionId: UUID? = null,
   val requestedAmount: BigDecimal,
 )
 
@@ -64,6 +65,7 @@ data class ClaimAssembleRequest(
   val invoiceId: UUID,
   // H2.1: naming the encounter makes the coder's ICD codes part of the claim.
   val encounterId: UUID? = null,
+  val admissionId: UUID? = null,
 )
 
 data class ClaimStatusRequest(
@@ -156,6 +158,7 @@ class InsuranceController(
         req.encounterId,
         req.requestedAmount,
         principal.userId,
+        req.admissionId,
       ),
     )
 
@@ -219,6 +222,7 @@ class InsuranceController(
         req.invoiceId,
         principal.userId,
         req.encounterId,
+        req.admissionId,
       ),
     )
 

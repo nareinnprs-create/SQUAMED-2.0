@@ -59,8 +59,23 @@ interface ArchivalRule {
   tableName: string;
   archiveAfterDays: number;
   archiveTarget: string;
+  archiveMode?: string;
   archivedCount: number;
+  deletedCount?: number;
   lastRunAt: string | null;
+}
+
+interface ArchivalRun {
+  id: string;
+  entityType: string;
+  tableName: string;
+  archiveMode: string;
+  candidates: number;
+  archivedCount: number;
+  deletedCount: number;
+  status: string;
+  detail: string | null;
+  runAt: string | null;
 }
 
 interface SearchIndex {
@@ -92,6 +107,7 @@ export function DataPlatformTab({ apiFetch }: { apiFetch: ApiFetch }) {
   const [results, setResults] = useState<QualityResult[]>([]);
   const [summary, setSummary] = useState<QualitySummary | null>(null);
   const [archival, setArchival] = useState<ArchivalRule[]>([]);
+  const [archivalRuns, setArchivalRuns] = useState<ArchivalRun[]>([]);
   const [indexes, setIndexes] = useState<SearchIndex[]>([]);
   const [counts, setCounts] = useState<Record<string, number>>({});
   const [searchResult, setSearchResult] = useState<SearchResponse | null>(null);
@@ -109,18 +125,19 @@ export function DataPlatformTab({ apiFetch }: { apiFetch: ApiFetch }) {
     columnName: 'mrn',
     threshold: '0',
   });
-  const [archivalForm, setArchivalForm] = useState({ entityType: '', tableName: 'audit.audit_log', archiveAfterDays: '365', archiveTarget: 'COLD_STORAGE' });
+  const [archivalForm, setArchivalForm] = useState({ entityType: '', tableName: 'patient.patient_record', archiveAfterDays: '3650', archiveTarget: 'COLD_STORAGE', archiveMode: 'DRY_RUN' });
   const [indexForm, setIndexForm] = useState({ indexName: '', displayName: '', searchableFields: 'mrn,firstName,lastName' });
   const [searchForm, setSearchForm] = useState({ q: '', index: '' });
 
   const load = useCallback(async () => {
     try {
-      const [datasetData, runData, checkData, resultData, archivalData, indexData, countData] = await Promise.all([
+      const [datasetData, runData, checkData, resultData, archivalData, archivalRunData, indexData, countData] = await Promise.all([
         apiFetch<Dataset[]>('/data-platform/warehouse/datasets'),
         apiFetch<SyncRun[]>('/data-platform/warehouse/sync-runs'),
         apiFetch<QualityCheck[]>('/data-platform/quality/checks'),
         apiFetch<QualityResult[]>('/data-platform/quality/results'),
         apiFetch<ArchivalRule[]>('/data-platform/retention/archival-rules'),
+        apiFetch<ArchivalRun[]>('/data-platform/retention/archival-runs').catch(() => [] as ArchivalRun[]),
         apiFetch<SearchIndex[]>('/data-platform/search/indices'),
         apiFetch<Record<string, number>>('/data-platform/search/counts').catch(() => ({}) as Record<string, number>),
       ]);
@@ -129,6 +146,7 @@ export function DataPlatformTab({ apiFetch }: { apiFetch: ApiFetch }) {
       setChecks(checkData);
       setResults(resultData);
       setArchival(archivalData);
+      setArchivalRuns(Array.isArray(archivalRunData) ? archivalRunData : []);
       setIndexes(indexData);
       setCounts(countData);
       setError(null);
@@ -384,15 +402,46 @@ export function DataPlatformTab({ apiFetch }: { apiFetch: ApiFetch }) {
         </Can>
       </Panel>
 
-      <Panel title="Retention and archival rules" description="Eligible row counts are recorded as archival metadata (no destructive deletes).">
+      <Panel
+        title="Retention and archival rules"
+        description="DRY_RUN counts only; MOVE copies to the archive table then deletes; DELETE purges with PURGE target. audit.audit_log is WORM-protected."
+        actions={
+          <Can anyOf="data-platform:manage:retention">
+            <Button
+              size="sm"
+              variant="outline"
+              loading={busy}
+              onClick={() =>
+                void run(
+                  async () => {
+                    const summary = await apiFetch<{ datasetsSynced: number; archivalRulesRun: number; rowsLoaded: number; rowsArchived: number; rowsDeleted: number }>(
+                      '/data-platform/jobs/run',
+                      { method: 'POST', body: '{}' },
+                    );
+                    setNotice(
+                      `Jobs run: ${summary.datasetsSynced} dataset(s), ${summary.archivalRulesRun} rule(s), loaded=${summary.rowsLoaded}, archived=${summary.rowsArchived}, deleted=${summary.rowsDeleted}`,
+                    );
+                  },
+                  'Data platform jobs completed.',
+                  'Data platform jobs failed',
+                )
+              }
+            >
+              Run sync & archival jobs
+            </Button>
+          </Can>
+        }
+      >
         <DataTable
-          headers={['Entity', 'Table', 'After days', 'Target', 'Archived count', 'Last run', 'Actions']}
+          headers={['Entity', 'Table', 'After days', 'Target', 'Mode', 'Archived', 'Deleted', 'Last run', 'Actions']}
           rows={archival.map((row) => [
             row.entityType,
             row.tableName,
             row.archiveAfterDays,
             row.archiveTarget,
+            row.archiveMode ?? 'DRY_RUN',
             row.archivedCount,
+            row.deletedCount ?? 0,
             formatDate(row.lastRunAt),
             <Can key={`${row.id}-actions`} anyOf="data-platform:manage:retention">
               <Button
@@ -435,6 +484,17 @@ export function DataPlatformTab({ apiFetch }: { apiFetch: ApiFetch }) {
               options={[
                 { value: 'COLD_STORAGE', label: 'Cold storage' },
                 { value: 'WORM_ARCHIVE', label: 'WORM archive' },
+                { value: 'PURGE', label: 'Purge (required for DELETE)' },
+              ]}
+            />
+            <SelectField
+              label="Archive mode"
+              value={archivalForm.archiveMode}
+              onChange={(value) => setArchivalForm({ ...archivalForm, archiveMode: value })}
+              options={[
+                { value: 'DRY_RUN', label: 'Dry run (count only)' },
+                { value: 'MOVE', label: 'Move to archive then delete' },
+                { value: 'DELETE', label: 'Delete (PURGE target only)' },
               ]}
             />
           </FormRow>
@@ -451,6 +511,7 @@ export function DataPlatformTab({ apiFetch }: { apiFetch: ApiFetch }) {
                       tableName: archivalForm.tableName,
                       archiveAfterDays: toNumber(archivalForm.archiveAfterDays, 365),
                       archiveTarget: archivalForm.archiveTarget,
+                      archiveMode: archivalForm.archiveMode,
                     }),
                   });
                 },
@@ -462,6 +523,21 @@ export function DataPlatformTab({ apiFetch }: { apiFetch: ApiFetch }) {
             Save archival rule
           </Button>
         </Can>
+        <DataTable
+          headers={['Entity', 'Table', 'Mode', 'Candidates', 'Archived', 'Deleted', 'Status', 'Run at', 'Detail']}
+          rows={archivalRuns.slice(0, 15).map((run) => [
+            run.entityType,
+            run.tableName,
+            run.archiveMode,
+            run.candidates,
+            run.archivedCount,
+            run.deletedCount,
+            run.status,
+            formatDate(run.runAt),
+            run.detail ?? '-',
+          ])}
+          empty="No archival runs recorded yet."
+        />
       </Panel>
 
       <Panel title="Search index configuration and query" description="Tenant-aware search index metadata and live OpenSearch query.">

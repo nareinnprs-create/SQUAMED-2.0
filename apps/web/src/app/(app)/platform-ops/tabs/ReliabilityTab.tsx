@@ -80,6 +80,7 @@ export function ReliabilityTab({ apiFetch }: { apiFetch: ApiFetch }) {
   });
   const [drillType, setDrillType] = useState('FULL');
   const [idemKey, setIdemKey] = useState('');
+  const [restoreResult, setRestoreResult] = useState<{ detail: string; totalRows: number; status: string; rtoMinutes: number | null } | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -141,6 +142,42 @@ export function ReliabilityTab({ apiFetch }: { apiFetch: ApiFetch }) {
   return (
     <Stack gap={16}>
       <Notice error={error} notice={notice} />
+
+      <Panel
+        title="DR restore drill"
+        description="Verifies key tables are readable, records RTO/RPO and marks the DR config drill time."
+        actions={
+          <Can anyOf="platform-ops:manage:reliability">
+            <Button
+              size="sm"
+              loading={busy}
+              onClick={() =>
+                void run(
+                  async () => {
+                    const result = await apiFetch<{ detail: string; totalRows: number; drill: { status: string; rtoMinutes: number | null } }>(
+                      '/platform-ops/reliability/backup-drills/restore-drill',
+                      { method: 'POST', body: JSON.stringify({ backupType: 'FULL', notes: 'Restore drill from platform ops' }) },
+                    );
+                    setRestoreResult({ detail: result.detail, totalRows: result.totalRows, status: result.drill.status, rtoMinutes: result.drill.rtoMinutes });
+                  },
+                  'Restore drill completed.',
+                  'Restore drill failed',
+                )
+              }
+            >
+              Run restore drill
+            </Button>
+          </Can>
+        }
+      >
+        {restoreResult ? (
+          <div style={{ fontSize: 13 }}>
+            Status: <Badge variant={restoreResult.status === 'PASS' ? 'success' : 'critical'}>{restoreResult.status}</Badge> - {restoreResult.detail} (RTO {restoreResult.rtoMinutes ?? '-'} min)
+          </div>
+        ) : (
+          <div style={{ fontSize: 13, color: 'var(--sq-fg-muted)' }}>Run a restore drill to verify backup readability and record RTO.</div>
+        )}
+      </Panel>
 
       <Panel title="DR configuration and backup schedule" description="RTO/RPO targets, regions, backup cron and retention.">
         <DataTable

@@ -348,6 +348,18 @@ export default function ScribePage() {
     }
   }
 
+  function printDraft() {
+    if (!detail || !draft.trim()) return
+    const html = `<!doctype html><html><head><meta charset="utf-8" /><title>AI Scribe draft</title>
+      <style>body{font-family:Arial,sans-serif;margin:32px;line-height:1.5}pre{white-space:pre-wrap;font-family:inherit;font-size:14px}.meta{font-size:12px;color:#555;border-bottom:1px solid #ccc;padding-bottom:8px;margin-bottom:16px}.disclaimer{margin-top:24px;font-size:12px;color:#555;border-top:1px solid #ccc;padding-top:8px}@media print{button{display:none}}</style>
+      </head><body><button onclick="window.print()">Print</button><h1>AI Scribe draft</h1>
+      <div class="meta">Patient: ${(detail.patientName ?? 'Unnamed patient').replace(/[<>&]/g, '')} · Language: ${(detail.language ?? 'en').replace(/[<>&]/g, '')} · Template: ${(detail.template ?? 'SOAP').replace(/[<>&]/g, '')} · Stage: ${detail.stage}</div>
+      <pre>${draft.replace(/[<>&]/g, (ch) => (ch === '<' ? '&lt;' : ch === '>' ? '&gt;' : '&amp;'))}</pre>
+      <div class="disclaimer">AI-generated draft. Clinician review and signature are mandatory before it becomes part of the clinical record.</div></body></html>`
+    const url = URL.createObjectURL(new Blob([html], { type: 'text/html' }))
+    window.open(url, '_blank')
+  }
+
   async function enhanceSession() {
     if (!selectedId) return
     setBusy('enhance')
@@ -419,7 +431,7 @@ export default function ScribePage() {
         title={t('AI Scribe')}
         description={t('Record consultations, separate speakers, generate Clinical SOAP drafts and sign them.')}
         actions={
-          <Button size="sm" onClick={() => { setCreateError(null); setCreateOpen(true) }}>
+          <Button size="sm" disabled={!canManageScribe} onClick={() => { setCreateError(null); setCreateOpen(true) }}>
             New session
           </Button>
         }
@@ -508,7 +520,7 @@ export default function ScribePage() {
                       <Badge variant="warning" size="sm">RECORDING</Badge>
                     ) : null}
                     <Badge variant={stageVariants[detail.stage] ?? 'neutral'} size="sm">{detail.stage}</Badge>
-                    <Button size="sm" variant="danger" loading={busy === `delete:${detail.id}`} onClick={() => void deleteSession(detail.id)}>
+                    <Button size="sm" variant="danger" disabled={!canManageScribe} loading={busy === `delete:${detail.id}`} onClick={() => void deleteSession(detail.id)}>
                       {t('Delete')}
                     </Button>
                   </Stack>
@@ -521,7 +533,7 @@ export default function ScribePage() {
                 <div style={{ ...mutedText, marginTop: 6 }}>
                   <strong>Consent:</strong>{' '}
                   {detail.consentId ? `linked (${detail.consentId.slice(0, 8)})` : 'no patient-linked consent recorded'}
-                  {detail.patientId ? ` - patient ${detail.patientId.slice(0, 8)}` : ''}
+                  {detail.patientName ? ` - patient ${detail.patientName}` : ''}
                 </div>
               </div>
 
@@ -536,6 +548,7 @@ export default function ScribePage() {
                   {detail.stage === 'TRANSCRIBING' ? (
                     <Button
                       loading={busy === 'stop-recording'}
+                      disabled={!canManageScribe}
                       onClick={() => void runAction('stop-recording', { transcriptText: transcript, durationSeconds: 0 })}
                     >
                       Stop & transcribe
@@ -543,6 +556,7 @@ export default function ScribePage() {
                   ) : STAGES.indexOf(detail.stage) < STAGES.indexOf('TRANSCRIBING') ? (
                     <Button
                       loading={busy === 'start-recording'}
+                      disabled={!canManageScribe}
                       onClick={() => void runAction('start-recording')}
                       variant="success"
                     >
@@ -555,7 +569,7 @@ export default function ScribePage() {
                     size="sm"
                     variant="outline"
                     onClick={() => setTranscript(SAMPLE_TRANSCRIPT)}
-                    disabled={!selectedId}
+                    disabled={!selectedId || !canManageScribe}
                   >
                     Load sample transcript
                   </Button>
@@ -568,7 +582,7 @@ export default function ScribePage() {
                   <Textarea
                     rows={7}
                     value={transcript}
-                    disabled={!selectedId}
+                    disabled={!selectedId || !canManageScribe}
                     placeholder={
                       detail.stage === 'TRANSCRIBING'
                         ? 'Live transcription appears here as the clinician speaks…'
@@ -576,7 +590,7 @@ export default function ScribePage() {
                     }
                     onChange={(e) => setTranscript(e.target.value)}
                   />
-                  <Button loading={busy === 'transcript'} disabled={!selectedId || !transcript.trim()} onClick={() => void saveTranscript()}>
+                  <Button loading={busy === 'transcript'} disabled={!selectedId || !transcript.trim() || !canManageScribe} onClick={() => void saveTranscript()}>
                     Save transcript & separate speakers
                   </Button>
                 </Stack>
@@ -655,7 +669,7 @@ export default function ScribePage() {
                       <Button
                         size="sm"
                         loading={busy === 'generate'}
-                        disabled={!canGenerate}
+                        disabled={!canGenerate || !canManageScribe}
                         onClick={() => void runAction('generate')}
                       >
                         Generate draft
@@ -666,21 +680,24 @@ export default function ScribePage() {
                   <Textarea
                     rows={14}
                     value={draft}
-                    disabled={!selectedId}
+                    disabled={!selectedId || !canManageScribe}
                     placeholder="Generated draft will appear here. You can edit it before signing."
                     onChange={(e) => setDraft(e.target.value)}
                   />
                   <Stack direction="row" gap={8}>
-                    <Button loading={busy === 'draft'} disabled={!selectedId} onClick={() => void saveDraft()}>
+                    <Button loading={busy === 'draft'} disabled={!selectedId || !canManageScribe} onClick={() => void saveDraft()}>
                       Save draft
                     </Button>
                     <Button
                       variant="success"
                       loading={busy === 'sign'}
-                      disabled={!canSign}
+                      disabled={!canSign || !canManageScribe}
                       onClick={() => void runAction('sign')}
                     >
                       Sign & save
+                    </Button>
+                    <Button variant="outline" disabled={!draft.trim()} onClick={printDraft}>
+                      Print draft
                     </Button>
                   </Stack>
                 </Stack>
@@ -700,7 +717,7 @@ export default function ScribePage() {
             <Button variant="outline" onClick={() => setCreateOpen(false)}>
               {t('Cancel')}
             </Button>
-            <Button loading={creating} disabled={!createForm.patientName.trim()} onClick={() => void createSession()}>
+            <Button loading={creating} disabled={!canManageScribe || !createForm.patientName.trim()} onClick={() => void createSession()}>
               {t('Create')}
             </Button>
           </>
@@ -782,6 +799,16 @@ export default function ScribePage() {
               <option value="en">English</option>
               <option value="hi">Hindi</option>
               <option value="ta">Tamil</option>
+              <option value="te">Telugu</option>
+              <option value="bn">Bengali</option>
+              <option value="mr">Marathi</option>
+              <option value="gu">Gujarati</option>
+              <option value="kn">Kannada</option>
+              <option value="ml">Malayalam</option>
+              <option value="pa">Punjabi</option>
+              <option value="or">Odia</option>
+              <option value="as">Assamese</option>
+              <option value="ur">Urdu</option>
             </select>
           </label>
         </Stack>

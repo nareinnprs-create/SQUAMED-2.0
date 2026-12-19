@@ -35,4 +35,6 @@ interface VisitRegistrationRepository : JpaRepository<VisitRegistration, UUID> {
   ): List<VisitRegistration>
 
   fun findTopByOrderByVisitNumberDesc(): VisitRegistration?
+
+  fun findTopByVisitNumberStartingWithOrderByVisitNumberDesc(prefix: String): VisitRegistration?
 }

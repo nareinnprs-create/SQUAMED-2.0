@@ -38,6 +38,16 @@ import {
 
 type ApiFetch = <T>(path: string, options?: RequestInit) => Promise<T>;
 
+function fmtNum(value: unknown): string {
+  const n = Number(value);
+  return Number.isFinite(n) ? n.toFixed(2) : '-';
+}
+
+function zNum(value: unknown): number {
+  const n = Number(value);
+  return Number.isFinite(n) ? n : 0;
+}
+
 const TABS = [
   'Orders',
   'Collection',
@@ -1815,7 +1825,7 @@ export function LaboratoryWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
                     {leveyJennings.points.map((point, index) => {
                       const count = leveyJennings.points.length;
                       const x = count === 1 ? 325 : 40 + (index * 570) / (count - 1);
-                      const clampedZ = Math.max(-4, Math.min(4, point.zValue));
+                      const clampedZ = Math.max(-4, Math.min(4, zNum(point.zValue)));
                       const y = 90 - clampedZ * 18.75;
                       const color = point.status === 'REJECTED' ? '#c0392b' : point.status === 'WARNING' ? '#d68910' : '#1e8449';
                       return (
@@ -1824,12 +1834,12 @@ export function LaboratoryWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
                             ? (() => {
                                 const prev = leveyJennings.points[index - 1];
                                 const prevX = count === 1 ? 325 : 40 + ((index - 1) * 570) / (count - 1);
-                                const prevY = 90 - Math.max(-4, Math.min(4, prev.zValue)) * 18.75;
+                                const prevY = 90 - Math.max(-4, Math.min(4, zNum(prev.zValue))) * 18.75;
                                 return <line x1={prevX} y1={prevY} x2={x} y2={y} stroke="var(--sq-fg-muted)" strokeWidth={1} />;
                               })()
                             : null}
                           <circle cx={x} cy={y} r={4.5} fill={color}>
-                            <title>{`${point.runAt ?? ''} · z=${point.zValue.toFixed(2)} · ${point.status}`}</title>
+                            <title>{`${point.runAt ?? ''} · z=${fmtNum(point.zValue)} · ${point.status}`}</title>
                           </circle>
                         </g>
                       );
@@ -1870,7 +1880,7 @@ export function LaboratoryWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
                       <TableCell>{run.level}</TableCell>
                       <TableCell>{run.instrument ?? '-'}</TableCell>
                       <TableCell>{run.observedValue}</TableCell>
-                      <TableCell>{run.zValue.toFixed(2)}</TableCell>
+                      <TableCell>{fmtNum(run.zValue)}</TableCell>
                       <TableCell>{run.westgardRules || '-'}</TableCell>
                       <TableCell>
                         <Badge variant={run.status === 'ACCEPTED' ? 'success' : run.status === 'WARNING' ? 'warning' : 'critical'}>
@@ -2015,7 +2025,7 @@ export function LaboratoryWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
                       <TableCell>
                         {record.expectedValue ?? '-'} / {record.measuredValue ?? '-'} {record.unit ?? ''}
                       </TableCell>
-                      <TableCell>{record.deviationPct != null ? `${record.deviationPct.toFixed(2)}%` : '-'}</TableCell>
+                      <TableCell>{record.deviationPct != null ? `${fmtNum(record.deviationPct)}%` : '-'}</TableCell>
                       <TableCell>
                         <Badge variant={record.result === 'PASS' ? 'success' : 'critical'}>{record.result}</Badge>
                       </TableCell>

@@ -1,6 +1,20 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { useOptionalAuth } from '@squamed/auth';
+
+function can(permissions: readonly string[] | undefined, required: string): boolean {
+  if (!permissions || permissions.length === 0) return true;
+  const req = required.split(':');
+  return permissions.some((granted) => {
+    const parts = granted.split(':');
+    if (parts.length < 2 || req.length < 2) return granted === required;
+    if (parts[0] !== '*' && parts[0] !== req[0]) return false;
+    if (parts[1] !== '*' && parts[1] !== req[1]) return false;
+    if (parts.length > 2 && req.length > 2 && parts[2] !== '*' && parts[2] !== req[2]) return false;
+    return true;
+  });
+}
 import { Badge, Button, Input, Select, Stack, StatusIndicator, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, useI18n } from '@squamed/ui';
 import { Can } from '@/components/can';
 
@@ -101,6 +115,8 @@ const LDAP_TEMPLATE = `{
 
 export function IdentityAdminPanel({ apiFetch }: { apiFetch: ApiFetch }) {
   const { t } = useI18n();
+  const auth = useOptionalAuth();
+  const canManageScim = can(auth?.user?.permissions, 'identity:manage:scim');
   const [configs, setConfigs] = useState<SsoConfig[]>([]);
   const [tokens, setTokens] = useState<ScimToken[]>([]);
   const [policies, setPolicies] = useState<Policy[]>([]);
@@ -135,7 +151,7 @@ export function IdentityAdminPanel({ apiFetch }: { apiFetch: ApiFetch }) {
     try {
       const [ssoData, tokenData, policyData, breakData] = await Promise.all([
         apiFetch<SsoConfig[]>('/identity/sso/configs').catch(() => [] as SsoConfig[]),
-        apiFetch<ScimToken[]>('/identity/scim/tokens').catch(() => [] as ScimToken[]),
+        canManageScim ? apiFetch<ScimToken[]>('/identity/scim/tokens').catch(() => [] as ScimToken[]) : Promise.resolve([] as ScimToken[]),
         apiFetch<Policy[]>('/identity/security/policy').catch(() => [] as Policy[]),
         apiFetch<BreakGlass[]>('/identity/security/break-glass').catch(() => [] as BreakGlass[]),
       ]);
@@ -159,7 +175,7 @@ export function IdentityAdminPanel({ apiFetch }: { apiFetch: ApiFetch }) {
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to load identity administration data');
     }
-  }, [apiFetch]);
+  }, [apiFetch, canManageScim]);
 
   useEffect(() => {
     void load();

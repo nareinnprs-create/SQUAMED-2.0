@@ -1,6 +1,20 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useOptionalAuth } from '@squamed/auth';
+
+function can(permissions: readonly string[] | undefined, required: string): boolean {
+  if (!permissions || permissions.length === 0) return true;
+  const req = required.split(':');
+  return permissions.some((granted) => {
+    const parts = granted.split(':');
+    if (parts.length < 2 || req.length < 2) return granted === required;
+    if (parts[0] !== '*' && parts[0] !== req[0]) return false;
+    if (parts[1] !== '*' && parts[1] !== req[1]) return false;
+    if (parts.length > 2 && req.length > 2 && parts[2] !== '*' && parts[2] !== req[2]) return false;
+    return true;
+  });
+}
 import {
   Badge,
   Button,
@@ -473,6 +487,8 @@ export function LabCollectionPanel({
   onNotice: (notice: Notice) => void;
   onRefreshOrders: () => Promise<void> | void;
 }) {
+  const auth = useOptionalAuth();
+  const canCollect = can(auth?.user?.permissions, 'laboratory:collect:lab');
   const [centers, setCenters] = useState<CollectionCenter[]>([]);
   const [worklist, setWorklist] = useState<LabOrderLite[]>([]);
   const [modeFilter, setModeFilter] = useState('ALL');
@@ -493,7 +509,7 @@ export function LabCollectionPanel({
     try {
       const [centerRows, workRows] = await Promise.all([
         apiFetch<CollectionCenter[]>('/lab/collection-centers').catch(() => [] as CollectionCenter[]),
-        apiFetch<LabOrderLite[]>('/lab/phlebotomy/worklist').catch(() => [] as LabOrderLite[]),
+        canCollect ? apiFetch<LabOrderLite[]>('/lab/phlebotomy/worklist').catch(() => [] as LabOrderLite[]) : Promise.resolve([] as LabOrderLite[]),
       ]);
       setCenters(Array.isArray(centerRows) ? centerRows : []);
       setWorklist(Array.isArray(workRows) ? workRows : []);
@@ -501,7 +517,7 @@ export function LabCollectionPanel({
     } catch (e) {
       setError(errorText(e, 'Failed to load collection data'));
     }
-  }, [apiFetch]);
+  }, [apiFetch, canCollect]);
 
   useEffect(() => {
     void load();

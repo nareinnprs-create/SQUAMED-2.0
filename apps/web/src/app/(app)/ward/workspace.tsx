@@ -875,7 +875,9 @@ export function WardWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
       </Stack>
 
       <div style={{ marginTop: 16 }}>
-        <IpdOperationsPanel apiFetch={apiFetch} />
+        <Can anyOf={['ipd:read:rcm', 'ipd:write:admission']}>
+          <IpdOperationsPanel apiFetch={apiFetch} />
+        </Can>
       </div>
 
       <Modal

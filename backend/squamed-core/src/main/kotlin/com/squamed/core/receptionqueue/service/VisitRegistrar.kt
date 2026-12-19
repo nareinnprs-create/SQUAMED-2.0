@@ -189,14 +189,14 @@ class VisitRegistrar(
 
   private fun nextVisitNumber(): String {
     val year = Year.now().value
-    val latest = visitRegistrationRepository.findTopByOrderByVisitNumberDesc()
+    val prefix = "VN-$year-"
+    val latest = visitRegistrationRepository.findTopByVisitNumberStartingWithOrderByVisitNumberDesc(prefix)
     val sequence =
       latest
         ?.visitNumber
-        ?.split("-")
-        ?.lastOrNull()
+        ?.removePrefix(prefix)
         ?.toIntOrNull() ?: 0
-    return String.format("VN-%d-%04d", year, sequence + 1)
+    return String.format("%s%04d", prefix, sequence + 1)
   }
 
   /** 01.03 visitor/attendant pass: issue a numbered pass for a registered visit. */

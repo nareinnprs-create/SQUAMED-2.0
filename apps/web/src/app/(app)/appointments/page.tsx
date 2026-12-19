@@ -780,7 +780,9 @@ export default function AppointmentsPage() {
         </Can>
       </div>
       <div style={{ marginTop: 16 }}>
-        <OtEquipmentPanel apiFetch={apiFetch} />
+        <Can anyOf={['scheduling:read:schedule', 'scheduling:write:schedule']}>
+          <OtEquipmentPanel apiFetch={apiFetch} />
+        </Can>
       </div>
     </div>
   );

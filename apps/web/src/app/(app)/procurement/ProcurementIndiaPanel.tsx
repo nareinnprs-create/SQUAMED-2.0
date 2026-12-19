@@ -1,6 +1,20 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { useOptionalAuth } from '@squamed/auth';
+
+function can(permissions: readonly string[] | undefined, required: string): boolean {
+  if (!permissions || permissions.length === 0) return true;
+  const req = required.split(':');
+  return permissions.some((granted) => {
+    const parts = granted.split(':');
+    if (parts.length < 2 || req.length < 2) return granted === required;
+    if (parts[0] !== '*' && parts[0] !== req[0]) return false;
+    if (parts[1] !== '*' && parts[1] !== req[1]) return false;
+    if (parts.length > 2 && req.length > 2 && parts[2] !== '*' && parts[2] !== req[2]) return false;
+    return true;
+  });
+}
 import {
   Badge,
   Button,
@@ -25,6 +39,8 @@ type Row = Record<string, any>;
 const asArray = (v: unknown): Row[] => (Array.isArray(v) ? (v as Row[]) : []);
 
 export function ProcurementIndiaPanel({ apiFetch, tab }: { apiFetch: ApiFetch; tab: string }) {
+  const auth = useOptionalAuth();
+  const canVendorPortal = can(auth?.user?.permissions, 'ops:manage:vendor_portal');
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -96,7 +112,7 @@ export function ProcurementIndiaPanel({ apiFetch, tab }: { apiFetch: ApiFetch; t
         setInvoices(asArray(inv));
         setItc(asArray(it));
       }
-      if (tab === 'Vendor portal') {
+      if (tab === 'Vendor portal' && canVendorPortal) {
         const [ac, tn] = await Promise.all([
           apiFetch<Row[]>('/ops/procurement/vendor-portal/access'),
           apiFetch<Row[]>('/ops/procurement/tenders').catch(() => []),
@@ -111,7 +127,7 @@ export function ProcurementIndiaPanel({ apiFetch, tab }: { apiFetch: ApiFetch; t
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to load procurement data');
     }
-  }, [apiFetch, tab]);
+  }, [apiFetch, tab, canVendorPortal]);
 
   useEffect(() => {
     void load();

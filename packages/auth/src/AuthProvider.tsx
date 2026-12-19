@@ -31,6 +31,27 @@ function readStoredToken(key: string): string | null {
   return window.localStorage.getItem(key);
 }
 
+function tokenExpiryMs(token: string | null): number | null {
+  if (!token) return null;
+  try {
+    const part = token.split('.')[1];
+    if (!part) return null;
+    const payload = JSON.parse(atob(part.replace(/-/g, '+').replace(/_/g, '/'))) as { exp?: number };
+    return typeof payload.exp === 'number' ? payload.exp * 1000 : null;
+  } catch {
+    return null;
+  }
+}
+
+// Refresh early enough to absorb client/server clock skew.
+const REFRESH_MARGIN_MS = 10 * 60_000;
+
+function tokenNeedsRefresh(token: string | null): boolean {
+  const expiry = tokenExpiryMs(token);
+  if (expiry === null) return true;
+  return expiry - Date.now() < REFRESH_MARGIN_MS;
+}
+
 export function AuthProvider({
   children,
   authClient,
@@ -50,9 +71,13 @@ export function AuthProvider({
     if (storedUser && storedAccess && storedRefresh) {
       setUser(storedUser);
       setAccessToken(storedAccess);
-      void refreshSessionAsync(storedRefresh).then(() => {
+      if (tokenNeedsRefresh(storedAccess)) {
+        void refreshSessionAsync(storedRefresh).then(() => {
+          setIsLoading(false);
+        });
+      } else {
         setIsLoading(false);
-      });
+      }
     } else {
       setIsLoading(false);
     }
@@ -92,6 +117,17 @@ export function AuthProvider({
     },
     [refreshSessionAsync],
   );
+
+  useEffect(() => {
+    if (!accessToken) return;
+    const expiry = tokenExpiryMs(accessToken);
+    if (expiry === null) return;
+    const delay = Math.max(5_000, expiry - Date.now() - REFRESH_MARGIN_MS);
+    const timer = window.setTimeout(() => {
+      void refreshSession();
+    }, delay);
+    return () => window.clearTimeout(timer);
+  }, [accessToken, refreshSession]);
 
   const clearSession = useCallback(() => {
     setUser(null);

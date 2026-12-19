@@ -247,12 +247,20 @@ class PharmacyService(
     drugId: UUID,
     hospitalId: UUID?,
     quantity: Int,
-  ): PharmacyStock =
-    pharmacyStockRepository
+  ): PharmacyStock {
+    val cutoff = LocalDate.now().plusDays(nearExpiryDays)
+    return pharmacyStockRepository
       .findByDrugId(drugId)
-      .filter { it.isActive && it.ward == null && (hospitalId == null || it.hospitalId == hospitalId) && it.quantityOnHand >= quantity }
-      .minWithOrNull(compareBy({ it.expiryDate == null }, { it.expiryDate }))
+      .filter {
+        val expiry = it.expiryDate
+        it.isActive &&
+          it.ward == null &&
+          (hospitalId == null || it.hospitalId == hospitalId) &&
+          it.quantityOnHand >= quantity &&
+          (expiry == null || expiry.isAfter(cutoff))
+      }.minWithOrNull(compareBy({ it.expiryDate == null }, { it.expiryDate }))
       ?: throw IllegalArgumentException("INSUFFICIENT_STOCK")
+  }
 
   private fun requireValidDrugLicence(
     hospitalId: UUID?,
@@ -302,9 +310,11 @@ class PharmacyService(
     if (requestedStock != null && scannedStock != null && requestedStock.id != scannedStock.id) {
       throw IllegalArgumentException("BARCODE_MISMATCH")
     }
-    val resolvedStock = requestedStock ?: scannedStock
-    if (resolvedStock?.barcode != null && !resolvedStock.barcode.isNullOrBlank() && dto.barcode?.trim() != resolvedStock.barcode) {
-      throw IllegalArgumentException(if (dto.barcode.isNullOrBlank()) "BARCODE_REQUIRED" else "BARCODE_MISMATCH")
+    var resolvedStock = requestedStock ?: scannedStock
+    if (!dto.barcode.isNullOrBlank() && resolvedStock?.barcode != null && !resolvedStock.barcode.isNullOrBlank() &&
+      dto.barcode.trim() != resolvedStock.barcode
+    ) {
+      throw IllegalArgumentException("BARCODE_MISMATCH")
     }
     val effectiveDrugId = dto.drugId ?: resolvedStock?.drugId
     val drug = effectiveDrugId?.let { requireActiveDrug(it) } // 02.06 drug-master activation gate
@@ -375,6 +385,13 @@ class PharmacyService(
         if (already + dto.quantity > prescribed) throw IllegalArgumentException("DISPENSE_EXCEEDS_PRESCRIBED")
       }
     }
+    if (resolvedStock != null && effectiveDrugId != null && resolvedStock.ward == null && !legacyFreeTextSubstitution) {
+      val fefo = runCatching { pickFefoStock(effectiveDrugId, hospitalId, dto.quantity) }.getOrNull()
+      if (fefo != null && fefo.id != resolvedStock.id && dto.fefoOverrideReason.isNullOrBlank()) {
+        if (!dto.barcode.isNullOrBlank()) throw IllegalArgumentException("FEFO_VIOLATION")
+        resolvedStock = fefo
+      }
+    }
     val stock =
       if (resolvedStock != null) {
         resolvedStock
@@ -383,12 +400,6 @@ class PharmacyService(
       } else {
         null
       }
-    if (resolvedStock != null && effectiveDrugId != null && resolvedStock.ward == null && !legacyFreeTextSubstitution) {
-      val fefo = runCatching { pickFefoStock(effectiveDrugId, hospitalId, dto.quantity) }.getOrNull()
-      if (fefo != null && fefo.id != resolvedStock.id && dto.fefoOverrideReason.isNullOrBlank()) {
-        throw IllegalArgumentException("FEFO_VIOLATION")
-      }
-    }
     stock?.let {
       requireNotNearExpiry(it)
       if (it.quantityOnHand < dto.quantity) {

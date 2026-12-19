@@ -49,6 +49,24 @@ const SEATS = [
   'kitchen@demo.squamed.local',
   'group.auditor@demo.squamed.local',
   'viewer@demo.squamed.local',
+  'tpa@demo.squamed.local',
+  'mrd@demo.squamed.local',
+  'rmo@demo.squamed.local',
+  'resident@demo.squamed.local',
+  'visiting.consultant@demo.squamed.local',
+  'admission@demo.squamed.local',
+  'pharmacy.assistant@demo.squamed.local',
+  'phlebotomist@demo.squamed.local',
+  'ot.technician@demo.squamed.local',
+  'biomedical@demo.squamed.local',
+  'security@demo.squamed.local',
+  'ambulance@demo.squamed.local',
+  'housekeeping@demo.squamed.local',
+  'dpo@demo.squamed.local',
+  'nabh@demo.squamed.local',
+  'infection.control@demo.squamed.local',
+  'transplant@demo.squamed.local',
+  'bloodbank@demo.squamed.local',
 ];
 
 // Plain <Button> tabs (the UI Tabs component uses role="tab" and is found automatically).
@@ -161,6 +179,7 @@ async function sweepSeat(seat) {
     if (current.console.length < 5) current.console.push(text.slice(0, 200));
   });
   await page.addInitScript(({ token, refresh, user }) => {
+    if (window.localStorage.getItem('squamed.auth.access-token')) return;
     window.localStorage.setItem('squamed.auth.access-token', token);
     window.localStorage.setItem('squamed.auth.refresh-token', refresh);
     window.localStorage.setItem('squamed.auth.user', JSON.stringify(user));

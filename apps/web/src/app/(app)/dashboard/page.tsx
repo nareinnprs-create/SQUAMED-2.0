@@ -14,8 +14,10 @@ import {
   Stack,
   StatusIndicator,
 } from '@squamed/ui'
+import { usePermission } from '@squamed/auth'
 import { useApi } from '../../../lib/use-api'
 import { formatInr } from '../../../lib/format-inr'
+import { AnalyticsExpansion } from './analytics-expansion'
 
 interface NameCount {
   name: string
@@ -278,6 +280,7 @@ function RegistrationsChart({ data }: { data: TimePoint[] }) {
 
 export default function DashboardPage() {
   const { apiFetch, isReady } = useApi()
+  const canReadTwin = usePermission('twin:read:twin')
   const [data, setData] = useState<AnalyticsData | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -479,6 +482,8 @@ export default function DashboardPage() {
             <DistributionBar items={data.billing.chargesByCategory} />
           </ContentPanel>
         </div>
+
+        <AnalyticsExpansion apiFetch={apiFetch} canReadTwin={canReadTwin} />
       </Stack>
     </div>
   )

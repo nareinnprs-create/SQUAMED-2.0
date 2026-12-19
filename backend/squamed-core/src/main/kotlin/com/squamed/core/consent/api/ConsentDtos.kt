@@ -8,10 +8,17 @@ import java.util.UUID
 data class ConsentCaptureDto(
   val hospitalId: UUID? = null,
   val patientId: UUID? = null,
+  val encounterId: UUID? = null,
   val purpose: String? = null,
+  val consentType: String? = null,
+  val templateId: UUID? = null,
+  val language: String? = null,
   val scope: String? = null,
   val signatureData: String? = null,
   val signedByName: String? = null,
+  val signatureMethod: String? = null,
+  val witnessName: String? = null,
+  val witnessRelation: String? = null,
   val expiresAt: Instant? = null,
   val channelOptIns: List<ChannelOptInDto>? = null,
 )
@@ -38,6 +45,17 @@ data class ConsentView(
   val expiresAt: Instant?,
   val withdrawnAt: Instant?,
   val channelOptIns: List<ChannelOptInDto>,
+  val encounterId: UUID? = null,
+  val consentType: String? = null,
+  val templateId: UUID? = null,
+  val templateVersion: Int? = null,
+  val language: String = "en",
+  val witnessName: String? = null,
+  val witnessRelation: String? = null,
+  val witnessSignedAt: Instant? = null,
+  val revokedAt: Instant? = null,
+  val revocationReason: String? = null,
+  val signatureMethod: String? = null,
 ) {
   companion object {
     fun from(
@@ -50,7 +68,14 @@ data class ConsentView(
         hospitalId = consent.hospitalId,
         patientId = consent.patientId,
         purpose = consent.purpose,
-        status = Consent.effectiveStatus(consent.status, consent.expiresAt, consent.withdrawnAt, now),
+        status =
+          Consent.effectiveStatus(
+            consent.status,
+            consent.expiresAt,
+            consent.withdrawnAt,
+            now,
+            consent.revokedAt,
+          ),
         scope = consent.scope,
         signaturePresent = !consent.signatureData.isNullOrBlank(),
         signedByName = consent.signedByName,
@@ -58,6 +83,17 @@ data class ConsentView(
         expiresAt = consent.expiresAt,
         withdrawnAt = consent.withdrawnAt,
         channelOptIns = optIns.map { ChannelOptInDto(channel = it.channel, optedIn = it.optedIn) },
+        encounterId = consent.encounterId,
+        consentType = consent.consentType,
+        templateId = consent.templateId,
+        templateVersion = consent.templateVersion,
+        language = consent.language,
+        witnessName = consent.witnessName,
+        witnessRelation = consent.witnessRelation,
+        witnessSignedAt = consent.witnessSignedAt,
+        revokedAt = consent.revokedAt,
+        revocationReason = consent.revocationReason,
+        signatureMethod = consent.signatureMethod,
       )
   }
 }

@@ -23,6 +23,7 @@ import type { BadgeVariant } from '@squamed/ui';
 import { Can } from '@/components/can';
 import { humanizeLabel } from '@/lib/labels';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
+import { BloodBankDepthPanel } from './blood-bank-depth-panel';
 
 interface Unit {
   id: string;
@@ -882,6 +883,8 @@ export function BloodBankWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
             </TableBody>
           </Table>
         </ContentPanel>
+
+        <BloodBankDepthPanel apiFetch={apiFetch} />
       </Stack>
 
       <Modal

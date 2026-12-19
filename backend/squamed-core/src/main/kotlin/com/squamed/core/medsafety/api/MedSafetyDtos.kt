@@ -67,3 +67,42 @@ data class OverrideKpiRowView(
   val reason: String,
   val count: Long,
 )
+
+// G5 CPOE clinical decision support: combined safety findings + renal/paediatric dose guidance.
+data class CpoeCheckDto(
+  val patientId: UUID,
+  val drugIds: List<UUID> = emptyList(),
+  val drugNames: List<String> = emptyList(),
+  val doseMgPerDay: Double? = null,
+  val excludePrescriptionId: UUID? = null,
+)
+
+data class RenalDoseAdjustmentView(
+  val drugCode: String,
+  val egfr: Double?,
+  val threshold: Double?,
+  val adjustmentRequired: Boolean,
+  val message: String,
+  val note: String? = null,
+)
+
+data class PaediatricDoseView(
+  val drugCode: String,
+  val ageYears: Int?,
+  val weightKg: Double?,
+  val maxDailyMgPerKg: Double,
+  val recommendedMaxDailyMg: Double?,
+  val adultMaxDailyMg: Double?,
+  val message: String,
+)
+
+data class CpoeCheckResultView(
+  val patientId: UUID,
+  val findings: List<MedSafetyFindingView>,
+  val highestSeverity: String,
+  val renalAdjustments: List<RenalDoseAdjustmentView>,
+  val paediatricDoses: List<PaediatricDoseView>,
+  val ageYears: Int? = null,
+  val weightKg: Double? = null,
+  val checkedAt: Instant,
+)

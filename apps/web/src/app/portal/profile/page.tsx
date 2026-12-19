@@ -99,7 +99,7 @@ export default function PortalProfile() {
       });
       setMe(updated);
       setForm(formFromMe(updated));
-      if (form.languagePreference === 'en' || form.languagePreference === 'hi' || form.languagePreference === 'ta') {
+      if (['en', 'hi', 'ta', 'mr', 'bn', 'te', 'kn', 'ml', 'gu'].includes(form.languagePreference)) {
         const next = form.languagePreference as Locale;
         setLocale(next);
         setStoreLocale(next);
@@ -169,9 +169,15 @@ export default function PortalProfile() {
               value={form.languagePreference}
               onChange={(e) => setForm({ ...form, languagePreference: e.target.value })}
             >
-              <option value="en">English</option>
+                            <option value="en">English</option>
               <option value="hi">हिन्दी</option>
               <option value="ta">தமிழ்</option>
+              <option value="mr">मराठी</option>
+              <option value="bn">বাংলা</option>
+              <option value="te">తెలుగు</option>
+              <option value="kn">ಕನ್ನಡ</option>
+              <option value="ml">മലയാളം</option>
+              <option value="gu">ગુજરાતી</option>
             </Select>
             <Input
               label={t('ABHA number (profile)')}

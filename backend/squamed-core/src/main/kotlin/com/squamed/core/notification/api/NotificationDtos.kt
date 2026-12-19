@@ -71,6 +71,8 @@ data class NotificationRequestView(
   val maxAttempts: Int = 8,
   val lastAttemptAt: Instant? = null,
   val nextAttemptAt: Instant? = null,
+  val deliveredAt: Instant? = null,
+  val receiptStatus: String? = null,
   val createdAt: Instant?,
 ) {
   companion object {
@@ -94,6 +96,8 @@ data class NotificationRequestView(
         maxAttempts = request.maxAttempts,
         lastAttemptAt = request.lastAttemptAt,
         nextAttemptAt = request.nextAttemptAt,
+        deliveredAt = request.deliveredAt,
+        receiptStatus = request.receiptStatus,
         createdAt = request.createdAt,
       )
   }
@@ -103,6 +107,8 @@ data class ProviderConfigUpsertDto(
   val provider: String? = null,
   val enabled: Boolean? = null,
   val config: Map<String, String>? = null,
+  val failoverProvider: String? = null,
+  val failoverConfig: Map<String, String>? = null,
 )
 
 data class ProviderConfigView(
@@ -115,7 +121,33 @@ data class ProviderConfigView(
   val config: Map<String, String?>,
   val secretsConfigured: List<String>,
   val supportedProviders: List<String>,
+  val failoverProvider: String? = null,
+  val failoverMode: String? = null,
+  val failoverConfig: Map<String, String?> = emptyMap(),
+  val failoverSecretsConfigured: List<String> = emptyList(),
   val updatedAt: Instant?,
+)
+
+data class NotificationPreferenceUpsertDto(
+  val patientId: UUID? = null,
+  val userId: UUID? = null,
+  val category: String? = null,
+  val channel: String,
+  val enabled: Boolean = true,
+  val quietStartHour: Int? = null,
+  val quietEndHour: Int? = null,
+)
+
+data class DeliveryReceiptDto(
+  val requestId: UUID? = null,
+  val providerRef: String? = null,
+  val provider: String? = null,
+  val status: String,
+  val detail: String? = null,
+)
+
+data class TemplatePreviewDto(
+  val variables: Map<String, String>? = null,
 )
 
 data class ProviderTestDto(

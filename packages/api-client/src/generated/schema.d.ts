@@ -68,6 +68,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/radiology/dicom-config/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["updateDicomConfig"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/portal/profile": {
         parameters: {
             query?: never;
@@ -77,6 +93,22 @@ export interface paths {
         };
         get?: never;
         put: operations["updateProfile"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/notification-preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["preferences"];
+        put: operations["updatePreference"];
         post?: never;
         delete?: never;
         options?: never;
@@ -164,6 +196,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/onboarding/wizard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["wizard"];
+        put: operations["updateWizard"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/notifications/templates/{code}": {
         parameters: {
             query?: never;
@@ -174,7 +222,7 @@ export interface paths {
         get?: never;
         put: operations["upsertTemplate"];
         post?: never;
-        delete?: never;
+        delete: operations["resetTemplate"];
         options?: never;
         head?: never;
         patch?: never;
@@ -189,6 +237,22 @@ export interface paths {
         };
         get?: never;
         put: operations["upsertProvider"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listPreferences"];
+        put: operations["upsertPreference"];
         post?: never;
         delete?: never;
         options?: never;
@@ -372,6 +436,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/hr/appraisals/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["updateAppraisal"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/hospital-config/hospitals/{id}": {
         parameters: {
             query?: never;
@@ -468,6 +548,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/cx/ivr-flows/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["updateIvrFlow"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/billing/tariffs/{id}": {
         parameters: {
             query?: never;
@@ -479,6 +575,38 @@ export interface paths {
         put: operations["updateTariff"];
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/billing/packages/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["updatePackage"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bi/export-schedules/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["updateSchedule"];
+        post?: never;
+        delete: operations["deleteSchedule"];
         options?: never;
         head?: never;
         patch?: never;
@@ -516,6 +644,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ai/registry/models/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["updateModel"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ai/governance/policies/{capability}": {
         parameters: {
             query?: never;
@@ -525,6 +669,22 @@ export interface paths {
         };
         get?: never;
         put: operations["updatePolicy"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/governance/cost-budgets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["costBudgets"];
+        put: operations["updateCostBudget"];
         post?: never;
         delete?: never;
         options?: never;
@@ -654,6 +814,22 @@ export interface paths {
         get: operations["latest"];
         put?: never;
         post: operations["snapshot"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/twin/forecast": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["generate"];
         delete?: never;
         options?: never;
         head?: never;
@@ -798,6 +974,38 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/telemedicine/consult-requests/{id}/schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["schedule_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/telemedicine/consult-requests/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["cancel_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1076,6 +1284,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/statutory/radiation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["radiation"];
+        put?: never;
+        post: operations["fileRadiation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/statutory/pcpndt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["pcpndt"];
+        put?: never;
+        post: operations["filePcpndt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/statutory/organ-donation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["organDonation"];
+        put?: never;
+        post: operations["fileOrganDonation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/statutory/ndps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ndps"];
+        put?: never;
+        post: operations["fileNdps"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/statutory/mlc": {
         parameters: {
             query?: never;
@@ -1108,6 +1380,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/statutory/fire-safety": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["fireSafety"];
+        put?: never;
+        post: operations["fileFireSafety"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/statutory/deaths": {
         parameters: {
             query?: never;
@@ -1118,6 +1406,22 @@ export interface paths {
         get: operations["deaths"];
         put?: never;
         post: operations["fileDeath"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/statutory/clinical-establishment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["clinicalEstablishment"];
+        put?: never;
+        post: operations["fileClinicalEstablishment"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1163,7 +1467,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_2"];
+        get: operations["list_3"];
         put?: never;
         post: operations["create_1"];
         delete?: never;
@@ -1182,6 +1486,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["setTranscript"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/scribe/sessions/{id}/template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["setTemplate"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1245,7 +1565,23 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["generate"];
+        post: operations["generate_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/scribe/sessions/{id}/enhance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["enhance"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1326,6 +1662,70 @@ export interface paths {
         get: operations["listTemplates"];
         put?: never;
         post: operations["createTemplate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schedules/ot": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["otSchedules"];
+        put?: never;
+        post: operations["createOtSchedule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schedules/ot/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["updateOtStatus"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schedules/equipment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["equipmentBookings"];
+        put?: never;
+        post: operations["createEquipmentBooking"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schedules/equipment/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["updateEquipmentStatus"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1460,6 +1860,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/radiology/teleradiology/assignments/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["updateAssignmentStatus"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/radiology/studies/{id}/viewer-token": {
         parameters: {
             query?: never;
@@ -1556,6 +1972,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/radiology/orders/{id}/teleradiology/assignments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["assignTeleradiology"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/radiology/orders/{id}/study:complete": {
         parameters: {
             query?: never;
@@ -1598,6 +2030,38 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["draftReport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/radiology/orders/{id}/doses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["recordDose"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/radiology/dicom-config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listDicomConfigs"];
+        put?: never;
+        post: operations["createDicomConfig"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1774,6 +2238,150 @@ export interface paths {
         get: operations["risks"];
         put?: never;
         post: operations["createRisk"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/qms/regulatory-packs/generate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["generateRegulatoryPack"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/qms/nabh/trainings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["trainings"];
+        put?: never;
+        post: operations["createTraining"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/qms/nabh/sops": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["sops"];
+        put?: never;
+        post: operations["createSop"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/qms/nabh/sops/{id}/new-version": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["newSopVersion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/qms/nabh/mock-audits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["mockAudits"];
+        put?: never;
+        post: operations["createMockAudit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/qms/nabh/mock-audits/{id}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["completeMockAudit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/qms/nabh/clinical-audits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["clinicalAudits"];
+        put?: never;
+        post: operations["createClinicalAudit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/qms/nabh/audit-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["auditTemplates"];
+        put?: never;
+        post: operations["createAuditTemplate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/qms/nabh/audit-templates/{id}/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["addAuditTemplateItem"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1988,6 +2596,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/qms/capa/{id}/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["verifyCapa"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/qms/capa/{id}/close": {
         parameters: {
             query?: never;
@@ -1998,6 +2622,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["closeCapa"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/qms/capa/{id}/actions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["capaActions"];
+        put?: never;
+        post: operations["createCapaAction"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2052,6 +2692,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/qms/audits/{id}/checklist/bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["addChecklistBulk"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/qms/audits/{id}/apply-template/{templateId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["applyTemplate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/teleconsults": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["teleconsults"];
+        put?: never;
+        post: operations["requestTeleconsult"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/reminders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["reminders"];
+        put?: never;
+        post: operations["createReminder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/reminders/{id}/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["dismissReminder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/portal/push/subscribe": {
         parameters: {
             query?: never;
@@ -2068,6 +2788,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/portal/prescriptions/{id}/refill": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["requestRefill"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/portal/notifications/{id}/read": {
         parameters: {
             query?: never;
@@ -2078,6 +2814,38 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["readNotification"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/international-desk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["intlCases"];
+        put?: never;
+        post: operations["openIntlCase"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["submitFeedback"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2116,6 +2884,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/portal/caregivers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["caregivers"];
+        put?: never;
+        post: operations["inviteCaregiver"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/caregivers/{id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["revokeCaregiver"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/caregivers/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["acceptCaregiverInvite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/portal/bills/{id}/pay": {
         parameters: {
             query?: never;
@@ -2142,6 +2958,22 @@ export interface paths {
         get: operations["appointments"];
         put?: never;
         post: operations["book"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/appointments/{id}/reschedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["reschedule"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2190,6 +3022,678 @@ export interface paths {
         get: operations["license"];
         put?: never;
         post: operations["recordLicense"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform-ops/security/kms-rotations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["kmsRotations"];
+        put?: never;
+        post: operations["recordKmsRotation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform-ops/security/break-glass": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["breakGlass"];
+        put?: never;
+        post: operations["requestBreakGlass"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform-ops/security/break-glass/{id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["revokeBreakGlass"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform-ops/security/break-glass/{id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["rejectBreakGlass"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform-ops/security/break-glass/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["approveBreakGlass"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform-ops/reliability/queue/{id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["retry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform-ops/reliability/queue/{id}/dead-letter": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["deadLetter"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform-ops/reliability/idempotency/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["checkIdempotency"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform-ops/reliability/dr-config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["drConfigs"];
+        put?: never;
+        post: operations["upsertDrConfig"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform-ops/reliability/checklists": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["checklist"];
+        put?: never;
+        post: operations["createChecklistItem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform-ops/reliability/backup-drills": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["backupDrills"];
+        put?: never;
+        post: operations["createBackupDrill"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform-ops/reliability/backup-drills/{id}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["completeBackupDrill"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform-ops/onboarding/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["usage"];
+        put?: never;
+        post: operations["recordUsage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform-ops/onboarding/tenants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["onboardings"];
+        put?: never;
+        post: operations["upsertOnboarding"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform-ops/onboarding/subscriptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["subscriptions"];
+        put?: never;
+        post: operations["createSubscription"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform-ops/onboarding/feature-flags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["featureFlags"];
+        put?: never;
+        post: operations["upsertFeatureFlag"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform-ops/onboarding/data-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["dataRequests"];
+        put?: never;
+        post: operations["createDataRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform-ops/onboarding/data-requests/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["updateDataRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform-ops/observability/traces": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["traceHook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform-ops/observability/slos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["slos"];
+        put?: never;
+        post: operations["upsertSlo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform-ops/observability/releases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["releases"];
+        put?: never;
+        post: operations["createRelease"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform-ops/observability/releases/{id}/rollback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["rollback"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform-ops/observability/releases/{id}/canary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["updateCanary"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform-ops/observability/errors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["errors"];
+        put?: never;
+        post: operations["recordError"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform-ops/observability/errors/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["updateErrorStatus"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform-ops/observability/alert-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["alertRules"];
+        put?: never;
+        post: operations["upsertAlertRule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform-ops/developer/listing-versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listingVersions"];
+        put?: never;
+        post: operations["createListingVersion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform-ops/developer/api-versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["apiVersions"];
+        put?: never;
+        post: operations["upsertApiVersion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform-ops/developer/api-keys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["apiKeys"];
+        put?: never;
+        post: operations["issueApiKey"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform-ops/developer/api-keys/{id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["revokeApiKey"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform-ops/commercial/training": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["training"];
+        put?: never;
+        post: operations["createTraining_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform-ops/commercial/support-tickets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["tickets"];
+        put?: never;
+        post: operations["createTicket"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform-ops/commercial/sandbox-config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["sandboxConfig"];
+        put?: never;
+        post: operations["upsertSandbox"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform-ops/commercial/partners": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["partners"];
+        put?: never;
+        post: operations["createPartner"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform-ops/commercial/partners/{id}/onboarding": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["updatePartnerOnboarding"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform-ops/commercial/marketplace-billing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["billing"];
+        put?: never;
+        post: operations["createBilling"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform-ops/automation/runbooks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["runbooks"];
+        put?: never;
+        post: operations["upsertRunbook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform-ops/automation/load-chaos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["loadChaos"];
+        put?: never;
+        post: operations["createLoadChaos"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform-ops/automation/costs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["costs"];
+        put?: never;
+        post: operations["createCost"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pharmacy/substitution-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["substitutionRules"];
+        put?: never;
+        post: operations["createSubstitutionRule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pharmacy/substitution-rules/{id}/toggle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["toggleSubstitutionRule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pharmacy/substitution-rules/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["approveSubstitutionRule"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2302,6 +3806,166 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["receivePurchaseOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pharmacy/prescription-audits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["audits_1"];
+        put?: never;
+        post: operations["createAudit_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pharmacy/prescription-audits/{id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["resolveAudit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pharmacy/ndps-register": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ndpsEntries"];
+        put?: never;
+        post: operations["addNdpsEntry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pharmacy/iv-admixtures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ivAdmixtures"];
+        put?: never;
+        post: operations["createIvAdmixture"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pharmacy/iv-admixtures/{id}/dispense": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["dispenseIvAdmixture"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pharmacy/iv-admixtures/{id}/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["checkIvAdmixture"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pharmacy/ipd-orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ipdOrders"];
+        put?: never;
+        post: operations["createIpdOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pharmacy/ipd-orders/{id}/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["verifyIpdOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pharmacy/ipd-orders/{id}/dispense": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["dispenseIpdOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pharmacy/ipd-orders/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["cancelIpdOrder"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2430,6 +4094,70 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["returnOrCancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pharmacy/cold-chain": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["coldChainLogs"];
+        put?: never;
+        post: operations["addColdChainLog"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pharmacy/auto-reorder/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["runAutoReorder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pharmacy/auto-reorder/rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["autoReorderRules"];
+        put?: never;
+        post: operations["createAutoReorderRule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pharmacy/auto-reorder/rules/{id}/toggle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["toggleAutoReorderRule"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2788,6 +4516,182 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ops/procurement/tenders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["tenders"];
+        put?: never;
+        post: operations["createTender"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ops/procurement/tenders/{id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["publishTender"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ops/procurement/tenders/{id}/bids": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["tenderBids"];
+        put?: never;
+        post: operations["submitTenderBid"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ops/procurement/tenders/{id}/award": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["awardTender"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ops/procurement/tender-bids/{id}/evaluate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["evaluateTenderBid"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ops/procurement/stock-transfers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["stockTransfers"];
+        put?: never;
+        post: operations["createStockTransfer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ops/procurement/stock-transfers/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["transitionStockTransfer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ops/procurement/stock-tags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["stockTags"];
+        put?: never;
+        post: operations["createStockTag"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ops/procurement/stock-tags/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["updateStockTagStatus"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ops/procurement/stock-tags/scan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["scanStockTag"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ops/procurement/scorecards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["scorecards"];
+        put?: never;
+        post: operations["createScorecard"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ops/procurement/requisitions": {
         parameters: {
             query?: never;
@@ -2836,6 +4740,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ops/procurement/rate-contracts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["rateContracts"];
+        put?: never;
+        post: operations["createRateContract"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ops/procurement/rate-contracts/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["setRateContractStatus"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ops/procurement/orders/{id}/receive": {
         parameters: {
             query?: never;
@@ -2846,6 +4782,70 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["receive"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ops/procurement/invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["invoices"];
+        put?: never;
+        post: operations["createInvoice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ops/procurement/invoices/{id}/pay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["payInvoice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ops/procurement/invoices/{id}/match": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["matchInvoice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ops/procurement/invoices/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["approveInvoice"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3124,6 +5124,166 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ops/biomedical/vendor-slas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["vendorSlas"];
+        put?: never;
+        post: operations["createVendorSla"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ops/biomedical/vendor-slas/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["setVendorSlaStatus"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ops/biomedical/safety-checks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["safetyChecks"];
+        put?: never;
+        post: operations["createSafetyCheck"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ops/biomedical/safety-checks/{id}/perform": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["performSafetyCheck"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ops/biomedical/pm-schedules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["pmSchedules"];
+        put?: never;
+        post: operations["createPmSchedule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ops/biomedical/pm-schedules/{id}/toggle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["togglePmSchedule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ops/biomedical/pm-schedules/{id}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["completePmSchedule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ops/biomedical/downtime": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["downtimes"];
+        put?: never;
+        post: operations["openDowntime"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ops/biomedical/downtime/{id}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["endDowntime"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/oncology/tumour-board": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listTumourBoard"];
+        put?: never;
+        post: operations["createTumourBoard"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/oncology/supportive-meds": {
         parameters: {
             query?: never;
@@ -3140,6 +5300,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/oncology/staging-assessments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listStaging"];
+        put?: never;
+        post: operations["addStaging"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/oncology/protocols": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listProtocols"];
+        put?: never;
+        post: operations["createProtocol"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/oncology/orders": {
         parameters: {
             query?: never;
@@ -3150,6 +5342,22 @@ export interface paths {
         get: operations["listOrders"];
         put?: never;
         post: operations["createOrder_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/oncology/orders/{orderId}/safety-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["addSafetyCheck"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3220,6 +5428,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/oncology/extravasations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listExtravasations"];
+        put?: never;
+        post: operations["addExtravasation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/oncology/diagnoses": {
         parameters: {
             query?: never;
@@ -3246,6 +5470,86 @@ export interface paths {
         get: operations["listDaycareAdmissions"];
         put?: never;
         post: operations["createDaycareAdmission"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/oncology/clinical-trials": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listTrials"];
+        put?: never;
+        post: operations["flagTrial"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/onboarding/training": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["training_1"];
+        put?: never;
+        post: operations["addTraining"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/onboarding/imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["imports"];
+        put?: never;
+        post: operations["createImport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/onboarding/imports/{id}/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["runImport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/onboarding/cutover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["cutover"];
+        put?: never;
+        post: operations["addCutover"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3380,6 +5684,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/nursing/mar/{id}/bcma-verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["bcmaVerify"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/nursing/mar/{id}/administer": {
         parameters: {
             query?: never;
@@ -3390,6 +5710,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["administerMar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/nursing/mar/{id}/administer-bcma": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["administerBcma"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3412,6 +5748,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/nursing/infusions/pump": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listInfusionPumpRecords"];
+        put?: never;
+        post: operations["createInfusionPumpRecord"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/nursing/handovers": {
         parameters: {
             query?: never;
@@ -3422,6 +5774,22 @@ export interface paths {
         get: operations["listHandovers"];
         put?: never;
         post: operations["createHandover"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/nursing/early-warning": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listEarlyWarnings"];
+        put?: never;
+        post: operations["recordEarlyWarning"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3476,6 +5844,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/nursing/bundles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listDeteriorationBundles"];
+        put?: never;
+        post: operations["createDeteriorationBundle"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/nursing/assessments": {
         parameters: {
             query?: never;
@@ -3524,6 +5908,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/notifications/templates/{code}/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["previewTemplate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/notifications/send": {
         parameters: {
             query?: never;
@@ -3550,6 +5950,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["retryRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/receipts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["recordReceipt"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3613,7 +6029,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["rollback"];
+        post: operations["rollback_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3646,6 +6062,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["recordOverride"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/medication-safety/cpoe-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["cpoeCheck"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3732,6 +6164,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/maternity/nicu-admissions/{id}/flowsheets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listFlowsheets"];
+        put?: never;
+        post: operations["addFlowsheet"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/maternity/nicu-admissions/{id}/feeds": {
         parameters: {
             query?: never;
@@ -3764,6 +6212,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/maternity/labour-admissions/{id}/stages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listStages"];
+        put?: never;
+        post: operations["addStage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/maternity/labour-admissions/{id}/partogram": {
         parameters: {
             query?: never;
@@ -3790,6 +6254,22 @@ export interface paths {
         get: operations["getDeliveryForLabour"];
         put?: never;
         post: operations["createDelivery"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/maternity/labour-admissions/{id}/ctg": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listCtg"];
+        put?: never;
+        post: operations["addCtg"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4452,6 +6932,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/lab/orders/{id}/custody": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["custodyTrail"];
+        put?: never;
+        post: operations["addCustodyEvent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/lab/orders/{id}/collect": {
         parameters: {
             query?: never;
@@ -4542,6 +7038,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["acknowledgeCriticalResult"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lab/calibrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["calibrations"];
+        put?: never;
+        post: operations["createCalibration"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4836,6 +7348,230 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ipd/reservations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["reservations"];
+        put?: never;
+        post: operations["createReservation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ipd/reservations/{id}/fulfil": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["fulfilReservation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ipd/reservations/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["cancelReservation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ipd/housekeeping": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["housekeeping"];
+        put?: never;
+        post: operations["requestHousekeeping"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ipd/housekeeping/{id}/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["startHousekeeping"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ipd/housekeeping/{id}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["completeHousekeeping"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ipd/discharge-clearance/{id}/item": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["setClearanceItem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ipd/discharge-clearance/{id}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["completeClearance"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ipd/admissions/{admissionId}/discharge-clearance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["clearanceForAdmission"];
+        put?: never;
+        post: operations["initClearance"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/interop/reliability/outbox/replay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["replayOutbox"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/interop/reliability/dlq/{id}/replay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["replayDlq"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/interop/hie/exchanges": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["hieExchanges"];
+        put?: never;
+        post: operations["createHieExchange"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/interop/hie/exchanges/{id}/dispatch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["dispatchHieExchange"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/interop/hie/exchanges/{id}/ack": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["acknowledgeHieExchange"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/interop/echo": {
         parameters: {
             query?: never;
@@ -4875,7 +7611,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_3"];
+        get: operations["list_4"];
         put?: never;
         post: operations["create_5"];
         delete?: never;
@@ -4910,6 +7646,54 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["triage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/insurance/settlements/reconcile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["settlementRecons"];
+        put?: never;
+        post: operations["reconcileSettlements"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/insurance/remittances": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listRemittances"];
+        put?: never;
+        post: operations["createRemittance"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/insurance/remittances/{id}/post": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["postRemittance"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4974,6 +7758,118 @@ export interface paths {
         get: operations["payers"];
         put?: never;
         post: operations["createPayer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/insurance/denials/{id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["resolveDenial"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/insurance/denials/{id}/assign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["assignDenial"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/insurance/ar-follow-ups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listArFollowUps"];
+        put?: never;
+        post: operations["createArFollowUp"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/insurance/ar-follow-ups/{id}/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["recordArActivity"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/infection-control/stewardship": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listStewardship"];
+        put?: never;
+        post: operations["createStewardship"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/infection-control/isolation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listIsolation"];
+        put?: never;
+        post: operations["createIsolation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/infection-control/hai": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listHai"];
+        put?: never;
+        post: operations["createHai"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5140,6 +8036,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/icu/code-team-events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listCodeTeamEvents"];
+        put?: never;
+        post: operations["createCodeTeamEvent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/icu/apache-scores": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["recordApacheScore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/icu/alerts": {
         parameters: {
             query?: never;
@@ -5150,6 +8078,118 @@ export interface paths {
         get: operations["listAlerts_1"];
         put?: never;
         post: operations["createAlert"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/training/programs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["trainingPrograms"];
+        put?: never;
+        post: operations["createTrainingProgram"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/training/assignments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["trainingAssignments"];
+        put?: never;
+        post: operations["assignTraining"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/training/assignments/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["updateTrainingAssignment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/statutory-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["statutorySettings"];
+        put?: never;
+        post: operations["upsertStatutorySetting"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/self/training/{id}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["completeTraining"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/self/leave": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["leave"];
+        put?: never;
+        post: operations["requestLeave"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/self/appraisals/{id}/acknowledge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["acknowledgeAppraisal"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5204,6 +8244,102 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/hr/privileges": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["privileges"];
+        put?: never;
+        post: operations["createPrivilege"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/privileges/{id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["revokePrivilege"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/privileges/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["approvePrivilege"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/payroll/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["payrollRuns"];
+        put?: never;
+        post: operations["createPayrollRun"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/payroll/runs/{id}/pay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["payPayrollRun"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/payroll/runs/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["approvePayrollRun"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/hr/leave": {
         parameters: {
             query?: never;
@@ -5211,9 +8347,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["leave"];
+        get: operations["leave_1"];
         put?: never;
-        post: operations["requestLeave"];
+        post: operations["requestLeave_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5227,7 +8363,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["leaveBalances"];
+        get: operations["leaveBalances_1"];
         put?: never;
         post: operations["upsertLeaveBalance"];
         delete?: never;
@@ -5268,6 +8404,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/hr/biometric/punches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["biometricPunches"];
+        put?: never;
+        post: operations["ingestBiometricPunch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/biometric/punches/batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ingestBiometricBatch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/hr/attendance": {
         parameters: {
             query?: never;
@@ -5275,7 +8443,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["attendance"];
+        get: operations["attendance_1"];
         put?: never;
         post: operations["recordAttendance"];
         delete?: never;
@@ -5310,6 +8478,70 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["checkIn_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/appraisals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["appraisals_1"];
+        put?: never;
+        post: operations["createAppraisal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/appraisals/{id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["submitAppraisal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/appraisals/{id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["reviewAppraisal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/appraisals/{id}/acknowledge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["acknowledgeAppraisal_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5467,7 +8699,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["history"];
+        get: operations["history_1"];
         put?: never;
         post: operations["receive_1"];
         delete?: never;
@@ -5620,6 +8852,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/group/groups/{id}/transfers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["transfers"];
+        put?: never;
+        post: operations["createTransfer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/group/groups/{id}/shared-services": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["sharedServices"];
+        put?: never;
+        post: operations["createSharedService"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/group/groups/{id}/hospitals/{hospitalId}": {
         parameters: {
             query?: never;
@@ -5630,6 +8894,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["attachHospital"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/group/groups/{id}/credentials": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["credentials_1"];
+        put?: never;
+        post: operations["createCredential_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5732,6 +9012,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/frontoffice/visitor-passes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["visitorPasses"];
+        put?: never;
+        post: operations["issueVisitorPass"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/frontoffice/documents/{id}/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["verifyDocument"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/frontoffice/documents/{id}/ocr/request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["requestOcr"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/tds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listTds"];
+        put?: never;
+        post: operations["createTds"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/tds/{id}/deposit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["depositTds"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/finance/journals": {
         parameters: {
             query?: never;
@@ -5742,6 +9102,38 @@ export interface paths {
         get: operations["journals"];
         put?: never;
         post: operations["postManualJournal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/integrations/exports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listExports"];
+        put?: never;
+        post: operations["generateExport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/integrations/exports/{id}/mark-exported": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["markExported"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5924,6 +9316,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/finance/bank/statement-lines/{id}/unmatch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["unmatchStatementLine"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/bank/statement-lines/{id}/match": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["matchStatementLine"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/finance/bank/auto-match": {
         parameters: {
             query?: never;
@@ -6059,7 +9483,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["metrics"];
+        get: operations["metrics_1"];
         put?: never;
         post: operations["recordMetric"];
         delete?: never;
@@ -6260,6 +9684,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/emergency/trauma-registry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listTrauma"];
+        put?: never;
+        post: operations["createTrauma"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/emergency/registrations": {
         parameters: {
             query?: never;
@@ -6308,6 +9748,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/emergency/registrations/{id}/mlc-record": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["createMlcRecord"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/emergency/mass-casualty": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listMassCasualty"];
+        put?: never;
+        post: operations["createMassCasualty"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/emergency/ems-handovers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listEmsHandovers"];
+        put?: never;
+        post: operations["createEmsHandover"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/emergency/ems/inbound": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["createEmsHandover_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/dpdp/transitions": {
         parameters: {
             query?: never;
@@ -6318,6 +9822,22 @@ export interface paths {
         get: operations["transitions"];
         put?: never;
         post: operations["transition"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dpdp/retention-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["retentionRules"];
+        put?: never;
+        post: operations["createRetentionRule"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6356,6 +9876,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/dpdp/notices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["notices"];
+        put?: never;
+        post: operations["createNotice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dpdp/notices/{id}/acknowledge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["acknowledgeNotice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dpdp/dpias": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["dpias"];
+        put?: never;
+        post: operations["createDpia"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dpdp/breaches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["breaches"];
+        put?: never;
+        post: operations["createBreach"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/downtime/windows": {
         parameters: {
             query?: never;
@@ -6382,6 +9966,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["reenter"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dialysis/water-quality": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listWaterQuality"];
+        put?: never;
+        post: operations["addWaterQuality"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6452,6 +10052,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/dialysis/sessions/{id}/flowsheets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listFlowsheets_1"];
+        put?: never;
+        post: operations["addFlowsheet_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/dialysis/sessions/{id}/consumables": {
         parameters: {
             query?: never;
@@ -6484,6 +10100,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/dialysis/reuse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listReuse"];
+        put?: never;
+        post: operations["addReuse"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/dialysis/patients": {
         parameters: {
             query?: never;
@@ -6494,6 +10126,38 @@ export interface paths {
         get: operations["listPatientProfiles"];
         put?: never;
         post: operations["createPatientProfile"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dialysis/patients/{patientId}/vascular-access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["addAccess"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dialysis/patients/{patientId}/anemia": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["addAnemia"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6587,7 +10251,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["credentials_1"];
+        get: operations["credentials_2"];
         put?: never;
         post: operations["issueCredential"];
         delete?: never;
@@ -6612,6 +10276,198 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/data-platform/warehouse/datasets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["datasets"];
+        put?: never;
+        post: operations["upsertDataset"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/data-platform/warehouse/datasets/{id}/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["triggerSync"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/data-platform/search/indices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["searchIndexes"];
+        put?: never;
+        post: operations["upsertSearchIndex"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/data-platform/search/indices/{id}/reindex": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["markSearchIndexReindexed"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/data-platform/retention/archival-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["archivalRules"];
+        put?: never;
+        post: operations["upsertArchivalRule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/data-platform/retention/archival-rules/{id}/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["runArchivalRule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/data-platform/quality/run-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["runAllQualityChecks"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/data-platform/quality/checks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["qualityChecks"];
+        put?: never;
+        post: operations["upsertQualityCheck"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/data-platform/quality/checks/{id}/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["runQualityCheck"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cx/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["messages"];
+        put?: never;
+        post: operations["recordMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cx/messages/{id}/reply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["replyMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cx/ivr-flows": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ivrFlows"];
+        put?: never;
+        post: operations["createIvrFlow"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/cx/intl-cases": {
         parameters: {
             query?: never;
@@ -6619,9 +10475,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["intlCases"];
+        get: operations["intlCases_1"];
         put?: never;
-        post: operations["openIntlCase"];
+        post: operations["openIntlCase_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6724,6 +10580,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/cx/campaigns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["campaigns"];
+        put?: never;
+        post: operations["createCampaign"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cx/campaigns/{id}/launch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["launchCampaign"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cx/calls": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["calls"];
+        put?: never;
+        post: operations["logCall"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/country/india/validate-abha": {
         parameters: {
             query?: never;
@@ -6772,6 +10676,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/consents/{id}/witness": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["witness"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/consents/{id}/withdraw": {
         parameters: {
             query?: never;
@@ -6782,6 +10702,54 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["withdraw"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/consents/{id}/sign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["sign_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/consents/{id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["revoke_2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/consents/templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["templates_1"];
+        put?: never;
+        post: operations["createTemplate_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6852,6 +10820,150 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/clinical-safety/patients/{patientId}/problems": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listProblems"];
+        put?: never;
+        post: operations["createProblem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/clinical-safety/patients/{patientId}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listHistory"];
+        put?: never;
+        post: operations["createHistory"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/clinical-safety/pathways": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listPathways"];
+        put?: never;
+        post: operations["createPathway"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/clinical-safety/pathways/{id}/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["applyPathway"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/clinical-safety/order-sets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listOrderSets"];
+        put?: never;
+        post: operations["createOrderSet"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/clinical-safety/order-sets/{id}/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["applyOrderSet"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/clinical-safety/critical-results/{id}/escalate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["escalateCriticalResult"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/clinical-safety/critical-results/{id}/acknowledge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["acknowledgeCriticalResult_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/clinical-safety/audits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listAudits"];
+        put?: never;
+        post: operations["createAudit_2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/claims/{id}/submit": {
         parameters: {
             query?: never;
@@ -6878,6 +10990,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["recordStatus"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/claims/{id}/scrub": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["latestScrub"];
+        put?: never;
+        post: operations["scrubClaim"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7044,6 +11172,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/blood-bank/hemovigilance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listHemovigilance"];
+        put?: never;
+        post: operations["createHemovigilance"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/blood-bank/grouping": {
         parameters: {
             query?: never;
@@ -7070,6 +11214,22 @@ export interface paths {
         get: operations["listDonors"];
         put?: never;
         post: operations["createDonor"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/blood-bank/donors/{id}/screenings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listScreenings"];
+        put?: never;
+        post: operations["addScreening"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7108,6 +11268,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/blood-bank/donor-camps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listCamps"];
+        put?: never;
+        post: operations["createCamp"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/blood-bank/crossmatch": {
         parameters: {
             query?: never;
@@ -7118,6 +11294,38 @@ export interface paths {
         get: operations["listCrossmatches"];
         put?: never;
         post: operations["createCrossmatch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/blood-bank/component-separation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listSeparations"];
+        put?: never;
+        post: operations["separate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/blood-bank/antibody-screens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listAntibodyScreens"];
+        put?: never;
+        post: operations["addAntibodyScreen"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7156,6 +11364,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/billing/refund-approval-matrix": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listRefundApprovalRules"];
+        put?: never;
+        post: operations["upsertRefundApprovalRule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/billing/recon/statements": {
         parameters: {
             query?: never;
@@ -7172,6 +11396,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/billing/recon/statements/{id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["resolveReconStatement"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/billing/rate-cards": {
         parameters: {
             query?: never;
@@ -7182,6 +11422,38 @@ export interface paths {
         get: operations["listRateCards"];
         put?: never;
         post: operations["upsertRateCard"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/billing/price-lists": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listPriceLists_1"];
+        put?: never;
+        post: operations["createPriceList_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/billing/price-lists/{id}/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["addPriceListItem_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7252,6 +11524,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/billing/invoices/{id}/split-billing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listSplitBills"];
+        put?: never;
+        post: operations["createSplitBill"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/billing/invoices/{id}/payments": {
         parameters: {
             query?: never;
@@ -7262,6 +11550,38 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["recordPayment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/billing/invoices/{id}/final-audit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listFinalBillAudits"];
+        put?: never;
+        post: operations["runFinalBillAudit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/billing/invoices/{id}/final-audit/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["approveFinalBillAudit"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7316,6 +11636,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/billing/eway-bills": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listEWayBills"];
+        put?: never;
+        post: operations["createEWayBill"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/billing/eway-bills/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["cancelEWayBill"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/billing/estimates": {
         parameters: {
             query?: never;
@@ -7326,6 +11678,70 @@ export interface paths {
         get: operations["listEstimates"];
         put?: never;
         post: operations["createEstimate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/billing/doctor-share-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listDoctorShareRules"];
+        put?: never;
+        post: operations["createDoctorShareRule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/billing/doctor-payouts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listDoctorPayouts"];
+        put?: never;
+        post: operations["createDoctorPayout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/billing/doctor-payouts/{id}/pay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["markDoctorPayoutPaid"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/billing/doctor-payouts/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["approveDoctorPayout"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7348,6 +11764,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/billing/deposits/{id}/refund": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["refundDeposit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/billing/deposits/{id}/apply": {
         parameters: {
             query?: never;
@@ -7358,6 +11790,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["applyDeposit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/billing/compliance/hsn-sac": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listHsnSac"];
+        put?: never;
+        post: operations["upsertHsnSac"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7412,6 +11860,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/billing/cashier-handovers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listCashierHandovers"];
+        put?: never;
+        post: operations["createCashierHandover"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/billing/cashier-handovers/{id}/acknowledge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["acknowledgeCashierHandover"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/bi/sync": {
         parameters: {
             query?: never;
@@ -7422,6 +11902,70 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["sync"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bi/exports/run-now": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["runNow"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bi/export-schedules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["schedules"];
+        put?: never;
+        post: operations["createSchedule_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bi/export-schedules/{id}/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["runSchedule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bi/board-packs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["boardPacks"];
+        put?: never;
+        post: operations["generateBoardPack"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7627,7 +12171,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["history_2"];
+        get: operations["history_4"];
         put?: never;
         post: operations["receive_2"];
         delete?: never;
@@ -7821,7 +12365,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["schedule_1"];
+        post: operations["schedule_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7892,6 +12436,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ai/revenue/leakage/scan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["scanLeakage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/revenue/denial-predictions/scan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["scanDenials"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/registry/models": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["models"];
+        put?: never;
+        post: operations["createModel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ai/rail/items/{id}/dismiss": {
         parameters: {
             query?: never;
@@ -7924,6 +12516,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ai/operations/no-show-predictions/scan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["scanNoShows"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/operations/inventory-forecast": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["inventoryForecast"];
+        put?: never;
+        post: operations["forecastInventory"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/operations/bed-forecast": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["forecastBeds"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ai/models": {
         parameters: {
             query?: never;
@@ -7931,9 +12571,57 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["models"];
+        get: operations["models_1"];
         put?: never;
-        post: operations["createModel"];
+        post: operations["createModel_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/imaging-connector/dispatches/{dispatchId}/callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["callback"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/governance/redact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["redact"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/governance/kill-switch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["killSwitch"];
+        put?: never;
+        post: operations["setKillSwitch"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7966,6 +12654,22 @@ export interface paths {
         get: operations["evals"];
         put?: never;
         post: operations["recordEval"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/governance/clinical-validations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["validations"];
+        put?: never;
+        post: operations["createValidation"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8052,6 +12756,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ai/clinical/coding-suggestions/{id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["rejectCoding"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/clinical/coding-suggestions/{id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["acceptCoding"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/clinical/coding-assist": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["codingAssist"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ai/chat": {
         parameters: {
             query?: never;
@@ -8078,6 +12830,54 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["chatStream"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/approvals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["approvals"];
+        put?: never;
+        post: operations["createApproval"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/approvals/{id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["reject_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/approvals/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["approve_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8509,7 +13309,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["replayOutbox"];
+        post: operations["replayOutbox_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8555,7 +13355,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_5"];
+        get: operations["list_6"];
         put?: never;
         post: operations["request"];
         delete?: never;
@@ -8573,7 +13373,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["revoke_2"];
+        post: operations["revoke_3"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8932,6 +13732,86 @@ export interface paths {
         patch: operations["call"];
         trace?: never;
     };
+    "/api/v1/qms/regulatory-packs/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["regulatoryPack"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["updateRegulatoryPack"];
+        trace?: never;
+    };
+    "/api/v1/qms/nabh/sops/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["updateSopStatus"];
+        trace?: never;
+    };
+    "/api/v1/qms/nabh/mock-audits/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["mockAuditDetail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["updateMockAudit"];
+        trace?: never;
+    };
+    "/api/v1/qms/nabh/mock-audits/{id}/items/{itemId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["updateMockAuditItem"];
+        trace?: never;
+    };
+    "/api/v1/qms/nabh/clinical-audits/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["updateClinicalAudit"];
+        trace?: never;
+    };
     "/api/v1/qms/meetings/{id}": {
         parameters: {
             query?: never;
@@ -8980,6 +13860,22 @@ export interface paths {
         patch: operations["updateCapa"];
         trace?: never;
     };
+    "/api/v1/qms/capa-actions/{actionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["updateCapaAction"];
+        trace?: never;
+    };
     "/api/v1/qms/audits/{id}": {
         parameters: {
             query?: never;
@@ -9012,6 +13908,102 @@ export interface paths {
         patch: operations["updateChecklistItem"];
         trace?: never;
     };
+    "/api/v1/platform-ops/reliability/checklists/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["updateChecklistItem_1"];
+        trace?: never;
+    };
+    "/api/v1/platform-ops/developer/listing-versions/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["updateListingVersionStatus"];
+        trace?: never;
+    };
+    "/api/v1/platform-ops/commercial/training/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["updateTraining"];
+        trace?: never;
+    };
+    "/api/v1/platform-ops/commercial/support-tickets/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["updateTicket"];
+        trace?: never;
+    };
+    "/api/v1/platform-ops/commercial/marketplace-billing/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["updateBillingStatus"];
+        trace?: never;
+    };
+    "/api/v1/platform-ops/automation/load-chaos/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["updateLoadChaos"];
+        trace?: never;
+    };
     "/api/v1/paediatrics/admissions/{id}/status": {
         parameters: {
             query?: never;
@@ -9042,6 +14034,22 @@ export interface paths {
         options?: never;
         head?: never;
         patch: operations["transitionEdEncounter"];
+        trace?: never;
+    };
+    "/api/v1/oncology/tumour-board/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["updateTumourBoard"];
         trace?: never;
     };
     "/api/v1/oncology/supportive-meds/{id}/administer": {
@@ -9172,6 +14180,54 @@ export interface paths {
         patch: operations["assignDaycareResource"];
         trace?: never;
     };
+    "/api/v1/oncology/clinical-trials/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["updateTrialStatus"];
+        trace?: never;
+    };
+    "/api/v1/onboarding/training/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["updateTraining_1"];
+        trace?: never;
+    };
+    "/api/v1/onboarding/cutover/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["updateCutover"];
+        trace?: never;
+    };
     "/api/v1/nursing/mar/{id}/status": {
         parameters: {
             query?: never;
@@ -9186,6 +14242,22 @@ export interface paths {
         options?: never;
         head?: never;
         patch: operations["updateMarStatus"];
+        trace?: never;
+    };
+    "/api/v1/nursing/infusions/pump/{id}/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["stopInfusionPumpRecord"];
         trace?: never;
     };
     "/api/v1/nursing/careplans/{id}/status": {
@@ -9204,6 +14276,22 @@ export interface paths {
         patch: operations["updateCarePlanStatus"];
         trace?: never;
     };
+    "/api/v1/nursing/bundles/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["updateDeteriorationBundle"];
+        trace?: never;
+    };
     "/api/v1/maternity/nicu-admissions/{id}/status": {
         parameters: {
             query?: never;
@@ -9218,6 +14306,22 @@ export interface paths {
         options?: never;
         head?: never;
         patch: operations["updateNicuStatus"];
+        trace?: never;
+    };
+    "/api/v1/maternity/newborns/{id}/link-baby": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["linkNewborn"];
         trace?: never;
     };
     "/api/v1/maternity/labour-admissions/{id}/status": {
@@ -9396,6 +14500,54 @@ export interface paths {
         patch: operations["setChargeItemActive"];
         trace?: never;
     };
+    "/api/v1/infection-control/stewardship/{id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["reviewStewardship"];
+        trace?: never;
+    };
+    "/api/v1/infection-control/isolation/{id}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["endIsolation"];
+        trace?: never;
+    };
+    "/api/v1/infection-control/hai/{id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["resolveHai"];
+        trace?: never;
+    };
     "/api/v1/identity/profile/me": {
         parameters: {
             query?: never;
@@ -9426,6 +14578,22 @@ export interface paths {
         options?: never;
         head?: never;
         patch: operations["updateInfusionStatus"];
+        trace?: never;
+    };
+    "/api/v1/icu/code-team-events/{id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["resolveCodeTeamEvent"];
         trace?: never;
     };
     "/api/v1/icu/alerts/{id}/status": {
@@ -9508,6 +14676,118 @@ export interface paths {
         patch: operations["decideReferral"];
         trace?: never;
     };
+    "/api/v1/group/groups/{id}/transfers/{transferId}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["updateTransferStatus"];
+        trace?: never;
+    };
+    "/api/v1/group/groups/{id}/shared-services/{serviceId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["updateSharedService"];
+        trace?: never;
+    };
+    "/api/v1/group/groups/{id}/credentials/{credentialId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["updateCredential"];
+        trace?: never;
+    };
+    "/api/v1/frontoffice/visitor-passes/{id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["revokeVisitorPass"];
+        trace?: never;
+    };
+    "/api/v1/frontoffice/visitor-passes/{id}/return": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["returnVisitorPass"];
+        trace?: never;
+    };
+    "/api/v1/frontoffice/documents/{id}/ocr": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["updateOcr"];
+        trace?: never;
+    };
+    "/api/v1/frontoffice/documents/{id}/capture": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["captureDocument"];
+        trace?: never;
+    };
     "/api/v1/encounters/{id}/complete": {
         parameters: {
             query?: never;
@@ -9554,6 +14834,134 @@ export interface paths {
         options?: never;
         head?: never;
         patch: operations["updateMlc"];
+        trace?: never;
+    };
+    "/api/v1/emergency/mlc-records/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["updateMlcRecord"];
+        trace?: never;
+    };
+    "/api/v1/emergency/mass-casualty/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["updateMassCasualty"];
+        trace?: never;
+    };
+    "/api/v1/emergency/mass-casualty/{id}/stand-down": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["standDownMassCasualty"];
+        trace?: never;
+    };
+    "/api/v1/emergency/ems-handovers/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["updateEmsHandoverStatus"];
+        trace?: never;
+    };
+    "/api/v1/dpdp/retention-rules/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["updateRetentionRule"];
+        trace?: never;
+    };
+    "/api/v1/dpdp/notices/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["updateNotice"];
+        trace?: never;
+    };
+    "/api/v1/dpdp/dpias/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["updateDpia"];
+        trace?: never;
+    };
+    "/api/v1/dpdp/breaches/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["updateBreach"];
         trace?: never;
     };
     "/api/v1/downtime/windows/{id}/close": {
@@ -9620,6 +15028,38 @@ export interface paths {
         patch: operations["updatePatientProfile"];
         trace?: never;
     };
+    "/api/v1/clinical-safety/problems/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["updateProblemStatus"];
+        trace?: never;
+    };
+    "/api/v1/clinical-safety/audits/{id}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["completeAudit_1"];
+        trace?: never;
+    };
     "/api/v1/blood-bank/units/{id}/status": {
         parameters: {
             query?: never;
@@ -9668,6 +15108,22 @@ export interface paths {
         patch: operations["resolveReaction"];
         trace?: never;
     };
+    "/api/v1/blood-bank/hemovigilance/{id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["closeHemovigilance"];
+        trace?: never;
+    };
     "/api/v1/blood-bank/grouping/{id}/confirm": {
         parameters: {
             query?: never;
@@ -9698,6 +15154,22 @@ export interface paths {
         options?: never;
         head?: never;
         patch: operations["updateDonorStatus"];
+        trace?: never;
+    };
+    "/api/v1/blood-bank/donor-camps/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["updateCampStatus"];
         trace?: never;
     };
     "/api/v1/blood-bank/crossmatch/{id}/result": {
@@ -9764,6 +15236,22 @@ export interface paths {
         patch: operations["confirmEvaluation"];
         trace?: never;
     };
+    "/api/v1/ai/revenue/leakage/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["updateLeakage"];
+        trace?: never;
+    };
     "/api/v1/ai/governance/incidents/{id}": {
         parameters: {
             query?: never;
@@ -9778,6 +15266,22 @@ export interface paths {
         options?: never;
         head?: never;
         patch: operations["updateIncident_1"];
+        trace?: never;
+    };
+    "/api/v1/ai/governance/clinical-validations/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["updateValidation"];
         trace?: never;
     };
     "/api/v1/ai/agents/{id}": {
@@ -9876,6 +15380,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/twin/forecast/latest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["latest_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/twin/forecast/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["history"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/telemedicine/esanjeevani/status": {
         parameters: {
             query?: never;
@@ -9900,6 +15436,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/telemedicine/consult-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -9988,6 +15540,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/statutory/radiation/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["exportRadiation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/statutory/pcpndt/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["exportPcpndt"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/statutory/organ-donation/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["exportOrganDonation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/statutory/ndps/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["exportNdps"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/statutory/mlc/{id}/intimation": {
         parameters: {
             query?: never;
@@ -10052,6 +15668,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/statutory/fire-safety/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["exportFireSafety"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/statutory/deaths/{id}/certificate": {
         parameters: {
             query?: never;
@@ -10076,6 +15708,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["exportDeaths"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/statutory/clinical-establishment/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["exportClinicalEstablishment"];
         put?: never;
         post?: never;
         delete?: never;
@@ -10308,6 +15956,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/radiology/teleradiology/assignments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listAssignments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/radiology/studies": {
         parameters: {
             query?: never;
@@ -10332,6 +15996,38 @@ export interface paths {
             cookie?: never;
         };
         get: operations["mwl"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/radiology/doses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listDoses"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/radiology/doses/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["doseSummary"];
         put?: never;
         post?: never;
         delete?: never;
@@ -10484,6 +16180,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/qms/regulatory-packs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["regulatoryPacks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/qms/nabh/readiness": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["readiness"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/qms/nabh/indicators": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["nabhIndicators"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/qms/nabh/audit-templates/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["auditTemplateDetail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/qms/indicators/dashboard": {
         parameters: {
             query?: never;
@@ -10500,6 +16260,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/qms/incidents/trends": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["incidentTrends"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/portal/slots": {
         parameters: {
             query?: never;
@@ -10508,6 +16284,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["slots_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/service-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["serviceRequests"];
         put?: never;
         post?: never;
         delete?: never;
@@ -10580,6 +16372,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/portal/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["payments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/portal/notifications": {
         parameters: {
             query?: never;
@@ -10596,6 +16404,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/portal/mobile/meta": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["mobileMeta"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/portal/me": {
         parameters: {
             query?: never;
@@ -10604,6 +16428,38 @@ export interface paths {
             cookie?: never;
         };
         get: operations["me"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/loyalty": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["loyalty"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/locales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["locales"];
         put?: never;
         post?: never;
         delete?: never;
@@ -10676,6 +16532,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/portal/accessibility": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["accessibility"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/deployment": {
         parameters: {
             query?: never;
@@ -10700,6 +16572,166 @@ export interface paths {
             cookie?: never;
         };
         get: operations["egressAudit"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform-ops/security/worm-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["wormCheck"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform-ops/security/tenant-isolation-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["tenantIsolationCheck"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform-ops/reliability/queue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["queue"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform-ops/reliability/dlq": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["dlq"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform-ops/onboarding/usage/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["usageSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform-ops/onboarding/feature-flags/{key}/evaluate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["evaluateFeatureFlag"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform-ops/observability/metrics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["metrics"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform-ops/observability/health-metadata": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["healthMetadata"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform-ops/developer/api-docs/metadata": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["apiDocsMetadata"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform-ops/automation/costs/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["costSummary"];
         put?: never;
         post?: never;
         delete?: never;
@@ -10828,6 +16860,70 @@ export interface paths {
             cookie?: never;
         };
         get: operations["listAuthorizers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pharmacy/analytics/vendor-performance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["vendorPerformance"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pharmacy/analytics/expiry-risk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["expiryRisk"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pharmacy/analytics/consumption": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["consumption"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pharmacy/analytics/auto-reorder-suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["autoReorderSuggestions"];
         put?: never;
         post?: never;
         delete?: never;
@@ -10971,7 +17067,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["vendorPerformance"];
+        get: operations["vendorPerformance_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -11060,6 +17156,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ops/biomedical/vendor-slas/performance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["vendorSlaPerformance"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/oncology/patients/{patientId}/staging-trends": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["stagingTrends"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/oncology/orders/{orderId}/safety-checks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listSafetyChecks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/oncology/orders/{id}": {
         parameters: {
             query?: never;
@@ -11092,6 +17236,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/onboarding/readiness": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["readiness_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/onboarding/imports/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["importDetail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/onboarding/imports/{id}/reconciliation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["reconciliation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/onboarding/import-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["templates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/onboarding/import-templates/{entityType}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["template"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/oauth/authorize/preview": {
         parameters: {
             query?: never;
@@ -11100,6 +17324,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["preview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/nursing/workload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["workload"];
         put?: never;
         post?: never;
         delete?: never;
@@ -11164,6 +17404,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["listRequests"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/requests/{id}/receipts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listReceipts_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -11252,6 +17508,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/maternity/mothers/{patientId}/newborns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listMotherNewborns"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/maternity/deliveries": {
         parameters: {
             query?: never;
@@ -11324,6 +17596,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["tatAnalytics"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lab/qc-runs/levey-jennings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["leveyJennings"];
         put?: never;
         post?: never;
         delete?: never;
@@ -11508,6 +17796,102 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ipd/discharge-clearance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["clearances"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/interop/terminology/systems": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["terminologySystems"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/interop/terminology/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["terminologySearch"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/interop/terminology/lookup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["terminologyLookup"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/interop/reliability/outbox": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["outbox"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/interop/reliability/dlq": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["dlq_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/interop/health": {
         parameters: {
             query?: never;
@@ -11532,6 +17916,70 @@ export interface paths {
             cookie?: never;
         };
         get: operations["listFindings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/insurance/schemes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["schemes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/insurance/remittances/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["remittance"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/insurance/denials/worklist": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["denialWorklist"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/imaging/ai/connectors/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["connectorStatuses"];
         put?: never;
         post?: never;
         delete?: never;
@@ -11579,7 +18027,23 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_4"];
+        get: operations["list_5"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/icu/patients/{patientId}/severity-trend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["severityTrend"];
         put?: never;
         post?: never;
         delete?: never;
@@ -11636,6 +18100,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/icu/patients/{patientId}/apache-scores": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listApacheScores"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/hr/shifts": {
         parameters: {
             query?: never;
@@ -11644,6 +18124,134 @@ export interface paths {
             cookie?: never;
         };
         get: operations["shifts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/self/training": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["training_2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/self/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["summary_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/self/shifts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["shifts_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/self/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["profile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/self/payslips": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["payslips"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/self/leave/balances": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["leaveBalances"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/self/attendance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["attendance"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/self/appraisals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["appraisals"];
         put?: never;
         post?: never;
         delete?: never;
@@ -11676,6 +18284,38 @@ export interface paths {
             cookie?: never;
         };
         get: operations["ratio"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/payroll/runs/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["payrollRun"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/payroll/runs/{id}/statutory": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["statutorySummary"];
         put?: never;
         post?: never;
         delete?: never;
@@ -11835,7 +18475,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["listAssignments"];
+        get: operations["listAssignments_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -11972,6 +18612,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/group/groups/{id}/network/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["overview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/group/groups/{id}/intelligence": {
         parameters: {
             query?: never;
@@ -12004,6 +18660,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/group/groups/{id}/consolidated-procurement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["consolidatedProcurement"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/group/groups/{id}/consolidated-formulary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["consolidatedFormulary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/group/groups/{id}/consolidated-finance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["consolidatedFinance"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/group/groups/{id}/benchmarks": {
         parameters: {
             query?: never;
@@ -12028,6 +18732,38 @@ export interface paths {
             cookie?: never;
         };
         get: operations["resolveConfig"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/frontoffice/visitor-passes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["visitorPass"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/frontoffice/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["documents"];
         put?: never;
         post?: never;
         delete?: never;
@@ -12116,6 +18852,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/finance/integrations/exports/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getExport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/finance/gst": {
         parameters: {
             query?: never;
@@ -12196,6 +18948,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/finance/compliance/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["complianceSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/finance/closes": {
         parameters: {
             query?: never;
@@ -12244,6 +19012,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/finance/bank/reconciliation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["bankReconciliation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/finance/accounts": {
         parameters: {
             query?: never;
@@ -12260,6 +19044,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/fhir/metadata": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["metadata"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/fhir/exports": {
         parameters: {
             query?: never;
@@ -12267,7 +19067,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["history_1"];
+        get: operations["history_2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -12580,6 +19380,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/fhir/smart-configuration": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["smartConfiguration"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fhir/.well-known/smart-configuration": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["smartConfiguration_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/events/catalog": {
         parameters: {
             query?: never;
@@ -12603,7 +19435,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["summary_1"];
+        get: operations["summary_2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -12756,6 +19588,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/emergency/mlc-records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listMlcRecords"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dpdp/notices/acknowledgements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["acknowledgements"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dpdp/consent-manager/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["consentSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dialysis/vascular-access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listAccess"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/dialysis/sessions/{id}": {
         parameters: {
             query?: never;
@@ -12764,6 +19660,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["getSession"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dialysis/anemia": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listAnemia"];
         put?: never;
         post?: never;
         delete?: never;
@@ -12804,6 +19716,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/data-platform/warehouse/sync-runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["syncRuns"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/data-platform/search/query": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["querySearch"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/data-platform/search/counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["searchCounts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/data-platform/quality/results": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["qualityResults"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/cx/feedback/summary": {
         parameters: {
             query?: never;
@@ -12812,6 +19788,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["feedbackSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cx/crm/{patientId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["crm"];
         put?: never;
         post?: never;
         delete?: never;
@@ -12843,7 +19835,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["profile"];
+        get: operations["profile_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -12876,6 +19868,54 @@ export interface paths {
             cookie?: never;
         };
         get: operations["getConsent"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/consents/{id}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["history_3"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/consents/templates/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["template_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/consents/encounter/{encounterId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listForEncounter"];
         put?: never;
         post?: never;
         delete?: never;
@@ -12932,6 +19972,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/clinical-safety/patients/{patientId}/context-summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["contextSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/clinical-safety/order-sets/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getOrderSet"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/clinical-safety/critical-results": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listCriticalResults_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/clinical-safety/critical-results/{id}/escalations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listCriticalResultEscalations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/clinical-safety/cpoe/smart-search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["smartOrderSearch"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/claims": {
         parameters: {
             query?: never;
@@ -12956,6 +20076,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["claim"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/claims/scrub/worklist": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["scrubWorklist"];
         put?: never;
         post?: never;
         delete?: never;
@@ -13004,6 +20140,38 @@ export interface paths {
             cookie?: never;
         };
         get: operations["listRefunds"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/billing/recon/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["paymentReconSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/billing/price-lists/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["resolvePrice"];
         put?: never;
         post?: never;
         delete?: never;
@@ -13068,6 +20236,38 @@ export interface paths {
             cookie?: never;
         };
         get: operations["eInvoiceSubmissions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/billing/compliance/irp-status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["irpStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/billing/compliance/hsn-sac/validate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["validateHsnSac"];
         put?: never;
         post?: never;
         delete?: never;
@@ -13156,6 +20356,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/bi/export-runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["runs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bi/export-runs/{id}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["downloadRun"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/bi/dashboards/{role}": {
         parameters: {
             query?: never;
@@ -13172,7 +20404,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/bi/board-pack": {
+    "/api/v1/bi/board-packs/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -13188,6 +20420,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/bi/board-pack": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["boardPack_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/benchmark/summary": {
         parameters: {
             query?: never;
@@ -13195,7 +20443,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["summary_2"];
+        get: operations["summary_3"];
         put?: never;
         post?: never;
         delete?: never;
@@ -13339,7 +20587,39 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["queue"];
+        get: operations["queue_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/quality-dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["quality"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/population-health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["population"];
         put?: never;
         post?: never;
         delete?: never;
@@ -13371,7 +20651,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["overview"];
+        get: operations["overview_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -13388,6 +20668,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["lab"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/group-benchmarking": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["groupBenchmarking"];
         put?: never;
         post?: never;
         delete?: never;
@@ -13419,7 +20715,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["billing"];
+        get: operations["billing_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -13476,6 +20772,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ai/revenue/leakage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["leakage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/revenue/denial-predictions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["denials"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ai/rail/items": {
         parameters: {
             query?: never;
@@ -13484,6 +20812,38 @@ export interface paths {
             cookie?: never;
         };
         get: operations["railItems"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/operations/no-show-predictions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["noShows"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/operations/bed-forecast/latest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["latestBedForecast"];
         put?: never;
         post?: never;
         delete?: never;
@@ -13515,7 +20875,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["usage"];
+        get: operations["usage_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -13547,7 +20907,23 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["costs"];
+        get: operations["costs_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/governance/consent-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["consentCheck"];
         put?: never;
         post?: never;
         delete?: never;
@@ -13564,6 +20940,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["evalGates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/clinical/coding-suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["codingSuggestions"];
         put?: never;
         post?: never;
         delete?: never;
@@ -13675,7 +21067,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["outbox"];
+        get: operations["outbox_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -13807,6 +21199,22 @@ export interface paths {
         put?: never;
         post?: never;
         delete: operations["cancelWaitlistEntry"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/push/subscriptions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["unsubscribePush"];
         options?: never;
         head?: never;
         patch?: never;
@@ -14133,6 +21541,49 @@ export interface components {
             /** Format: date-time */
             createdAt?: string;
         };
+        DicomConfigRequestDto: {
+            configType: string;
+            name: string;
+            aeTitle: string;
+            host: string;
+            /** Format: int32 */
+            port: number;
+            tlsEnabled: boolean;
+            pacsUrl?: string;
+            mwlEnabled: boolean;
+            notes?: string;
+            isActive: boolean;
+            /** Format: uuid */
+            hospitalId?: string;
+        };
+        ApiResponseDicomConfigView: {
+            data?: components["schemas"]["DicomConfigView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        DicomConfigView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId: string;
+            configType: string;
+            name: string;
+            aeTitle: string;
+            host: string;
+            /** Format: int32 */
+            port: number;
+            tlsEnabled: boolean;
+            pacsUrl?: string;
+            mwlEnabled: boolean;
+            notes?: string;
+            isActive: boolean;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+        };
         PortalProfileUpdateDto: {
             phone?: string;
             email?: string;
@@ -14171,6 +21622,28 @@ export interface components {
             postalCode?: string;
             languagePreference: string;
             communicationPreference: string;
+        };
+        NotificationPreferenceUpsertDto: {
+            /** Format: uuid */
+            patientId?: string;
+            /** Format: uuid */
+            userId?: string;
+            category?: string;
+            channel: string;
+            enabled: boolean;
+            /** Format: int32 */
+            quietStartHour?: number;
+            /** Format: int32 */
+            quietEndHour?: number;
+        };
+        ApiResponseMapStringObject: {
+            data?: {
+                [key: string]: unknown;
+            };
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
         };
         ModeRequest: {
             mode: string;
@@ -14492,6 +21965,33 @@ export interface components {
             type: string;
             status: string;
         };
+        WizardUpdateRequest: {
+            currentStep?: string;
+            completedSteps?: string[];
+            /** Format: date */
+            goLiveDate?: string;
+            owner?: string;
+            status?: string;
+            notes?: string;
+        };
+        ApiResponseWizardStateView: {
+            data?: components["schemas"]["WizardStateView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        WizardStateView: {
+            /** Format: uuid */
+            hospitalId: string;
+            currentStep: string;
+            completedSteps: string[];
+            /** Format: date */
+            goLiveDate?: string;
+            owner?: string;
+            status: string;
+            notes?: string;
+        };
         NotificationTemplateUpsertDto: {
             name?: string;
             subject?: string;
@@ -14521,6 +22021,10 @@ export interface components {
             config?: {
                 [key: string]: string;
             };
+            failoverProvider?: string;
+            failoverConfig?: {
+                [key: string]: string;
+            };
         };
         ApiResponseProviderConfigView: {
             data?: components["schemas"]["ProviderConfigView"];
@@ -14540,6 +22044,12 @@ export interface components {
             };
             secretsConfigured: string[];
             supportedProviders: string[];
+            failoverProvider?: string;
+            failoverMode?: string;
+            failoverConfig: {
+                [key: string]: string;
+            };
+            failoverSecretsConfigured: string[];
             /** Format: date-time */
             updatedAt?: string;
         };
@@ -14765,14 +22275,52 @@ export interface components {
             password?: string;
             enabled?: boolean;
         };
-        ApiResponseMapStringObject: {
-            data?: {
-                [key: string]: unknown;
-            };
+        AppraisalUpdateDto: {
+            /** Format: uuid */
+            reviewerId?: string;
+            goalsScore?: number;
+            competencyScore?: number;
+            behaviourScore?: number;
+            strengths?: string;
+            improvements?: string;
+            comments?: string;
+        };
+        ApiResponseAppraisalView: {
+            data?: components["schemas"]["AppraisalView"];
             success: boolean;
             meta: {
                 [key: string]: unknown;
             };
+        };
+        AppraisalView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId: string;
+            /** Format: uuid */
+            employeeId: string;
+            employeeName?: string;
+            /** Format: uuid */
+            reviewerId?: string;
+            periodLabel: string;
+            /** Format: date */
+            periodStart?: string;
+            /** Format: date */
+            periodEnd?: string;
+            goalsScore?: number;
+            competencyScore?: number;
+            behaviourScore?: number;
+            overallScore?: number;
+            strengths?: string;
+            improvements?: string;
+            comments?: string;
+            status: string;
+            /** Format: date-time */
+            submittedAt?: string;
+            /** Format: date-time */
+            reviewedAt?: string;
+            /** Format: date-time */
+            acknowledgedAt?: string;
         };
         HospitalDto: {
             /** Format: uuid */
@@ -14925,6 +22473,14 @@ export interface components {
             /** Format: date-time */
             completedAt?: string;
         };
+        IvrFlowDto: {
+            name?: string;
+            description?: string;
+            greeting?: string;
+            menu?: components["schemas"]["JsonNode"];
+            afterHoursMessage?: string;
+            enabled?: boolean;
+        };
         TariffDto: {
             /** Format: uuid */
             id?: string;
@@ -14945,8 +22501,47 @@ export interface components {
                 [key: string]: unknown;
             };
         };
-        BenchmarkParticipationRequest: {
-            enabled: boolean;
+        PackageDto: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId?: string;
+            code: string;
+            name: string;
+            scheme?: string;
+            isActive: boolean;
+            versions: components["schemas"]["PackageVersionDto"][];
+            description?: string;
+            inclusions?: string;
+            exclusions?: string;
+            packageType?: string;
+        };
+        PackageVersionDto: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            packageId: string;
+            /** Format: int32 */
+            packageVersion: number;
+            priceInr: number;
+            /** Format: date */
+            effectiveFrom?: string;
+            isActive: boolean;
+        };
+        ApiResponsePackageDto: {
+            data?: components["schemas"]["PackageDto"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ExportScheduleInput: {
+            name: string;
+            exportType: string;
+            period?: string;
+            cadence: string;
+            recipients?: string;
+            enabled?: boolean;
         };
         ApiResponseObject: {
             data?: unknown;
@@ -14954,6 +22549,9 @@ export interface components {
             meta: {
                 [key: string]: unknown;
             };
+        };
+        BenchmarkParticipationRequest: {
+            enabled: boolean;
         };
         AppointmentUpdateDto: {
             /** Format: uuid */
@@ -15018,10 +22616,28 @@ export interface components {
             /** Format: date-time */
             updatedAt?: string;
         };
+        ModelCardInput: {
+            modelKey: string;
+            name: string;
+            provider: string;
+            version: string;
+            purpose?: string;
+            riskClass: string;
+            validationStatus?: string;
+            biasAssessment?: string;
+            explainabilityMethod?: string;
+            evalScore?: number;
+            metadata?: string;
+        };
         AiPolicyUpdateRequest: {
             enabled?: boolean;
             /** Format: int32 */
             dailyTokenCap?: number;
+        };
+        CostBudgetInput: {
+            capability: string;
+            dailyCostCapUsd?: number;
+            monthlyCostCapUsd?: number;
         };
         DischargeSummaryUpsertDto: {
             summaryText?: string;
@@ -15155,6 +22771,30 @@ export interface components {
             version: number;
             steps: components["schemas"]["WorkflowStepConfigDto"][];
         };
+        TwinForecastRequest: {
+            /** Format: int32 */
+            horizonHours: number;
+        };
+        ApiResponseForecastRunView: {
+            data?: components["schemas"]["ForecastRunView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ForecastRunView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId: string;
+            /** Format: int32 */
+            horizonHours: number;
+            /** Format: date-time */
+            generatedAt: string;
+            summary?: string;
+            forecast: components["schemas"]["JsonNode"];
+            basis: components["schemas"]["JsonNode"];
+        };
         CapacityRequest: {
             /** Format: int32 */
             additionalAdmissions: number;
@@ -15254,6 +22894,16 @@ export interface components {
         };
         ConsultEscapeRequest: {
             reason: string;
+        };
+        TeleconsultScheduleDto: {
+            /** Format: uuid */
+            doctorUserId: string;
+            /** Format: uuid */
+            rmpEmployeeId: string;
+            /** Format: date-time */
+            scheduledAt?: string;
+            consultType: string;
+            mode?: string;
         };
         TaskCreateDto: {
             /** Format: uuid */
@@ -15609,6 +23259,61 @@ export interface components {
             code: string;
             status: string;
         };
+        RadiationCreateDto: {
+            equipmentName?: string;
+            registrationNumber?: string;
+            modality?: string;
+            operatorName?: string;
+            /** Format: uuid */
+            patientId?: string;
+            /** Format: date */
+            exposureDate?: string;
+            doseValue?: number;
+            doseUnit?: string;
+            notes?: string;
+        };
+        PcpndtCreateDto: {
+            formType?: string;
+            registrationNumber?: string;
+            /** Format: uuid */
+            patientId?: string;
+            patientName?: string;
+            referringDoctor?: string;
+            procedureName?: string;
+            /** Format: int32 */
+            gestationalWeeks?: number;
+            /** Format: date-time */
+            performedAt?: string;
+            declaredBy?: string;
+            notes?: string;
+        };
+        OrganDonationCreateDto: {
+            /** Format: uuid */
+            donorPatientId?: string;
+            donorName?: string;
+            recipientRef?: string;
+            organ?: string;
+            consentRef?: string;
+            authorizedBy?: string;
+            status?: string;
+            /** Format: date-time */
+            occurredAt?: string;
+            notes?: string;
+        };
+        NdpsCreateDto: {
+            drugName?: string;
+            batchNumber?: string;
+            transactionType?: string;
+            quantityIn?: number;
+            quantityOut?: number;
+            /** Format: uuid */
+            patientId?: string;
+            prescriber?: string;
+            witnessName?: string;
+            /** Format: date-time */
+            recordedAt?: string;
+            notes?: string;
+        };
         MlcCreateDto: {
             /** Format: uuid */
             patientId?: string;
@@ -15677,6 +23382,17 @@ export interface components {
             /** Format: date-time */
             createdAt?: string;
         };
+        FireSafetyCreateDto: {
+            checkType?: string;
+            /** Format: date */
+            performedOn?: string;
+            /** Format: date */
+            nextDueOn?: string;
+            performedBy?: string;
+            status?: string;
+            observations?: string;
+            notes?: string;
+        };
         DeathCreateDto: {
             /** Format: uuid */
             patientId?: string;
@@ -15711,6 +23427,18 @@ export interface components {
             informant?: string;
             /** Format: date-time */
             createdAt?: string;
+        };
+        ClinicalEstablishmentCreateDto: {
+            registerType?: string;
+            title?: string;
+            referenceNo?: string;
+            authority?: string;
+            /** Format: date */
+            entryDate?: string;
+            /** Format: date */
+            validUntil?: string;
+            status?: string;
+            notes?: string;
         };
         BmwCreateDto: {
             category?: string;
@@ -15787,6 +23515,8 @@ export interface components {
             chiefComplaint?: string;
             /** Format: uuid */
             consentId?: string;
+            language?: string;
+            template?: string;
         };
         ScribeSegmentDto: {
             speaker: string;
@@ -15795,6 +23525,9 @@ export interface components {
         ScribeTranscriptRequest: {
             text: string;
             segments?: components["schemas"]["ScribeSegmentDto"][];
+        };
+        ScribeTemplateRequest: {
+            template: string;
         };
         ScribeStopRecordingRequest: {
             transcriptText?: string;
@@ -15871,6 +23604,100 @@ export interface components {
             validFrom?: string;
             /** Format: date */
             validTo?: string;
+        };
+        OtScheduleCreateDto: {
+            /** Format: uuid */
+            patientId: string;
+            /** Format: uuid */
+            surgeonId?: string;
+            /** Format: uuid */
+            anaesthetistId?: string;
+            theatre: string;
+            procedureName: string;
+            /** Format: date-time */
+            scheduledStartAt: string;
+            /** Format: date-time */
+            scheduledEndAt?: string;
+            priority?: string;
+            notes?: string;
+        };
+        ApiResponseOtScheduleView: {
+            data?: components["schemas"]["OtScheduleView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        OtScheduleView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId: string;
+            /** Format: uuid */
+            patientId: string;
+            /** Format: uuid */
+            surgeonId?: string;
+            /** Format: uuid */
+            anaesthetistId?: string;
+            theatre: string;
+            procedureName: string;
+            /** Format: date-time */
+            scheduledStartAt?: string;
+            /** Format: date-time */
+            scheduledEndAt?: string;
+            status: string;
+            priority: string;
+            notes?: string;
+        };
+        OtScheduleStatusDto: {
+            status: string;
+        };
+        EquipmentBookingCreateDto: {
+            equipmentName: string;
+            equipmentCode?: string;
+            /** Format: uuid */
+            assetId?: string;
+            /** Format: uuid */
+            otScheduleId?: string;
+            /** Format: uuid */
+            patientId?: string;
+            /** Format: date-time */
+            bookedFrom: string;
+            /** Format: date-time */
+            bookedUntil?: string;
+            notes?: string;
+        };
+        ApiResponseEquipmentBookingView: {
+            data?: components["schemas"]["EquipmentBookingView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        EquipmentBookingView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId: string;
+            equipmentName: string;
+            equipmentCode?: string;
+            /** Format: uuid */
+            assetId?: string;
+            /** Format: uuid */
+            otScheduleId?: string;
+            /** Format: uuid */
+            patientId?: string;
+            /** Format: date-time */
+            bookedFrom?: string;
+            /** Format: date-time */
+            bookedUntil?: string;
+            status: string;
+            notes?: string;
+            /** Format: uuid */
+            bookedBy?: string;
+        };
+        EquipmentBookingStatusDto: {
+            status: string;
         };
         ApiResponseReplayResultView: {
             data?: components["schemas"]["ReplayResultView"];
@@ -16124,6 +23951,45 @@ export interface components {
             /** Format: date-time */
             returnedAt?: string;
         };
+        TeleradStatusRequestDto: {
+            status: string;
+            note?: string;
+        };
+        ApiResponseTeleradAssignmentView: {
+            data?: components["schemas"]["TeleradAssignmentView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        TeleradAssignmentView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId: string;
+            /** Format: uuid */
+            orderId: string;
+            accession?: string;
+            modality?: string;
+            /** Format: uuid */
+            assignedTo: string;
+            /** Format: uuid */
+            assignedBy?: string;
+            /** Format: date-time */
+            assignedAt?: string;
+            status: string;
+            remoteOrganization?: string;
+            /** Format: date-time */
+            dueAt?: string;
+            /** Format: date-time */
+            acceptedAt?: string;
+            /** Format: date-time */
+            startedAt?: string;
+            /** Format: date-time */
+            completedAt?: string;
+            notes?: string;
+            statusNote?: string;
+        };
         ApiResponseStudyViewerTokenView: {
             data?: components["schemas"]["StudyViewerTokenView"];
             success: boolean;
@@ -16231,6 +24097,14 @@ export interface components {
             completedAt?: string;
             pacsUrl?: string;
         };
+        TeleradAssignmentRequestDto: {
+            /** Format: uuid */
+            assignedTo: string;
+            remoteOrganization?: string;
+            /** Format: date-time */
+            dueAt?: string;
+            notes?: string;
+        };
         StudyCompleteDto: {
             studyInstanceUid: string;
             orthancStudyId?: string;
@@ -16242,6 +24116,54 @@ export interface components {
             status: string;
             /** Format: date-time */
             scheduledAt?: string;
+        };
+        RadiationDoseRequestDto: {
+            /** Format: uuid */
+            studyId?: string;
+            bodyPart?: string;
+            doseLengthProduct?: number;
+            ctdiVol?: number;
+            doseAreaProduct?: number;
+            entranceSkinDose?: number;
+            effectiveDose?: number;
+            /** Format: int32 */
+            exposureCount?: number;
+            /** Format: date-time */
+            acquisitionDatetime?: string;
+            notes?: string;
+        };
+        ApiResponseRadiationDoseView: {
+            data?: components["schemas"]["RadiationDoseView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        RadiationDoseView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId: string;
+            /** Format: uuid */
+            orderId: string;
+            /** Format: uuid */
+            studyId?: string;
+            /** Format: uuid */
+            patientId: string;
+            modality: string;
+            bodyPart?: string;
+            doseLengthProduct?: number;
+            ctdiVol?: number;
+            doseAreaProduct?: number;
+            entranceSkinDose?: number;
+            effectiveDose?: number;
+            /** Format: int32 */
+            exposureCount: number;
+            /** Format: date-time */
+            acquisitionDatetime?: string;
+            /** Format: uuid */
+            recordedBy?: string;
+            notes?: string;
         };
         CriticalAckDto: {
             note?: string;
@@ -16422,6 +24344,80 @@ export interface components {
             impact: number;
             owner?: string;
         };
+        RegulatoryPackGenerateDto: {
+            packType?: string;
+            title?: string;
+            /** Format: date */
+            periodFrom?: string;
+            /** Format: date */
+            periodTo?: string;
+        };
+        TrainingCreateDto: {
+            /** Format: uuid */
+            staffUserId?: string;
+            staffName?: string;
+            topic?: string;
+            trainingType?: string;
+            /** Format: date */
+            completedOn?: string;
+            /** Format: date */
+            validUntil?: string;
+            score?: number;
+            trainer?: string;
+            status?: string;
+        };
+        SopCreateDto: {
+            code?: string;
+            title?: string;
+            category?: string;
+            status?: string;
+            /** Format: date */
+            effectiveOn?: string;
+            /** Format: date */
+            reviewDueOn?: string;
+            owner?: string;
+            body?: string;
+            publish?: boolean;
+        };
+        MockAuditCreateDto: {
+            /** Format: uuid */
+            templateId?: string;
+            title?: string;
+            standard?: string;
+            /** Format: date */
+            scheduledOn?: string;
+        };
+        AuditCompleteDto: {
+            findings?: string;
+        };
+        ClinicalAuditCreateDto: {
+            title?: string;
+            auditType?: string;
+            department?: string;
+            period?: string;
+            /** Format: int32 */
+            casesReviewed?: number;
+            /** Format: int32 */
+            casesCompliant?: number;
+            findings?: string;
+            recommendations?: string;
+            /** Format: date */
+            reviewedOn?: string;
+        };
+        AuditTemplateCreateDto: {
+            code?: string;
+            name?: string;
+            standard?: string;
+            /** Format: int32 */
+            templateVersion?: number;
+            items?: components["schemas"]["AuditTemplateItemDto"][];
+        };
+        AuditTemplateItemDto: {
+            section?: string;
+            item?: string;
+            /** Format: int32 */
+            weight?: number;
+        };
         MeetingCreateDto: {
             title: string;
             committee?: string;
@@ -16501,19 +24497,41 @@ export interface components {
             /** Format: uuid */
             incidentId?: string;
         };
+        CapaVerifyDto: {
+            effectivenessCheck?: string;
+            effectivenessResult?: string;
+            /** Format: date */
+            verificationDueOn?: string;
+        };
+        CapaActionCreateDto: {
+            description?: string;
+            owner?: string;
+            /** Format: date */
+            dueOn?: string;
+        };
         AuditDto: {
             title: string;
             /** Format: date */
             scheduledOn: string;
-        };
-        AuditCompleteDto: {
-            findings?: string;
         };
         AuditChecklistCreateDto: {
             item: string;
             compliant?: boolean;
             finding?: string;
             action?: string;
+        };
+        PortalTeleconsultRequestDto: {
+            /** Format: date-time */
+            preferredAt?: string;
+            mode: string;
+            reason: string;
+        };
+        PortalReminderCreateDto: {
+            title: string;
+            /** Format: date-time */
+            remindAt: string;
+            channel: string;
+            category: string;
         };
         PortalPushSubscribeDto: {
             endpoint: string;
@@ -16534,6 +24552,9 @@ export interface components {
             /** Format: date-time */
             createdAt?: string;
         };
+        PortalRefillDto: {
+            notes?: string;
+        };
         ApiResponsePortalNotificationView: {
             data?: components["schemas"]["PortalNotificationView"];
             success: boolean;
@@ -16551,6 +24572,18 @@ export interface components {
             readAt?: string;
             /** Format: date-time */
             createdAt?: string;
+        };
+        PortalIntlDeskDto: {
+            country: string;
+            language: string;
+            interpreterNeeded: boolean;
+            notes?: string;
+        };
+        PortalFeedbackDto: {
+            /** Format: int32 */
+            score: number;
+            category: string;
+            comment?: string;
         };
         PortalChannelOptInDto: {
             channel?: string;
@@ -16588,6 +24621,16 @@ export interface components {
         };
         PortalConsentWithdrawDto: {
             reason?: string;
+        };
+        PortalCaregiverInviteDto: {
+            name: string;
+            relation: string;
+            phone?: string;
+            email?: string;
+            accessLevel: string;
+        };
+        PortalCaregiverAcceptDto: {
+            inviteCode: string;
         };
         ApiResponsePortalBillView: {
             data?: components["schemas"]["PortalBillView"];
@@ -16629,6 +24672,10 @@ export interface components {
             /** Format: uuid */
             doctorId?: string;
         };
+        PortalRescheduleDto: {
+            /** Format: uuid */
+            slotId: string;
+        };
         PortalAccountLinkDto: {
             /** Format: uuid */
             patientId: string;
@@ -16660,6 +24707,998 @@ export interface components {
             /** Format: date-time */
             expiresAt?: string;
             status: string;
+        };
+        KmsRotationRequest: {
+            /** Format: uuid */
+            hospitalId?: string;
+            keyAlias: string;
+            provider: string;
+            /** Format: int32 */
+            keyVersion: number;
+            /** Format: date-time */
+            nextRotationAt?: string;
+            notes?: string;
+        };
+        ApiResponseKmsRotationView: {
+            data?: components["schemas"]["KmsRotationView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        KmsRotationView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId?: string;
+            keyAlias: string;
+            provider: string;
+            /** Format: int32 */
+            keyVersion: number;
+            status: string;
+            /** Format: date-time */
+            rotatedAt: string;
+            /** Format: date-time */
+            nextRotationAt?: string;
+            notes?: string;
+        };
+        BreakGlassCreateRequest: {
+            /** Format: uuid */
+            hospitalId?: string;
+            reason: string;
+            scope: string;
+            /** Format: date-time */
+            expiresAt?: string;
+        };
+        ApiResponseBreakGlassView: {
+            data?: components["schemas"]["BreakGlassView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        BreakGlassView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId: string;
+            /** Format: uuid */
+            requesterId: string;
+            /** Format: uuid */
+            approverId?: string;
+            reason: string;
+            scope: string;
+            status: string;
+            /** Format: date-time */
+            requestedAt: string;
+            /** Format: date-time */
+            approvedAt?: string;
+            /** Format: date-time */
+            expiresAt?: string;
+            /** Format: date-time */
+            revokedAt?: string;
+            decisionNote?: string;
+            active: boolean;
+        };
+        BreakGlassDecisionRequest: {
+            note?: string;
+        };
+        ApiResponseQueueItemView: {
+            data?: components["schemas"]["QueueItemView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        QueueItemView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId: string;
+            module: string;
+            operation: string;
+            idempotencyKey: string;
+            status: string;
+            resolution?: string;
+            /** Format: date-time */
+            occurredAt: string;
+        };
+        DeadLetterRequest: {
+            reason?: string;
+        };
+        IdempotencyCheckRequest: {
+            /** Format: uuid */
+            hospitalId?: string;
+            idempotencyKey: string;
+        };
+        ApiResponseIdempotencyCheckView: {
+            data?: components["schemas"]["IdempotencyCheckView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        IdempotencyCheckView: {
+            /** Format: uuid */
+            hospitalId: string;
+            idempotencyKey: string;
+            queued: boolean;
+            queuedStatus?: string;
+            replayed: boolean;
+            duplicate: boolean;
+        };
+        DrConfigRequest: {
+            /** Format: uuid */
+            hospitalId?: string;
+            /** Format: int32 */
+            rtoMinutes: number;
+            /** Format: int32 */
+            rpoMinutes: number;
+            primaryRegion?: string;
+            drRegion?: string;
+            backupCron: string;
+            backupType: string;
+            /** Format: int32 */
+            retentionDays: number;
+            enabled: boolean;
+            /** Format: date-time */
+            nextRunAt?: string;
+            notes?: string;
+        };
+        ApiResponseDrConfigView: {
+            data?: components["schemas"]["DrConfigView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        DrConfigView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId?: string;
+            /** Format: int32 */
+            rtoMinutes: number;
+            /** Format: int32 */
+            rpoMinutes: number;
+            primaryRegion?: string;
+            drRegion?: string;
+            backupCron: string;
+            backupType: string;
+            /** Format: int32 */
+            retentionDays: number;
+            enabled: boolean;
+            /** Format: date-time */
+            nextRunAt?: string;
+            /** Format: date-time */
+            lastDrillAt?: string;
+            notes?: string;
+        };
+        ChecklistCreateRequest: {
+            /** Format: uuid */
+            hospitalId?: string;
+            checklistType: string;
+            itemKey: string;
+            title: string;
+            description?: string;
+            owner?: string;
+            /** Format: int32 */
+            sortOrder: number;
+            /** Format: date */
+            dueDate?: string;
+            category?: string;
+            /** Format: int32 */
+            targetRps?: number;
+            /** Format: int32 */
+            durationMinutes?: number;
+            notes?: string;
+        };
+        ApiResponseChecklistView: {
+            data?: components["schemas"]["ChecklistView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ChecklistView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId?: string;
+            checklistType: string;
+            itemKey: string;
+            title: string;
+            description?: string;
+            owner?: string;
+            status: string;
+            /** Format: int32 */
+            sortOrder: number;
+            /** Format: date */
+            dueDate?: string;
+            /** Format: date-time */
+            completedAt?: string;
+            /** Format: date-time */
+            lastCheckedAt?: string;
+            notes?: string;
+            category?: string;
+            /** Format: int32 */
+            targetRps?: number;
+            /** Format: int32 */
+            durationMinutes?: number;
+        };
+        BackupDrillRequest: {
+            /** Format: uuid */
+            hospitalId?: string;
+            backupType: string;
+            /** Format: date-time */
+            backupAt: string;
+            /** Format: date-time */
+            restoreStartedAt?: string;
+            /** Format: date-time */
+            restoreCompletedAt?: string;
+            /** Format: int32 */
+            rtoMinutes?: number;
+            /** Format: int32 */
+            rpoMinutes?: number;
+            status: string;
+            notes?: string;
+        };
+        ApiResponseBackupDrillView: {
+            data?: components["schemas"]["BackupDrillView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        BackupDrillView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId?: string;
+            backupType: string;
+            /** Format: date-time */
+            backupAt: string;
+            /** Format: date-time */
+            restoreStartedAt?: string;
+            /** Format: date-time */
+            restoreCompletedAt?: string;
+            /** Format: int32 */
+            rtoMinutes?: number;
+            /** Format: int32 */
+            rpoMinutes?: number;
+            status: string;
+            /** Format: uuid */
+            verifiedBy?: string;
+            notes?: string;
+        };
+        BackupDrillCompleteRequest: {
+            /** Format: date-time */
+            restoreStartedAt?: string;
+            /** Format: date-time */
+            restoreCompletedAt?: string;
+            /** Format: int32 */
+            rtoMinutes?: number;
+            /** Format: int32 */
+            rpoMinutes?: number;
+            status: string;
+            notes?: string;
+        };
+        UsageRecordRequest: {
+            /** Format: uuid */
+            hospitalId?: string;
+            metricKey: string;
+            quantity: number;
+            unit: string;
+            /** Format: date */
+            periodStart: string;
+            /** Format: date */
+            periodEnd: string;
+        };
+        ApiResponseUsageMeterView: {
+            data?: components["schemas"]["UsageMeterView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        UsageMeterView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId: string;
+            metricKey: string;
+            quantity: number;
+            unit: string;
+            /** Format: date */
+            periodStart: string;
+            /** Format: date */
+            periodEnd: string;
+            /** Format: date-time */
+            recordedAt: string;
+        };
+        OnboardingRequest: {
+            /** Format: uuid */
+            hospitalId?: string;
+            tenantName: string;
+            status: string;
+            currentStep?: string;
+            checklist?: string;
+            owner?: string;
+            /** Format: date */
+            goLiveDate?: string;
+            notes?: string;
+        };
+        ApiResponseOnboardingView: {
+            data?: components["schemas"]["OnboardingView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        OnboardingView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId: string;
+            tenantName: string;
+            status: string;
+            currentStep?: string;
+            checklist?: string;
+            owner?: string;
+            /** Format: date */
+            goLiveDate?: string;
+            notes?: string;
+        };
+        SubscriptionRecordRequest: {
+            /** Format: uuid */
+            hospitalId?: string;
+            planCode: string;
+            status: string;
+            billingCycle: string;
+            amount: number;
+            currency: string;
+            /** Format: date */
+            startedAt: string;
+            /** Format: date */
+            renewsAt?: string;
+            notes?: string;
+        };
+        ApiResponseSubscriptionRecordView: {
+            data?: components["schemas"]["SubscriptionRecordView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        SubscriptionRecordView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId: string;
+            planCode: string;
+            status: string;
+            billingCycle: string;
+            amount: number;
+            currency: string;
+            /** Format: date */
+            startedAt: string;
+            /** Format: date */
+            renewsAt?: string;
+            /** Format: date */
+            cancelledAt?: string;
+            notes?: string;
+        };
+        FeatureFlagRequest: {
+            /** Format: uuid */
+            hospitalId?: string;
+            flagKey: string;
+            name: string;
+            description?: string;
+            enabled: boolean;
+            /** Format: int32 */
+            rolloutPercent: number;
+        };
+        ApiResponseFeatureFlagView: {
+            data?: components["schemas"]["FeatureFlagView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        FeatureFlagView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId?: string;
+            flagKey: string;
+            name: string;
+            description?: string;
+            enabled: boolean;
+            /** Format: int32 */
+            rolloutPercent: number;
+        };
+        DataRequestCreateRequest: {
+            /** Format: uuid */
+            hospitalId?: string;
+            requestType: string;
+            subjectType: string;
+            subjectRef: string;
+            reason?: string;
+            /** Format: date-time */
+            dueAt?: string;
+        };
+        ApiResponseDataRequestView: {
+            data?: components["schemas"]["DataRequestView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        DataRequestView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId: string;
+            requestType: string;
+            subjectType: string;
+            subjectRef: string;
+            status: string;
+            reason?: string;
+            /** Format: uuid */
+            requestedBy?: string;
+            /** Format: date-time */
+            dueAt?: string;
+            /** Format: date-time */
+            completedAt?: string;
+            resolution?: string;
+        };
+        DataRequestUpdateRequest: {
+            status: string;
+            resolution?: string;
+        };
+        TraceHookRequest: {
+            name: string;
+            attributes: {
+                [key: string]: unknown;
+            };
+            /** Format: double */
+            durationMs?: number;
+        };
+        ApiResponseTraceHookView: {
+            data?: components["schemas"]["TraceHookView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        TraceHookView: {
+            name: string;
+            recorded: boolean;
+            traceId?: string;
+            metric: string;
+        };
+        SloRequest: {
+            /** Format: uuid */
+            hospitalId?: string;
+            service: string;
+            indicator: string;
+            targetPercent: number;
+            /** Format: int32 */
+            windowDays: number;
+            /** Format: int32 */
+            errorBudgetMinutes: number;
+            enabled: boolean;
+            notes?: string;
+        };
+        ApiResponseSloView: {
+            data?: components["schemas"]["SloView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        SloView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId?: string;
+            service: string;
+            indicator: string;
+            targetPercent: number;
+            /** Format: int32 */
+            windowDays: number;
+            /** Format: int32 */
+            errorBudgetMinutes: number;
+            enabled: boolean;
+            notes?: string;
+        };
+        ReleaseRequest: {
+            /** Format: uuid */
+            hospitalId?: string;
+            version: string;
+            environment: string;
+            status: string;
+            commitSha?: string;
+            /** Format: date-time */
+            deployedAt?: string;
+            /** Format: int32 */
+            canaryPercent: number;
+            rollbackVersion?: string;
+            notes?: string;
+        };
+        ApiResponseReleaseView: {
+            data?: components["schemas"]["ReleaseView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ReleaseView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId?: string;
+            version: string;
+            environment: string;
+            status: string;
+            commitSha?: string;
+            /** Format: date-time */
+            deployedAt: string;
+            /** Format: int32 */
+            canaryPercent: number;
+            rollbackVersion?: string;
+            /** Format: date-time */
+            rollbackAt?: string;
+            notes?: string;
+        };
+        RollbackRequest: {
+            rollbackVersion?: string;
+            notes?: string;
+        };
+        CanaryRequest: {
+            /** Format: int32 */
+            canaryPercent: number;
+            status?: string;
+        };
+        ErrorEventRequest: {
+            /** Format: uuid */
+            hospitalId?: string;
+            source: string;
+            severity: string;
+            message: string;
+            fingerprint?: string;
+            stackTrace?: string;
+            context: {
+                [key: string]: unknown;
+            };
+            /** Format: date-time */
+            occurredAt?: string;
+        };
+        ApiResponseErrorEventView: {
+            data?: components["schemas"]["ErrorEventView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ErrorEventView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId?: string;
+            source: string;
+            severity: string;
+            message: string;
+            fingerprint?: string;
+            status: string;
+            /** Format: date-time */
+            occurredAt: string;
+            /** Format: date-time */
+            createdAt?: string;
+        };
+        ErrorEventStatusRequest: {
+            status: string;
+        };
+        AlertRuleRequest: {
+            /** Format: uuid */
+            hospitalId?: string;
+            code: string;
+            name: string;
+            metric: string;
+            comparison: string;
+            threshold: number;
+            /** Format: int32 */
+            windowMinutes: number;
+            severity: string;
+            enabled: boolean;
+            notes?: string;
+        };
+        AlertRuleView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId?: string;
+            code: string;
+            name: string;
+            metric: string;
+            comparison: string;
+            threshold: number;
+            /** Format: int32 */
+            windowMinutes: number;
+            severity: string;
+            enabled: boolean;
+            notes?: string;
+        };
+        ApiResponseAlertRuleView: {
+            data?: components["schemas"]["AlertRuleView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ListingVersionRequest: {
+            /** Format: uuid */
+            hospitalId?: string;
+            listingCode: string;
+            version: string;
+            changelog?: string;
+            securityGatePassed: boolean;
+            sandboxKeyPrefix?: string;
+        };
+        ApiResponseListingVersionView: {
+            data?: components["schemas"]["ListingVersionView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ListingVersionView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId?: string;
+            listingCode: string;
+            version: string;
+            status: string;
+            changelog?: string;
+            /** Format: date-time */
+            releasedAt?: string;
+            securityGatePassed: boolean;
+            sandboxKeyPrefix?: string;
+        };
+        ApiVersionRequest: {
+            /** Format: uuid */
+            hospitalId?: string;
+            version: string;
+            status: string;
+            /** Format: date-time */
+            releasedAt?: string;
+            /** Format: date-time */
+            sunsetAt?: string;
+            notes?: string;
+        };
+        ApiResponseApiVersionView: {
+            data?: components["schemas"]["ApiVersionView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiVersionView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId?: string;
+            version: string;
+            status: string;
+            /** Format: date-time */
+            releasedAt: string;
+            /** Format: date-time */
+            sunsetAt?: string;
+            notes?: string;
+        };
+        DevApiKeyRequest: {
+            /** Format: uuid */
+            hospitalId?: string;
+            developerName: string;
+            keyName: string;
+            scopes: string[];
+            environment: string;
+            /** Format: date-time */
+            expiresAt?: string;
+        };
+        ApiResponseIssuedDevApiKeyView: {
+            data?: components["schemas"]["IssuedDevApiKeyView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        DevApiKeyView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId?: string;
+            developerName: string;
+            keyName: string;
+            keyPrefix: string;
+            scopes: string[];
+            environment: string;
+            status: string;
+            /** Format: date-time */
+            expiresAt?: string;
+            /** Format: date-time */
+            lastUsedAt?: string;
+            /** Format: date-time */
+            revokedAt?: string;
+            /** Format: date-time */
+            createdAt?: string;
+        };
+        IssuedDevApiKeyView: {
+            key: components["schemas"]["DevApiKeyView"];
+            secret: string;
+        };
+        ApiResponseDevApiKeyView: {
+            data?: components["schemas"]["DevApiKeyView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        SupportTicketRequest: {
+            /** Format: uuid */
+            hospitalId?: string;
+            subject: string;
+            description?: string;
+            priority: string;
+            category?: string;
+        };
+        ApiResponseSupportTicketView: {
+            data?: components["schemas"]["SupportTicketView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        SupportTicketView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId: string;
+            ticketRef: string;
+            subject: string;
+            description?: string;
+            priority: string;
+            status: string;
+            category?: string;
+            /** Format: uuid */
+            requesterId?: string;
+            /** Format: uuid */
+            assignedTo?: string;
+            /** Format: date-time */
+            slaResponseDueAt?: string;
+            /** Format: date-time */
+            slaResolveDueAt?: string;
+            /** Format: date-time */
+            firstResponseAt?: string;
+            /** Format: date-time */
+            resolvedAt?: string;
+            resolution?: string;
+            slaResponseBreached: boolean;
+            slaResolveBreached: boolean;
+        };
+        SandboxConfigRequest: {
+            /** Format: uuid */
+            hospitalId?: string;
+            name: string;
+            baseUrl?: string;
+            apiKeyPrefix?: string;
+            dataResetCron?: string;
+            enabled: boolean;
+            notes?: string;
+        };
+        ApiResponseSandboxConfigView: {
+            data?: components["schemas"]["SandboxConfigView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        SandboxConfigView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId: string;
+            name: string;
+            baseUrl?: string;
+            apiKeyPrefix?: string;
+            dataResetCron?: string;
+            enabled: boolean;
+            notes?: string;
+        };
+        PartnerRequest: {
+            /** Format: uuid */
+            hospitalId?: string;
+            name: string;
+            contactEmail?: string;
+            status: string;
+            tier?: string;
+            onboardingStatus: string;
+            region?: string;
+            portalUrl?: string;
+            notes?: string;
+        };
+        ApiResponsePartnerView: {
+            data?: components["schemas"]["PartnerView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        PartnerView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId?: string;
+            name: string;
+            contactEmail?: string;
+            status: string;
+            tier?: string;
+            onboardingStatus: string;
+            region?: string;
+            portalUrl?: string;
+            notes?: string;
+            /** Format: date-time */
+            onboardedAt?: string;
+        };
+        PartnerOnboardingRequest: {
+            onboardingStatus: string;
+            portalUrl?: string;
+            notes?: string;
+        };
+        MarketplaceBillingRequest: {
+            /** Format: uuid */
+            hospitalId?: string;
+            /** Format: uuid */
+            partnerId?: string;
+            listingCode: string;
+            /** Format: date */
+            periodStart: string;
+            /** Format: date */
+            periodEnd: string;
+            grossAmount: number;
+            revSharePercent: number;
+            currency: string;
+            status: string;
+            invoiceRef?: string;
+        };
+        ApiResponseMarketplaceBillingView: {
+            data?: components["schemas"]["MarketplaceBillingView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        MarketplaceBillingView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId?: string;
+            /** Format: uuid */
+            partnerId?: string;
+            listingCode: string;
+            /** Format: date */
+            periodStart: string;
+            /** Format: date */
+            periodEnd: string;
+            grossAmount: number;
+            revSharePercent: number;
+            platformFee: number;
+            netPayout: number;
+            currency: string;
+            status: string;
+            invoiceRef?: string;
+        };
+        RunbookRequest: {
+            /** Format: uuid */
+            hospitalId?: string;
+            alertCode: string;
+            title: string;
+            steps: string;
+            owner?: string;
+            escalationContact?: string;
+        };
+        ApiResponseRunbookView: {
+            data?: components["schemas"]["RunbookView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        RunbookView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId?: string;
+            alertCode: string;
+            title: string;
+            steps: string;
+            owner?: string;
+            escalationContact?: string;
+            /** Format: date-time */
+            lastReviewedAt?: string;
+        };
+        CostRecordRequest: {
+            /** Format: uuid */
+            hospitalId?: string;
+            category: string;
+            provider?: string;
+            /** Format: date */
+            periodStart: string;
+            /** Format: date */
+            periodEnd: string;
+            amount: number;
+            currency: string;
+            notes?: string;
+        };
+        ApiResponseCostRecordView: {
+            data?: components["schemas"]["CostRecordView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        CostRecordView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId?: string;
+            category: string;
+            provider?: string;
+            /** Format: date */
+            periodStart: string;
+            /** Format: date */
+            periodEnd: string;
+            amount: number;
+            currency: string;
+            notes?: string;
+        };
+        SubstitutionRuleDto: {
+            /** Format: uuid */
+            fromDrugId?: string;
+            fromDrugName: string;
+            /** Format: uuid */
+            toDrugId?: string;
+            toDrugName: string;
+            reason?: string;
+            notes?: string;
+        };
+        ApiResponseSubstitutionRuleView: {
+            data?: components["schemas"]["SubstitutionRuleView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        SubstitutionRuleView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId: string;
+            /** Format: uuid */
+            fromDrugId?: string;
+            fromDrugName: string;
+            /** Format: uuid */
+            toDrugId?: string;
+            toDrugName: string;
+            reason?: string;
+            approved: boolean;
+            /** Format: uuid */
+            approvedBy?: string;
+            /** Format: date-time */
+            approvedAt?: string;
+            active: boolean;
+            notes?: string;
         };
         StockRequestDto: {
             /** Format: uuid */
@@ -16772,6 +25811,210 @@ export interface components {
             notes?: string;
             /** Format: date-time */
             receivedAt?: string;
+        };
+        PrescriptionAuditCreateDto: {
+            /** Format: uuid */
+            prescriptionId?: string;
+            /** Format: uuid */
+            dispensationId?: string;
+            /** Format: uuid */
+            patientId?: string;
+            auditType?: string;
+            severity?: string;
+            finding: string;
+            recommendation?: string;
+        };
+        ApiResponsePrescriptionAuditView: {
+            data?: components["schemas"]["PrescriptionAuditView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        PrescriptionAuditView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId: string;
+            /** Format: uuid */
+            prescriptionId?: string;
+            /** Format: uuid */
+            dispensationId?: string;
+            /** Format: uuid */
+            patientId?: string;
+            auditType: string;
+            severity: string;
+            finding: string;
+            recommendation?: string;
+            status: string;
+            /** Format: uuid */
+            auditorId?: string;
+            /** Format: date-time */
+            auditedAt?: string;
+            /** Format: date-time */
+            resolvedAt?: string;
+            resolutionNotes?: string;
+        };
+        PrescriptionAuditResolveDto: {
+            resolutionNotes: string;
+            status?: string;
+        };
+        NdpsEntryCreateDto: {
+            /** Format: uuid */
+            drugId?: string;
+            drugName: string;
+            batchNumber?: string;
+            transactionType: string;
+            /** Format: int32 */
+            quantity: number;
+            /** Format: uuid */
+            patientId?: string;
+            prescriber?: string;
+            witnessName?: string;
+            referenceNumber?: string;
+            /** Format: date-time */
+            occurredAt?: string;
+            notes?: string;
+        };
+        ApiResponseNdpsRegisterView: {
+            data?: components["schemas"]["NdpsRegisterView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        NdpsRegisterView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId: string;
+            /** Format: uuid */
+            drugId?: string;
+            drugName: string;
+            batchNumber?: string;
+            transactionType: string;
+            /** Format: int32 */
+            quantityIn: number;
+            /** Format: int32 */
+            quantityOut: number;
+            /** Format: int32 */
+            balanceAfter: number;
+            /** Format: uuid */
+            patientId?: string;
+            prescriber?: string;
+            witnessName?: string;
+            referenceNumber?: string;
+            /** Format: date-time */
+            occurredAt?: string;
+            /** Format: uuid */
+            recordedBy?: string;
+            notes?: string;
+        };
+        IvAdmixtureCreateDto: {
+            /** Format: uuid */
+            patientId: string;
+            /** Format: uuid */
+            admissionId?: string;
+            /** Format: uuid */
+            orderId?: string;
+            baseFluid: string;
+            /** Format: int32 */
+            volumeMl: number;
+            additives?: string;
+            diluent?: string;
+            rateMlHr?: number;
+            /** Format: date-time */
+            beyondUseAt?: string;
+            notes?: string;
+        };
+        ApiResponseIvAdmixtureView: {
+            data?: components["schemas"]["IvAdmixtureView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        IvAdmixtureView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId: string;
+            /** Format: uuid */
+            patientId: string;
+            /** Format: uuid */
+            admissionId?: string;
+            /** Format: uuid */
+            orderId?: string;
+            baseFluid: string;
+            /** Format: int32 */
+            volumeMl: number;
+            additives?: string;
+            diluent?: string;
+            rateMlHr?: number;
+            status: string;
+            /** Format: uuid */
+            preparedBy?: string;
+            /** Format: date-time */
+            preparedAt?: string;
+            /** Format: uuid */
+            checkedBy?: string;
+            /** Format: date-time */
+            checkedAt?: string;
+            /** Format: date-time */
+            beyondUseAt?: string;
+            notes?: string;
+        };
+        IpdMedicationOrderCreateDto: {
+            /** Format: uuid */
+            admissionId: string;
+            /** Format: uuid */
+            patientId: string;
+            /** Format: uuid */
+            drugId?: string;
+            drugName: string;
+            dose?: string;
+            route?: string;
+            frequency?: string;
+            /** Format: int32 */
+            quantity: number;
+            notes?: string;
+        };
+        ApiResponseIpdMedicationOrderView: {
+            data?: components["schemas"]["IpdMedicationOrderView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        IpdMedicationOrderView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId: string;
+            /** Format: uuid */
+            admissionId: string;
+            /** Format: uuid */
+            patientId: string;
+            /** Format: uuid */
+            drugId?: string;
+            drugName: string;
+            dose?: string;
+            route?: string;
+            frequency?: string;
+            /** Format: int32 */
+            quantity: number;
+            status: string;
+            /** Format: uuid */
+            prescribedBy?: string;
+            /** Format: uuid */
+            verifiedBy?: string;
+            /** Format: date-time */
+            verifiedAt?: string;
+            /** Format: uuid */
+            dispensedBy?: string;
+            /** Format: date-time */
+            dispensedAt?: string;
+            notes?: string;
         };
         IndentRequestDto: {
             /** Format: uuid */
@@ -16948,6 +26191,87 @@ export interface components {
             /** Format: int32 */
             quantity?: number;
         };
+        ColdChainCreateDto: {
+            location: string;
+            equipmentName?: string;
+            temperatureC: number;
+            minC?: number;
+            maxC?: number;
+            humidityPct?: number;
+            /** Format: date-time */
+            recordedAt?: string;
+            correctiveAction?: string;
+            notes?: string;
+        };
+        ApiResponseColdChainView: {
+            data?: components["schemas"]["ColdChainView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ColdChainView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId: string;
+            location: string;
+            equipmentName?: string;
+            temperatureC: number;
+            minC: number;
+            maxC: number;
+            humidityPct?: number;
+            status: string;
+            /** Format: date-time */
+            recordedAt?: string;
+            /** Format: uuid */
+            recordedBy?: string;
+            correctiveAction?: string;
+            notes?: string;
+        };
+        AutoReorderRuleDto: {
+            /** Format: uuid */
+            drugId?: string;
+            drugName: string;
+            /** Format: uuid */
+            stockId?: string;
+            /** Format: int32 */
+            thresholdQty: number;
+            /** Format: int32 */
+            reorderQty: number;
+            enabled?: boolean;
+            /** Format: int32 */
+            leadDays?: number;
+            notes?: string;
+        };
+        ApiResponseAutoReorderRuleView: {
+            data?: components["schemas"]["AutoReorderRuleView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        AutoReorderRuleView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId: string;
+            /** Format: uuid */
+            drugId?: string;
+            drugName: string;
+            /** Format: uuid */
+            stockId?: string;
+            /** Format: int32 */
+            thresholdQty: number;
+            /** Format: int32 */
+            reorderQty: number;
+            enabled: boolean;
+            /** Format: int32 */
+            leadDays: number;
+            /** Format: date-time */
+            lastTriggeredAt?: string;
+            notes?: string;
+        };
         PatientCreateDto: {
             /** Format: uuid */
             hospitalId?: string;
@@ -17085,6 +26409,20 @@ export interface components {
             sizeBytes: number;
             /** Format: date-time */
             createdAt?: string;
+            documentType?: string;
+            captureSource?: string;
+            /** Format: date-time */
+            capturedAt?: string;
+            ocrStatus: string;
+            ocrText?: string;
+            ocrConfidence?: number;
+            ocrLanguage?: string;
+            verified: boolean;
+            /** Format: uuid */
+            verifiedBy?: string;
+            /** Format: date-time */
+            verifiedAt?: string;
+            notes?: string;
         };
         ApiResponseAllergyDto: {
             data?: components["schemas"]["AllergyDto"];
@@ -17453,6 +26791,224 @@ export interface components {
             paidAt?: string;
             notes?: string;
         };
+        TenderCreateDto: {
+            tenderNumber?: string;
+            title: string;
+            description?: string;
+            category?: string;
+            estimatedValue?: number;
+            /** Format: date */
+            submissionDeadline?: string;
+        };
+        ApiResponseTenderView: {
+            data?: components["schemas"]["TenderView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        TenderView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId: string;
+            tenderNumber: string;
+            title: string;
+            description?: string;
+            category?: string;
+            estimatedValue?: number;
+            /** Format: date */
+            publishDate?: string;
+            /** Format: date */
+            submissionDeadline?: string;
+            status: string;
+            /** Format: uuid */
+            awardedVendorId?: string;
+            awardedAmount?: number;
+            awardNotes?: string;
+        };
+        TenderBidCreateDto: {
+            /** Format: uuid */
+            vendorId: string;
+            bidAmount: number;
+            technicalScore?: number;
+            commercialScore?: number;
+            notes?: string;
+        };
+        ApiResponseTenderBidView: {
+            data?: components["schemas"]["TenderBidView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        TenderBidView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId: string;
+            /** Format: uuid */
+            tenderId: string;
+            /** Format: uuid */
+            vendorId: string;
+            bidAmount: number;
+            technicalScore?: number;
+            commercialScore?: number;
+            status: string;
+            notes?: string;
+            /** Format: date-time */
+            submittedAt?: string;
+        };
+        TenderAwardDto: {
+            /** Format: uuid */
+            vendorId?: string;
+            /** Format: uuid */
+            bidId?: string;
+            awardedAmount?: number;
+            awardNotes?: string;
+        };
+        TenderBidEvaluateDto: {
+            technicalScore: number;
+            commercialScore: number;
+            status?: string;
+            notes?: string;
+        };
+        StockTransferCreateDto: {
+            fromLocation: string;
+            toLocation: string;
+            notes?: string;
+            lines: components["schemas"]["StockTransferLineDto"][];
+        };
+        StockTransferLineDto: {
+            itemCode: string;
+            itemName: string;
+            /** Format: int32 */
+            quantity: number;
+            batchNumber?: string;
+            /** Format: date */
+            expiryDate?: string;
+            notes?: string;
+        };
+        ApiResponseStockTransferView: {
+            data?: components["schemas"]["StockTransferView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        StockTransferView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId: string;
+            transferNumber: string;
+            fromLocation: string;
+            toLocation: string;
+            /** Format: uuid */
+            requestedBy?: string;
+            status: string;
+            notes?: string;
+            /** Format: date-time */
+            shippedAt?: string;
+            /** Format: date-time */
+            receivedAt?: string;
+            lines: components["schemas"]["StockTransferLineDto"][];
+        };
+        OpsStatusDto: {
+            status: string;
+        };
+        StockTagCreateDto: {
+            itemCode: string;
+            itemName: string;
+            tagType?: string;
+            tagValue?: string;
+            batchNumber?: string;
+            /** Format: date */
+            expiryDate?: string;
+            location?: string;
+            /** Format: uuid */
+            assignedTo?: string;
+            notes?: string;
+        };
+        ApiResponseStockTagView: {
+            data?: components["schemas"]["StockTagView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        StockTagView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId: string;
+            itemCode: string;
+            itemName: string;
+            tagType: string;
+            tagValue: string;
+            batchNumber?: string;
+            /** Format: date */
+            expiryDate?: string;
+            location?: string;
+            status: string;
+            /** Format: uuid */
+            assignedTo?: string;
+            /** Format: date-time */
+            lastScannedAt?: string;
+            notes?: string;
+        };
+        StockTagStatusDto: {
+            status: string;
+            /** Format: uuid */
+            assignedTo?: string;
+            notes?: string;
+        };
+        VendorScorecardCreateDto: {
+            /** Format: uuid */
+            vendorId: string;
+            /** Format: date */
+            periodStart: string;
+            /** Format: date */
+            periodEnd: string;
+            qualityScore?: number;
+            deliveryScore?: number;
+            priceScore?: number;
+            serviceScore?: number;
+            notes?: string;
+        };
+        ApiResponseVendorScorecardView: {
+            data?: components["schemas"]["VendorScorecardView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        VendorScorecardView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId: string;
+            /** Format: uuid */
+            vendorId: string;
+            /** Format: date */
+            periodStart: string;
+            /** Format: date */
+            periodEnd: string;
+            qualityScore: number;
+            deliveryScore: number;
+            priceScore: number;
+            serviceScore: number;
+            overallScore: number;
+            /** Format: int32 */
+            ordersCount: number;
+            /** Format: int32 */
+            onTimeCount: number;
+            /** Format: int32 */
+            defectCount: number;
+            notes?: string;
+            /** Format: uuid */
+            scoredBy?: string;
+        };
         RequisitionCreateDto: {
             department: string;
             notes?: string;
@@ -17484,9 +27040,6 @@ export interface components {
             lines: components["schemas"]["RequisitionLineDto"][];
             totalInr: number;
         };
-        OpsStatusDto: {
-            status: string;
-        };
         OrderCreateDto: {
             /** Format: uuid */
             vendorId?: string;
@@ -17512,6 +27065,104 @@ export interface components {
             issuedAt?: string;
             vendorName?: string;
             lines: components["schemas"]["RequisitionLineDto"][];
+        };
+        RateContractCreateDto: {
+            /** Format: uuid */
+            vendorId: string;
+            contractRef?: string;
+            itemCode: string;
+            itemName: string;
+            rate: number;
+            unit?: string;
+            /** Format: int32 */
+            minQuantity: number;
+            /** Format: date */
+            validFrom: string;
+            /** Format: date */
+            validTo: string;
+            notes?: string;
+        };
+        ApiResponseRateContractView: {
+            data?: components["schemas"]["RateContractView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        RateContractView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId: string;
+            /** Format: uuid */
+            vendorId: string;
+            contractRef?: string;
+            itemCode: string;
+            itemName: string;
+            rate: number;
+            unit: string;
+            /** Format: int32 */
+            minQuantity: number;
+            /** Format: date */
+            validFrom: string;
+            /** Format: date */
+            validTo: string;
+            status: string;
+            notes?: string;
+        };
+        VendorInvoiceCreateDto: {
+            /** Format: uuid */
+            vendorId: string;
+            /** Format: uuid */
+            poId?: string;
+            /** Format: uuid */
+            grnId?: string;
+            invoiceNumber: string;
+            /** Format: date */
+            invoiceDate: string;
+            subtotal: number;
+            taxAmount: number;
+            totalAmount: number;
+            notes?: string;
+        };
+        ApiResponseVendorInvoiceView: {
+            data?: components["schemas"]["VendorInvoiceView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        VendorInvoiceView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId: string;
+            /** Format: uuid */
+            vendorId: string;
+            /** Format: uuid */
+            poId?: string;
+            /** Format: uuid */
+            grnId?: string;
+            invoiceNumber: string;
+            /** Format: date */
+            invoiceDate: string;
+            subtotal: number;
+            taxAmount: number;
+            totalAmount: number;
+            matchedAmount?: number;
+            matchStatus: string;
+            mismatchReason?: string;
+            /** Format: uuid */
+            approvedBy?: string;
+            /** Format: date-time */
+            approvedAt?: string;
+            paidAmount: number;
+            notes?: string;
+        };
+        VendorInvoicePayDto: {
+            amount: number;
+            method?: string;
+            reference?: string;
         };
         WorkOrderCreateDto: {
             /** Format: uuid */
@@ -17727,6 +27378,228 @@ export interface components {
         CycleCompleteDto: {
             result: string;
         };
+        VendorSlaCreateDto: {
+            /** Format: uuid */
+            vendorId: string;
+            contractRef?: string;
+            /** Format: int32 */
+            responseHours: number;
+            /** Format: int32 */
+            resolutionHours: number;
+            uptimeTargetPct?: number;
+            penaltyPct?: number;
+            /** Format: date */
+            startsOn?: string;
+            /** Format: date */
+            endsOn?: string;
+            notes?: string;
+        };
+        ApiResponseVendorSlaView: {
+            data?: components["schemas"]["VendorSlaView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        VendorSlaView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId: string;
+            /** Format: uuid */
+            vendorId: string;
+            contractRef?: string;
+            /** Format: int32 */
+            responseHours: number;
+            /** Format: int32 */
+            resolutionHours: number;
+            uptimeTargetPct: number;
+            penaltyPct: number;
+            /** Format: date */
+            startsOn?: string;
+            /** Format: date */
+            endsOn?: string;
+            status: string;
+            notes?: string;
+        };
+        VendorSlaStatusDto: {
+            status: string;
+        };
+        SafetyCheckCreateDto: {
+            checkType?: string;
+            location: string;
+            checklistItem: string;
+            frequency?: string;
+            /** Format: date */
+            dueOn?: string;
+        };
+        ApiResponseSafetyCheckView: {
+            data?: components["schemas"]["SafetyCheckView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        SafetyCheckView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId: string;
+            checkType: string;
+            location: string;
+            checklistItem: string;
+            frequency: string;
+            /** Format: date */
+            dueOn?: string;
+            /** Format: date */
+            performedOn?: string;
+            status: string;
+            resultNotes?: string;
+            /** Format: uuid */
+            performedBy?: string;
+            certificateRef?: string;
+        };
+        SafetyCheckPerformDto: {
+            result: string;
+            resultNotes?: string;
+            certificateRef?: string;
+            /** Format: date */
+            performedOn?: string;
+        };
+        PmScheduleCreateDto: {
+            /** Format: uuid */
+            assetId: string;
+            scheduleType?: string;
+            /** Format: int32 */
+            frequencyDays: number;
+            /** Format: date */
+            lastDoneOn?: string;
+            /** Format: date */
+            nextDueOn?: string;
+            /** Format: uuid */
+            vendorId?: string;
+            notes?: string;
+        };
+        ApiResponsePmScheduleView: {
+            data?: components["schemas"]["PmScheduleView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        PmScheduleView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId: string;
+            /** Format: uuid */
+            assetId: string;
+            scheduleType: string;
+            /** Format: int32 */
+            frequencyDays: number;
+            /** Format: date */
+            lastDoneOn?: string;
+            /** Format: date */
+            nextDueOn: string;
+            /** Format: uuid */
+            vendorId?: string;
+            active: boolean;
+            overdue: boolean;
+            notes?: string;
+        };
+        PmScheduleCompleteDto: {
+            /** Format: date */
+            doneOn?: string;
+            notes?: string;
+            /** Format: uuid */
+            vendorId?: string;
+        };
+        DowntimeCreateDto: {
+            /** Format: uuid */
+            assetId: string;
+            /** Format: uuid */
+            workOrderId?: string;
+            reason: string;
+            impact?: string;
+            /** Format: date-time */
+            startedAt?: string;
+            notes?: string;
+        };
+        ApiResponseAssetDowntimeView: {
+            data?: components["schemas"]["AssetDowntimeView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        AssetDowntimeView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId: string;
+            /** Format: uuid */
+            assetId: string;
+            /** Format: uuid */
+            workOrderId?: string;
+            reason: string;
+            /** Format: date-time */
+            startedAt?: string;
+            /** Format: date-time */
+            endedAt?: string;
+            /** Format: int32 */
+            downtimeMinutes?: number;
+            impact: string;
+            notes?: string;
+        };
+        DowntimeEndDto: {
+            /** Format: date-time */
+            endedAt?: string;
+            notes?: string;
+        };
+        TumourBoardCreateDto: {
+            /** Format: uuid */
+            hospitalId?: string;
+            /** Format: uuid */
+            patientId?: string;
+            /** Format: uuid */
+            diagnosisId?: string;
+            /** Format: date */
+            boardDate?: string;
+            presentation?: string;
+            stagingSummary?: string;
+            recommendation?: string;
+            decision?: string;
+            attendees?: string;
+            notes?: string;
+        };
+        ApiResponseTumourBoardView: {
+            data?: components["schemas"]["TumourBoardView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        TumourBoardView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId?: string;
+            /** Format: uuid */
+            patientId?: string;
+            /** Format: uuid */
+            diagnosisId?: string;
+            /** Format: date */
+            boardDate?: string;
+            presentation?: string;
+            stagingSummary?: string;
+            recommendation?: string;
+            decision?: string;
+            attendees?: string;
+            status: string;
+            /** Format: uuid */
+            presentedBy?: string;
+            notes?: string;
+        };
         SupportiveMedCreateDto: {
             /** Format: uuid */
             hospitalId?: string;
@@ -17769,6 +27642,83 @@ export interface components {
             /** Format: uuid */
             givenBy?: string;
             notes?: string;
+        };
+        StagingCreateDto: {
+            /** Format: uuid */
+            hospitalId?: string;
+            /** Format: uuid */
+            patientId?: string;
+            /** Format: uuid */
+            diagnosisId?: string;
+            /** Format: date */
+            assessedOn?: string;
+            stagingSystem?: string;
+            tnmT?: string;
+            tnmN?: string;
+            tnmM?: string;
+            overallStage?: string;
+            grade?: string;
+            notes?: string;
+        };
+        ApiResponseStagingView: {
+            data?: components["schemas"]["StagingView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        StagingView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId?: string;
+            /** Format: uuid */
+            patientId?: string;
+            /** Format: uuid */
+            diagnosisId?: string;
+            /** Format: date */
+            assessedOn?: string;
+            stagingSystem?: string;
+            tnmT?: string;
+            tnmN?: string;
+            tnmM?: string;
+            overallStage?: string;
+            grade?: string;
+            notes?: string;
+            /** Format: uuid */
+            recordedBy?: string;
+        };
+        ProtocolTemplateCreateDto: {
+            /** Format: uuid */
+            hospitalId?: string;
+            code?: string;
+            name?: string;
+            cancerType?: string;
+            drugs?: string;
+            /** Format: int32 */
+            cycleDays?: number;
+            notes?: string;
+        };
+        ApiResponseProtocolTemplateView: {
+            data?: components["schemas"]["ProtocolTemplateView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ProtocolTemplateView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId?: string;
+            code: string;
+            name: string;
+            cancerType?: string;
+            drugs?: string;
+            /** Format: int32 */
+            cycleDays?: number;
+            notes?: string;
+            active: boolean;
         };
         ChemoOrderCreateDto: {
             /** Format: uuid */
@@ -17858,6 +27808,45 @@ export interface components {
             createdAt?: string;
             /** Format: date-time */
             updatedAt?: string;
+        };
+        ChemoSafetyCreateDto: {
+            heightWeightVerified?: boolean;
+            bsaVerified?: boolean;
+            drugDoseVerified?: boolean;
+            protocolVerified?: boolean;
+            allergyCheck?: boolean;
+            consentVerified?: boolean;
+            extravasationKitReady?: boolean;
+            notes?: string;
+        };
+        ApiResponseChemoSafetyView: {
+            data?: components["schemas"]["ChemoSafetyView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ChemoSafetyView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId?: string;
+            /** Format: uuid */
+            patientId?: string;
+            /** Format: uuid */
+            orderId?: string;
+            heightWeightVerified: boolean;
+            bsaVerified: boolean;
+            drugDoseVerified: boolean;
+            protocolVerified: boolean;
+            allergyCheck: boolean;
+            consentVerified: boolean;
+            extravasationKitReady: boolean;
+            /** Format: uuid */
+            checkedBy?: string;
+            /** Format: date-time */
+            checkedAt?: string;
+            notes?: string;
         };
         NextCycleDto: {
             /** Format: date */
@@ -17990,6 +27979,57 @@ export interface components {
             outcome?: string;
             notes?: string;
         };
+        ExtravasationCreateDto: {
+            /** Format: uuid */
+            hospitalId?: string;
+            /** Format: uuid */
+            patientId?: string;
+            /** Format: uuid */
+            infusionRecordId?: string;
+            /** Format: uuid */
+            chemoOrderId?: string;
+            drugName?: string;
+            site?: string;
+            /** Format: date-time */
+            occurredAt?: string;
+            grade?: string;
+            symptoms?: string;
+            antidoteGiven?: string;
+            actionsTaken?: string;
+            outcome?: string;
+            notes?: string;
+        };
+        ApiResponseExtravasationView: {
+            data?: components["schemas"]["ExtravasationView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ExtravasationView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId?: string;
+            /** Format: uuid */
+            patientId?: string;
+            /** Format: uuid */
+            infusionRecordId?: string;
+            /** Format: uuid */
+            chemoOrderId?: string;
+            drugName: string;
+            site?: string;
+            /** Format: date-time */
+            occurredAt?: string;
+            grade?: string;
+            symptoms?: string;
+            antidoteGiven?: string;
+            actionsTaken?: string;
+            outcome?: string;
+            /** Format: uuid */
+            reportedBy?: string;
+            notes?: string;
+        };
         DiagnosisCreateDto: {
             /** Format: uuid */
             hospitalId?: string;
@@ -18091,6 +28131,159 @@ export interface components {
             createdAt?: string;
             /** Format: date-time */
             updatedAt?: string;
+        };
+        ClinicalTrialCreateDto: {
+            /** Format: uuid */
+            hospitalId?: string;
+            /** Format: uuid */
+            patientId?: string;
+            /** Format: uuid */
+            diagnosisId?: string;
+            trialCode?: string;
+            trialName?: string;
+            phase?: string;
+            status?: string;
+            eligibilityNotes?: string;
+        };
+        ApiResponseClinicalTrialView: {
+            data?: components["schemas"]["ClinicalTrialView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ClinicalTrialView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId?: string;
+            /** Format: uuid */
+            patientId?: string;
+            /** Format: uuid */
+            diagnosisId?: string;
+            trialCode: string;
+            trialName?: string;
+            phase?: string;
+            status: string;
+            eligibilityNotes?: string;
+            /** Format: uuid */
+            flaggedBy?: string;
+            /** Format: date-time */
+            flaggedAt?: string;
+        };
+        TrainingItemCreateDto: {
+            roleName?: string;
+            title?: string;
+            description?: string;
+            required?: boolean;
+            status?: string;
+        };
+        ApiResponseTrainingItemView: {
+            data?: components["schemas"]["TrainingItemView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        TrainingItemView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId: string;
+            roleName: string;
+            title: string;
+            description?: string;
+            required: boolean;
+            status: string;
+            /** Format: uuid */
+            completedBy?: string;
+            /** Format: date-time */
+            completedAt?: string;
+        };
+        ImportJobRequest: {
+            entityType?: string;
+            sourceName?: string;
+            rows: {
+                [key: string]: unknown;
+            }[];
+        };
+        ApiResponseImportJobDetailView: {
+            data?: components["schemas"]["ImportJobDetailView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ImportJobDetailView: {
+            job: components["schemas"]["ImportJobView"];
+            rows: components["schemas"]["ImportRowView"][];
+        };
+        ImportJobView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId: string;
+            entityType: string;
+            sourceName?: string;
+            status: string;
+            /** Format: int32 */
+            totalRows: number;
+            /** Format: int32 */
+            validRows: number;
+            /** Format: int32 */
+            errorRows: number;
+            /** Format: int32 */
+            importedRows: number;
+            /** Format: date-time */
+            importedAt?: string;
+            /** Format: date-time */
+            createdAt?: string;
+        };
+        ImportRowView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: int32 */
+            rowNo: number;
+            payload: components["schemas"]["JsonNode"];
+            status: string;
+            errorMessage?: string;
+            /** Format: uuid */
+            targetId?: string;
+        };
+        CutoverItemCreateDto: {
+            phase?: string;
+            title?: string;
+            owner?: string;
+            status?: string;
+            /** Format: int32 */
+            sortOrder?: number;
+            /** Format: date-time */
+            dueAt?: string;
+            notes?: string;
+        };
+        ApiResponseCutoverItemView: {
+            data?: components["schemas"]["CutoverItemView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        CutoverItemView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId: string;
+            phase: string;
+            title: string;
+            owner?: string;
+            status: string;
+            /** Format: int32 */
+            sortOrder: number;
+            /** Format: date-time */
+            dueAt?: string;
+            /** Format: date-time */
+            completedAt?: string;
+            notes?: string;
         };
         TokenRequest: {
             grantType: string;
@@ -18339,12 +28532,98 @@ export interface components {
             reason?: string;
             notifyDoctor?: boolean;
         };
+        BcmaVerifyDto: {
+            patientBarcode?: string;
+            patientQr?: string;
+            drugBarcode?: string;
+            drugQr?: string;
+            dose?: string;
+            route?: string;
+            rightTime?: boolean;
+        };
+        ApiResponseBcmaVerifyView: {
+            data?: components["schemas"]["BcmaVerifyView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        BcmaVerifyView: {
+            /** Format: uuid */
+            marId?: string;
+            rightPatient: boolean;
+            rightDrug: boolean;
+            rightDose: boolean;
+            rightRoute: boolean;
+            rightTime: boolean;
+            allRightsVerified: boolean;
+            messages: string[];
+            expectedPatientBarcode?: string;
+            expectedDrugCode?: string;
+        };
         MarAdministerDto: {
             patientBarcode?: string;
             drugBarcode?: string;
             /** Format: uuid */
             secondCheckerId?: string;
             prnReason?: string;
+        };
+        BcmaAdministerDto: {
+            patientBarcode?: string;
+            patientQr?: string;
+            drugBarcode?: string;
+            drugQr?: string;
+            dose?: string;
+            route?: string;
+            rightTime?: boolean;
+            /** Format: uuid */
+            secondCheckerId?: string;
+            prnReason?: string;
+            pumpDeviceId?: string;
+            /** Format: double */
+            pumpRateMlPerHour?: number;
+            /** Format: double */
+            pumpVolumeMl?: number;
+            pumpRoute?: string;
+        };
+        ApiResponseBcmaAdministerResultView: {
+            data?: components["schemas"]["BcmaAdministerResultView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        BcmaAdministerResultView: {
+            mar: components["schemas"]["MarView"];
+            fiveRights: components["schemas"]["BcmaVerifyView"];
+            pumpRecord?: components["schemas"]["InfusionPumpRecordView"];
+        };
+        InfusionPumpRecordView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId?: string;
+            /** Format: uuid */
+            patientId: string;
+            /** Format: uuid */
+            admissionId?: string;
+            /** Format: uuid */
+            marId?: string;
+            deviceId: string;
+            drugName: string;
+            dose?: string;
+            /** Format: double */
+            rateMlPerHour?: number;
+            /** Format: double */
+            volumeMl?: number;
+            route?: string;
+            status: string;
+            /** Format: date-time */
+            startedAt?: string;
+            /** Format: date-time */
+            stoppedAt?: string;
+            /** Format: uuid */
+            recordedBy?: string;
         };
         MarScheduleDto: {
             /** Format: uuid */
@@ -18360,6 +28639,31 @@ export interface components {
         };
         ApiResponseListMarView: {
             data?: components["schemas"]["MarView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        InfusionPumpCreateDto: {
+            /** Format: uuid */
+            hospitalId?: string;
+            /** Format: uuid */
+            patientId: string;
+            /** Format: uuid */
+            admissionId?: string;
+            /** Format: uuid */
+            marId?: string;
+            deviceId: string;
+            drugName: string;
+            dose?: string;
+            /** Format: double */
+            rateMlPerHour?: number;
+            /** Format: double */
+            volumeMl?: number;
+            route?: string;
+        };
+        ApiResponseInfusionPumpRecordView: {
+            data?: components["schemas"]["InfusionPumpRecordView"];
             success: boolean;
             meta: {
                 [key: string]: unknown;
@@ -18399,6 +28703,70 @@ export interface components {
             authoredBy?: string;
             /** Format: date-time */
             authoredAt?: string;
+        };
+        EarlyWarningCreateDto: {
+            /** Format: uuid */
+            hospitalId?: string;
+            /** Format: uuid */
+            patientId: string;
+            /** Format: uuid */
+            admissionId?: string;
+            scoreType?: string;
+            /** Format: int32 */
+            respiratoryRate?: number;
+            /** Format: int32 */
+            oxygenSaturation?: number;
+            supplementalOxygen?: boolean;
+            /** Format: int32 */
+            systolic?: number;
+            /** Format: int32 */
+            heartRate?: number;
+            /** Format: double */
+            temperature?: number;
+            consciousness?: string;
+            /** Format: int32 */
+            gcs?: number;
+        };
+        ApiResponseEarlyWarningScoreView: {
+            data?: components["schemas"]["EarlyWarningScoreView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        EarlyWarningScoreView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId?: string;
+            /** Format: uuid */
+            patientId: string;
+            /** Format: uuid */
+            admissionId?: string;
+            scoreType: string;
+            /** Format: int32 */
+            respiratoryRate?: number;
+            /** Format: int32 */
+            oxygenSaturation?: number;
+            supplementalOxygen: boolean;
+            /** Format: int32 */
+            systolic?: number;
+            /** Format: int32 */
+            heartRate?: number;
+            /** Format: double */
+            temperature?: number;
+            consciousness?: string;
+            /** Format: int32 */
+            gcs?: number;
+            /** Format: int32 */
+            score: number;
+            riskLevel: string;
+            escalation?: string;
+            bundleTriggered: boolean;
+            /** Format: uuid */
+            recordedBy?: string;
+            /** Format: date-time */
+            recordedAt?: string;
         };
         NursingCarePlanCreateDto: {
             /** Format: uuid */
@@ -18466,6 +28834,44 @@ export interface components {
             meta: {
                 [key: string]: unknown;
             };
+        };
+        DeteriorationBundleCreateDto: {
+            /** Format: uuid */
+            hospitalId?: string;
+            /** Format: uuid */
+            patientId: string;
+            /** Format: uuid */
+            admissionId?: string;
+            triggerType?: string;
+            checklist: string[];
+            notes?: string;
+        };
+        ApiResponseDeteriorationBundleView: {
+            data?: components["schemas"]["DeteriorationBundleView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        DeteriorationBundleView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId?: string;
+            /** Format: uuid */
+            patientId: string;
+            /** Format: uuid */
+            admissionId?: string;
+            triggerType: string;
+            status: string;
+            checklist: string[];
+            notes?: string;
+            /** Format: date-time */
+            openedAt?: string;
+            /** Format: date-time */
+            closedAt?: string;
+            /** Format: uuid */
+            recordedBy?: string;
         };
         NursingAssessmentCreateDto: {
             /** Format: uuid */
@@ -18553,6 +28959,11 @@ export interface components {
             /** Format: date-time */
             createdAt?: string;
         };
+        TemplatePreviewDto: {
+            variables?: {
+                [key: string]: string;
+            };
+        };
         NotificationDispatchDto: {
             /** Format: uuid */
             hospitalId?: string;
@@ -18606,7 +29017,18 @@ export interface components {
             /** Format: date-time */
             nextAttemptAt?: string;
             /** Format: date-time */
+            deliveredAt?: string;
+            receiptStatus?: string;
+            /** Format: date-time */
             createdAt?: string;
+        };
+        DeliveryReceiptDto: {
+            /** Format: uuid */
+            requestId?: string;
+            providerRef?: string;
+            provider?: string;
+            status: string;
+            detail?: string;
         };
         ApiResponseLong: {
             /** Format: int64 */
@@ -18719,6 +29141,73 @@ export interface components {
             /** Format: date-time */
             occurredAt: string;
         };
+        CpoeCheckDto: {
+            /** Format: uuid */
+            patientId: string;
+            drugIds: string[];
+            drugNames: string[];
+            /** Format: double */
+            doseMgPerDay?: number;
+            /** Format: uuid */
+            excludePrescriptionId?: string;
+        };
+        ApiResponseCpoeCheckResultView: {
+            data?: components["schemas"]["CpoeCheckResultView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        CpoeCheckResultView: {
+            /** Format: uuid */
+            patientId: string;
+            findings: components["schemas"]["MedSafetyFindingView"][];
+            highestSeverity: string;
+            renalAdjustments: components["schemas"]["RenalDoseAdjustmentView"][];
+            paediatricDoses: components["schemas"]["PaediatricDoseView"][];
+            /** Format: int32 */
+            ageYears?: number;
+            /** Format: double */
+            weightKg?: number;
+            /** Format: date-time */
+            checkedAt: string;
+        };
+        MedSafetyFindingView: {
+            type: string;
+            severity: string;
+            drugA?: string;
+            drugB?: string;
+            message: string;
+            source?: string;
+            /** Format: double */
+            confidence?: number;
+            /** Format: uuid */
+            ruleId?: string;
+        };
+        PaediatricDoseView: {
+            drugCode: string;
+            /** Format: int32 */
+            ageYears?: number;
+            /** Format: double */
+            weightKg?: number;
+            /** Format: double */
+            maxDailyMgPerKg: number;
+            /** Format: double */
+            recommendedMaxDailyMg?: number;
+            /** Format: double */
+            adultMaxDailyMg?: number;
+            message: string;
+        };
+        RenalDoseAdjustmentView: {
+            drugCode: string;
+            /** Format: double */
+            egfr?: number;
+            /** Format: double */
+            threshold?: number;
+            adjustmentRequired: boolean;
+            message: string;
+            note?: string;
+        };
         MedSafetyCheckDto: {
             /** Format: uuid */
             patientId: string;
@@ -18734,18 +29223,6 @@ export interface components {
             meta: {
                 [key: string]: unknown;
             };
-        };
-        MedSafetyFindingView: {
-            type: string;
-            severity: string;
-            drugA?: string;
-            drugB?: string;
-            message: string;
-            source?: string;
-            /** Format: double */
-            confidence?: number;
-            /** Format: uuid */
-            ruleId?: string;
         };
         MedSafetyResultView: {
             /** Format: uuid */
@@ -18966,6 +29443,57 @@ export interface components {
             /** Format: uuid */
             recordedBy?: string;
         };
+        NicuFlowsheetCreateDto: {
+            /** Format: date-time */
+            recordedAt?: string;
+            shift?: string;
+            /** Format: double */
+            intakeMl?: number;
+            /** Format: double */
+            outputMl?: number;
+            /** Format: double */
+            urineMl?: number;
+            /** Format: double */
+            stoolMl?: number;
+            phototherapy?: string;
+            oxygenSupport?: string;
+            /** Format: double */
+            weightKg?: number;
+            notes?: string;
+        };
+        ApiResponseNicuFlowsheetView: {
+            data?: components["schemas"]["NicuFlowsheetView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        NicuFlowsheetView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId?: string;
+            /** Format: uuid */
+            nicuAdmissionId?: string;
+            /** Format: date-time */
+            recordedAt?: string;
+            shift?: string;
+            /** Format: double */
+            intakeMl?: number;
+            /** Format: double */
+            outputMl?: number;
+            /** Format: double */
+            urineMl?: number;
+            /** Format: double */
+            stoolMl?: number;
+            phototherapy?: string;
+            oxygenSupport?: string;
+            /** Format: double */
+            weightKg?: number;
+            notes?: string;
+            /** Format: uuid */
+            recordedBy?: string;
+        };
         NicuFeedCreateDto: {
             /** Format: date-time */
             fedAt?: string;
@@ -19072,6 +29600,43 @@ export interface components {
             createdAt?: string;
             /** Format: date-time */
             updatedAt?: string;
+        };
+        LabourStageCreateDto: {
+            stage?: string;
+            /** Format: date-time */
+            startedAt?: string;
+            /** Format: date-time */
+            endedAt?: string;
+            /** Format: int32 */
+            durationMin?: number;
+            notes?: string;
+        };
+        ApiResponseLabourStageView: {
+            data?: components["schemas"]["LabourStageView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        LabourStageView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId?: string;
+            /** Format: uuid */
+            labourAdmissionId?: string;
+            /** Format: uuid */
+            patientId?: string;
+            stage: string;
+            /** Format: date-time */
+            startedAt?: string;
+            /** Format: date-time */
+            endedAt?: string;
+            /** Format: int32 */
+            durationMin?: number;
+            notes?: string;
+            /** Format: uuid */
+            recordedBy?: string;
         };
         PartogramCreateDto: {
             /** Format: date-time */
@@ -19202,6 +29767,51 @@ export interface components {
             notes?: string;
             /** Format: date-time */
             createdAt?: string;
+        };
+        CtgCreateDto: {
+            /** Format: date-time */
+            recordedAt?: string;
+            /** Format: int32 */
+            baselineFhr?: number;
+            variability?: string;
+            /** Format: int32 */
+            accelerations?: number;
+            decelerations?: string;
+            /** Format: int32 */
+            contractionsPer10Min?: number;
+            category?: string;
+            notes?: string;
+        };
+        ApiResponseCtgView: {
+            data?: components["schemas"]["CtgView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        CtgView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId?: string;
+            /** Format: uuid */
+            labourAdmissionId?: string;
+            /** Format: uuid */
+            patientId?: string;
+            /** Format: date-time */
+            recordedAt?: string;
+            /** Format: int32 */
+            baselineFhr?: number;
+            variability?: string;
+            /** Format: int32 */
+            accelerations?: number;
+            decelerations?: string;
+            /** Format: int32 */
+            contractionsPer10Min?: number;
+            category?: string;
+            notes?: string;
+            /** Format: uuid */
+            recordedBy?: string;
         };
         DischargeCreateDto: {
             /** Format: uuid */
@@ -19631,7 +30241,7 @@ export interface components {
             /** Format: uuid */
             id?: string;
             /** Format: uuid */
-            hospitalId: string;
+            hospitalId?: string;
             testCode: string;
             sex: string;
             /** Format: int32 */
@@ -19832,6 +30442,10 @@ export interface components {
             reason: string;
             recollect: boolean;
         };
+        CustodyEventRequest: {
+            event: string;
+            note?: string;
+        };
         CollectRequestDto: {
             /** Format: uuid */
             collectedBy?: string;
@@ -19895,6 +30509,55 @@ export interface components {
             ackedAt?: string;
             /** Format: date-time */
             createdAt?: string;
+        };
+        CreateCalibrationRequest: {
+            instrument: string;
+            testCode: string;
+            calibrationType?: string;
+            standardLot?: string;
+            expectedValue?: number;
+            measuredValue?: number;
+            unit?: string;
+            /** Format: double */
+            acceptanceLimitPct?: number;
+            result?: string;
+            notes?: string;
+            /** Format: date-time */
+            performedAt?: string;
+            /** Format: date-time */
+            nextDueAt?: string;
+        };
+        ApiResponseCalibrationView: {
+            data?: components["schemas"]["CalibrationView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        CalibrationView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId: string;
+            instrument: string;
+            testCode: string;
+            calibrationType: string;
+            standardLot?: string;
+            expectedValue?: number;
+            measuredValue?: number;
+            unit?: string;
+            /** Format: double */
+            acceptanceLimitPct: number;
+            /** Format: double */
+            deviationPct?: number;
+            result: string;
+            notes?: string;
+            /** Format: uuid */
+            performedBy?: string;
+            /** Format: date-time */
+            performedAt?: string;
+            /** Format: date-time */
+            nextDueAt?: string;
         };
         LabHl7InboundRequest: {
             raw: string;
@@ -20097,6 +30760,176 @@ export interface components {
             /** Format: date-time */
             printedAt: string;
         };
+        ReservationCreateDto: {
+            /** Format: uuid */
+            bedId: string;
+            /** Format: uuid */
+            patientId: string;
+            /** Format: uuid */
+            admissionId?: string;
+            /** Format: date-time */
+            reservedUntil?: string;
+            reason?: string;
+        };
+        ApiResponseBedReservationView: {
+            data?: components["schemas"]["BedReservationView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        BedReservationView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId: string;
+            /** Format: uuid */
+            bedId: string;
+            /** Format: uuid */
+            patientId: string;
+            /** Format: uuid */
+            admissionId?: string;
+            /** Format: date-time */
+            reservedFrom?: string;
+            /** Format: date-time */
+            reservedUntil?: string;
+            status: string;
+            reason?: string;
+            /** Format: uuid */
+            reservedBy?: string;
+            /** Format: date-time */
+            releasedAt?: string;
+        };
+        ReservationFulfilDto: {
+            /** Format: uuid */
+            admissionId?: string;
+        };
+        HousekeepingRequestDto: {
+            /** Format: uuid */
+            bedId: string;
+            /** Format: uuid */
+            admissionId?: string;
+            priority?: string;
+            notes?: string;
+            /** Format: uuid */
+            assignedTo?: string;
+        };
+        ApiResponseBedHousekeepingView: {
+            data?: components["schemas"]["BedHousekeepingView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        BedHousekeepingView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId: string;
+            /** Format: uuid */
+            bedId: string;
+            /** Format: uuid */
+            admissionId?: string;
+            status: string;
+            priority: string;
+            /** Format: uuid */
+            assignedTo?: string;
+            notes?: string;
+            /** Format: date-time */
+            requestedAt?: string;
+            /** Format: date-time */
+            startedAt?: string;
+            /** Format: date-time */
+            completedAt?: string;
+            /** Format: int32 */
+            turnaroundMinutes?: number;
+        };
+        HousekeepingActionDto: {
+            notes?: string;
+            /** Format: uuid */
+            assignedTo?: string;
+        };
+        ClearanceItemDto: {
+            item: string;
+            cleared: boolean;
+            notes?: string;
+        };
+        ApiResponseDischargeClearanceView: {
+            data?: components["schemas"]["DischargeClearanceView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        DischargeClearanceView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId: string;
+            /** Format: uuid */
+            admissionId: string;
+            status: string;
+            pharmacyCleared: boolean;
+            billingCleared: boolean;
+            nursingCleared: boolean;
+            dietCleared: boolean;
+            recordsCleared: boolean;
+            adminCleared: boolean;
+            pendingItems: string[];
+            notes?: string;
+            /** Format: uuid */
+            clearedBy?: string;
+            /** Format: date-time */
+            clearedAt?: string;
+        };
+        OutboxReplayDto: {
+            /** Format: uuid */
+            eventId?: string;
+        };
+        HieExchangeCreateDto: {
+            /** Format: uuid */
+            patientId: string;
+            direction: string;
+            exchangeType: string;
+            peer: string;
+            resourceType?: string;
+            /** Format: uuid */
+            resourceId?: string;
+            payloadSummary?: string;
+        };
+        ApiResponseHieExchangeView: {
+            data?: components["schemas"]["HieExchangeView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        HieExchangeView: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            hospitalId: string;
+            /** Format: uuid */
+            patientId: string;
+            direction: string;
+            exchangeType: string;
+            peer: string;
+            resourceType?: string;
+            /** Format: uuid */
+            resourceId?: string;
+            status: string;
+            externalRef?: string;
+            /** Format: int32 */
+            attempts: number;
+            lastError?: string;
+            payloadSummary?: string;
+            /** Format: date-time */
+            sentAt?: string;
+            /** Format: date-time */
+            acknowledgedAt?: string;
+            /** Format: date-time */
+            createdAt?: string;
+        };
         ConnectionCreateRequest: {
             name: string;
             connectionType: string;
@@ -20152,6 +30985,112 @@ export interface components {
             /** Format: date-time */
             resolvedAt?: string;
             resolution?: string;
+        };
+        SettlementReconRequest: {
+            /** Format: uuid */
+            hospitalId?: string;
+            /** Format: uuid */
+            payerId?: string;
+            /** Format: date */
+            periodStart: string;
+            /** Format: date */
+            periodEnd: string;
+            notes?: string;
+        };
+        ApiResponseSettlementReconView: {
+            data?: components["schemas"]["SettlementReconView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        SettlementReconView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId: string;
+            /** Format: uuid */
+            payerId?: string;
+            /** Format: date */
+            periodStart: string;
+            /** Format: date */
+            periodEnd: string;
+            expectedAmountInr: number;
+            postedAmountInr: number;
+            varianceInr: number;
+            status: string;
+            notes?: string;
+        };
+        RemittanceCreateRequest: {
+            /** Format: uuid */
+            hospitalId?: string;
+            /** Format: uuid */
+            payerId?: string;
+            batchNumber?: string;
+            /** Format: date */
+            remittanceDate?: string;
+            sourceReference?: string;
+            notes?: string;
+            lines: components["schemas"]["RemittanceLineRequest"][];
+        };
+        RemittanceLineRequest: {
+            /** Format: uuid */
+            claimId?: string;
+            claimNumber?: string;
+            /** Format: uuid */
+            invoiceId?: string;
+            billedAmountInr: number;
+            allowedAmountInr: number;
+            paidAmountInr: number;
+            patientResponsibilityInr: number;
+            denialCode?: string;
+            denialReason?: string;
+        };
+        ApiResponseRemittanceBatchView: {
+            data?: components["schemas"]["RemittanceBatchView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        RemittanceBatchView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId: string;
+            /** Format: uuid */
+            payerId?: string;
+            batchNumber: string;
+            /** Format: date */
+            remittanceDate: string;
+            totalBilledInr: number;
+            totalAllowedInr: number;
+            totalPaidInr: number;
+            totalPatientRespInr: number;
+            status: string;
+            sourceReference?: string;
+            notes?: string;
+            lines: components["schemas"]["RemittanceLineView"][];
+        };
+        RemittanceLineView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            batchId: string;
+            /** Format: uuid */
+            claimId?: string;
+            claimNumber?: string;
+            /** Format: uuid */
+            invoiceId?: string;
+            billedAmountInr: number;
+            allowedAmountInr: number;
+            paidAmountInr: number;
+            patientResponsibilityInr: number;
+            denialCode?: string;
+            denialReason?: string;
+            status: string;
+            /** Format: date-time */
+            postedAt?: string;
         };
         PreauthCreateRequest: {
             /** Format: uuid */
@@ -20231,6 +31170,10 @@ export interface components {
             code: string;
             name: string;
             payerType: string;
+            schemeCode?: string;
+            empanelmentId?: string;
+            stateCode?: string;
+            contactEmail?: string;
         };
         ApiResponsePayerView: {
             data?: components["schemas"]["PayerView"];
@@ -20246,6 +31189,259 @@ export interface components {
             name: string;
             payerType: string;
             active: boolean;
+            schemeCode?: string;
+            empanelmentId?: string;
+            stateCode?: string;
+            contactEmail?: string;
+        };
+        DenialResolveRequest: {
+            resolutionNote: string;
+        };
+        ApiResponseDenialWorkItemView: {
+            data?: components["schemas"]["DenialWorkItemView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        DenialWorkItemView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            claimId: string;
+            claimNumber: string;
+            /** Format: uuid */
+            patientId: string;
+            /** Format: uuid */
+            payerId: string;
+            /** Format: uuid */
+            invoiceId: string;
+            code: string;
+            reason: string;
+            status: string;
+            priority: string;
+            /** Format: uuid */
+            assignedTo?: string;
+            /** Format: date */
+            dueDate?: string;
+            notes?: string;
+            resolutionNote?: string;
+            resolved: boolean;
+            /** Format: date-time */
+            resolvedAt?: string;
+            /** Format: date-time */
+            createdAt?: string;
+        };
+        DenialAssignRequest: {
+            /** Format: uuid */
+            assignedTo?: string;
+            priority?: string;
+            /** Format: date */
+            dueDate?: string;
+            notes?: string;
+        };
+        ArFollowUpRequest: {
+            /** Format: uuid */
+            hospitalId?: string;
+            /** Format: uuid */
+            claimId?: string;
+            /** Format: uuid */
+            invoiceId?: string;
+            /** Format: uuid */
+            payerId?: string;
+            /** Format: uuid */
+            ownerId?: string;
+            /** Format: date */
+            nextFollowUpDate?: string;
+            promisedAmountInr?: number;
+            notes?: string;
+        };
+        ApiResponseArFollowUpView: {
+            data?: components["schemas"]["ArFollowUpView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ArFollowUpView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId: string;
+            /** Format: uuid */
+            claimId?: string;
+            /** Format: uuid */
+            invoiceId?: string;
+            /** Format: uuid */
+            payerId?: string;
+            /** Format: uuid */
+            ownerId?: string;
+            status: string;
+            promisedAmountInr?: number;
+            /** Format: date */
+            nextFollowUpDate?: string;
+            /** Format: date-time */
+            lastContactAt?: string;
+            notes?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+        };
+        ArFollowUpActivityRequest: {
+            status: string;
+            note?: string;
+            /** Format: date */
+            nextFollowUpDate?: string;
+            promisedAmountInr?: number;
+            /** Format: uuid */
+            ownerId?: string;
+        };
+        StewardshipCreateDto: {
+            /** Format: uuid */
+            hospitalId?: string;
+            /** Format: uuid */
+            patientId?: string;
+            antibiotic?: string;
+            indication?: string;
+            dose?: string;
+            route?: string;
+            /** Format: date */
+            startDate?: string;
+            /** Format: date */
+            plannedEndDate?: string;
+            cultureSent?: boolean;
+            cultureResult?: string;
+            notes?: string;
+        };
+        ApiResponseStewardshipView: {
+            data?: components["schemas"]["StewardshipView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        StewardshipView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId?: string;
+            /** Format: uuid */
+            patientId?: string;
+            antibiotic: string;
+            indication?: string;
+            dose?: string;
+            route?: string;
+            /** Format: date */
+            startDate?: string;
+            /** Format: date */
+            plannedEndDate?: string;
+            /** Format: date */
+            actualEndDate?: string;
+            cultureSent: boolean;
+            cultureResult?: string;
+            deEscalation?: string;
+            approvalStatus: string;
+            /** Format: uuid */
+            approvedBy?: string;
+            reviewNotes?: string;
+            status: string;
+            /** Format: uuid */
+            recordedBy?: string;
+        };
+        IsolationCreateDto: {
+            /** Format: uuid */
+            hospitalId?: string;
+            /** Format: uuid */
+            patientId?: string;
+            /** Format: uuid */
+            admissionId?: string;
+            isolationType?: string;
+            reason?: string;
+            /** Format: date */
+            startDate?: string;
+            bedLabel?: string;
+            precautions?: string;
+            notes?: string;
+        };
+        ApiResponseIsolationView: {
+            data?: components["schemas"]["IsolationView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        IsolationView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId?: string;
+            /** Format: uuid */
+            patientId?: string;
+            /** Format: uuid */
+            admissionId?: string;
+            isolationType: string;
+            reason?: string;
+            /** Format: date */
+            startDate?: string;
+            /** Format: date */
+            endDate?: string;
+            status: string;
+            bedLabel?: string;
+            precautions?: string;
+            notes?: string;
+            /** Format: uuid */
+            recordedBy?: string;
+        };
+        HaiCreateDto: {
+            /** Format: uuid */
+            hospitalId?: string;
+            /** Format: uuid */
+            patientId?: string;
+            /** Format: uuid */
+            admissionId?: string;
+            infectionType?: string;
+            site?: string;
+            organism?: string;
+            multidrugResistant?: boolean;
+            deviceAssociated?: boolean;
+            deviceType?: string;
+            /** Format: date */
+            identifiedOn?: string;
+            isolationRequired?: boolean;
+            notes?: string;
+        };
+        ApiResponseHaiView: {
+            data?: components["schemas"]["HaiView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        HaiView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId?: string;
+            /** Format: uuid */
+            patientId?: string;
+            /** Format: uuid */
+            admissionId?: string;
+            infectionType: string;
+            site?: string;
+            organism?: string;
+            multidrugResistant: boolean;
+            deviceAssociated: boolean;
+            deviceType?: string;
+            /** Format: date */
+            identifiedOn?: string;
+            status: string;
+            /** Format: date */
+            resolvedOn?: string;
+            isolationRequired: boolean;
+            notes?: string;
+            /** Format: uuid */
+            recordedBy?: string;
         };
         CodeMapRequest: {
             vendorCode: string;
@@ -20564,6 +31760,118 @@ export interface components {
             /** Format: uuid */
             recordedBy?: string;
         };
+        CodeTeamEventCreateDto: {
+            /** Format: uuid */
+            hospitalId?: string;
+            /** Format: uuid */
+            patientId?: string;
+            /** Format: uuid */
+            admissionId?: string;
+            eventType: string;
+            location?: string;
+            /** Format: date-time */
+            calledAt?: string;
+            /** Format: date-time */
+            respondedAt?: string;
+            teamLead?: string;
+            notes?: string;
+        };
+        ApiResponseCodeTeamEventView: {
+            data?: components["schemas"]["CodeTeamEventView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        CodeTeamEventView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId?: string;
+            /** Format: uuid */
+            patientId?: string;
+            /** Format: uuid */
+            admissionId?: string;
+            eventType: string;
+            location?: string;
+            /** Format: date-time */
+            calledAt?: string;
+            /** Format: date-time */
+            respondedAt?: string;
+            teamLead?: string;
+            outcome?: string;
+            notes?: string;
+            status: string;
+            /** Format: uuid */
+            recordedBy?: string;
+        };
+        ApacheScoreRequestDto: {
+            /** Format: uuid */
+            patientId: string;
+            /** Format: uuid */
+            hospitalId?: string;
+            /** Format: uuid */
+            admissionId?: string;
+            /** Format: int32 */
+            ageYears?: number;
+            /** Format: double */
+            temperature?: number;
+            /** Format: double */
+            meanArterialPressure?: number;
+            /** Format: int32 */
+            heartRate?: number;
+            /** Format: int32 */
+            respiratoryRate?: number;
+            /** Format: double */
+            fio2?: number;
+            /** Format: double */
+            pao2?: number;
+            /** Format: double */
+            ph?: number;
+            /** Format: double */
+            sodium?: number;
+            /** Format: double */
+            potassium?: number;
+            /** Format: double */
+            creatinine?: number;
+            /** Format: double */
+            hematocrit?: number;
+            /** Format: double */
+            wbc?: number;
+            /** Format: int32 */
+            gcs?: number;
+            /** Format: int32 */
+            chronicHealthPoints?: number;
+        };
+        ApacheScoreView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            patientId: string;
+            /** Format: uuid */
+            admissionId?: string;
+            /** Format: int32 */
+            ageYears?: number;
+            /** Format: int32 */
+            acutePhysiologyScore: number;
+            /** Format: int32 */
+            agePoints: number;
+            /** Format: int32 */
+            chronicPoints: number;
+            /** Format: int32 */
+            total: number;
+            /** Format: double */
+            riskOfDeathPercent?: number;
+            /** Format: date-time */
+            recordedAt?: string;
+        };
+        ApiResponseApacheScoreView: {
+            data?: components["schemas"]["ApacheScoreView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
         CriticalAlertCreateDto: {
             /** Format: uuid */
             hospitalId?: string;
@@ -20603,6 +31911,155 @@ export interface components {
             /** Format: date-time */
             acknowledgedAt?: string;
             status: string;
+        };
+        TrainingProgramDto: {
+            title: string;
+            category?: string;
+            mandatory?: boolean;
+            description?: string;
+            durationHours?: number;
+            provider?: string;
+            /** Format: int32 */
+            validForMonths?: number;
+        };
+        ApiResponseTrainingProgramView: {
+            data?: components["schemas"]["TrainingProgramView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        TrainingProgramView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId: string;
+            title: string;
+            category?: string;
+            mandatory: boolean;
+            description?: string;
+            durationHours: number;
+            provider?: string;
+            /** Format: int32 */
+            validForMonths?: number;
+            active: boolean;
+        };
+        TrainingAssignDto: {
+            /** Format: uuid */
+            programId: string;
+            /** Format: uuid */
+            employeeId: string;
+            /** Format: date */
+            dueOn?: string;
+            notes?: string;
+        };
+        ApiResponseTrainingAssignmentView: {
+            data?: components["schemas"]["TrainingAssignmentView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        TrainingAssignmentView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId: string;
+            /** Format: uuid */
+            programId: string;
+            programTitle?: string;
+            /** Format: uuid */
+            employeeId: string;
+            employeeName?: string;
+            /** Format: date */
+            assignedOn: string;
+            /** Format: date */
+            dueOn?: string;
+            status: string;
+            /** Format: date */
+            completedOn?: string;
+            score?: number;
+            certificateRef?: string;
+            notes?: string;
+        };
+        TrainingCompleteDto: {
+            status?: string;
+            /** Format: date */
+            completedOn?: string;
+            score?: number;
+            certificateRef?: string;
+            notes?: string;
+        };
+        StatutorySettingDto: {
+            state?: string;
+            pfRate?: number;
+            pfWageCeiling?: number;
+            esiRateEmployee?: number;
+            esiRateEmployer?: number;
+            esiWageLimit?: number;
+            ptAmount?: number;
+            ptThreshold?: number;
+            /** Format: date */
+            effectiveFrom?: string;
+        };
+        ApiResponseStatutorySettingView: {
+            data?: components["schemas"]["StatutorySettingView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        StatutorySettingView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId: string;
+            state: string;
+            pfRate: number;
+            pfWageCeiling: number;
+            esiRateEmployee: number;
+            esiRateEmployer: number;
+            esiWageLimit: number;
+            ptAmount: number;
+            ptThreshold: number;
+            /** Format: date */
+            effectiveFrom: string;
+            active: boolean;
+        };
+        SelfTrainingCompleteDto: {
+            score?: number;
+            certificateRef?: string;
+            notes?: string;
+        };
+        SelfLeaveRequestDto: {
+            leaveType: string;
+            /** Format: date */
+            fromDate: string;
+            /** Format: date */
+            toDate: string;
+            reason?: string;
+        };
+        ApiResponseLeaveView: {
+            data?: components["schemas"]["LeaveView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        LeaveView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            employeeId: string;
+            leaveType: string;
+            /** Format: date */
+            fromDate: string;
+            /** Format: date */
+            toDate: string;
+            reason?: string;
+            status: string;
+            /** Format: date-time */
+            decidedAt?: string;
         };
         RosterCreateDto: {
             /** Format: uuid */
@@ -20658,6 +32115,115 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        PrivilegeCreateDto: {
+            /** Format: uuid */
+            employeeId: string;
+            privilegeCode: string;
+            privilegeName: string;
+            scope?: string;
+            department?: string;
+            /** Format: date */
+            expiresOn?: string;
+            evidenceRef?: string;
+            notes?: string;
+        };
+        ApiResponsePrivilegeView: {
+            data?: components["schemas"]["PrivilegeView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        PrivilegeView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId: string;
+            /** Format: uuid */
+            employeeId: string;
+            privilegeCode: string;
+            privilegeName: string;
+            scope?: string;
+            department?: string;
+            /** Format: date */
+            grantedOn?: string;
+            /** Format: date */
+            expiresOn?: string;
+            status: string;
+            /** Format: uuid */
+            requestedBy?: string;
+            /** Format: uuid */
+            approvedBy?: string;
+            /** Format: date-time */
+            approvedAt?: string;
+            evidenceRef?: string;
+            notes?: string;
+        };
+        PayrollRunCreateDto: {
+            /** Format: date */
+            periodStart: string;
+            /** Format: date */
+            periodEnd: string;
+            notes?: string;
+        };
+        ApiResponsePayrollRunView: {
+            data?: components["schemas"]["PayrollRunView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        PayrollLineView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId: string;
+            /** Format: uuid */
+            payrollRunId: string;
+            /** Format: uuid */
+            employeeId: string;
+            employeeName?: string;
+            employeeCode?: string;
+            basic: number;
+            allowances: number;
+            gross: number;
+            pfEmployee: number;
+            pfEmployer: number;
+            esiEmployee: number;
+            esiEmployer: number;
+            professionalTax: number;
+            tds: number;
+            otherDeductions: number;
+            totalDeductions: number;
+            netPay: number;
+            /** Format: int32 */
+            daysPresent: number;
+            /** Format: int32 */
+            daysAbsent: number;
+            status: string;
+        };
+        PayrollRunView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId: string;
+            /** Format: date */
+            periodStart: string;
+            /** Format: date */
+            periodEnd: string;
+            status: string;
+            totalGross: number;
+            totalDeductions: number;
+            totalNet: number;
+            /** Format: uuid */
+            approvedBy?: string;
+            /** Format: date-time */
+            approvedAt?: string;
+            /** Format: date-time */
+            paidAt?: string;
+            notes?: string;
+            lines: components["schemas"]["PayrollLineView"][];
+        };
         LeaveCreateDto: {
             /** Format: uuid */
             employeeId: string;
@@ -20667,28 +32233,6 @@ export interface components {
             /** Format: date */
             toDate: string;
             reason?: string;
-        };
-        ApiResponseLeaveView: {
-            data?: components["schemas"]["LeaveView"];
-            success: boolean;
-            meta: {
-                [key: string]: unknown;
-            };
-        };
-        LeaveView: {
-            /** Format: uuid */
-            id?: string;
-            /** Format: uuid */
-            employeeId: string;
-            leaveType: string;
-            /** Format: date */
-            fromDate: string;
-            /** Format: date */
-            toDate: string;
-            reason?: string;
-            status: string;
-            /** Format: date-time */
-            decidedAt?: string;
         };
         LeaveBalanceUpsertDto: {
             /** Format: uuid */
@@ -20753,6 +32297,49 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        BiometricPunchDto: {
+            deviceId: string;
+            /** Format: uuid */
+            employeeId: string;
+            biometricId?: string;
+            /** Format: date-time */
+            punchedAt?: string;
+            direction?: string;
+            rawPayload?: string;
+            notes?: string;
+        };
+        ApiResponseBiometricPunchView: {
+            data?: components["schemas"]["BiometricPunchView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        BiometricPunchView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId: string;
+            deviceId: string;
+            /** Format: uuid */
+            employeeId: string;
+            biometricId?: string;
+            /** Format: date-time */
+            punchedAt?: string;
+            direction: string;
+            source: string;
+            processed: boolean;
+            /** Format: uuid */
+            attendanceId?: string;
+            notes?: string;
+        };
+        ApiResponseListBiometricPunchView: {
+            data?: components["schemas"]["BiometricPunchView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
         AttendanceDto: {
             /** Format: uuid */
             employeeId: string;
@@ -20791,6 +32378,23 @@ export interface components {
             at?: string;
             /** Format: date */
             workDate?: string;
+        };
+        AppraisalCreateDto: {
+            /** Format: uuid */
+            employeeId: string;
+            /** Format: uuid */
+            reviewerId?: string;
+            periodLabel: string;
+            /** Format: date */
+            periodStart?: string;
+            /** Format: date */
+            periodEnd?: string;
+            goalsScore?: number;
+            competencyScore?: number;
+            behaviourScore?: number;
+            strengths?: string;
+            improvements?: string;
+            comments?: string;
         };
         WardDto: {
             /** Format: uuid */
@@ -21066,6 +32670,30 @@ export interface components {
             status: string;
             hospitals: components["schemas"]["GroupHospitalView"][];
         };
+        TransferCreateDto: {
+            /** Format: uuid */
+            patientId?: string;
+            /** Format: uuid */
+            fromHospitalId?: string;
+            /** Format: uuid */
+            toHospitalId?: string;
+            transferType?: string;
+            reason?: string;
+            clinicalSummary?: string;
+            notes?: string;
+        };
+        SharedServiceCreateDto: {
+            name?: string;
+            serviceType?: string;
+            /** Format: uuid */
+            hospitalId?: string;
+            /** Format: uuid */
+            leadHospitalId?: string;
+            /** Format: int32 */
+            slaHours?: number;
+            description?: string;
+            status?: string;
+        };
         SandboxSeedDto: {
             /** Format: int32 */
             patients: number;
@@ -21155,6 +32783,107 @@ export interface components {
             /** Format: date-time */
             completedAt?: string;
         };
+        VisitorPassIssueDto: {
+            /** Format: uuid */
+            patientId?: string;
+            /** Format: uuid */
+            visitId?: string;
+            visitorName?: string;
+            relation?: string;
+            phone?: string;
+            idReference?: string;
+            purpose?: string;
+            hostName?: string;
+            /** Format: int32 */
+            validMinutes?: number;
+        };
+        ApiResponseVisitorPassView: {
+            data?: components["schemas"]["VisitorPassView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        VisitorPassView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId: string;
+            /** Format: uuid */
+            patientId: string;
+            /** Format: uuid */
+            visitId?: string;
+            passNumber: string;
+            visitorName: string;
+            relation: string;
+            phone?: string;
+            idReference?: string;
+            purpose?: string;
+            hostName?: string;
+            qrToken: string;
+            status: string;
+            /** Format: date-time */
+            validFrom: string;
+            /** Format: date-time */
+            validUntil?: string;
+            /** Format: uuid */
+            issuedBy?: string;
+            /** Format: date-time */
+            returnedAt?: string;
+            /** Format: date-time */
+            revokedAt?: string;
+            revokeReason?: string;
+            /** Format: date-time */
+            createdAt?: string;
+        };
+        TdsRecordRequest: {
+            /** Format: uuid */
+            hospitalId?: string;
+            section: string;
+            deducteeName: string;
+            deducteePan?: string;
+            deducteeType?: string;
+            grossAmountInr: number;
+            ratePct: number;
+            tdsAmountInr?: number;
+            period: string;
+            /** Format: uuid */
+            apInvoiceId?: string;
+            notes?: string;
+        };
+        ApiResponseTdsRecordView: {
+            data?: components["schemas"]["TdsRecordView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        TdsRecordView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId: string;
+            section: string;
+            deducteeName: string;
+            deducteePan?: string;
+            deducteeType: string;
+            grossAmountInr: number;
+            ratePct: number;
+            tdsAmountInr: number;
+            period: string;
+            status: string;
+            challanNo?: string;
+            /** Format: date */
+            depositedOn?: string;
+            /** Format: uuid */
+            apInvoiceId?: string;
+            notes?: string;
+        };
+        TdsDepositRequest: {
+            challanNo: string;
+            /** Format: date */
+            depositedOn?: string;
+        };
         JournalLineDto: {
             accountCode: string;
             debitInr: number;
@@ -21167,6 +32896,41 @@ export interface components {
             entryDate: string;
             description: string;
             lines: components["schemas"]["JournalLineDto"][];
+        };
+        AccountingExportRequest: {
+            /** Format: uuid */
+            hospitalId?: string;
+            provider: string;
+            period: string;
+            format?: string;
+        };
+        AccountingExportView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId: string;
+            provider: string;
+            period: string;
+            format: string;
+            status: string;
+            /** Format: int32 */
+            recordCount: number;
+            totalDebitInr: number;
+            totalCreditInr: number;
+            payload: components["schemas"]["JsonNode"];
+            /** Format: uuid */
+            generatedBy?: string;
+            /** Format: date-time */
+            generatedAt: string;
+            /** Format: date-time */
+            exportedAt?: string;
+        };
+        ApiResponseAccountingExportView: {
+            data?: components["schemas"]["AccountingExportView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
         };
         PeriodRequest: {
             period: string;
@@ -21267,6 +33031,46 @@ export interface components {
             period: string;
             amountInr: number;
             costCentre: string;
+        };
+        ApiResponseBankStatementLine: {
+            data?: components["schemas"]["BankStatementLine"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        BankStatementLine: {
+            /** Format: uuid */
+            hospitalId: string;
+            /** Format: uuid */
+            bankAccountId: string;
+            /** Format: date */
+            statementDate: string;
+            amountInr: number;
+            reference?: string;
+            /** Format: uuid */
+            matchedEntryId?: string;
+            status: string;
+            /** Format: date-time */
+            matchedAt?: string;
+            /** Format: uuid */
+            matchedBy?: string;
+            /** Format: uuid */
+            id?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+            /** Format: uuid */
+            createdBy?: string;
+            /** Format: uuid */
+            updatedBy?: string;
+            /** Format: int64 */
+            version: number;
+        };
+        BankMatchRequest: {
+            /** Format: uuid */
+            entryId: string;
         };
         BankAccountRequest: {
             code: string;
@@ -21634,6 +33438,63 @@ export interface components {
             patientMrn?: string;
             esignTransactionId?: string;
         };
+        TraumaRegistryCreateDto: {
+            /** Format: uuid */
+            hospitalId?: string;
+            /** Format: uuid */
+            patientId?: string;
+            /** Format: uuid */
+            registrationId?: string;
+            mechanism?: string;
+            injuryType?: string;
+            bodyRegion?: string;
+            /** Format: int32 */
+            injurySeverityScore?: number;
+            /** Format: int32 */
+            glasgowComaScale?: number;
+            traumaTeamActivated?: boolean;
+            /** Format: date-time */
+            dateOfInjury?: string;
+            /** Format: date-time */
+            arrivalTime?: string;
+            outcome?: string;
+            disposition?: string;
+            notes?: string;
+        };
+        ApiResponseTraumaRegistryView: {
+            data?: components["schemas"]["TraumaRegistryView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        TraumaRegistryView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId?: string;
+            /** Format: uuid */
+            patientId?: string;
+            /** Format: uuid */
+            registrationId?: string;
+            mechanism?: string;
+            injuryType?: string;
+            bodyRegion?: string;
+            /** Format: int32 */
+            injurySeverityScore?: number;
+            /** Format: int32 */
+            glasgowComaScale?: number;
+            traumaTeamActivated: boolean;
+            /** Format: date-time */
+            dateOfInjury?: string;
+            /** Format: date-time */
+            arrivalTime?: string;
+            outcome?: string;
+            disposition?: string;
+            notes?: string;
+            /** Format: uuid */
+            recordedBy?: string;
+        };
         EmergencyRegisterDto: {
             /** Format: uuid */
             hospitalId?: string;
@@ -21727,6 +33588,132 @@ export interface components {
             /** Format: date-time */
             assessedAt?: string;
         };
+        MlcRecordCreateDto: {
+            mlcNumber?: string;
+            incidentType?: string;
+            policeStation?: string;
+            firNumber?: string;
+            informedOfficer?: string;
+            informed?: boolean;
+            injuryDescription?: string;
+            samplesCollected?: boolean;
+            /** Format: date-time */
+            samplesHandedOverAt?: string;
+            handedOverTo?: string;
+            courtRequisition?: boolean;
+            notes?: string;
+        };
+        ApiResponseMlcRecordView: {
+            data?: components["schemas"]["MlcRecordView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        MlcRecordView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId?: string;
+            /** Format: uuid */
+            registrationId?: string;
+            /** Format: uuid */
+            patientId?: string;
+            mlcNumber?: string;
+            incidentType?: string;
+            policeStation?: string;
+            firNumber?: string;
+            informedOfficer?: string;
+            /** Format: date-time */
+            informedAt?: string;
+            injuryDescription?: string;
+            samplesCollected: boolean;
+            /** Format: date-time */
+            samplesHandedOverAt?: string;
+            handedOverTo?: string;
+            courtRequisition: boolean;
+            status: string;
+            notes?: string;
+            /** Format: uuid */
+            recordedBy?: string;
+        };
+        MassCasualtyCreateDto: {
+            /** Format: uuid */
+            hospitalId?: string;
+            incidentCode?: string;
+            title?: string;
+            incidentType?: string;
+            commandLead?: string;
+            triageZone?: string;
+            /** Format: int32 */
+            totalCasualties?: number;
+            /** Format: int32 */
+            redCount?: number;
+            /** Format: int32 */
+            yellowCount?: number;
+            /** Format: int32 */
+            greenCount?: number;
+            /** Format: int32 */
+            blackCount?: number;
+            /** Format: int32 */
+            bedsRequired?: number;
+            notes?: string;
+        };
+        EmsHandoverCreateDto: {
+            /** Format: uuid */
+            hospitalId?: string;
+            /** Format: uuid */
+            registrationId?: string;
+            /** Format: uuid */
+            patientId?: string;
+            agency?: string;
+            ambulanceUnit?: string;
+            crewLead?: string;
+            /** Format: date-time */
+            eta?: string;
+            /** Format: date-time */
+            handoverAt?: string;
+            prehospitalVitals?: string;
+            interventions?: string;
+            /** Format: int32 */
+            gcs?: number;
+            mechanism?: string;
+            status?: string;
+            notes?: string;
+        };
+        ApiResponseEmsHandoverView: {
+            data?: components["schemas"]["EmsHandoverView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        EmsHandoverView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId?: string;
+            /** Format: uuid */
+            registrationId?: string;
+            /** Format: uuid */
+            patientId?: string;
+            agency?: string;
+            ambulanceUnit?: string;
+            crewLead?: string;
+            /** Format: date-time */
+            eta?: string;
+            /** Format: date-time */
+            handoverAt?: string;
+            prehospitalVitals?: string;
+            interventions?: string;
+            /** Format: int32 */
+            gcs?: number;
+            mechanism?: string;
+            status: string;
+            notes?: string;
+            /** Format: uuid */
+            recordedBy?: string;
+        };
         CareTransitionCreateDto: {
             /** Format: uuid */
             patientId?: string;
@@ -21754,11 +33741,21 @@ export interface components {
             /** Format: date-time */
             createdAt?: string;
         };
+        RetentionRuleCreateDto: {
+            recordType?: string;
+            /** Format: int32 */
+            retentionMonths?: number;
+            legalBasis?: string;
+            disposition?: string;
+            active?: boolean;
+            notes?: string;
+        };
         DpdpRequestCreateDto: {
             /** Format: uuid */
             patientId?: string;
             requestType?: string;
             note?: string;
+            details?: components["schemas"]["JsonNode"];
         };
         ApiResponseDpdpRequestView: {
             data?: components["schemas"]["DpdpRequestView"];
@@ -21781,6 +33778,10 @@ export interface components {
             fulfilledAt?: string;
             /** Format: date-time */
             createdAt?: string;
+            /** Format: date-time */
+            dueAt?: string;
+            resolutionNote?: string;
+            details?: components["schemas"]["JsonNode"];
         };
         ApiResponseDpdpFulfilResult: {
             data?: components["schemas"]["DpdpFulfilResult"];
@@ -21794,6 +33795,46 @@ export interface components {
             data: {
                 [key: string]: unknown;
             };
+        };
+        NoticeCreateDto: {
+            code?: string;
+            /** Format: int32 */
+            noticeVersion?: number;
+            title?: string;
+            purpose?: string;
+            language?: string;
+            content?: string;
+            status?: string;
+            /** Format: date-time */
+            effectiveFrom?: string;
+        };
+        NoticeAcknowledgeDto: {
+            /** Format: uuid */
+            patientId?: string;
+            channel?: string;
+        };
+        DpiaCreateDto: {
+            title?: string;
+            processingPurpose?: string;
+            dataCategories?: string;
+            riskLevel?: string;
+            mitigations?: string;
+            owner?: string;
+            /** Format: date */
+            reviewDueOn?: string;
+        };
+        BreachCreateDto: {
+            referenceNo?: string;
+            title?: string;
+            description?: string;
+            /** Format: date-time */
+            occurredAt?: string;
+            /** Format: date-time */
+            discoveredAt?: string;
+            /** Format: int32 */
+            affectedCount?: number;
+            severity?: string;
+            remediation?: string;
         };
         DowntimeOpenDto: {
             /** Format: uuid */
@@ -21846,6 +33887,49 @@ export interface components {
         DowntimeReentryResult: {
             tokens: components["schemas"]["QueueEntryView"][];
             visits: components["schemas"]["VisitDto"][];
+        };
+        WaterQualityCreateDto: {
+            /** Format: uuid */
+            hospitalId?: string;
+            /** Format: date */
+            logDate?: string;
+            samplePoint?: string;
+            testType?: string;
+            /** Format: double */
+            resultValue?: number;
+            unit?: string;
+            /** Format: double */
+            limitValue?: number;
+            passed?: boolean;
+            actionTaken?: string;
+            notes?: string;
+        };
+        ApiResponseWaterQualityView: {
+            data?: components["schemas"]["WaterQualityView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        WaterQualityView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId?: string;
+            /** Format: date */
+            logDate?: string;
+            samplePoint: string;
+            testType: string;
+            /** Format: double */
+            resultValue?: number;
+            unit?: string;
+            /** Format: double */
+            limitValue?: number;
+            passed: boolean;
+            actionTaken?: string;
+            /** Format: uuid */
+            recordedBy?: string;
+            notes?: string;
         };
         DialysisSessionCreateDto: {
             /** Format: uuid */
@@ -22044,6 +34128,67 @@ export interface components {
             administeredBy?: string;
             notes?: string;
         };
+        MachineFlowsheetCreateDto: {
+            /** Format: date-time */
+            recordedAt?: string;
+            /** Format: int32 */
+            bloodFlowMlMin?: number;
+            /** Format: int32 */
+            dialysateFlowMlMin?: number;
+            /** Format: int32 */
+            arterialPressure?: number;
+            /** Format: int32 */
+            venousPressure?: number;
+            /** Format: int32 */
+            tmpMmhg?: number;
+            /** Format: int32 */
+            ufRemovedMl?: number;
+            /** Format: double */
+            conductivity?: number;
+            /** Format: double */
+            dialysateTempC?: number;
+            alarms?: string;
+            notes?: string;
+        };
+        ApiResponseMachineFlowsheetView: {
+            data?: components["schemas"]["MachineFlowsheetView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        MachineFlowsheetView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId?: string;
+            /** Format: uuid */
+            sessionId?: string;
+            /** Format: uuid */
+            patientId?: string;
+            /** Format: date-time */
+            recordedAt?: string;
+            /** Format: int32 */
+            bloodFlowMlMin?: number;
+            /** Format: int32 */
+            dialysateFlowMlMin?: number;
+            /** Format: int32 */
+            arterialPressure?: number;
+            /** Format: int32 */
+            venousPressure?: number;
+            /** Format: int32 */
+            tmpMmhg?: number;
+            /** Format: int32 */
+            ufRemovedMl?: number;
+            /** Format: double */
+            conductivity?: number;
+            /** Format: double */
+            dialysateTempC?: number;
+            alarms?: string;
+            notes?: string;
+            /** Format: uuid */
+            recordedBy?: string;
+        };
         DialysisConsumableCreateDto: {
             name?: string;
             /** Format: int32 */
@@ -22110,6 +34255,51 @@ export interface components {
             /** Format: uuid */
             recordedBy?: string;
         };
+        ReuseCreateDto: {
+            /** Format: uuid */
+            hospitalId?: string;
+            /** Format: uuid */
+            sessionId?: string;
+            /** Format: uuid */
+            patientId?: string;
+            dialyzerSerial?: string;
+            /** Format: int32 */
+            reuseNumber?: number;
+            /** Format: date */
+            reuseDate?: string;
+            disinfectant?: string;
+            residualTestResult?: string;
+            passed?: boolean;
+            notes?: string;
+        };
+        ApiResponseReuseView: {
+            data?: components["schemas"]["ReuseView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ReuseView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId?: string;
+            /** Format: uuid */
+            sessionId?: string;
+            /** Format: uuid */
+            patientId?: string;
+            dialyzerSerial: string;
+            /** Format: int32 */
+            reuseNumber: number;
+            /** Format: date */
+            reuseDate?: string;
+            disinfectant?: string;
+            residualTestResult?: string;
+            passed: boolean;
+            /** Format: uuid */
+            performedBy?: string;
+            notes?: string;
+        };
         DialysisPatientCreateDto: {
             /** Format: uuid */
             hospitalId?: string;
@@ -22159,6 +34349,90 @@ export interface components {
             createdAt?: string;
             /** Format: date-time */
             updatedAt?: string;
+        };
+        VascularAccessCreateDto: {
+            accessType?: string;
+            site?: string;
+            /** Format: date */
+            insertionDate?: string;
+            status?: string;
+            /** Format: date */
+            lastCannulationDate?: string;
+            complications?: string;
+            notes?: string;
+        };
+        ApiResponseVascularAccessView: {
+            data?: components["schemas"]["VascularAccessView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        VascularAccessView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId?: string;
+            /** Format: uuid */
+            patientId?: string;
+            accessType: string;
+            site?: string;
+            /** Format: date */
+            insertionDate?: string;
+            status: string;
+            /** Format: date */
+            lastCannulationDate?: string;
+            complications?: string;
+            notes?: string;
+            /** Format: uuid */
+            recordedBy?: string;
+        };
+        AnemiaCreateDto: {
+            /** Format: date */
+            recordedDate?: string;
+            /** Format: double */
+            hemoglobin?: number;
+            /** Format: double */
+            hematocrit?: number;
+            /** Format: double */
+            ferritin?: number;
+            /** Format: double */
+            tsat?: number;
+            esaDose?: string;
+            ironDose?: string;
+            transfusionRequired?: boolean;
+            notes?: string;
+        };
+        AnemiaView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId?: string;
+            /** Format: uuid */
+            patientId?: string;
+            /** Format: date */
+            recordedDate?: string;
+            /** Format: double */
+            hemoglobin?: number;
+            /** Format: double */
+            hematocrit?: number;
+            /** Format: double */
+            ferritin?: number;
+            /** Format: double */
+            tsat?: number;
+            esaDose?: string;
+            ironDose?: string;
+            transfusionRequired: boolean;
+            notes?: string;
+            /** Format: uuid */
+            recordedBy?: string;
+        };
+        ApiResponseAnemiaView: {
+            data?: components["schemas"]["AnemiaView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
         };
         SandboxRequest: {
             developerName: string;
@@ -22293,6 +34567,242 @@ export interface components {
             organization?: string;
             status: string;
         };
+        WarehouseDatasetRequest: {
+            /** Format: uuid */
+            hospitalId?: string;
+            name: string;
+            sourceTables?: string;
+            targetSchema: string;
+            refreshCron: string;
+            status: string;
+            notes?: string;
+        };
+        ApiResponseWarehouseDatasetView: {
+            data?: components["schemas"]["WarehouseDatasetView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        WarehouseDatasetView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId?: string;
+            name: string;
+            sourceTables?: string;
+            targetSchema: string;
+            refreshCron: string;
+            status: string;
+            /** Format: date-time */
+            lastRefreshedAt?: string;
+            /** Format: int64 */
+            rowCount: number;
+            notes?: string;
+        };
+        ApiResponseSyncRunView: {
+            data?: components["schemas"]["SyncRunView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        SyncRunView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId?: string;
+            /** Format: uuid */
+            datasetId: string;
+            status: string;
+            /** Format: date-time */
+            startedAt: string;
+            /** Format: date-time */
+            completedAt?: string;
+            /** Format: int64 */
+            rowsLoaded: number;
+            errorMessage?: string;
+            /** Format: uuid */
+            triggeredBy?: string;
+        };
+        SearchIndexConfigRequest: {
+            /** Format: uuid */
+            hospitalId?: string;
+            indexName: string;
+            displayName: string;
+            searchableFields: string;
+            tenantField: string;
+            enabled: boolean;
+            refreshInterval: string;
+            notes?: string;
+        };
+        ApiResponseSearchIndexConfigView: {
+            data?: components["schemas"]["SearchIndexConfigView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        SearchIndexConfigView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId?: string;
+            indexName: string;
+            displayName: string;
+            searchableFields: string[];
+            tenantField: string;
+            enabled: boolean;
+            refreshInterval: string;
+            /** Format: date-time */
+            lastReindexedAt?: string;
+            notes?: string;
+        };
+        ArchivalRuleRequest: {
+            /** Format: uuid */
+            hospitalId?: string;
+            entityType: string;
+            tableName: string;
+            /** Format: int32 */
+            archiveAfterDays: number;
+            archiveTarget: string;
+            enabled: boolean;
+            notes?: string;
+        };
+        ApiResponseArchivalRuleView: {
+            data?: components["schemas"]["ArchivalRuleView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ArchivalRuleView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId?: string;
+            entityType: string;
+            tableName: string;
+            /** Format: int32 */
+            archiveAfterDays: number;
+            archiveTarget: string;
+            enabled: boolean;
+            /** Format: date-time */
+            lastRunAt?: string;
+            /** Format: int64 */
+            archivedCount: number;
+            notes?: string;
+        };
+        ApiResponseArchivalRunView: {
+            data?: components["schemas"]["ArchivalRunView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ArchivalRunView: {
+            /** Format: uuid */
+            ruleId?: string;
+            entityType: string;
+            tableName: string;
+            /** Format: int64 */
+            candidates: number;
+            /** Format: int64 */
+            archivedCount: number;
+            /** Format: date-time */
+            runAt: string;
+            dryRun: boolean;
+            detail: string;
+        };
+        ApiResponseQualityRunSummaryView: {
+            data?: components["schemas"]["QualityRunSummaryView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        QualityResultView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId?: string;
+            /** Format: uuid */
+            checkId: string;
+            status: string;
+            observedValue?: number;
+            detail?: string;
+            /** Format: date-time */
+            runAt: string;
+        };
+        QualityRunSummaryView: {
+            /** Format: date-time */
+            runAt: string;
+            /** Format: int32 */
+            checksRun: number;
+            /** Format: int32 */
+            passed: number;
+            /** Format: int32 */
+            failed: number;
+            results: components["schemas"]["QualityResultView"][];
+        };
+        QualityCheckRequest: {
+            /** Format: uuid */
+            hospitalId?: string;
+            code: string;
+            name: string;
+            datasetName: string;
+            checkType: string;
+            tableName: string;
+            columnName?: string;
+            threshold?: number;
+            enabled: boolean;
+            notes?: string;
+        };
+        ApiResponseQualityCheckView: {
+            data?: components["schemas"]["QualityCheckView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        QualityCheckView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId?: string;
+            code: string;
+            name: string;
+            datasetName: string;
+            checkType: string;
+            tableName: string;
+            columnName?: string;
+            threshold?: number;
+            enabled: boolean;
+            notes?: string;
+        };
+        ApiResponseQualityResultView: {
+            data?: components["schemas"]["QualityResultView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        OmnichannelMessageDto: {
+            /** Format: uuid */
+            patientId?: string;
+            channel: string;
+            direction: string;
+            threadKey?: string;
+            fromAddress?: string;
+            toAddress?: string;
+            subject?: string;
+            body: string;
+            /** Format: uuid */
+            agentId?: string;
+        };
+        OmnichannelReplyDto: {
+            body: string;
+        };
         IntlCaseRequest: {
             /** Format: uuid */
             patientId: string;
@@ -22322,6 +34832,32 @@ export interface components {
             score: number;
             category: string;
             comment?: string;
+        };
+        CampaignCreateDto: {
+            name: string;
+            goal: string;
+            channel: string;
+            templateCode: string;
+            /** Format: int32 */
+            daysAhead: number;
+        };
+        CallLogDto: {
+            /** Format: uuid */
+            patientId?: string;
+            direction: string;
+            subject?: string;
+            callerNumber?: string;
+            queueName?: string;
+            /** Format: int32 */
+            waitSeconds?: number;
+            /** Format: int32 */
+            talkSeconds?: number;
+            disposition?: string;
+            /** Format: date-time */
+            followUpAt?: string;
+            recordingRef?: string;
+            /** Format: uuid */
+            agentId?: string;
         };
         AbhaValidateRequest: {
             abha: string;
@@ -22371,10 +34907,19 @@ export interface components {
             hospitalId?: string;
             /** Format: uuid */
             patientId?: string;
+            /** Format: uuid */
+            encounterId?: string;
             purpose?: string;
+            consentType?: string;
+            /** Format: uuid */
+            templateId?: string;
+            language?: string;
             scope?: string;
             signatureData?: string;
             signedByName?: string;
+            signatureMethod?: string;
+            witnessName?: string;
+            witnessRelation?: string;
             /** Format: date-time */
             expiresAt?: string;
             channelOptIns?: components["schemas"]["ChannelOptInDto"][];
@@ -22405,9 +34950,75 @@ export interface components {
             /** Format: date-time */
             withdrawnAt?: string;
             channelOptIns: components["schemas"]["ChannelOptInDto"][];
+            /** Format: uuid */
+            encounterId?: string;
+            consentType?: string;
+            /** Format: uuid */
+            templateId?: string;
+            /** Format: int32 */
+            templateVersion?: number;
+            language: string;
+            witnessName?: string;
+            witnessRelation?: string;
+            /** Format: date-time */
+            witnessSignedAt?: string;
+            /** Format: date-time */
+            revokedAt?: string;
+            revocationReason?: string;
+            signatureMethod?: string;
+        };
+        ConsentWitnessDto: {
+            witnessName?: string;
+            witnessRelation?: string;
         };
         ConsentWithdrawDto: {
             reason?: string;
+        };
+        ConsentSignDto: {
+            signatureData?: string;
+            signedByName?: string;
+            signatureMethod?: string;
+        };
+        ConsentRevokeDto: {
+            reason?: string;
+        };
+        ConsentTemplateCreateDto: {
+            /** Format: uuid */
+            hospitalId?: string;
+            code?: string;
+            name?: string;
+            consentType?: string;
+            /** Format: int32 */
+            templateVersion?: number;
+            language?: string;
+            title?: string;
+            body?: string;
+            requiresWitness?: boolean;
+            requiresSignature?: boolean;
+        };
+        ApiResponseConsentTemplateView: {
+            data?: components["schemas"]["ConsentTemplateView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ConsentTemplateView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId?: string;
+            code: string;
+            name: string;
+            consentType: string;
+            /** Format: int32 */
+            templateVersion: number;
+            language: string;
+            title: string;
+            body: string;
+            requiresWitness: boolean;
+            requiresSignature: boolean;
+            active: boolean;
         };
         ChannelCreateDto: {
             name?: string;
@@ -22506,6 +35117,253 @@ export interface components {
             notificationsEnabled: boolean;
             displayName?: string;
         };
+        ProblemCreateDto: {
+            code?: string;
+            system?: string;
+            description: string;
+            /** Format: date */
+            onsetDate?: string;
+            priority?: string;
+            notes?: string;
+            /** Format: uuid */
+            encounterId?: string;
+        };
+        ApiResponseProblemView: {
+            data?: components["schemas"]["ProblemView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ProblemView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId?: string;
+            /** Format: uuid */
+            patientId: string;
+            /** Format: uuid */
+            encounterId?: string;
+            code?: string;
+            system: string;
+            description: string;
+            /** Format: date */
+            onsetDate?: string;
+            status: string;
+            priority: string;
+            notes?: string;
+            /** Format: date-time */
+            resolvedAt?: string;
+            /** Format: date-time */
+            recordedAt?: string;
+        };
+        HistoryEntryCreateDto: {
+            historyType: string;
+            category?: string;
+            description: string;
+            /** Format: date */
+            onsetDate?: string;
+            status?: string;
+            notes?: string;
+        };
+        ApiResponseHistoryEntryView: {
+            data?: components["schemas"]["HistoryEntryView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        HistoryEntryView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            patientId: string;
+            historyType: string;
+            category?: string;
+            description: string;
+            /** Format: date */
+            onsetDate?: string;
+            status: string;
+            notes?: string;
+            source: string;
+            /** Format: date-time */
+            recordedAt?: string;
+        };
+        OrderSetItemDto: {
+            orderType: string;
+            orderCode?: string;
+            orderName: string;
+            priority?: string;
+            instructions?: string;
+        };
+        PathwayCreateDto: {
+            code: string;
+            name: string;
+            description?: string;
+            conditionName?: string;
+            steps: components["schemas"]["OrderSetItemDto"][];
+        };
+        ApiResponsePathwayView: {
+            data?: components["schemas"]["PathwayView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        PathwayView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId?: string;
+            code: string;
+            name: string;
+            description?: string;
+            conditionName?: string;
+            steps: components["schemas"]["OrderSetItemDto"][];
+            isActive: boolean;
+        };
+        ApplyTemplateDto: {
+            /** Format: uuid */
+            encounterId: string;
+            patientMrn?: string;
+        };
+        ApiResponseListOrderView: {
+            data?: components["schemas"]["OrderView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        OrderSetCreateDto: {
+            code: string;
+            name: string;
+            description?: string;
+            category?: string;
+            items: components["schemas"]["OrderSetItemDto"][];
+        };
+        ApiResponseOrderSetView: {
+            data?: components["schemas"]["OrderSetView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        OrderSetItemView: {
+            /** Format: uuid */
+            id?: string;
+            orderType: string;
+            orderCode?: string;
+            orderName: string;
+            defaultPriority: string;
+            defaultInstructions?: string;
+            /** Format: int32 */
+            sortOrder: number;
+        };
+        OrderSetView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId?: string;
+            code: string;
+            name: string;
+            description?: string;
+            category?: string;
+            isActive: boolean;
+            items: components["schemas"]["OrderSetItemView"][];
+        };
+        CriticalResultActionDto: {
+            notifiedTo?: string;
+            channel?: string;
+            notes?: string;
+            /** Format: int32 */
+            level?: number;
+        };
+        ApiResponseCriticalResultWorkflowView: {
+            data?: components["schemas"]["CriticalResultWorkflowView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        CriticalResultEscalationView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            criticalResultId: string;
+            /** Format: uuid */
+            patientId: string;
+            /** Format: int32 */
+            level: number;
+            action: string;
+            notifiedTo?: string;
+            channel?: string;
+            notes?: string;
+            /** Format: uuid */
+            actorId?: string;
+            /** Format: date-time */
+            occurredAt?: string;
+        };
+        CriticalResultWorkflowView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId: string;
+            /** Format: uuid */
+            patientId: string;
+            /** Format: uuid */
+            labOrderId: string;
+            /** Format: uuid */
+            labTestRequestId: string;
+            testCode: string;
+            testName: string;
+            resultValue?: string;
+            criticality: string;
+            status: string;
+            /** Format: int32 */
+            escalatedLevel: number;
+            /** Format: int32 */
+            slaMinutes: number;
+            /** Format: uuid */
+            ackedBy?: string;
+            /** Format: date-time */
+            ackedAt?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            escalations: components["schemas"]["CriticalResultEscalationView"][];
+        };
+        ApiResponseClinicalAuditView: {
+            data?: components["schemas"]["ClinicalAuditView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ClinicalAuditView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId?: string;
+            /** Format: uuid */
+            patientId?: string;
+            /** Format: uuid */
+            encounterId?: string;
+            reviewType: string;
+            title: string;
+            criteria?: string;
+            findings?: string;
+            recommendations?: string;
+            /** Format: int32 */
+            score?: number;
+            outcome: string;
+            /** Format: uuid */
+            reviewerId?: string;
+            /** Format: date-time */
+            reviewedAt?: string;
+            /** Format: date */
+            dueDate?: string;
+            /** Format: date-time */
+            createdAt?: string;
+        };
         ApiResponseClaimView: {
             data?: components["schemas"]["ClaimView"];
             success: boolean;
@@ -22552,6 +35410,27 @@ export interface components {
             denialCode?: string;
             denialReason?: string;
             settledAmount?: number;
+        };
+        ApiResponseClaimScrubRunView: {
+            data?: components["schemas"]["ClaimScrubRunView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ClaimScrubRunView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            claimId: string;
+            status: string;
+            /** Format: int32 */
+            score: number;
+            issues: components["schemas"]["JsonNode"];
+            /** Format: uuid */
+            scrubbedBy?: string;
+            /** Format: date-time */
+            scrubbedAt: string;
         };
         ClaimAppealRequest: {
             note?: string;
@@ -22696,16 +35575,6 @@ export interface components {
             /** Format: date-time */
             resolvedAt?: string;
         };
-        ReservationCreateDto: {
-            /** Format: uuid */
-            hospitalId?: string;
-            /** Format: uuid */
-            patientId?: string;
-            /** Format: uuid */
-            unitId?: string;
-            /** Format: uuid */
-            reservedFor?: string;
-        };
         ApiResponseReservationView: {
             data?: components["schemas"]["ReservationView"];
             success: boolean;
@@ -22733,6 +35602,56 @@ export interface components {
             releasedAt?: string;
             /** Format: uuid */
             releasedBy?: string;
+        };
+        HemovigilanceCreateDto: {
+            /** Format: uuid */
+            hospitalId?: string;
+            /** Format: uuid */
+            reactionId?: string;
+            /** Format: date */
+            reportDate?: string;
+            reporterName?: string;
+            imputability?: string;
+            severityGrade?: string;
+            outcome?: string;
+            investigationSummary?: string;
+            bloodBankComment?: string;
+            reportedToAuthority?: boolean;
+            authorityRef?: string;
+        };
+        ApiResponseHemovigilanceView: {
+            data?: components["schemas"]["HemovigilanceView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        HemovigilanceView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId?: string;
+            /** Format: uuid */
+            reactionId?: string;
+            /** Format: uuid */
+            transfusionRecordId?: string;
+            /** Format: uuid */
+            patientId?: string;
+            /** Format: date */
+            reportDate?: string;
+            reporterName?: string;
+            imputability?: string;
+            severityGrade?: string;
+            outcome?: string;
+            investigationSummary?: string;
+            bloodBankComment?: string;
+            reportedToAuthority: boolean;
+            authorityRef?: string;
+            status: string;
+            /** Format: date-time */
+            closedAt?: string;
+            /** Format: uuid */
+            recordedBy?: string;
         };
         GroupingCreateDto: {
             /** Format: uuid */
@@ -22807,10 +35726,111 @@ export interface components {
             /** Format: date-time */
             deferredUntil?: string;
         };
+        DonorScreeningCreateDto: {
+            /** Format: date */
+            screeningDate?: string;
+            /** Format: double */
+            hemoglobin?: number;
+            /** Format: double */
+            weightKg?: number;
+            /** Format: int32 */
+            bpSystolic?: number;
+            /** Format: int32 */
+            bpDiastolic?: number;
+            /** Format: int32 */
+            pulse?: number;
+            /** Format: double */
+            temperatureC?: number;
+            questionnaireClear?: boolean;
+            eligible?: boolean;
+            deferralReason?: string;
+            notes?: string;
+        };
+        ApiResponseDonorScreeningView: {
+            data?: components["schemas"]["DonorScreeningView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        DonorScreeningView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId?: string;
+            /** Format: uuid */
+            donorId?: string;
+            /** Format: date */
+            screeningDate?: string;
+            /** Format: double */
+            hemoglobin?: number;
+            /** Format: double */
+            weightKg?: number;
+            /** Format: int32 */
+            bpSystolic?: number;
+            /** Format: int32 */
+            bpDiastolic?: number;
+            /** Format: int32 */
+            pulse?: number;
+            /** Format: double */
+            temperatureC?: number;
+            questionnaireClear: boolean;
+            eligible: boolean;
+            deferralReason?: string;
+            /** Format: uuid */
+            screenedBy?: string;
+            notes?: string;
+        };
         DonorDeferralDto: {
             reason: string;
             /** Format: date-time */
             until?: string;
+        };
+        DonorCampCreateDto: {
+            /** Format: uuid */
+            hospitalId?: string;
+            campCode?: string;
+            name?: string;
+            location?: string;
+            /** Format: date */
+            campDate?: string;
+            startTime?: string;
+            endTime?: string;
+            organizer?: string;
+            contactPerson?: string;
+            contactPhone?: string;
+            /** Format: int32 */
+            targetUnits?: number;
+            notes?: string;
+        };
+        ApiResponseDonorCampView: {
+            data?: components["schemas"]["DonorCampView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        DonorCampView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId?: string;
+            campCode: string;
+            name: string;
+            location?: string;
+            /** Format: date */
+            campDate?: string;
+            startTime?: string;
+            endTime?: string;
+            organizer?: string;
+            contactPerson?: string;
+            contactPhone?: string;
+            /** Format: int32 */
+            targetUnits?: number;
+            /** Format: int32 */
+            collectedUnits: number;
+            status: string;
+            notes?: string;
         };
         CrossmatchCreateDto: {
             /** Format: uuid */
@@ -22847,6 +35867,78 @@ export interface components {
             /** Format: date-time */
             performedAt?: string;
         };
+        SeparationCreateDto: {
+            /** Format: uuid */
+            hospitalId?: string;
+            /** Format: uuid */
+            parentUnitId?: string;
+            method?: string;
+            notes?: string;
+        };
+        ApiResponseSeparationView: {
+            data?: components["schemas"]["SeparationView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        SeparationView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId?: string;
+            /** Format: uuid */
+            parentUnitId?: string;
+            /** Format: date-time */
+            separatedAt?: string;
+            method?: string;
+            /** Format: uuid */
+            prbcUnitId?: string;
+            /** Format: uuid */
+            ffpUnitId?: string;
+            /** Format: uuid */
+            plateletUnitId?: string;
+            /** Format: uuid */
+            cryoUnitId?: string;
+            notes?: string;
+            /** Format: uuid */
+            performedBy?: string;
+        };
+        AntibodyScreenCreateDto: {
+            /** Format: uuid */
+            hospitalId?: string;
+            /** Format: uuid */
+            patientId?: string;
+            /** Format: date */
+            screenDate?: string;
+            result?: string;
+            antibodyIdentified?: string;
+            autocontrol?: string;
+            notes?: string;
+        };
+        AntibodyScreenView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId?: string;
+            /** Format: uuid */
+            patientId?: string;
+            /** Format: date */
+            screenDate?: string;
+            result: string;
+            antibodyIdentified?: string;
+            autocontrol?: string;
+            notes?: string;
+            /** Format: uuid */
+            performedBy?: string;
+        };
+        ApiResponseAntibodyScreenView: {
+            data?: components["schemas"]["AntibodyScreenView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
         TaxProfileDto: {
             /** Format: uuid */
             id?: string;
@@ -22864,6 +35956,37 @@ export interface components {
             meta: {
                 [key: string]: unknown;
             };
+        };
+        RefundApprovalRuleRequest: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId?: string;
+            minAmountInr: number;
+            maxAmountInr?: number;
+            requiredPermission: string;
+            /** Format: int32 */
+            level: number;
+            isActive: boolean;
+        };
+        ApiResponseRefundApprovalRuleView: {
+            data?: components["schemas"]["RefundApprovalRuleView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        RefundApprovalRuleView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId: string;
+            minAmountInr: number;
+            maxAmountInr?: number;
+            requiredPermission: string;
+            /** Format: int32 */
+            level: number;
+            isActive: boolean;
         };
         ReconRequestDto: {
             /** Format: uuid */
@@ -22896,6 +36019,14 @@ export interface components {
             recordedTotalInr: number;
             varianceInr: number;
             status: string;
+            resolutionNote?: string;
+            /** Format: date-time */
+            resolvedAt?: string;
+            /** Format: uuid */
+            resolvedBy?: string;
+        };
+        ReconResolveRequest: {
+            resolutionNote: string;
         };
         RateCardDto: {
             /** Format: uuid */
@@ -22913,6 +36044,80 @@ export interface components {
             meta: {
                 [key: string]: unknown;
             };
+        };
+        PriceListRequest: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId?: string;
+            /** Format: uuid */
+            payerId?: string;
+            payerClass?: string;
+            scheme?: string;
+            name: string;
+            /** Format: date */
+            effectiveFrom?: string;
+            /** Format: date */
+            effectiveTo?: string;
+            isActive: boolean;
+        };
+        ApiResponsePriceListView: {
+            data?: components["schemas"]["PriceListView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        PriceListView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId: string;
+            /** Format: uuid */
+            payerId?: string;
+            payerClass?: string;
+            scheme?: string;
+            name: string;
+            /** Format: date */
+            effectiveFrom?: string;
+            /** Format: date */
+            effectiveTo?: string;
+            isActive: boolean;
+        };
+        PriceListItemRequest: {
+            code: string;
+            name: string;
+            category?: string;
+            procedureCode?: string;
+            /** Format: uuid */
+            packageId?: string;
+            priceInr: number;
+            hsnSac?: string;
+            taxCategory?: string;
+            isActive: boolean;
+        };
+        ApiResponsePriceListItemView: {
+            data?: components["schemas"]["PriceListItemView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        PriceListItemView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            priceListId: string;
+            code: string;
+            name: string;
+            category?: string;
+            procedureCode?: string;
+            /** Format: uuid */
+            packageId?: string;
+            priceInr: number;
+            hsnSac?: string;
+            taxCategory: string;
+            isActive: boolean;
         };
         RefundRequestDto: {
             amountInr: number;
@@ -22941,36 +36146,6 @@ export interface components {
             issuedBy?: string;
             /** Format: date-time */
             issuedAt: string;
-        };
-        PackageDto: {
-            /** Format: uuid */
-            id?: string;
-            /** Format: uuid */
-            hospitalId?: string;
-            code: string;
-            name: string;
-            scheme?: string;
-            isActive: boolean;
-            versions: components["schemas"]["PackageVersionDto"][];
-        };
-        PackageVersionDto: {
-            /** Format: uuid */
-            id?: string;
-            /** Format: uuid */
-            packageId: string;
-            /** Format: int32 */
-            packageVersion: number;
-            priceInr: number;
-            /** Format: date */
-            effectiveFrom?: string;
-            isActive: boolean;
-        };
-        ApiResponsePackageDto: {
-            data?: components["schemas"]["PackageDto"];
-            success: boolean;
-            meta: {
-                [key: string]: unknown;
-            };
         };
         PackageVersionRequestDto: {
             /** Format: int32 */
@@ -23089,6 +36264,40 @@ export interface components {
             taxInr: number;
             isExempt: boolean;
         };
+        SplitAllocationRequest: {
+            payerType: string;
+            payerName?: string;
+            /** Format: uuid */
+            payerId?: string;
+            amountInr?: number;
+            percentage?: number;
+            note?: string;
+        };
+        SplitBillRequest: {
+            allocations: components["schemas"]["SplitAllocationRequest"][];
+            replace: boolean;
+        };
+        ApiResponseListSplitBillAllocationView: {
+            data?: components["schemas"]["SplitBillAllocationView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        SplitBillAllocationView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            invoiceId: string;
+            payerType: string;
+            payerName?: string;
+            /** Format: uuid */
+            payerId?: string;
+            amountInr: number;
+            percentage?: number;
+            status: string;
+            note?: string;
+        };
         PaymentCreateDto: {
             method?: string;
             amountInr?: number;
@@ -23100,6 +36309,36 @@ export interface components {
             meta: {
                 [key: string]: unknown;
             };
+        };
+        ApiResponseFinalBillAuditView: {
+            data?: components["schemas"]["FinalBillAuditView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        FinalBillAuditView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            invoiceId: string;
+            status: string;
+            /** Format: int32 */
+            score: number;
+            findings: components["schemas"]["JsonNode"];
+            checklist: components["schemas"]["JsonNode"];
+            /** Format: uuid */
+            auditedBy?: string;
+            /** Format: date-time */
+            auditedAt: string;
+            /** Format: uuid */
+            approvedBy?: string;
+            /** Format: date-time */
+            approvedAt?: string;
+            note?: string;
+        };
+        FinalAuditApproveRequest: {
+            note?: string;
         };
         EInvoiceSendRequest: {
             mode?: string;
@@ -23139,6 +36378,60 @@ export interface components {
         };
         CancelInvoiceDto: {
             reason?: string;
+        };
+        EWayBillRequest: {
+            /** Format: uuid */
+            hospitalId?: string;
+            /** Format: uuid */
+            invoiceId: string;
+            transporterName?: string;
+            transporterGstin?: string;
+            vehicleNo?: string;
+            /** Format: int32 */
+            distanceKm?: number;
+            supplyType?: string;
+            ewayBillNo?: string;
+            /** Format: date */
+            documentDate?: string;
+        };
+        ApiResponseEWayBillView: {
+            data?: components["schemas"]["EWayBillView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        EWayBillView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId: string;
+            /** Format: uuid */
+            invoiceId: string;
+            ewayBillNo?: string;
+            transporterName?: string;
+            transporterGstin?: string;
+            vehicleNo?: string;
+            /** Format: int32 */
+            distanceKm?: number;
+            supplyType: string;
+            documentNo: string;
+            /** Format: date */
+            documentDate: string;
+            taxableValueInr: number;
+            totalValueInr: number;
+            status: string;
+            /** Format: date-time */
+            validUntil?: string;
+            payload?: components["schemas"]["JsonNode"];
+            /** Format: date-time */
+            generatedAt: string;
+            /** Format: date-time */
+            cancelledAt?: string;
+            cancelReason?: string;
+        };
+        EWayBillCancelRequest: {
+            reason: string;
         };
         EstimateItemDto: {
             code: string;
@@ -23182,6 +36475,88 @@ export interface components {
             /** Format: date-time */
             createdAt?: string;
         };
+        DoctorShareRuleRequest: {
+            /** Format: uuid */
+            doctorId: string;
+            doctorName?: string;
+            serviceCode?: string;
+            category?: string;
+            sharePct: number;
+            tdsPct: number;
+            isActive: boolean;
+        };
+        ApiResponseDoctorShareRuleView: {
+            data?: components["schemas"]["DoctorShareRuleView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        DoctorShareRuleView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId: string;
+            /** Format: uuid */
+            doctorId: string;
+            doctorName?: string;
+            serviceCode?: string;
+            category?: string;
+            sharePct: number;
+            tdsPct: number;
+            isActive: boolean;
+        };
+        DoctorPayoutRequest: {
+            /** Format: uuid */
+            doctorId: string;
+            doctorName?: string;
+            period?: string;
+            /** Format: uuid */
+            invoiceId?: string;
+            /** Format: uuid */
+            chargeId?: string;
+            serviceCode?: string;
+            category?: string;
+            grossAmountInr: number;
+            sharePct?: number;
+            tdsPct?: number;
+            note?: string;
+        };
+        ApiResponseDoctorPayoutView: {
+            data?: components["schemas"]["DoctorPayoutView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        DoctorPayoutView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId: string;
+            /** Format: uuid */
+            doctorId: string;
+            doctorName: string;
+            period?: string;
+            /** Format: uuid */
+            invoiceId?: string;
+            /** Format: uuid */
+            chargeId?: string;
+            grossAmountInr: number;
+            sharePct: number;
+            shareAmountInr: number;
+            tdsPct: number;
+            tdsAmountInr: number;
+            netPayoutInr: number;
+            status: string;
+            /** Format: uuid */
+            approvedBy?: string;
+            /** Format: date-time */
+            approvedAt?: string;
+            /** Format: date-time */
+            paidAt?: string;
+            note?: string;
+        };
         DepositRequestDto: {
             /** Format: uuid */
             patientId: string;
@@ -23218,9 +36593,36 @@ export interface components {
             /** Format: date-time */
             appliedAt?: string;
         };
+        DepositRefundRequest: {
+            reason?: string;
+        };
         DepositApplyDto: {
             /** Format: uuid */
             invoiceId: string;
+        };
+        HsnSacRequest: {
+            code: string;
+            description: string;
+            codeType: string;
+            gstRatePct: number;
+            isExempt: boolean;
+        };
+        ApiResponseHsnSacView: {
+            data?: components["schemas"]["HsnSacView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        HsnSacView: {
+            /** Format: uuid */
+            id?: string;
+            code: string;
+            description: string;
+            codeType: string;
+            gstRatePct: number;
+            isExempt: boolean;
+            isActive: boolean;
         };
         PostChargeDto: {
             /** Format: uuid */
@@ -23323,6 +36725,57 @@ export interface components {
         CashupCloseDto: {
             countedCashInr: number;
             note?: string;
+        };
+        CashierHandoverRequest: {
+            /** Format: uuid */
+            hospitalId?: string;
+            /** Format: uuid */
+            cashupId?: string;
+            /** Format: uuid */
+            toCashierId: string;
+            cashHandedInr: number;
+            denominations?: {
+                [key: string]: unknown;
+            };
+            note?: string;
+        };
+        ApiResponseCashierHandoverView: {
+            data?: components["schemas"]["CashierHandoverView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        CashierHandoverView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            hospitalId: string;
+            /** Format: uuid */
+            cashupId?: string;
+            /** Format: uuid */
+            fromCashierId: string;
+            /** Format: uuid */
+            toCashierId: string;
+            cashHandedInr: number;
+            denominations?: components["schemas"]["JsonNode"];
+            status: string;
+            /** Format: date-time */
+            handedAt: string;
+            /** Format: date-time */
+            acknowledgedAt?: string;
+            note?: string;
+        };
+        CashierHandoverAckRequest: {
+            status: string;
+            note?: string;
+        };
+        RunNowRequest: {
+            exportType: string;
+            period?: string;
+        };
+        GenerateBoardPackRequest: {
+            period: string;
         };
         ApiResponseBedBoardRowView: {
             data?: components["schemas"]["BedBoardRowView"];
@@ -23890,6 +37343,10 @@ export interface components {
             };
             blockers: components["schemas"]["BlockerFinding"][];
         };
+        BedForecastRequest: {
+            /** Format: int32 */
+            horizonHours: number;
+        };
         AiModelCreateRequest: {
             name: string;
             provider: string;
@@ -23902,6 +37359,40 @@ export interface components {
             maxTokens?: number;
             isDefault: boolean;
             costPer1kTokens?: number;
+        };
+        ConnectorFinding: {
+            summary: string;
+            confidence?: number;
+            critical: boolean;
+        };
+        ImagingConnectorCallback: {
+            status: string;
+            detail?: string;
+            findings: components["schemas"]["ConnectorFinding"][];
+        };
+        RedactRequest: {
+            text: string;
+        };
+        KillSwitchRequest: {
+            engaged: boolean;
+            reason?: string;
+        };
+        ApiResponseKillSwitchView: {
+            data?: components["schemas"]["KillSwitchView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        KillSwitchView: {
+            /** Format: uuid */
+            hospitalId: string;
+            engaged: boolean;
+            reason?: string;
+            /** Format: uuid */
+            engagedBy?: string;
+            /** Format: date-time */
+            engagedAt?: string;
         };
         AiIncidentRequest: {
             capability: string;
@@ -23962,6 +37453,14 @@ export interface components {
             notes?: string;
             /** Format: date-time */
             recordedAt: string;
+        };
+        ClinicalValidationInput: {
+            modelKey: string;
+            version: string;
+            deviceClass: string;
+            cdscoRegistrationNo?: string;
+            intendedUse: string;
+            validationSummary?: string;
         };
         EvalCaseDto: {
             input: string;
@@ -24089,6 +37588,11 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        CodingAssistRequest: {
+            /** Format: uuid */
+            encounterId?: string;
+            clinicalText?: string;
+        };
         AiChatMessageDto: {
             role: string;
             content: string;
@@ -24119,6 +37623,17 @@ export interface components {
             meta: {
                 [key: string]: unknown;
             };
+        };
+        HitlApprovalInput: {
+            subjectType: string;
+            subjectRef: string;
+            summary: string;
+            riskClass: string;
+            /** Format: date-time */
+            expiresAt?: string;
+        };
+        ApprovalDecisionRequest: {
+            reason?: string;
         };
         AiAgentCreateRequest: {
             code: string;
@@ -24632,6 +38147,34 @@ export interface components {
             /** Format: uuid */
             servedBy?: string;
         };
+        RegulatoryPackUpdateDto: {
+            status?: string;
+            referenceNo?: string;
+            notes?: string;
+        };
+        MockAuditUpdateDto: {
+            title?: string;
+            /** Format: date */
+            scheduledOn?: string;
+            status?: string;
+            findings?: string;
+        };
+        MockAuditItemUpdateDto: {
+            compliant?: boolean;
+            /** Format: int32 */
+            score?: number;
+            finding?: string;
+            action?: string;
+        };
+        ClinicalAuditUpdateDto: {
+            status?: string;
+            findings?: string;
+            recommendations?: string;
+            /** Format: int32 */
+            casesReviewed?: number;
+            /** Format: int32 */
+            casesCompliant?: number;
+        };
         MeetingUpdateDto: {
             title?: string;
             committee?: string;
@@ -24666,6 +38209,13 @@ export interface components {
             dueOn?: string;
             status?: string;
         };
+        CapaActionUpdateDto: {
+            status?: string;
+            owner?: string;
+            /** Format: date */
+            dueOn?: string;
+            description?: string;
+        };
         AuditUpdateDto: {
             title?: string;
             /** Format: date */
@@ -24678,8 +38228,35 @@ export interface components {
             finding?: string;
             action?: string;
         };
+        ChecklistUpdateRequest: {
+            status?: string;
+            notes?: string;
+            owner?: string;
+            /** Format: date */
+            dueDate?: string;
+        };
+        ListingVersionStatusRequest: {
+            status: string;
+        };
+        SupportTicketUpdateRequest: {
+            status?: string;
+            /** Format: uuid */
+            assignedTo?: string;
+            resolution?: string;
+        };
+        BillingStatusRequest: {
+            status: string;
+            invoiceRef?: string;
+        };
         PaediatricAdmissionStatusDto: {
             status?: string;
+        };
+        TumourBoardUpdateDto: {
+            recommendation?: string;
+            decision?: string;
+            attendees?: string;
+            status?: string;
+            notes?: string;
         };
         ChemoOrderStatusDto: {
             status?: string;
@@ -24728,6 +38305,19 @@ export interface components {
             resourceType?: string;
             resourceLabel?: string;
         };
+        ClinicalTrialStatusDto: {
+            status?: string;
+        };
+        TrainingItemUpdateDto: {
+            status?: string;
+        };
+        CutoverItemUpdateDto: {
+            status?: string;
+            owner?: string;
+            /** Format: date-time */
+            dueAt?: string;
+            notes?: string;
+        };
         MarStatusDto: {
             status?: string;
             omittedReason?: string;
@@ -24735,14 +38325,37 @@ export interface components {
         NursingCarePlanStatusDto: {
             status?: string;
         };
+        DeteriorationBundleStatusDto: {
+            status: string;
+            checklist?: string[];
+            notes?: string;
+        };
         NicuStatusDto: {
             status?: string;
+        };
+        NewbornLinkDto: {
+            /** Format: uuid */
+            babyPatientId?: string;
         };
         LabourStatusDto: {
             status?: string;
         };
         CatalogActiveDto: {
             isActive?: boolean;
+        };
+        StewardshipReviewDto: {
+            approvalStatus?: string;
+            deEscalation?: string;
+            cultureResult?: string;
+            reviewNotes?: string;
+            /** Format: date */
+            actualEndDate?: string;
+            status?: string;
+        };
+        IsolationEndDto: {
+            /** Format: date */
+            endDate?: string;
+            notes?: string;
         };
         ProfileCredentialsDto: {
             registrationNumber?: string;
@@ -24759,6 +38372,12 @@ export interface components {
         InfusionStatusDto: {
             status?: string;
         };
+        CodeTeamEventResolveDto: {
+            outcome?: string;
+            notes?: string;
+            /** Format: date-time */
+            respondedAt?: string;
+        };
         CriticalAlertStatusDto: {
             status?: string;
         };
@@ -24771,6 +38390,44 @@ export interface components {
         ReferralStatusDto: {
             status: string;
         };
+        TransferStatusDto: {
+            status?: string;
+            notes?: string;
+        };
+        SharedServiceUpdateDto: {
+            name?: string;
+            serviceType?: string;
+            /** Format: uuid */
+            leadHospitalId?: string;
+            /** Format: int32 */
+            slaHours?: number;
+            description?: string;
+            status?: string;
+        };
+        CredentialUpdateDto: {
+            status?: string;
+            /** Format: date */
+            expiresOn?: string;
+            privileges?: string;
+            notes?: string;
+            verify?: boolean;
+        };
+        VisitorPassRevokeDto: {
+            reason?: string;
+        };
+        DocumentOcrUpdateDto: {
+            ocrStatus?: string;
+            ocrText?: string;
+            ocrConfidence?: number;
+            ocrLanguage?: string;
+        };
+        DocumentCaptureDto: {
+            documentType?: string;
+            captureSource?: string;
+            /** Format: date-time */
+            capturedAt?: string;
+            notes?: string;
+        };
         EmergencyStatusDto: {
             status?: string;
             /** Format: uuid */
@@ -24782,6 +38439,80 @@ export interface components {
             mlcFlag?: boolean;
             mlcNotes?: string;
             policeIntimated?: boolean;
+        };
+        MlcRecordUpdateDto: {
+            mlcNumber?: string;
+            policeStation?: string;
+            firNumber?: string;
+            informedOfficer?: string;
+            informed?: boolean;
+            samplesCollected?: boolean;
+            /** Format: date-time */
+            samplesHandedOverAt?: string;
+            handedOverTo?: string;
+            courtRequisition?: boolean;
+            status?: string;
+            notes?: string;
+        };
+        MassCasualtyUpdateDto: {
+            commandLead?: string;
+            triageZone?: string;
+            /** Format: int32 */
+            totalCasualties?: number;
+            /** Format: int32 */
+            redCount?: number;
+            /** Format: int32 */
+            yellowCount?: number;
+            /** Format: int32 */
+            greenCount?: number;
+            /** Format: int32 */
+            blackCount?: number;
+            /** Format: int32 */
+            bedsRequired?: number;
+            notes?: string;
+        };
+        EmsHandoverStatusDto: {
+            status?: string;
+            /** Format: date-time */
+            handoverAt?: string;
+            notes?: string;
+        };
+        RetentionRuleUpdateDto: {
+            /** Format: int32 */
+            retentionMonths?: number;
+            legalBasis?: string;
+            disposition?: string;
+            active?: boolean;
+            notes?: string;
+        };
+        NoticeUpdateDto: {
+            title?: string;
+            purpose?: string;
+            language?: string;
+            content?: string;
+            status?: string;
+            /** Format: date-time */
+            effectiveFrom?: string;
+        };
+        DpiaUpdateDto: {
+            title?: string;
+            processingPurpose?: string;
+            dataCategories?: string;
+            riskLevel?: string;
+            mitigations?: string;
+            owner?: string;
+            status?: string;
+            /** Format: date */
+            reviewDueOn?: string;
+        };
+        BreachUpdateDto: {
+            status?: string;
+            /** Format: date-time */
+            notifiedAuthorityAt?: string;
+            /** Format: date-time */
+            notifiedPrincipalsAt?: string;
+            remediation?: string;
+            severity?: string;
         };
         DialysisSessionStatusDto: {
             status?: string;
@@ -24808,6 +38539,16 @@ export interface components {
             status?: string;
             notes?: string;
         };
+        ProblemStatusDto: {
+            status: string;
+        };
+        ClinicalAuditCompleteDto: {
+            findings?: string;
+            recommendations?: string;
+            /** Format: int32 */
+            score?: number;
+            outcome?: string;
+        };
         UnitStatusDto: {
             status?: string;
         };
@@ -24817,8 +38558,17 @@ export interface components {
         ReactionResolveDto: {
             resolution?: string;
         };
+        HemovigilanceCloseDto: {
+            bloodBankComment?: string;
+            outcome?: string;
+        };
         DonorStatusDto: {
             status?: string;
+        };
+        DonorCampStatusDto: {
+            status?: string;
+            /** Format: int32 */
+            collectedUnits?: number;
         };
         CrossmatchResultDto: {
             compatibility?: string;
@@ -24834,6 +38584,11 @@ export interface components {
         AiIncidentUpdateRequest: {
             status?: string;
             resolution?: string;
+        };
+        ValidationUpdateRequest: {
+            status: string;
+            reviewerNotes?: string;
+            cdscoRegistrationNo?: string;
         };
         ApiResponseListWorkflowInstanceView: {
             data?: components["schemas"]["WorkflowInstanceView"][];
@@ -24876,6 +38631,13 @@ export interface components {
             /** Format: date-time */
             createdAt?: string;
         };
+        ApiResponseListForecastRunView: {
+            data?: components["schemas"]["ForecastRunView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
         ApiResponseListEsanjeevaniReferralView: {
             data?: components["schemas"]["EsanjeevaniReferralView"][];
             success: boolean;
@@ -24885,6 +38647,15 @@ export interface components {
         };
         ApiResponseListConsultView: {
             data?: components["schemas"]["ConsultView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListMapStringObject: {
+            data?: {
+                [key: string]: unknown;
+            }[];
             success: boolean;
             meta: {
                 [key: string]: unknown;
@@ -25056,15 +38827,6 @@ export interface components {
                 [key: string]: unknown;
             };
         };
-        ApiResponseListMapStringObject: {
-            data?: {
-                [key: string]: unknown;
-            }[];
-            success: boolean;
-            meta: {
-                [key: string]: unknown;
-            };
-        };
         ApiResponseListSlotView: {
             data?: components["schemas"]["SlotView"][];
             success: boolean;
@@ -25105,6 +38867,20 @@ export interface components {
         };
         ApiResponseListScheduleTemplateView: {
             data?: components["schemas"]["ScheduleTemplateView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListOtScheduleView: {
+            data?: components["schemas"]["OtScheduleView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListEquipmentBookingView: {
+            data?: components["schemas"]["EquipmentBookingView"][];
             success: boolean;
             meta: {
                 [key: string]: unknown;
@@ -25185,6 +38961,13 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        ApiResponseListTeleradAssignmentView: {
+            data?: components["schemas"]["TeleradAssignmentView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
         ApiResponseStudyLinkView: {
             data?: components["schemas"]["StudyLinkView"];
             success: boolean;
@@ -25232,6 +39015,39 @@ export interface components {
             clinicalNote?: string;
             /** Format: date-time */
             orderedAt?: string;
+        };
+        ApiResponseListRadiationDoseView: {
+            data?: components["schemas"]["RadiationDoseView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseRadiationDoseSummaryView: {
+            data?: components["schemas"]["RadiationDoseSummaryView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        RadiationDoseSummaryView: {
+            /** Format: uuid */
+            orderId?: string;
+            /** Format: int32 */
+            records: number;
+            /** Format: int32 */
+            totalExposures: number;
+            totalDoseLengthProduct: number;
+            totalDoseAreaProduct: number;
+            totalEffectiveDose: number;
+            maxEffectiveDose: number;
+        };
+        ApiResponseListDicomConfigView: {
+            data?: components["schemas"]["DicomConfigView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
         };
         ApiResponseListCriticalFindingView: {
             data?: components["schemas"]["CriticalFindingView"][];
@@ -25511,6 +39327,343 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        ApiResponseWormCheckView: {
+            data?: components["schemas"]["WormCheckView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        WormCheckView: {
+            /** Format: uuid */
+            hospitalId?: string;
+            /** Format: date-time */
+            checkedAt: string;
+            verdict: string;
+            /** Format: int64 */
+            auditRows: number;
+            /** Format: int64 */
+            chainedRows: number;
+            /** Format: int64 */
+            unchainedRows: number;
+            /** Format: int64 */
+            chainHeads: number;
+            /** Format: date-time */
+            exportCursorLastAt?: string;
+            /** Format: int32 */
+            retentionYears: number;
+            detail: string;
+        };
+        ApiResponseTenantIsolationCheckView: {
+            data?: components["schemas"]["TenantIsolationCheckView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        TenantIsolationCheckItem: {
+            name: string;
+            passed: boolean;
+            detail: string;
+        };
+        TenantIsolationCheckView: {
+            /** Format: uuid */
+            hospitalId?: string;
+            /** Format: date-time */
+            checkedAt: string;
+            verdict: string;
+            checks: components["schemas"]["TenantIsolationCheckItem"][];
+        };
+        ApiResponseListKmsRotationView: {
+            data?: components["schemas"]["KmsRotationView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListBreakGlassView: {
+            data?: components["schemas"]["BreakGlassView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListQueueItemView: {
+            data?: components["schemas"]["QueueItemView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListDrConfigView: {
+            data?: components["schemas"]["DrConfigView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListChecklistView: {
+            data?: components["schemas"]["ChecklistView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListBackupDrillView: {
+            data?: components["schemas"]["BackupDrillView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListUsageMeterView: {
+            data?: components["schemas"]["UsageMeterView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseUsageSummaryView: {
+            data?: components["schemas"]["UsageSummaryView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        UsageSummaryView: {
+            /** Format: uuid */
+            hospitalId: string;
+            metricKey: string;
+            totalQuantity: number;
+            unit: string;
+            /** Format: int32 */
+            entries: number;
+        };
+        ApiResponseListOnboardingView: {
+            data?: components["schemas"]["OnboardingView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListSubscriptionRecordView: {
+            data?: components["schemas"]["SubscriptionRecordView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListFeatureFlagView: {
+            data?: components["schemas"]["FeatureFlagView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseFeatureFlagEvaluateView: {
+            data?: components["schemas"]["FeatureFlagEvaluateView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        FeatureFlagEvaluateView: {
+            flagKey: string;
+            /** Format: uuid */
+            hospitalId?: string;
+            enabled: boolean;
+            /** Format: int32 */
+            rolloutPercent: number;
+            source: string;
+        };
+        ApiResponseListDataRequestView: {
+            data?: components["schemas"]["DataRequestView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListSloView: {
+            data?: components["schemas"]["SloView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListReleaseView: {
+            data?: components["schemas"]["ReleaseView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseMetricsView: {
+            data?: components["schemas"]["MetricsView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        MetricsView: {
+            counters: {
+                [key: string]: number;
+            };
+            gauges: {
+                [key: string]: number;
+            };
+        };
+        ApiResponseHealthMetadataView: {
+            data?: components["schemas"]["HealthMetadataView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        CanaryView: {
+            /** Format: uuid */
+            releaseId?: string;
+            version: string;
+            environment: string;
+            /** Format: int32 */
+            canaryPercent: number;
+            status: string;
+            rollbackVersion?: string;
+            /** Format: date-time */
+            deployedAt: string;
+        };
+        HealthMetadataView: {
+            service: string;
+            version: string;
+            environment: string;
+            deploymentMode: string;
+            status: string;
+            /** Format: date-time */
+            timestamp: string;
+            latestRelease?: components["schemas"]["ReleaseView"];
+            canary?: components["schemas"]["CanaryView"];
+        };
+        ApiResponseListErrorEventView: {
+            data?: components["schemas"]["ErrorEventView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListAlertRuleView: {
+            data?: components["schemas"]["AlertRuleView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListListingVersionView: {
+            data?: components["schemas"]["ListingVersionView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListApiVersionView: {
+            data?: components["schemas"]["ApiVersionView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListDevApiKeyView: {
+            data?: components["schemas"]["DevApiKeyView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiDocsMetadataView: {
+            service: string;
+            version: string;
+            openapiUrl: string;
+            swaggerUrl: string;
+            fhirBase: string;
+            currentVersion?: string;
+            supportedVersions: components["schemas"]["ApiVersionView"][];
+            rateLimitPolicy: string;
+            authMethods: string[];
+            scopes: string[];
+            documents: string[];
+        };
+        ApiResponseApiDocsMetadataView: {
+            data?: components["schemas"]["ApiDocsMetadataView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListSupportTicketView: {
+            data?: components["schemas"]["SupportTicketView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListSandboxConfigView: {
+            data?: components["schemas"]["SandboxConfigView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListPartnerView: {
+            data?: components["schemas"]["PartnerView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListMarketplaceBillingView: {
+            data?: components["schemas"]["MarketplaceBillingView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListRunbookView: {
+            data?: components["schemas"]["RunbookView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListCostRecordView: {
+            data?: components["schemas"]["CostRecordView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseCostSummaryView: {
+            data?: components["schemas"]["CostSummaryView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        CostSummaryView: {
+            /** Format: uuid */
+            hospitalId?: string;
+            totalAmount: number;
+            currency: string;
+            byCategory: {
+                [key: string]: number;
+            };
+            /** Format: int32 */
+            records: number;
+        };
+        ApiResponseListSubstitutionRuleView: {
+            data?: components["schemas"]["SubstitutionRuleView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
         ApiResponseListPharmacyStockView: {
             data?: components["schemas"]["PharmacyStockView"][];
             success: boolean;
@@ -25561,8 +39714,29 @@ export interface components {
             expired: components["schemas"]["PharmacyStockView"][];
             nearExpiry: components["schemas"]["PharmacyStockView"][];
         };
-        ApiResponseListOrderView: {
-            data?: components["schemas"]["OrderView"][];
+        ApiResponseListPrescriptionAuditView: {
+            data?: components["schemas"]["PrescriptionAuditView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListNdpsRegisterView: {
+            data?: components["schemas"]["NdpsRegisterView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListIvAdmixtureView: {
+            data?: components["schemas"]["IvAdmixtureView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListIpdMedicationOrderView: {
+            data?: components["schemas"]["IpdMedicationOrderView"][];
             success: boolean;
             meta: {
                 [key: string]: unknown;
@@ -25653,6 +39827,20 @@ export interface components {
             /** Format: uuid */
             patientId?: string;
         };
+        ApiResponseListColdChainView: {
+            data?: components["schemas"]["ColdChainView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListAutoReorderRuleView: {
+            data?: components["schemas"]["AutoReorderRuleView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
         ApiResponseListAuthorizerView: {
             data?: components["schemas"]["AuthorizerView"][];
             success: boolean;
@@ -25665,6 +39853,104 @@ export interface components {
             id: string;
             displayName: string;
             email: string;
+        };
+        ApiResponseListVendorPerformanceAnalyticsView: {
+            data?: components["schemas"]["VendorPerformanceAnalyticsView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        VendorPerformanceAnalyticsView: {
+            /** Format: uuid */
+            vendorId?: string;
+            vendorName: string;
+            /** Format: int32 */
+            orders: number;
+            /** Format: int32 */
+            received: number;
+            totalSpend: number;
+            /** Format: double */
+            avgLeadDays?: number;
+            /** Format: int32 */
+            invoiceCount: number;
+            /** Format: int32 */
+            mismatchedInvoices: number;
+            /** Format: double */
+            avgScorecardScore?: number;
+            grade: string;
+        };
+        ApiResponseExpiryRiskSummaryView: {
+            data?: components["schemas"]["ExpiryRiskSummaryView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ExpiryRiskRowView: {
+            /** Format: uuid */
+            stockId?: string;
+            drugName: string;
+            batchNumber?: string;
+            /** Format: date */
+            expiryDate?: string;
+            /** Format: int32 */
+            quantityOnHand: number;
+            unitPrice: number;
+            valueAtRisk: number;
+            /** Format: int64 */
+            daysToExpiry?: number;
+            risk: string;
+        };
+        ExpiryRiskSummaryView: {
+            /** Format: int32 */
+            expiredCount: number;
+            /** Format: int32 */
+            nearExpiryCount: number;
+            totalValueAtRisk: number;
+            rows: components["schemas"]["ExpiryRiskRowView"][];
+        };
+        ApiResponseListConsumptionRowView: {
+            data?: components["schemas"]["ConsumptionRowView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ConsumptionRowView: {
+            drugName: string;
+            period: string;
+            /** Format: int32 */
+            quantity: number;
+            /** Format: int32 */
+            dispensedCount: number;
+            totalValue: number;
+        };
+        ApiResponseListAutoReorderSuggestionView: {
+            data?: components["schemas"]["AutoReorderSuggestionView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        AutoReorderSuggestionView: {
+            /** Format: uuid */
+            stockId?: string;
+            /** Format: uuid */
+            drugId?: string;
+            drugName: string;
+            /** Format: int32 */
+            quantityOnHand: number;
+            /** Format: int32 */
+            reorderLevel: number;
+            /** Format: int32 */
+            thresholdQty: number;
+            /** Format: int32 */
+            suggestedQty: number;
+            estimatedCost: number;
+            urgency: string;
+            /** Format: date */
+            expiryDate?: string;
         };
         ApiResponseListPatientSummaryDto: {
             data?: components["schemas"]["PatientSummaryDto"][];
@@ -25908,6 +40194,20 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        ApiResponseListTenderView: {
+            data?: components["schemas"]["TenderView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListTenderBidView: {
+            data?: components["schemas"]["TenderBidView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
         ApiResponseListStockView: {
             data?: components["schemas"]["StockView"][];
             success: boolean;
@@ -25923,6 +40223,27 @@ export interface components {
             /** Format: int32 */
             reorderLevel: number;
         };
+        ApiResponseListStockTransferView: {
+            data?: components["schemas"]["StockTransferView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListStockTagView: {
+            data?: components["schemas"]["StockTagView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListVendorScorecardView: {
+            data?: components["schemas"]["VendorScorecardView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
         ApiResponseListRequisitionView: {
             data?: components["schemas"]["RequisitionView"][];
             success: boolean;
@@ -25932,6 +40253,20 @@ export interface components {
         };
         ApiResponseListReceiptView: {
             data?: components["schemas"]["ReceiptView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListRateContractView: {
+            data?: components["schemas"]["RateContractView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListVendorInvoiceView: {
+            data?: components["schemas"]["VendorInvoiceView"][];
             success: boolean;
             meta: {
                 [key: string]: unknown;
@@ -26027,6 +40362,61 @@ export interface components {
             cycles: components["schemas"]["CycleView"][];
             issues: components["schemas"]["IssueView"][];
         };
+        ApiResponseListVendorSlaView: {
+            data?: components["schemas"]["VendorSlaView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListVendorSlaPerformanceView: {
+            data?: components["schemas"]["VendorSlaPerformanceView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        VendorSlaPerformanceView: {
+            /** Format: uuid */
+            slaId?: string;
+            /** Format: uuid */
+            vendorId: string;
+            contractRef?: string;
+            /** Format: int32 */
+            pmSchedules: number;
+            /** Format: int32 */
+            overdueSchedules: number;
+            compliancePct: number;
+            status: string;
+        };
+        ApiResponseListSafetyCheckView: {
+            data?: components["schemas"]["SafetyCheckView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListPmScheduleView: {
+            data?: components["schemas"]["PmScheduleView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListAssetDowntimeView: {
+            data?: components["schemas"]["AssetDowntimeView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListTumourBoardView: {
+            data?: components["schemas"]["TumourBoardView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
         ApiResponseListSupportiveMedView: {
             data?: components["schemas"]["SupportiveMedView"][];
             success: boolean;
@@ -26034,8 +40424,29 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        ApiResponseListStagingView: {
+            data?: components["schemas"]["StagingView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListProtocolTemplateView: {
+            data?: components["schemas"]["ProtocolTemplateView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
         ApiResponseListChemoOrderView: {
             data?: components["schemas"]["ChemoOrderView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListChemoSafetyView: {
+            data?: components["schemas"]["ChemoSafetyView"][];
             success: boolean;
             meta: {
                 [key: string]: unknown;
@@ -26055,6 +40466,13 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        ApiResponseListExtravasationView: {
+            data?: components["schemas"]["ExtravasationView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
         ApiResponseListDiagnosisView: {
             data?: components["schemas"]["DiagnosisView"][];
             success: boolean;
@@ -26064,6 +40482,107 @@ export interface components {
         };
         ApiResponseListDaycareAdmissionView: {
             data?: components["schemas"]["DaycareAdmissionView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListClinicalTrialView: {
+            data?: components["schemas"]["ClinicalTrialView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListTrainingItemView: {
+            data?: components["schemas"]["TrainingItemView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseReadinessSummary: {
+            data?: components["schemas"]["ReadinessSummary"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ReadinessSummary: {
+            /** Format: uuid */
+            hospitalId: string;
+            wizard: components["schemas"]["WizardStateView"];
+            /** Format: int32 */
+            trainingTotal: number;
+            /** Format: int32 */
+            trainingDone: number;
+            /** Format: int32 */
+            requiredTrainingOpen: number;
+            /** Format: int32 */
+            cutoverTotal: number;
+            /** Format: int32 */
+            cutoverDone: number;
+            /** Format: int32 */
+            blockedCutover: number;
+            importJobs: components["schemas"]["ImportJobView"][];
+            readyForGoLive: boolean;
+        };
+        ApiResponseListImportJobView: {
+            data?: components["schemas"]["ImportJobView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseReconciliationReport: {
+            data?: components["schemas"]["ReconciliationReport"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ReconciliationReport: {
+            /** Format: uuid */
+            jobId?: string;
+            entityType: string;
+            status: string;
+            /** Format: int32 */
+            totalRows: number;
+            /** Format: int32 */
+            validRows: number;
+            /** Format: int32 */
+            errorRows: number;
+            /** Format: int32 */
+            importedRows: number;
+            targetTable: string;
+            /** Format: int64 */
+            targetCountForHospital: number;
+            errors: components["schemas"]["ImportRowView"][];
+            /** Format: date-time */
+            generatedAt: string;
+        };
+        ApiResponseListImportTemplateView: {
+            data?: components["schemas"]["ImportTemplateView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ImportTemplateView: {
+            entityType: string;
+            columns: string[];
+            sampleCsv: string;
+            notes: string;
+        };
+        ApiResponseImportTemplateView: {
+            data?: components["schemas"]["ImportTemplateView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListCutoverItemView: {
+            data?: components["schemas"]["CutoverItemView"][];
             success: boolean;
             meta: {
                 [key: string]: unknown;
@@ -26080,6 +40599,31 @@ export interface components {
             appName: string;
             clientId: string;
             scopes: string[];
+        };
+        ApiResponseListPatientWorkloadView: {
+            data?: components["schemas"]["PatientWorkloadView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        PatientWorkloadView: {
+            /** Format: uuid */
+            patientId: string;
+            /** Format: uuid */
+            admissionId?: string;
+            /** Format: int32 */
+            scheduledMeds: number;
+            /** Format: int32 */
+            highAlertScheduled: number;
+            /** Format: int32 */
+            activeCarePlans: number;
+            /** Format: int32 */
+            latestNewsScore?: number;
+            riskLevel?: string;
+            acuityLevel: string;
+            /** Format: int32 */
+            workloadScore: number;
         };
         ApiResponseListVitalsView: {
             data?: components["schemas"]["VitalsView"][];
@@ -26109,8 +40653,22 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        ApiResponseListInfusionPumpRecordView: {
+            data?: components["schemas"]["InfusionPumpRecordView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
         ApiResponseListNursingHandoverView: {
             data?: components["schemas"]["NursingHandoverView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListEarlyWarningScoreView: {
+            data?: components["schemas"]["EarlyWarningScoreView"][];
             success: boolean;
             meta: {
                 [key: string]: unknown;
@@ -26125,6 +40683,13 @@ export interface components {
         };
         ApiResponseListCarePlanTemplateDto: {
             data?: components["schemas"]["CarePlanTemplateDto"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListDeteriorationBundleView: {
+            data?: components["schemas"]["DeteriorationBundleView"][];
             success: boolean;
             meta: {
                 [key: string]: unknown;
@@ -26213,6 +40778,13 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        ApiResponseListNicuFlowsheetView: {
+            data?: components["schemas"]["NicuFlowsheetView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
         ApiResponseListNicuFeedView: {
             data?: components["schemas"]["NicuFeedView"][];
             success: boolean;
@@ -26234,8 +40806,22 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        ApiResponseListLabourStageView: {
+            data?: components["schemas"]["LabourStageView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
         ApiResponseListPartogramView: {
             data?: components["schemas"]["PartogramView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListCtgView: {
+            data?: components["schemas"]["CtgView"][];
             success: boolean;
             meta: {
                 [key: string]: unknown;
@@ -26392,6 +40978,50 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        ApiResponseLeveyJenningsView: {
+            data?: components["schemas"]["LeveyJenningsView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        LeveyJenningsPointView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: date-time */
+            runAt?: string;
+            /** Format: double */
+            observedValue: number;
+            /** Format: double */
+            targetMean: number;
+            /** Format: double */
+            targetSd: number;
+            /** Format: double */
+            zValue?: number;
+            westgardRules: string[];
+            status: string;
+            instrument?: string;
+            level: string;
+            note?: string;
+            /** Format: double */
+            zvalue: number;
+        };
+        LeveyJenningsView: {
+            testCode: string;
+            level?: string;
+            instrument?: string;
+            /** Format: double */
+            targetMean?: number;
+            /** Format: double */
+            targetSd?: number;
+            /** Format: int32 */
+            acceptedCount: number;
+            /** Format: int32 */
+            warningCount: number;
+            /** Format: int32 */
+            rejectedCount: number;
+            points: components["schemas"]["LeveyJenningsPointView"][];
+        };
         ApiResponseListLabOrderView: {
             data?: components["schemas"]["LabOrderView"][];
             success: boolean;
@@ -26401,6 +41031,13 @@ export interface components {
         };
         ApiResponseListLabReportView: {
             data?: components["schemas"]["LabReportView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListSpecimenCustodyView: {
+            data?: components["schemas"]["SpecimenCustodyView"][];
             success: boolean;
             meta: {
                 [key: string]: unknown;
@@ -26453,6 +41090,13 @@ export interface components {
             /** Format: date-time */
             occurredAt?: string;
         };
+        ApiResponseListCalibrationView: {
+            data?: components["schemas"]["CalibrationView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
         ApiResponseListKitchenTrayView: {
             data?: components["schemas"]["KitchenTrayView"][];
             success: boolean;
@@ -26460,8 +41104,70 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        ApiResponseListBedReservationView: {
+            data?: components["schemas"]["BedReservationView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListBedHousekeepingView: {
+            data?: components["schemas"]["BedHousekeepingView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListDischargeClearanceView: {
+            data?: components["schemas"]["DischargeClearanceView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListTerminologyConceptView: {
+            data?: components["schemas"]["TerminologyConceptView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        TerminologyConceptView: {
+            system: string;
+            code: string;
+            display: string;
+            description?: string;
+        };
+        ApiResponseTerminologyConceptView: {
+            data?: components["schemas"]["TerminologyConceptView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListHieExchangeView: {
+            data?: components["schemas"]["HieExchangeView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
         ApiResponseListIntegrityFindingView: {
             data?: components["schemas"]["IntegrityFindingView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListSettlementReconView: {
+            data?: components["schemas"]["SettlementReconView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListRemittanceBatchView: {
+            data?: components["schemas"]["RemittanceBatchView"][];
             success: boolean;
             meta: {
                 [key: string]: unknown;
@@ -26483,6 +41189,41 @@ export interface components {
         };
         ApiResponseListPayerView: {
             data?: components["schemas"]["PayerView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListDenialWorkItemView: {
+            data?: components["schemas"]["DenialWorkItemView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListArFollowUpView: {
+            data?: components["schemas"]["ArFollowUpView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListStewardshipView: {
+            data?: components["schemas"]["StewardshipView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListIsolationView: {
+            data?: components["schemas"]["IsolationView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListHaiView: {
+            data?: components["schemas"]["HaiView"][];
             success: boolean;
             meta: {
                 [key: string]: unknown;
@@ -26515,6 +41256,41 @@ export interface components {
             meta: {
                 [key: string]: unknown;
             };
+        };
+        ApiResponseListConnectorStatusView: {
+            data?: components["schemas"]["ConnectorStatusView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ConnectorStatusView: {
+            /** Format: uuid */
+            routeId?: string;
+            /** Format: uuid */
+            listingId: string;
+            listingName?: string;
+            listingVersion?: string;
+            listingStatus?: string;
+            installStatus?: string;
+            modality: string;
+            destinationAe: string;
+            destinationHost: string;
+            /** Format: int32 */
+            destinationPort: number;
+            active: boolean;
+            status: string;
+            issues: string[];
+            /** Format: int64 */
+            queued: number;
+            /** Format: int64 */
+            sent: number;
+            /** Format: int64 */
+            failed: number;
+            /** Format: date-time */
+            lastDispatchAt?: string;
+            /** Format: date-time */
+            lastFindingAt?: string;
         };
         ApiResponseListRoleView: {
             data?: components["schemas"]["RoleView"][];
@@ -26567,6 +41343,19 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        ApiResponseSeverityTrendView: {
+            data?: components["schemas"]["SeverityTrendView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        SeverityTrendView: {
+            /** Format: uuid */
+            patientId: string;
+            sofa: components["schemas"]["SeverityScoreView"][];
+            apache: components["schemas"]["ApacheScoreView"][];
+        };
         ApiResponseListSeverityScoreView: {
             data?: components["schemas"]["SeverityScoreView"][];
             success: boolean;
@@ -26613,6 +41402,13 @@ export interface components {
             /** Format: double */
             netMl: number;
         };
+        ApiResponseListApacheScoreView: {
+            data?: components["schemas"]["ApacheScoreView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
         ApiResponseListFluidBalanceView: {
             data?: components["schemas"]["FluidBalanceView"][];
             success: boolean;
@@ -26620,8 +41416,36 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        ApiResponseListCodeTeamEventView: {
+            data?: components["schemas"]["CodeTeamEventView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
         ApiResponseListCriticalAlertView: {
             data?: components["schemas"]["CriticalAlertView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListTrainingProgramView: {
+            data?: components["schemas"]["TrainingProgramView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListTrainingAssignmentView: {
+            data?: components["schemas"]["TrainingAssignmentView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListStatutorySettingView: {
+            data?: components["schemas"]["StatutorySettingView"][];
             success: boolean;
             meta: {
                 [key: string]: unknown;
@@ -26652,6 +41476,75 @@ export interface components {
             wardId?: string;
             rosterStatus?: string;
         };
+        ApiResponseHrSelfSummaryView: {
+            data?: components["schemas"]["HrSelfSummaryView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        HrSelfProfileView: {
+            /** Format: uuid */
+            employeeId?: string;
+            code: string;
+            name: string;
+            department?: string;
+            designation?: string;
+            email?: string;
+            phone?: string;
+            licenseNumber?: string;
+            /** Format: date */
+            licenseExpiry?: string;
+        };
+        HrSelfSummaryView: {
+            profile: components["schemas"]["HrSelfProfileView"];
+            leaveBalances: components["schemas"]["LeaveBalanceView"][];
+            recentPayslips: components["schemas"]["PayrollLineView"][];
+            training: components["schemas"]["TrainingAssignmentView"][];
+            appraisals: components["schemas"]["AppraisalView"][];
+        };
+        ApiResponseHrSelfProfileView: {
+            data?: components["schemas"]["HrSelfProfileView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListPayrollLineView: {
+            data?: components["schemas"]["PayrollLineView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListLeaveView: {
+            data?: components["schemas"]["LeaveView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListLeaveBalanceView: {
+            data?: components["schemas"]["LeaveBalanceView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListAttendanceView: {
+            data?: components["schemas"]["AttendanceView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListAppraisalView: {
+            data?: components["schemas"]["AppraisalView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
         ApiResponseListRosterView: {
             data?: components["schemas"]["RosterView"][];
             success: boolean;
@@ -26676,6 +41569,46 @@ export interface components {
             nurses: number;
             /** Format: double */
             patientsPerNurse?: number;
+        };
+        ApiResponseListPrivilegeView: {
+            data?: components["schemas"]["PrivilegeView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListPayrollRunView: {
+            data?: components["schemas"]["PayrollRunView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponsePayrollStatutorySummaryView: {
+            data?: components["schemas"]["PayrollStatutorySummaryView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        PayrollStatutorySummaryView: {
+            /** Format: uuid */
+            payrollRunId?: string;
+            /** Format: date */
+            periodStart: string;
+            /** Format: date */
+            periodEnd: string;
+            /** Format: int32 */
+            employees: number;
+            totalGross: number;
+            totalPfEmployee: number;
+            totalPfEmployer: number;
+            totalEsiEmployee: number;
+            totalEsiEmployer: number;
+            totalProfessionalTax: number;
+            totalTds: number;
+            totalDeductions: number;
+            totalNet: number;
         };
         ApiResponsePayrollExportView: {
             data?: components["schemas"]["PayrollExportView"];
@@ -26702,20 +41635,6 @@ export interface components {
             hours: number;
             /** Format: int64 */
             leaveDays: number;
-        };
-        ApiResponseListLeaveView: {
-            data?: components["schemas"]["LeaveView"][];
-            success: boolean;
-            meta: {
-                [key: string]: unknown;
-            };
-        };
-        ApiResponseListLeaveBalanceView: {
-            data?: components["schemas"]["LeaveBalanceView"][];
-            success: boolean;
-            meta: {
-                [key: string]: unknown;
-            };
         };
         ApiResponseListEmployeeView: {
             data?: components["schemas"]["EmployeeView"][];
@@ -26760,13 +41679,6 @@ export interface components {
             daysToExpiry: number;
             /** Format: uuid */
             renewalTaskId?: string;
-        };
-        ApiResponseListAttendanceView: {
-            data?: components["schemas"]["AttendanceView"][];
-            success: boolean;
-            meta: {
-                [key: string]: unknown;
-            };
         };
         ApiResponseListHospitalDto: {
             data?: components["schemas"]["HospitalDto"][];
@@ -27179,6 +42091,45 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        ApiResponseListVisitorPassView: {
+            data?: components["schemas"]["VisitorPassView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseDocumentCaptureQueueView: {
+            data?: components["schemas"]["DocumentCaptureQueueView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        DocumentCaptureQueueView: {
+            /** Format: int64 */
+            total: number;
+            /** Format: int64 */
+            pendingOcr: number;
+            /** Format: int64 */
+            failedOcr: number;
+            /** Format: int64 */
+            unverified: number;
+            documents: components["schemas"]["PatientDocumentDto"][];
+        };
+        ApiResponseListTdsRecordView: {
+            data?: components["schemas"]["TdsRecordView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListAccountingExportView: {
+            data?: components["schemas"]["AccountingExportView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
         ApiResponseListFxRateView: {
             data?: components["schemas"]["FxRateView"][];
             success: boolean;
@@ -27344,8 +42295,29 @@ export interface components {
             system: string;
             display: string;
         };
+        ApiResponseListTraumaRegistryView: {
+            data?: components["schemas"]["TraumaRegistryView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
         ApiResponseListEmergencyRegistrationView: {
             data?: components["schemas"]["EmergencyRegistrationView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListMlcRecordView: {
+            data?: components["schemas"]["MlcRecordView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListEmsHandoverView: {
+            data?: components["schemas"]["EmsHandoverView"][];
             success: boolean;
             meta: {
                 [key: string]: unknown;
@@ -27372,6 +42344,20 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        ApiResponseListWaterQualityView: {
+            data?: components["schemas"]["WaterQualityView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListVascularAccessView: {
+            data?: components["schemas"]["VascularAccessView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
         ApiResponseListDialysisSessionView: {
             data?: components["schemas"]["DialysisSessionView"][];
             success: boolean;
@@ -27393,6 +42379,13 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        ApiResponseListMachineFlowsheetView: {
+            data?: components["schemas"]["MachineFlowsheetView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
         ApiResponseListDialysisConsumableView: {
             data?: components["schemas"]["DialysisConsumableView"][];
             success: boolean;
@@ -27407,8 +42400,22 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        ApiResponseListReuseView: {
+            data?: components["schemas"]["ReuseView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
         ApiResponseListDialysisPatientView: {
             data?: components["schemas"]["DialysisPatientView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListAnemiaView: {
+            data?: components["schemas"]["AnemiaView"][];
             success: boolean;
             meta: {
                 [key: string]: unknown;
@@ -27460,6 +42467,61 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        ApiResponseListSyncRunView: {
+            data?: components["schemas"]["SyncRunView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListWarehouseDatasetView: {
+            data?: components["schemas"]["WarehouseDatasetView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseDataSearchResponseView: {
+            data?: components["schemas"]["DataSearchResponseView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        DataSearchResponseView: {
+            index?: string;
+            /** Format: int64 */
+            total: number;
+            hits: components["schemas"]["SearchHitView"][];
+        };
+        ApiResponseListSearchIndexConfigView: {
+            data?: components["schemas"]["SearchIndexConfigView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListArchivalRuleView: {
+            data?: components["schemas"]["ArchivalRuleView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListQualityResultView: {
+            data?: components["schemas"]["QualityResultView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListQualityCheckView: {
+            data?: components["schemas"]["QualityCheckView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
         ApiResponseListCountryView: {
             data?: components["schemas"]["CountryView"][];
             success: boolean;
@@ -27497,6 +42559,39 @@ export interface components {
         };
         ApiResponseListConsentView: {
             data?: components["schemas"]["ConsentView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListConsentHistoryView: {
+            data?: components["schemas"]["ConsentHistoryView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ConsentHistoryView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            consentId: string;
+            /** Format: int32 */
+            versionNo: number;
+            eventType: string;
+            status?: string;
+            language?: string;
+            scope?: string;
+            signatureHash?: string;
+            witnessName?: string;
+            note?: string;
+            /** Format: uuid */
+            actorId?: string;
+            /** Format: date-time */
+            occurredAt?: string;
+        };
+        ApiResponseListConsentTemplateView: {
+            data?: components["schemas"]["ConsentTemplateView"][];
             success: boolean;
             meta: {
                 [key: string]: unknown;
@@ -27564,12 +42659,150 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        ApiResponseListProblemView: {
+            data?: components["schemas"]["ProblemView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListHistoryEntryView: {
+            data?: components["schemas"]["HistoryEntryView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseClinicalContextSummaryView: {
+            data?: components["schemas"]["ClinicalContextSummaryView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ClinicalContextSummaryView: {
+            /** Format: uuid */
+            patientId: string;
+            problems: components["schemas"]["ProblemView"][];
+            histories: components["schemas"]["HistoryEntryView"][];
+            immunizations: components["schemas"]["ImmunizationSummaryView"][];
+            growth: components["schemas"]["GrowthPointView"][];
+        };
+        GrowthPointView: {
+            /** Format: date */
+            visitDate: string;
+            /** Format: int32 */
+            ageMonths?: number;
+            /** Format: double */
+            weightKg?: number;
+            /** Format: double */
+            heightCm?: number;
+            /** Format: double */
+            headCircumferenceCm?: number;
+            /** Format: double */
+            bmi?: number;
+            /** Format: double */
+            weightForAgePercentile?: number;
+            /** Format: double */
+            heightForAgePercentile?: number;
+            /** Format: double */
+            bmiPercentile?: number;
+            growthStatus?: string;
+        };
+        ImmunizationSummaryView: {
+            /** Format: uuid */
+            id?: string;
+            vaccineCode: string;
+            vaccineName: string;
+            scheduleType: string;
+            /** Format: int32 */
+            doseNumber: number;
+            /** Format: date */
+            dueDate: string;
+            /** Format: date */
+            administeredDate?: string;
+            status: string;
+        };
+        ApiResponseListPathwayView: {
+            data?: components["schemas"]["PathwayView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListOrderSetView: {
+            data?: components["schemas"]["OrderSetView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListCriticalResultWorkflowView: {
+            data?: components["schemas"]["CriticalResultWorkflowView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListCriticalResultEscalationView: {
+            data?: components["schemas"]["CriticalResultEscalationView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListSmartOrderSuggestionView: {
+            data?: components["schemas"]["SmartOrderSuggestionView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        SmartOrderSuggestionView: {
+            source: string;
+            orderType: string;
+            orderCode?: string;
+            orderName: string;
+            priority: string;
+            instructions?: string;
+            detail?: string;
+        };
+        ApiResponseListClinicalAuditView: {
+            data?: components["schemas"]["ClinicalAuditView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
         ApiResponseListClaimView: {
             data?: components["schemas"]["ClaimView"][];
             success: boolean;
             meta: {
                 [key: string]: unknown;
             };
+        };
+        ApiResponseListScrubWorkItemView: {
+            data?: components["schemas"]["ScrubWorkItemView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ScrubWorkItemView: {
+            /** Format: uuid */
+            claimId: string;
+            claimNumber: string;
+            claimStatus: string;
+            /** Format: uuid */
+            payerId: string;
+            totalAmount: number;
+            /** Format: int32 */
+            denialRisk: number;
+            scrubStatus?: string;
+            /** Format: int32 */
+            scrubScore?: number;
+            /** Format: date-time */
+            scrubbedAt?: string;
         };
         ApiResponseDenialRiskView: {
             data?: components["schemas"]["DenialRiskView"];
@@ -27612,6 +42845,13 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        ApiResponseListHemovigilanceView: {
+            data?: components["schemas"]["HemovigilanceView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
         ApiResponseListDonorView: {
             data?: components["schemas"]["DonorView"][];
             success: boolean;
@@ -27619,8 +42859,36 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        ApiResponseListDonorScreeningView: {
+            data?: components["schemas"]["DonorScreeningView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListDonorCampView: {
+            data?: components["schemas"]["DonorCampView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
         ApiResponseListCrossmatchView: {
             data?: components["schemas"]["CrossmatchView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListSeparationView: {
+            data?: components["schemas"]["SeparationView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListAntibodyScreenView: {
+            data?: components["schemas"]["AntibodyScreenView"][];
             success: boolean;
             meta: {
                 [key: string]: unknown;
@@ -27640,6 +42908,13 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        ApiResponseListRefundApprovalRuleView: {
+            data?: components["schemas"]["RefundApprovalRuleView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
         ApiResponseListReconView: {
             data?: components["schemas"]["ReconView"][];
             success: boolean;
@@ -27653,6 +42928,35 @@ export interface components {
             meta: {
                 [key: string]: unknown;
             };
+        };
+        ApiResponseListPriceListDetailView: {
+            data?: components["schemas"]["PriceListDetailView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        PriceListDetailView: {
+            list: components["schemas"]["PriceListView"];
+            items: components["schemas"]["PriceListItemView"][];
+        };
+        ApiResponsePriceResolutionView: {
+            data?: components["schemas"]["PriceResolutionView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        PriceResolutionView: {
+            /** Format: uuid */
+            priceListId?: string;
+            priceListName: string;
+            code: string;
+            name: string;
+            priceInr: number;
+            hsnSac?: string;
+            taxCategory: string;
+            procedureCode?: string;
         };
         ApiResponseListPackageDto: {
             data?: components["schemas"]["PackageDto"][];
@@ -27690,8 +42994,22 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        ApiResponseListFinalBillAuditView: {
+            data?: components["schemas"]["FinalBillAuditView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
         ApiResponseListEInvoiceSubmissionView: {
             data?: components["schemas"]["EInvoiceSubmissionView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListEWayBillView: {
+            data?: components["schemas"]["EWayBillView"][];
             success: boolean;
             meta: {
                 [key: string]: unknown;
@@ -27704,8 +43022,29 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        ApiResponseListDoctorShareRuleView: {
+            data?: components["schemas"]["DoctorShareRuleView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListDoctorPayoutView: {
+            data?: components["schemas"]["DoctorPayoutView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
         ApiResponseListDepositView: {
             data?: components["schemas"]["DepositView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListHsnSacView: {
+            data?: components["schemas"]["HsnSacView"][];
             success: boolean;
             meta: {
                 [key: string]: unknown;
@@ -27720,6 +43059,13 @@ export interface components {
         };
         ApiResponseListCashupView: {
             data?: components["schemas"]["CashupView"][];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ApiResponseListCashierHandoverView: {
+            data?: components["schemas"]["CashierHandoverView"][];
             success: boolean;
             meta: {
                 [key: string]: unknown;
@@ -27916,6 +43262,59 @@ export interface components {
             byServicePoint: components["schemas"]["NameCount"][];
             byQueueType: components["schemas"]["NameCount"][];
         };
+        ApiResponseQualityDashboardView: {
+            data?: components["schemas"]["QualityDashboardView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        QualityDashboardView: {
+            /** Format: uuid */
+            hospitalId: string;
+            /** Format: date-time */
+            generatedAt: string;
+            indicators: components["schemas"]["QualityIndicator"][];
+            overallStatus: string;
+        };
+        QualityIndicator: {
+            code: string;
+            label: string;
+            value: number;
+            unit: string;
+            target: string;
+            status: string;
+            basis: string;
+        };
+        ApiResponsePopulationHealthView: {
+            data?: components["schemas"]["PopulationHealthView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        PopulationBand: {
+            label: string;
+            /** Format: int64 */
+            count: number;
+        };
+        PopulationHealthView: {
+            /** Format: uuid */
+            hospitalId: string;
+            /** Format: int64 */
+            totalPatients: number;
+            ageBands: components["schemas"]["PopulationBand"][];
+            genderDistribution: components["schemas"]["PopulationBand"][];
+            topDiagnoses: {
+                [key: string]: unknown;
+            }[];
+            encounterTypes: components["schemas"]["PopulationBand"][];
+            /** Format: int64 */
+            admissionsActive: number;
+            /** Format: int64 */
+            chronicDiseasePatients: number;
+            avgEncountersPerPatient: number;
+        };
         ApiResponsePatientsStats: {
             data?: components["schemas"]["PatientsStats"];
             success: boolean;
@@ -27991,6 +43390,39 @@ export interface components {
             byResultStatus: components["schemas"]["NameCount"][];
             /** Format: int64 */
             releasedToday: number;
+        };
+        ApiResponseGroupBenchmarkingView: {
+            data?: components["schemas"]["GroupBenchmarkingView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        BenchmarkBoard: {
+            metric: string;
+            unit: string;
+            higherIsBetter: boolean;
+            rows: components["schemas"]["BenchmarkRowView"][];
+        };
+        BenchmarkRowView: {
+            label: string;
+            value: number;
+            /** Format: int32 */
+            rank: number;
+            you: boolean;
+        };
+        GroupBenchmarkingView: {
+            available: boolean;
+            reason?: string;
+            /** Format: uuid */
+            groupId?: string;
+            /** Format: uuid */
+            hospitalId?: string;
+            /** Format: int32 */
+            hospitals: number;
+            /** Format: int32 */
+            optedIn: number;
+            boards: components["schemas"]["BenchmarkBoard"][];
         };
         ApiResponseEncounterStats: {
             data?: components["schemas"]["EncounterStats"];
@@ -28223,6 +43655,22 @@ export interface components {
             /** Format: int64 */
             tokens: number;
             costUsd: number;
+        };
+        ApiResponseConsentCheckView: {
+            data?: components["schemas"]["ConsentCheckView"];
+            success: boolean;
+            meta: {
+                [key: string]: unknown;
+            };
+        };
+        ConsentCheckView: {
+            /** Format: uuid */
+            patientId: string;
+            purpose: string;
+            allowed: boolean;
+            /** Format: uuid */
+            consentId?: string;
+            reason: string;
         };
         ApiResponseListEvalGate: {
             data?: components["schemas"]["EvalGate"][];
@@ -28559,6 +44007,32 @@ export interface operations {
             };
         };
     };
+    updateDicomConfig: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DicomConfigRequestDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseDicomConfigView"];
+                };
+            };
+        };
+    };
     updateProfile: {
         parameters: {
             query?: never;
@@ -28579,6 +44053,50 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponsePortalMeView"];
+                };
+            };
+        };
+    };
+    preferences: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListMapStringObject"];
+                };
+            };
+        };
+    };
+    updatePreference: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotificationPreferenceUpsertDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseMapStringObject"];
                 };
             };
         };
@@ -28753,6 +44271,50 @@ export interface operations {
             };
         };
     };
+    wizard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseWizardStateView"];
+                };
+            };
+        };
+    };
+    updateWizard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WizardUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseWizardStateView"];
+                };
+            };
+        };
+    };
     upsertTemplate: {
         parameters: {
             query?: never;
@@ -28779,6 +44341,28 @@ export interface operations {
             };
         };
     };
+    resetTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseMapStringObject"];
+                };
+            };
+        };
+    };
     upsertProvider: {
         parameters: {
             query?: never;
@@ -28801,6 +44385,53 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseProviderConfigView"];
+                };
+            };
+        };
+    };
+    listPreferences: {
+        parameters: {
+            query?: {
+                patientId?: string;
+                userId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListMapStringObject"];
+                };
+            };
+        };
+    };
+    upsertPreference: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotificationPreferenceUpsertDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseMapStringObject"];
                 };
             };
         };
@@ -29113,6 +44744,32 @@ export interface operations {
             };
         };
     };
+    updateAppraisal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppraisalUpdateDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseAppraisalView"];
+                };
+            };
+        };
+    };
     getHospital: {
         parameters: {
             query?: never;
@@ -29339,6 +44996,32 @@ export interface operations {
             };
         };
     };
+    updateIvrFlow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IvrFlowDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseMapStringObject"];
+                };
+            };
+        };
+    };
     updateTariff: {
         parameters: {
             query?: never;
@@ -29361,6 +45044,80 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseTariffDto"];
+                };
+            };
+        };
+    };
+    updatePackage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PackageDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponsePackageDto"];
+                };
+            };
+        };
+    };
+    updateSchedule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExportScheduleInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
+    deleteSchedule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseMapStringObject"];
                 };
             };
         };
@@ -29457,6 +45214,32 @@ export interface operations {
             };
         };
     };
+    updateModel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModelCardInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
     updatePolicy: {
         parameters: {
             query?: never;
@@ -29479,6 +45262,50 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseMapStringObject"];
+                };
+            };
+        };
+    };
+    costBudgets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
+    updateCostBudget: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CostBudgetInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
                 };
             };
         };
@@ -29754,6 +45581,30 @@ export interface operations {
             };
         };
     };
+    generate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["TwinForecastRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseForecastRunView"];
+                };
+            };
+        };
+    };
     capacity: {
         parameters: {
             query?: never;
@@ -30006,6 +45857,54 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseConsultView"];
+                };
+            };
+        };
+    };
+    schedule_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TeleconsultScheduleDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseMapStringObject"];
+                };
+            };
+        };
+    };
+    cancel_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseMapStringObject"];
                 };
             };
         };
@@ -30702,6 +46601,182 @@ export interface operations {
             };
         };
     };
+    radiation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
+    fileRadiation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RadiationCreateDto"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
+    pcpndt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
+    filePcpndt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PcpndtCreateDto"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
+    organDonation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
+    fileOrganDonation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrganDonationCreateDto"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
+    ndps: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
+    fileNdps: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NdpsCreateDto"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
     mlc: {
         parameters: {
             query?: never;
@@ -30790,6 +46865,50 @@ export interface operations {
             };
         };
     };
+    fireSafety: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
+    fileFireSafety: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FireSafetyCreateDto"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
     deaths: {
         parameters: {
             query?: never;
@@ -30830,6 +46949,50 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseDeathView"];
+                };
+            };
+        };
+    };
+    clinicalEstablishment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
+    fileClinicalEstablishment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClinicalEstablishmentCreateDto"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
                 };
             };
         };
@@ -30922,7 +47085,7 @@ export interface operations {
             };
         };
     };
-    list_2: {
+    list_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -30978,6 +47141,32 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ScribeTranscriptRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseMapStringObject"];
+                };
+            };
+        };
+    };
+    setTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScribeTemplateRequest"];
             };
         };
         responses: {
@@ -31062,7 +47251,29 @@ export interface operations {
             };
         };
     };
-    generate: {
+    generate_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseMapStringObject"];
+                };
+            };
+        };
+    };
+    enhance: {
         parameters: {
             query?: never;
             header?: never;
@@ -31255,6 +47466,150 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseScheduleTemplateView"];
+                };
+            };
+        };
+    };
+    otSchedules: {
+        parameters: {
+            query?: {
+                status?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListOtScheduleView"];
+                };
+            };
+        };
+    };
+    createOtSchedule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OtScheduleCreateDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseOtScheduleView"];
+                };
+            };
+        };
+    };
+    updateOtStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OtScheduleStatusDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseOtScheduleView"];
+                };
+            };
+        };
+    };
+    equipmentBookings: {
+        parameters: {
+            query?: {
+                status?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListEquipmentBookingView"];
+                };
+            };
+        };
+    };
+    createEquipmentBooking: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EquipmentBookingCreateDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseEquipmentBookingView"];
+                };
+            };
+        };
+    };
+    updateEquipmentStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EquipmentBookingStatusDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseEquipmentBookingView"];
                 };
             };
         };
@@ -31537,6 +47892,32 @@ export interface operations {
             };
         };
     };
+    updateAssignmentStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TeleradStatusRequestDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseTeleradAssignmentView"];
+                };
+            };
+        };
+    };
     viewerToken: {
         parameters: {
             query?: never;
@@ -31701,6 +48082,32 @@ export interface operations {
             };
         };
     };
+    assignTeleradiology: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TeleradAssignmentRequestDto"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseTeleradAssignmentView"];
+                };
+            };
+        };
+    };
     completeStudy: {
         parameters: {
             query?: never;
@@ -31775,6 +48182,78 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseRadiologyReportView"];
+                };
+            };
+        };
+    };
+    recordDose: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RadiationDoseRequestDto"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseRadiationDoseView"];
+                };
+            };
+        };
+    };
+    listDicomConfigs: {
+        parameters: {
+            query?: {
+                type?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListDicomConfigView"];
+                };
+            };
+        };
+    };
+    createDicomConfig: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DicomConfigRequestDto"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseDicomConfigView"];
                 };
             };
         };
@@ -32118,6 +48597,328 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["RiskDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
+    generateRegulatoryPack: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegulatoryPackGenerateDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
+    trainings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
+    createTraining: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TrainingCreateDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
+    sops: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
+    createSop: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SopCreateDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
+    newSopVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SopCreateDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
+    mockAudits: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
+    createMockAudit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MockAuditCreateDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
+    completeMockAudit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["AuditCompleteDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
+    clinicalAudits: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
+    createClinicalAudit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClinicalAuditCreateDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
+    auditTemplates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
+    createAuditTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AuditTemplateCreateDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
+    addAuditTemplateItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AuditTemplateItemDto"];
             };
         };
         responses: {
@@ -32611,6 +49412,32 @@ export interface operations {
             };
         };
     };
+    verifyCapa: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CapaVerifyDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
     closeCapa: {
         parameters: {
             query?: never;
@@ -32621,6 +49448,54 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
+    capaActions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
+    createCapaAction: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CapaActionCreateDto"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {
@@ -32729,6 +49604,165 @@ export interface operations {
             };
         };
     };
+    addChecklistBulk: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AuditChecklistCreateDto"][];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
+    applyTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                templateId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
+    teleconsults: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseMapStringObject"];
+                };
+            };
+        };
+    };
+    requestTeleconsult: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortalTeleconsultRequestDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseMapStringObject"];
+                };
+            };
+        };
+    };
+    reminders: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListMapStringObject"];
+                };
+            };
+        };
+    };
+    createReminder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortalReminderCreateDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseMapStringObject"];
+                };
+            };
+        };
+    };
+    dismissReminder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseMapStringObject"];
+                };
+            };
+        };
+    };
     subscribePush: {
         parameters: {
             query?: never;
@@ -32753,6 +49787,32 @@ export interface operations {
             };
         };
     };
+    requestRefill: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PortalRefillDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseMapStringObject"];
+                };
+            };
+        };
+    };
     readNotification: {
         parameters: {
             query?: never;
@@ -32771,6 +49831,74 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponsePortalNotificationView"];
+                };
+            };
+        };
+    };
+    intlCases: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListMapStringObject"];
+                };
+            };
+        };
+    };
+    openIntlCase: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortalIntlDeskDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseMapStringObject"];
+                };
+            };
+        };
+    };
+    submitFeedback: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortalFeedbackDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseMapStringObject"];
                 };
             };
         };
@@ -32845,6 +49973,96 @@ export interface operations {
             };
         };
     };
+    caregivers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListMapStringObject"];
+                };
+            };
+        };
+    };
+    inviteCaregiver: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortalCaregiverInviteDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseMapStringObject"];
+                };
+            };
+        };
+    };
+    revokeCaregiver: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseMapStringObject"];
+                };
+            };
+        };
+    };
+    acceptCaregiverInvite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortalCaregiverAcceptDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseMapStringObject"];
+                };
+            };
+        };
+    };
     pay: {
         parameters: {
             query?: never;
@@ -32897,6 +50115,32 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["PortalBookDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponsePortalAppointmentView"];
+                };
+            };
+        };
+    };
+    reschedule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortalRescheduleDto"];
             };
         };
         responses: {
@@ -32997,6 +50241,1548 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseLicenseView"];
+                };
+            };
+        };
+    };
+    kmsRotations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListKmsRotationView"];
+                };
+            };
+        };
+    };
+    recordKmsRotation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KmsRotationRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseKmsRotationView"];
+                };
+            };
+        };
+    };
+    breakGlass: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListBreakGlassView"];
+                };
+            };
+        };
+    };
+    requestBreakGlass: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BreakGlassCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseBreakGlassView"];
+                };
+            };
+        };
+    };
+    revokeBreakGlass: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseBreakGlassView"];
+                };
+            };
+        };
+    };
+    rejectBreakGlass: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BreakGlassDecisionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseBreakGlassView"];
+                };
+            };
+        };
+    };
+    approveBreakGlass: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BreakGlassDecisionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseBreakGlassView"];
+                };
+            };
+        };
+    };
+    retry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseQueueItemView"];
+                };
+            };
+        };
+    };
+    deadLetter: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeadLetterRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseQueueItemView"];
+                };
+            };
+        };
+    };
+    checkIdempotency: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IdempotencyCheckRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseIdempotencyCheckView"];
+                };
+            };
+        };
+    };
+    drConfigs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListDrConfigView"];
+                };
+            };
+        };
+    };
+    upsertDrConfig: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DrConfigRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseDrConfigView"];
+                };
+            };
+        };
+    };
+    checklist: {
+        parameters: {
+            query?: {
+                type?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListChecklistView"];
+                };
+            };
+        };
+    };
+    createChecklistItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChecklistCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseChecklistView"];
+                };
+            };
+        };
+    };
+    backupDrills: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListBackupDrillView"];
+                };
+            };
+        };
+    };
+    createBackupDrill: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BackupDrillRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseBackupDrillView"];
+                };
+            };
+        };
+    };
+    completeBackupDrill: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BackupDrillCompleteRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseBackupDrillView"];
+                };
+            };
+        };
+    };
+    usage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListUsageMeterView"];
+                };
+            };
+        };
+    };
+    recordUsage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UsageRecordRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseUsageMeterView"];
+                };
+            };
+        };
+    };
+    onboardings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListOnboardingView"];
+                };
+            };
+        };
+    };
+    upsertOnboarding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OnboardingRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseOnboardingView"];
+                };
+            };
+        };
+    };
+    subscriptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListSubscriptionRecordView"];
+                };
+            };
+        };
+    };
+    createSubscription: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubscriptionRecordRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseSubscriptionRecordView"];
+                };
+            };
+        };
+    };
+    featureFlags: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListFeatureFlagView"];
+                };
+            };
+        };
+    };
+    upsertFeatureFlag: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeatureFlagRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseFeatureFlagView"];
+                };
+            };
+        };
+    };
+    dataRequests: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListDataRequestView"];
+                };
+            };
+        };
+    };
+    createDataRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DataRequestCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseDataRequestView"];
+                };
+            };
+        };
+    };
+    updateDataRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DataRequestUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseDataRequestView"];
+                };
+            };
+        };
+    };
+    traceHook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TraceHookRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseTraceHookView"];
+                };
+            };
+        };
+    };
+    slos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListSloView"];
+                };
+            };
+        };
+    };
+    upsertSlo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SloRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseSloView"];
+                };
+            };
+        };
+    };
+    releases: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListReleaseView"];
+                };
+            };
+        };
+    };
+    createRelease: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReleaseRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseReleaseView"];
+                };
+            };
+        };
+    };
+    rollback: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RollbackRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseReleaseView"];
+                };
+            };
+        };
+    };
+    updateCanary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CanaryRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseReleaseView"];
+                };
+            };
+        };
+    };
+    errors: {
+        parameters: {
+            query?: {
+                status?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListErrorEventView"];
+                };
+            };
+        };
+    };
+    recordError: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ErrorEventRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseErrorEventView"];
+                };
+            };
+        };
+    };
+    updateErrorStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ErrorEventStatusRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseErrorEventView"];
+                };
+            };
+        };
+    };
+    alertRules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListAlertRuleView"];
+                };
+            };
+        };
+    };
+    upsertAlertRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AlertRuleRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseAlertRuleView"];
+                };
+            };
+        };
+    };
+    listingVersions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListListingVersionView"];
+                };
+            };
+        };
+    };
+    createListingVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ListingVersionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListingVersionView"];
+                };
+            };
+        };
+    };
+    apiVersions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListApiVersionView"];
+                };
+            };
+        };
+    };
+    upsertApiVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApiVersionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseApiVersionView"];
+                };
+            };
+        };
+    };
+    apiKeys: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListDevApiKeyView"];
+                };
+            };
+        };
+    };
+    issueApiKey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DevApiKeyRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseIssuedDevApiKeyView"];
+                };
+            };
+        };
+    };
+    revokeApiKey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseDevApiKeyView"];
+                };
+            };
+        };
+    };
+    training: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListChecklistView"];
+                };
+            };
+        };
+    };
+    createTraining_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChecklistCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseChecklistView"];
+                };
+            };
+        };
+    };
+    tickets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListSupportTicketView"];
+                };
+            };
+        };
+    };
+    createTicket: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupportTicketRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseSupportTicketView"];
+                };
+            };
+        };
+    };
+    sandboxConfig: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListSandboxConfigView"];
+                };
+            };
+        };
+    };
+    upsertSandbox: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SandboxConfigRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseSandboxConfigView"];
+                };
+            };
+        };
+    };
+    partners: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListPartnerView"];
+                };
+            };
+        };
+    };
+    createPartner: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PartnerRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponsePartnerView"];
+                };
+            };
+        };
+    };
+    updatePartnerOnboarding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PartnerOnboardingRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponsePartnerView"];
+                };
+            };
+        };
+    };
+    billing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListMarketplaceBillingView"];
+                };
+            };
+        };
+    };
+    createBilling: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarketplaceBillingRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseMarketplaceBillingView"];
+                };
+            };
+        };
+    };
+    runbooks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListRunbookView"];
+                };
+            };
+        };
+    };
+    upsertRunbook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RunbookRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseRunbookView"];
+                };
+            };
+        };
+    };
+    loadChaos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListChecklistView"];
+                };
+            };
+        };
+    };
+    createLoadChaos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChecklistCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseChecklistView"];
+                };
+            };
+        };
+    };
+    costs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListCostRecordView"];
+                };
+            };
+        };
+    };
+    createCost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CostRecordRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseCostRecordView"];
+                };
+            };
+        };
+    };
+    substitutionRules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListSubstitutionRuleView"];
+                };
+            };
+        };
+    };
+    createSubstitutionRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubstitutionRuleDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseSubstitutionRuleView"];
+                };
+            };
+        };
+    };
+    toggleSubstitutionRule: {
+        parameters: {
+            query: {
+                active: boolean;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseSubstitutionRuleView"];
+                };
+            };
+        };
+    };
+    approveSubstitutionRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseSubstitutionRuleView"];
                 };
             };
         };
@@ -33194,6 +51980,327 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseReceiptView"];
+                };
+            };
+        };
+    };
+    audits_1: {
+        parameters: {
+            query?: {
+                status?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListPrescriptionAuditView"];
+                };
+            };
+        };
+    };
+    createAudit_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PrescriptionAuditCreateDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponsePrescriptionAuditView"];
+                };
+            };
+        };
+    };
+    resolveAudit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PrescriptionAuditResolveDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponsePrescriptionAuditView"];
+                };
+            };
+        };
+    };
+    ndpsEntries: {
+        parameters: {
+            query?: {
+                drugName?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListNdpsRegisterView"];
+                };
+            };
+        };
+    };
+    addNdpsEntry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NdpsEntryCreateDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseNdpsRegisterView"];
+                };
+            };
+        };
+    };
+    ivAdmixtures: {
+        parameters: {
+            query?: {
+                status?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListIvAdmixtureView"];
+                };
+            };
+        };
+    };
+    createIvAdmixture: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IvAdmixtureCreateDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseIvAdmixtureView"];
+                };
+            };
+        };
+    };
+    dispenseIvAdmixture: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseIvAdmixtureView"];
+                };
+            };
+        };
+    };
+    checkIvAdmixture: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseIvAdmixtureView"];
+                };
+            };
+        };
+    };
+    ipdOrders: {
+        parameters: {
+            query?: {
+                status?: string;
+                admissionId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListIpdMedicationOrderView"];
+                };
+            };
+        };
+    };
+    createIpdOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IpdMedicationOrderCreateDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseIpdMedicationOrderView"];
+                };
+            };
+        };
+    };
+    verifyIpdOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseIpdMedicationOrderView"];
+                };
+            };
+        };
+    };
+    dispenseIpdOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseIpdMedicationOrderView"];
+                };
+            };
+        };
+    };
+    cancelIpdOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseIpdMedicationOrderView"];
                 };
             };
         };
@@ -33455,6 +52562,140 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseDispensationView"];
+                };
+            };
+        };
+    };
+    coldChainLogs: {
+        parameters: {
+            query?: {
+                status?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListColdChainView"];
+                };
+            };
+        };
+    };
+    addColdChainLog: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ColdChainCreateDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseColdChainView"];
+                };
+            };
+        };
+    };
+    runAutoReorder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListReorderProposalView"];
+                };
+            };
+        };
+    };
+    autoReorderRules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListAutoReorderRuleView"];
+                };
+            };
+        };
+    };
+    createAutoReorderRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AutoReorderRuleDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseAutoReorderRuleView"];
+                };
+            };
+        };
+    };
+    toggleAutoReorderRule: {
+        parameters: {
+            query: {
+                enabled: boolean;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseAutoReorderRuleView"];
                 };
             };
         };
@@ -33778,6 +53019,8 @@ export interface operations {
             query: {
                 name: string;
                 category?: string;
+                documentType?: string;
+                captureSource?: string;
             };
             header?: never;
             path: {
@@ -34310,6 +53553,380 @@ export interface operations {
             };
         };
     };
+    tenders: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListTenderView"];
+                };
+            };
+        };
+    };
+    createTender: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TenderCreateDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseTenderView"];
+                };
+            };
+        };
+    };
+    publishTender: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseTenderView"];
+                };
+            };
+        };
+    };
+    tenderBids: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListTenderBidView"];
+                };
+            };
+        };
+    };
+    submitTenderBid: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TenderBidCreateDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseTenderBidView"];
+                };
+            };
+        };
+    };
+    awardTender: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TenderAwardDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseTenderView"];
+                };
+            };
+        };
+    };
+    evaluateTenderBid: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TenderBidEvaluateDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseTenderBidView"];
+                };
+            };
+        };
+    };
+    stockTransfers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListStockTransferView"];
+                };
+            };
+        };
+    };
+    createStockTransfer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockTransferCreateDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseStockTransferView"];
+                };
+            };
+        };
+    };
+    transitionStockTransfer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OpsStatusDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseStockTransferView"];
+                };
+            };
+        };
+    };
+    stockTags: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListStockTagView"];
+                };
+            };
+        };
+    };
+    createStockTag: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockTagCreateDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseStockTagView"];
+                };
+            };
+        };
+    };
+    updateStockTagStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockTagStatusDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseStockTagView"];
+                };
+            };
+        };
+    };
+    scanStockTag: {
+        parameters: {
+            query: {
+                value: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseStockTagView"];
+                };
+            };
+        };
+    };
+    scorecards: {
+        parameters: {
+            query?: {
+                vendorId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListVendorScorecardView"];
+                };
+            };
+        };
+    };
+    createScorecard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VendorScorecardCreateDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseVendorScorecardView"];
+                };
+            };
+        };
+    };
     requisitions: {
         parameters: {
             query?: never;
@@ -34406,6 +54023,76 @@ export interface operations {
             };
         };
     };
+    rateContracts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListRateContractView"];
+                };
+            };
+        };
+    };
+    createRateContract: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RateContractCreateDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseRateContractView"];
+                };
+            };
+        };
+    };
+    setRateContractStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OpsStatusDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseRateContractView"];
+                };
+            };
+        };
+    };
     receive: {
         parameters: {
             query?: never;
@@ -34428,6 +54115,122 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseReceiptView"];
+                };
+            };
+        };
+    };
+    invoices: {
+        parameters: {
+            query?: {
+                status?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListVendorInvoiceView"];
+                };
+            };
+        };
+    };
+    createInvoice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VendorInvoiceCreateDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseVendorInvoiceView"];
+                };
+            };
+        };
+    };
+    payInvoice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VendorInvoicePayDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseVendorInvoiceView"];
+                };
+            };
+        };
+    };
+    matchInvoice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseVendorInvoiceView"];
+                };
+            };
+        };
+    };
+    approveInvoice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseVendorInvoiceView"];
                 };
             };
         };
@@ -35004,6 +54807,360 @@ export interface operations {
             };
         };
     };
+    vendorSlas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListVendorSlaView"];
+                };
+            };
+        };
+    };
+    createVendorSla: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VendorSlaCreateDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseVendorSlaView"];
+                };
+            };
+        };
+    };
+    setVendorSlaStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VendorSlaStatusDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseVendorSlaView"];
+                };
+            };
+        };
+    };
+    safetyChecks: {
+        parameters: {
+            query?: {
+                status?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListSafetyCheckView"];
+                };
+            };
+        };
+    };
+    createSafetyCheck: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SafetyCheckCreateDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseSafetyCheckView"];
+                };
+            };
+        };
+    };
+    performSafetyCheck: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SafetyCheckPerformDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseSafetyCheckView"];
+                };
+            };
+        };
+    };
+    pmSchedules: {
+        parameters: {
+            query?: {
+                dueBefore?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListPmScheduleView"];
+                };
+            };
+        };
+    };
+    createPmSchedule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PmScheduleCreateDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponsePmScheduleView"];
+                };
+            };
+        };
+    };
+    togglePmSchedule: {
+        parameters: {
+            query: {
+                active: boolean;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponsePmScheduleView"];
+                };
+            };
+        };
+    };
+    completePmSchedule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PmScheduleCompleteDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponsePmScheduleView"];
+                };
+            };
+        };
+    };
+    downtimes: {
+        parameters: {
+            query?: {
+                openOnly?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListAssetDowntimeView"];
+                };
+            };
+        };
+    };
+    openDowntime: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DowntimeCreateDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseAssetDowntimeView"];
+                };
+            };
+        };
+    };
+    endDowntime: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["DowntimeEndDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseAssetDowntimeView"];
+                };
+            };
+        };
+    };
+    listTumourBoard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListTumourBoardView"];
+                };
+            };
+        };
+    };
+    createTumourBoard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TumourBoardCreateDto"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseTumourBoardView"];
+                };
+            };
+        };
+    };
     listSupportiveMeds: {
         parameters: {
             query?: {
@@ -35048,6 +55205,96 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseSupportiveMedView"];
+                };
+            };
+        };
+    };
+    listStaging: {
+        parameters: {
+            query?: {
+                patientId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListStagingView"];
+                };
+            };
+        };
+    };
+    addStaging: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StagingCreateDto"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseStagingView"];
+                };
+            };
+        };
+    };
+    listProtocols: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListProtocolTemplateView"];
+                };
+            };
+        };
+    };
+    createProtocol: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProtocolTemplateCreateDto"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseProtocolTemplateView"];
                 };
             };
         };
@@ -35097,6 +55344,32 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseChemoOrderView"];
+                };
+            };
+        };
+    };
+    addSafetyCheck: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChemoSafetyCreateDto"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseChemoSafetyView"];
                 };
             };
         };
@@ -35246,6 +55519,50 @@ export interface operations {
             };
         };
     };
+    listExtravasations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListExtravasationView"];
+                };
+            };
+        };
+    };
+    addExtravasation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExtravasationCreateDto"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseExtravasationView"];
+                };
+            };
+        };
+    };
     listDiagnoses: {
         parameters: {
             query?: {
@@ -35338,6 +55655,206 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseDaycareAdmissionView"];
+                };
+            };
+        };
+    };
+    listTrials: {
+        parameters: {
+            query?: {
+                patientId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListClinicalTrialView"];
+                };
+            };
+        };
+    };
+    flagTrial: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClinicalTrialCreateDto"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseClinicalTrialView"];
+                };
+            };
+        };
+    };
+    training_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListTrainingItemView"];
+                };
+            };
+        };
+    };
+    addTraining: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TrainingItemCreateDto"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseTrainingItemView"];
+                };
+            };
+        };
+    };
+    imports: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListImportJobView"];
+                };
+            };
+        };
+    };
+    createImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportJobRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseImportJobDetailView"];
+                };
+            };
+        };
+    };
+    runImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseImportJobDetailView"];
+                };
+            };
+        };
+    };
+    cutover: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListCutoverItemView"];
+                };
+            };
+        };
+    };
+    addCutover: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CutoverItemCreateDto"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseCutoverItemView"];
                 };
             };
         };
@@ -35644,6 +56161,32 @@ export interface operations {
             };
         };
     };
+    bcmaVerify: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BcmaVerifyDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseBcmaVerifyView"];
+                };
+            };
+        };
+    };
     administerMar: {
         parameters: {
             query?: never;
@@ -35670,6 +56213,32 @@ export interface operations {
             };
         };
     };
+    administerBcma: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BcmaAdministerDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseBcmaAdministerResultView"];
+                };
+            };
+        };
+    };
     scheduleMar: {
         parameters: {
             query?: never;
@@ -35690,6 +56259,52 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseListMarView"];
+                };
+            };
+        };
+    };
+    listInfusionPumpRecords: {
+        parameters: {
+            query?: {
+                patientId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListInfusionPumpRecordView"];
+                };
+            };
+        };
+    };
+    createInfusionPumpRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InfusionPumpCreateDto"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseInfusionPumpRecordView"];
                 };
             };
         };
@@ -35736,6 +56351,52 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseNursingHandoverView"];
+                };
+            };
+        };
+    };
+    listEarlyWarnings: {
+        parameters: {
+            query?: {
+                patientId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListEarlyWarningScoreView"];
+                };
+            };
+        };
+    };
+    recordEarlyWarning: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EarlyWarningCreateDto"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseEarlyWarningScoreView"];
                 };
             };
         };
@@ -35854,6 +56515,52 @@ export interface operations {
             };
         };
     };
+    listDeteriorationBundles: {
+        parameters: {
+            query?: {
+                patientId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListDeteriorationBundleView"];
+                };
+            };
+        };
+    };
+    createDeteriorationBundle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeteriorationBundleCreateDto"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseDeteriorationBundleView"];
+                };
+            };
+        };
+    };
     listAssessments: {
         parameters: {
             query?: {
@@ -35966,6 +56673,32 @@ export interface operations {
             };
         };
     };
+    previewTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["TemplatePreviewDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseMapStringObject"];
+                };
+            };
+        };
+    };
     send_1: {
         parameters: {
             query?: never;
@@ -36008,6 +56741,30 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseNotificationRequestView"];
+                };
+            };
+        };
+    };
+    recordReceipt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeliveryReceiptDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseMapStringObject"];
                 };
             };
         };
@@ -36102,7 +56859,7 @@ export interface operations {
             };
         };
     };
-    rollback: {
+    rollback_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -36166,6 +56923,30 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseMedSafetyOverrideView"];
+                };
+            };
+        };
+    };
+    cpoeCheck: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CpoeCheckDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseCpoeCheckResultView"];
                 };
             };
         };
@@ -36382,6 +57163,54 @@ export interface operations {
             };
         };
     };
+    listFlowsheets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListNicuFlowsheetView"];
+                };
+            };
+        };
+    };
+    addFlowsheet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NicuFlowsheetCreateDto"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseNicuFlowsheetView"];
+                };
+            };
+        };
+    };
     listNicuFeeds: {
         parameters: {
             query?: never;
@@ -36473,6 +57302,54 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseLabourAdmissionView"];
+                };
+            };
+        };
+    };
+    listStages: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListLabourStageView"];
+                };
+            };
+        };
+    };
+    addStage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LabourStageCreateDto"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseLabourStageView"];
                 };
             };
         };
@@ -36569,6 +57446,54 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseDeliveryView"];
+                };
+            };
+        };
+    };
+    listCtg: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListCtgView"];
+                };
+            };
+        };
+    };
+    addCtg: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CtgCreateDto"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseCtgView"];
                 };
             };
         };
@@ -38122,6 +59047,54 @@ export interface operations {
             };
         };
     };
+    custodyTrail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListSpecimenCustodyView"];
+                };
+            };
+        };
+    };
+    addCustodyEvent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustodyEventRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseLabOrderDetailView"];
+                };
+            };
+        };
+    };
     collectSpecimen: {
         parameters: {
             query?: never;
@@ -38290,6 +59263,53 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseCriticalResultView"];
+                };
+            };
+        };
+    };
+    calibrations: {
+        parameters: {
+            query?: {
+                instrument?: string;
+                testCode?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListCalibrationView"];
+                };
+            };
+        };
+    };
+    createCalibration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateCalibrationRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseCalibrationView"];
                 };
             };
         };
@@ -38791,6 +59811,422 @@ export interface operations {
             };
         };
     };
+    reservations: {
+        parameters: {
+            query?: {
+                status?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListBedReservationView"];
+                };
+            };
+        };
+    };
+    createReservation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReservationCreateDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseBedReservationView"];
+                };
+            };
+        };
+    };
+    fulfilReservation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ReservationFulfilDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseBedReservationView"];
+                };
+            };
+        };
+    };
+    cancelReservation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseBedReservationView"];
+                };
+            };
+        };
+    };
+    housekeeping: {
+        parameters: {
+            query?: {
+                status?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListBedHousekeepingView"];
+                };
+            };
+        };
+    };
+    requestHousekeeping: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HousekeepingRequestDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseBedHousekeepingView"];
+                };
+            };
+        };
+    };
+    startHousekeeping: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseBedHousekeepingView"];
+                };
+            };
+        };
+    };
+    completeHousekeeping: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["HousekeepingActionDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseBedHousekeepingView"];
+                };
+            };
+        };
+    };
+    setClearanceItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClearanceItemDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseDischargeClearanceView"];
+                };
+            };
+        };
+    };
+    completeClearance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseDischargeClearanceView"];
+                };
+            };
+        };
+    };
+    clearanceForAdmission: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                admissionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseDischargeClearanceView"];
+                };
+            };
+        };
+    };
+    initClearance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                admissionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseDischargeClearanceView"];
+                };
+            };
+        };
+    };
+    replayOutbox: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["OutboxReplayDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseMapStringObject"];
+                };
+            };
+        };
+    };
+    replayDlq: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseMapStringObject"];
+                };
+            };
+        };
+    };
+    hieExchanges: {
+        parameters: {
+            query?: {
+                patientId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListHieExchangeView"];
+                };
+            };
+        };
+    };
+    createHieExchange: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HieExchangeCreateDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseHieExchangeView"];
+                };
+            };
+        };
+    };
+    dispatchHieExchange: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseHieExchangeView"];
+                };
+            };
+        };
+    };
+    acknowledgeHieExchange: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseHieExchangeView"];
+                };
+            };
+        };
+    };
     echo: {
         parameters: {
             query?: never;
@@ -38839,7 +60275,7 @@ export interface operations {
             };
         };
     };
-    list_3: {
+    list_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -38927,6 +60363,116 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseIntegrityFindingView"];
+                };
+            };
+        };
+    };
+    settlementRecons: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListSettlementReconView"];
+                };
+            };
+        };
+    };
+    reconcileSettlements: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SettlementReconRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseSettlementReconView"];
+                };
+            };
+        };
+    };
+    listRemittances: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListRemittanceBatchView"];
+                };
+            };
+        };
+    };
+    createRemittance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RemittanceCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseRemittanceBatchView"];
+                };
+            };
+        };
+    };
+    postRemittance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseRemittanceBatchView"];
                 };
             };
         };
@@ -39087,6 +60633,268 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponsePayerView"];
+                };
+            };
+        };
+    };
+    resolveDenial: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DenialResolveRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseDenialWorkItemView"];
+                };
+            };
+        };
+    };
+    assignDenial: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DenialAssignRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseDenialWorkItemView"];
+                };
+            };
+        };
+    };
+    listArFollowUps: {
+        parameters: {
+            query?: {
+                status?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListArFollowUpView"];
+                };
+            };
+        };
+    };
+    createArFollowUp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ArFollowUpRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseArFollowUpView"];
+                };
+            };
+        };
+    };
+    recordArActivity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ArFollowUpActivityRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseArFollowUpView"];
+                };
+            };
+        };
+    };
+    listStewardship: {
+        parameters: {
+            query?: {
+                status?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListStewardshipView"];
+                };
+            };
+        };
+    };
+    createStewardship: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StewardshipCreateDto"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseStewardshipView"];
+                };
+            };
+        };
+    };
+    listIsolation: {
+        parameters: {
+            query?: {
+                status?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListIsolationView"];
+                };
+            };
+        };
+    };
+    createIsolation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IsolationCreateDto"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseIsolationView"];
+                };
+            };
+        };
+    };
+    listHai: {
+        parameters: {
+            query?: {
+                status?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListHaiView"];
+                };
+            };
+        };
+    };
+    createHai: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HaiCreateDto"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseHaiView"];
                 };
             };
         };
@@ -39520,6 +61328,77 @@ export interface operations {
             };
         };
     };
+    listCodeTeamEvents: {
+        parameters: {
+            query?: {
+                patientId?: string;
+                status?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListCodeTeamEventView"];
+                };
+            };
+        };
+    };
+    createCodeTeamEvent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CodeTeamEventCreateDto"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseCodeTeamEventView"];
+                };
+            };
+        };
+    };
+    recordApacheScore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApacheScoreRequestDto"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseApacheScoreView"];
+                };
+            };
+        };
+    };
     listAlerts_1: {
         parameters: {
             query?: {
@@ -39563,6 +61442,258 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseCriticalAlertView"];
+                };
+            };
+        };
+    };
+    trainingPrograms: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListTrainingProgramView"];
+                };
+            };
+        };
+    };
+    createTrainingProgram: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TrainingProgramDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseTrainingProgramView"];
+                };
+            };
+        };
+    };
+    trainingAssignments: {
+        parameters: {
+            query?: {
+                employeeId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListTrainingAssignmentView"];
+                };
+            };
+        };
+    };
+    assignTraining: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TrainingAssignDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseTrainingAssignmentView"];
+                };
+            };
+        };
+    };
+    updateTrainingAssignment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TrainingCompleteDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseTrainingAssignmentView"];
+                };
+            };
+        };
+    };
+    statutorySettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListStatutorySettingView"];
+                };
+            };
+        };
+    };
+    upsertStatutorySetting: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StatutorySettingDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseStatutorySettingView"];
+                };
+            };
+        };
+    };
+    completeTraining: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SelfTrainingCompleteDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseTrainingAssignmentView"];
+                };
+            };
+        };
+    };
+    leave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListLeaveView"];
+                };
+            };
+        };
+    };
+    requestLeave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SelfLeaveRequestDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseLeaveView"];
+                };
+            };
+        };
+    };
+    acknowledgeAppraisal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseAppraisalView"];
                 };
             };
         };
@@ -39659,7 +61790,185 @@ export interface operations {
             };
         };
     };
-    leave: {
+    privileges: {
+        parameters: {
+            query?: {
+                employeeId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListPrivilegeView"];
+                };
+            };
+        };
+    };
+    createPrivilege: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PrivilegeCreateDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponsePrivilegeView"];
+                };
+            };
+        };
+    };
+    revokePrivilege: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponsePrivilegeView"];
+                };
+            };
+        };
+    };
+    approvePrivilege: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponsePrivilegeView"];
+                };
+            };
+        };
+    };
+    payrollRuns: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListPayrollRunView"];
+                };
+            };
+        };
+    };
+    createPayrollRun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayrollRunCreateDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponsePayrollRunView"];
+                };
+            };
+        };
+    };
+    payPayrollRun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponsePayrollRunView"];
+                };
+            };
+        };
+    };
+    approvePayrollRun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponsePayrollRunView"];
+                };
+            };
+        };
+    };
+    leave_1: {
         parameters: {
             query?: {
                 status?: string;
@@ -39681,7 +61990,7 @@ export interface operations {
             };
         };
     };
-    requestLeave: {
+    requestLeave_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -39705,7 +62014,7 @@ export interface operations {
             };
         };
     };
-    leaveBalances: {
+    leaveBalances_1: {
         parameters: {
             query?: {
                 year?: number;
@@ -39816,7 +62125,78 @@ export interface operations {
             };
         };
     };
-    attendance: {
+    biometricPunches: {
+        parameters: {
+            query?: {
+                date?: string;
+                employeeId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListBiometricPunchView"];
+                };
+            };
+        };
+    };
+    ingestBiometricPunch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BiometricPunchDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseBiometricPunchView"];
+                };
+            };
+        };
+    };
+    ingestBiometricBatch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BiometricPunchDto"][];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListBiometricPunchView"];
+                };
+            };
+        };
+    };
+    attendance_1: {
         parameters: {
             query?: {
                 date?: string;
@@ -39906,6 +62286,118 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseAttendanceView"];
+                };
+            };
+        };
+    };
+    appraisals_1: {
+        parameters: {
+            query?: {
+                employeeId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListAppraisalView"];
+                };
+            };
+        };
+    };
+    createAppraisal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppraisalCreateDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseAppraisalView"];
+                };
+            };
+        };
+    };
+    submitAppraisal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseAppraisalView"];
+                };
+            };
+        };
+    };
+    reviewAppraisal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseAppraisalView"];
+                };
+            };
+        };
+    };
+    acknowledgeAppraisal_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseAppraisalView"];
                 };
             };
         };
@@ -40349,7 +62841,7 @@ export interface operations {
             };
         };
     };
-    history: {
+    history_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -40705,6 +63197,104 @@ export interface operations {
             };
         };
     };
+    transfers: {
+        parameters: {
+            query?: {
+                status?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
+    createTransfer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransferCreateDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
+    sharedServices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
+    createSharedService: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SharedServiceCreateDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
     attachHospital: {
         parameters: {
             query?: never;
@@ -40724,6 +63314,57 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseGroupView"];
+                };
+            };
+        };
+    };
+    credentials_1: {
+        parameters: {
+            query?: {
+                status?: string;
+                hospitalId?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
+    createCredential_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CredentialCreateDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
                 };
             };
         };
@@ -40910,6 +63551,170 @@ export interface operations {
             };
         };
     };
+    visitorPasses: {
+        parameters: {
+            query?: {
+                status?: string;
+                patientId?: string;
+                visitId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListVisitorPassView"];
+                };
+            };
+        };
+    };
+    issueVisitorPass: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VisitorPassIssueDto"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseVisitorPassView"];
+                };
+            };
+        };
+    };
+    verifyDocument: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponsePatientDocumentDto"];
+                };
+            };
+        };
+    };
+    requestOcr: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponsePatientDocumentDto"];
+                };
+            };
+        };
+    };
+    listTds: {
+        parameters: {
+            query?: {
+                period?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListTdsRecordView"];
+                };
+            };
+        };
+    };
+    createTds: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TdsRecordRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseTdsRecordView"];
+                };
+            };
+        };
+    };
+    depositTds: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TdsDepositRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseTdsRecordView"];
+                };
+            };
+        };
+    };
     journals: {
         parameters: {
             query?: {
@@ -40952,6 +63757,74 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
+    listExports: {
+        parameters: {
+            query?: {
+                period?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListAccountingExportView"];
+                };
+            };
+        };
+    };
+    generateExport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccountingExportRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseAccountingExportView"];
+                };
+            };
+        };
+    };
+    markExported: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseAccountingExportView"];
                 };
             };
         };
@@ -41272,6 +64145,54 @@ export interface operations {
             };
         };
     };
+    unmatchStatementLine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseBankStatementLine"];
+                };
+            };
+        };
+    };
+    matchStatementLine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BankMatchRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseBankStatementLine"];
+                };
+            };
+        };
+    };
     autoMatchBank: {
         parameters: {
             query?: never;
@@ -41520,7 +64441,7 @@ export interface operations {
             };
         };
     };
-    metrics: {
+    metrics_1: {
         parameters: {
             query: {
                 period: string;
@@ -42006,6 +64927,52 @@ export interface operations {
             };
         };
     };
+    listTrauma: {
+        parameters: {
+            query?: {
+                registrationId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListTraumaRegistryView"];
+                };
+            };
+        };
+    };
+    createTrauma: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TraumaRegistryCreateDto"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseTraumaRegistryView"];
+                };
+            };
+        };
+    };
     listRegistrations: {
         parameters: {
             query?: {
@@ -42101,6 +65068,144 @@ export interface operations {
             };
         };
     };
+    createMlcRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MlcRecordCreateDto"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseMlcRecordView"];
+                };
+            };
+        };
+    };
+    listMassCasualty: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListMassCasualtyView"];
+                };
+            };
+        };
+    };
+    createMassCasualty: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MassCasualtyCreateDto"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseMassCasualtyView"];
+                };
+            };
+        };
+    };
+    listEmsHandovers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListEmsHandoverView"];
+                };
+            };
+        };
+    };
+    createEmsHandover: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmsHandoverCreateDto"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseEmsHandoverView"];
+                };
+            };
+        };
+    };
+    createEmsHandover_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmsHandoverCreateDto"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseEmsHandoverView"];
+                };
+            };
+        };
+    };
     transitions: {
         parameters: {
             query?: never;
@@ -42141,6 +65246,50 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseCareTransitionView"];
+                };
+            };
+        };
+    };
+    retentionRules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
+    createRetentionRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RetentionRuleCreateDto"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
                 };
             };
         };
@@ -42211,6 +65360,164 @@ export interface operations {
             };
         };
     };
+    notices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
+    createNotice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoticeCreateDto"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
+    acknowledgeNotice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoticeAcknowledgeDto"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
+    dpias: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
+    createDpia: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DpiaCreateDto"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
+    breaches: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
+    createBreach: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BreachCreateDto"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
     listWindows: {
         parameters: {
             query?: never;
@@ -42275,6 +65582,50 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseDowntimeReentryResult"];
+                };
+            };
+        };
+    };
+    listWaterQuality: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListWaterQualityView"];
+                };
+            };
+        };
+    };
+    addWaterQuality: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WaterQualityCreateDto"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseWaterQualityView"];
                 };
             };
         };
@@ -42471,6 +65822,54 @@ export interface operations {
             };
         };
     };
+    listFlowsheets_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListMachineFlowsheetView"];
+                };
+            };
+        };
+    };
+    addFlowsheet_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MachineFlowsheetCreateDto"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseMachineFlowsheetView"];
+                };
+            };
+        };
+    };
     listConsumables_1: {
         parameters: {
             query?: never;
@@ -42567,6 +65966,50 @@ export interface operations {
             };
         };
     };
+    listReuse: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListReuseView"];
+                };
+            };
+        };
+    };
+    addReuse: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReuseCreateDto"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseReuseView"];
+                };
+            };
+        };
+    };
     listPatientProfiles: {
         parameters: {
             query?: {
@@ -42610,6 +66053,58 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseDialysisPatientView"];
+                };
+            };
+        };
+    };
+    addAccess: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VascularAccessCreateDto"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseVascularAccessView"];
+                };
+            };
+        };
+    };
+    addAnemia: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnemiaCreateDto"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseAnemiaView"];
                 };
             };
         };
@@ -42802,7 +66297,7 @@ export interface operations {
             };
         };
     };
-    credentials_1: {
+    credentials_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -42894,7 +66389,409 @@ export interface operations {
             };
         };
     };
-    intlCases: {
+    datasets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListWarehouseDatasetView"];
+                };
+            };
+        };
+    };
+    upsertDataset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WarehouseDatasetRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseWarehouseDatasetView"];
+                };
+            };
+        };
+    };
+    triggerSync: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseSyncRunView"];
+                };
+            };
+        };
+    };
+    searchIndexes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListSearchIndexConfigView"];
+                };
+            };
+        };
+    };
+    upsertSearchIndex: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SearchIndexConfigRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseSearchIndexConfigView"];
+                };
+            };
+        };
+    };
+    markSearchIndexReindexed: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseSearchIndexConfigView"];
+                };
+            };
+        };
+    };
+    archivalRules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListArchivalRuleView"];
+                };
+            };
+        };
+    };
+    upsertArchivalRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ArchivalRuleRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseArchivalRuleView"];
+                };
+            };
+        };
+    };
+    runArchivalRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseArchivalRunView"];
+                };
+            };
+        };
+    };
+    runAllQualityChecks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseQualityRunSummaryView"];
+                };
+            };
+        };
+    };
+    qualityChecks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListQualityCheckView"];
+                };
+            };
+        };
+    };
+    upsertQualityCheck: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QualityCheckRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseQualityCheckView"];
+                };
+            };
+        };
+    };
+    runQualityCheck: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseQualityResultView"];
+                };
+            };
+        };
+    };
+    messages: {
+        parameters: {
+            query?: {
+                channel?: string;
+                status?: string;
+                threadKey?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListMapStringObject"];
+                };
+            };
+        };
+    };
+    recordMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OmnichannelMessageDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseMapStringObject"];
+                };
+            };
+        };
+    };
+    replyMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OmnichannelReplyDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseMapStringObject"];
+                };
+            };
+        };
+    };
+    ivrFlows: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListMapStringObject"];
+                };
+            };
+        };
+    };
+    createIvrFlow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IvrFlowDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseMapStringObject"];
+                };
+            };
+        };
+    };
+    intlCases_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -42914,7 +66811,7 @@ export interface operations {
             };
         };
     };
-    openIntlCase: {
+    openIntlCase_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -43122,6 +67019,116 @@ export interface operations {
             };
         };
     };
+    campaigns: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListMapStringObject"];
+                };
+            };
+        };
+    };
+    createCampaign: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CampaignCreateDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseMapStringObject"];
+                };
+            };
+        };
+    };
+    launchCampaign: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseMapStringObject"];
+                };
+            };
+        };
+    };
+    calls: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListMapStringObject"];
+                };
+            };
+        };
+    };
+    logCall: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CallLogDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseMapStringObject"];
+                };
+            };
+        };
+    };
     validateAbha: {
         parameters: {
             query?: never;
@@ -43216,6 +67223,32 @@ export interface operations {
             };
         };
     };
+    witness: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsentWitnessDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseConsentView"];
+                };
+            };
+        };
+    };
     withdraw: {
         parameters: {
             query?: never;
@@ -43238,6 +67271,106 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseConsentView"];
+                };
+            };
+        };
+    };
+    sign_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsentSignDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseConsentView"];
+                };
+            };
+        };
+    };
+    revoke_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ConsentRevokeDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseConsentView"];
+                };
+            };
+        };
+    };
+    templates_1: {
+        parameters: {
+            query?: {
+                consentType?: string;
+                language?: string;
+                activeOnly?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListConsentTemplateView"];
+                };
+            };
+        };
+    };
+    createTemplate_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsentTemplateCreateDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseConsentTemplateView"];
                 };
             };
         };
@@ -43411,6 +67544,341 @@ export interface operations {
             };
         };
     };
+    listProblems: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListProblemView"];
+                };
+            };
+        };
+    };
+    createProblem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProblemCreateDto"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseProblemView"];
+                };
+            };
+        };
+    };
+    listHistory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListHistoryEntryView"];
+                };
+            };
+        };
+    };
+    createHistory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HistoryEntryCreateDto"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseHistoryEntryView"];
+                };
+            };
+        };
+    };
+    listPathways: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListPathwayView"];
+                };
+            };
+        };
+    };
+    createPathway: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PathwayCreateDto"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponsePathwayView"];
+                };
+            };
+        };
+    };
+    applyPathway: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApplyTemplateDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListOrderView"];
+                };
+            };
+        };
+    };
+    listOrderSets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListOrderSetView"];
+                };
+            };
+        };
+    };
+    createOrderSet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrderSetCreateDto"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseOrderSetView"];
+                };
+            };
+        };
+    };
+    applyOrderSet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApplyTemplateDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListOrderView"];
+                };
+            };
+        };
+    };
+    escalateCriticalResult: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CriticalResultActionDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseCriticalResultWorkflowView"];
+                };
+            };
+        };
+    };
+    acknowledgeCriticalResult_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CriticalResultActionDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseCriticalResultWorkflowView"];
+                };
+            };
+        };
+    };
+    listAudits: {
+        parameters: {
+            query?: {
+                status?: string;
+                reviewType?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListClinicalAuditView"];
+                };
+            };
+        };
+    };
+    createAudit_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClinicalAuditCreateDto"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseClinicalAuditView"];
+                };
+            };
+        };
+    };
     submit_1: {
         parameters: {
             query?: never;
@@ -43455,6 +67923,50 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseClaimView"];
+                };
+            };
+        };
+    };
+    latestScrub: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseClaimScrubRunView"];
+                };
+            };
+        };
+    };
+    scrubClaim: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseClaimScrubRunView"];
                 };
             };
         };
@@ -43817,6 +68329,50 @@ export interface operations {
             };
         };
     };
+    listHemovigilance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListHemovigilanceView"];
+                };
+            };
+        };
+    };
+    createHemovigilance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HemovigilanceCreateDto"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseHemovigilanceView"];
+                };
+            };
+        };
+    };
     getGrouping: {
         parameters: {
             query: {
@@ -43910,6 +68466,54 @@ export interface operations {
             };
         };
     };
+    listScreenings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListDonorScreeningView"];
+                };
+            };
+        };
+    };
+    addScreening: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DonorScreeningCreateDto"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseDonorScreeningView"];
+                };
+            };
+        };
+    };
     reactivateDonor: {
         parameters: {
             query?: never;
@@ -43958,6 +68562,50 @@ export interface operations {
             };
         };
     };
+    listCamps: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListDonorCampView"];
+                };
+            };
+        };
+    };
+    createCamp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DonorCampCreateDto"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseDonorCampView"];
+                };
+            };
+        };
+    };
     listCrossmatches: {
         parameters: {
             query?: {
@@ -44001,6 +68649,96 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseCrossmatchView"];
+                };
+            };
+        };
+    };
+    listSeparations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListSeparationView"];
+                };
+            };
+        };
+    };
+    separate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SeparationCreateDto"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseSeparationView"];
+                };
+            };
+        };
+    };
+    listAntibodyScreens: {
+        parameters: {
+            query?: {
+                patientId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListAntibodyScreenView"];
+                };
+            };
+        };
+    };
+    addAntibodyScreen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AntibodyScreenCreateDto"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseAntibodyScreenView"];
                 };
             };
         };
@@ -44096,6 +68834,50 @@ export interface operations {
             };
         };
     };
+    listRefundApprovalRules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListRefundApprovalRuleView"];
+                };
+            };
+        };
+    };
+    upsertRefundApprovalRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RefundApprovalRuleRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseRefundApprovalRuleView"];
+                };
+            };
+        };
+    };
     listRecon: {
         parameters: {
             query?: never;
@@ -44131,6 +68913,32 @@ export interface operations {
         responses: {
             /** @description Created */
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseReconView"];
+                };
+            };
+        };
+    };
+    resolveReconStatement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReconResolveRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -44180,6 +68988,76 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseRateCardDto"];
+                };
+            };
+        };
+    };
+    listPriceLists_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListPriceListDetailView"];
+                };
+            };
+        };
+    };
+    createPriceList_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PriceListRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponsePriceListView"];
+                };
+            };
+        };
+    };
+    addPriceListItem_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PriceListItemRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponsePriceListItemView"];
                 };
             };
         };
@@ -44329,6 +69207,54 @@ export interface operations {
             };
         };
     };
+    listSplitBills: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListSplitBillAllocationView"];
+                };
+            };
+        };
+    };
+    createSplitBill: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SplitBillRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListSplitBillAllocationView"];
+                };
+            };
+        };
+    };
     recordPayment: {
         parameters: {
             query?: never;
@@ -44351,6 +69277,76 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponsePaymentView"];
+                };
+            };
+        };
+    };
+    listFinalBillAudits: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListFinalBillAuditView"];
+                };
+            };
+        };
+    };
+    runFinalBillAudit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseFinalBillAuditView"];
+                };
+            };
+        };
+    };
+    approveFinalBillAudit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["FinalAuditApproveRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseFinalBillAuditView"];
                 };
             };
         };
@@ -44433,6 +69429,78 @@ export interface operations {
             };
         };
     };
+    listEWayBills: {
+        parameters: {
+            query?: {
+                invoiceId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListEWayBillView"];
+                };
+            };
+        };
+    };
+    createEWayBill: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EWayBillRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseEWayBillView"];
+                };
+            };
+        };
+    };
+    cancelEWayBill: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EWayBillCancelRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseEWayBillView"];
+                };
+            };
+        };
+    };
     listEstimates: {
         parameters: {
             query?: {
@@ -44475,6 +69543,140 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseEstimateView"];
+                };
+            };
+        };
+    };
+    listDoctorShareRules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListDoctorShareRuleView"];
+                };
+            };
+        };
+    };
+    createDoctorShareRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DoctorShareRuleRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseDoctorShareRuleView"];
+                };
+            };
+        };
+    };
+    listDoctorPayouts: {
+        parameters: {
+            query?: {
+                period?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListDoctorPayoutView"];
+                };
+            };
+        };
+    };
+    createDoctorPayout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DoctorPayoutRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseDoctorPayoutView"];
+                };
+            };
+        };
+    };
+    markDoctorPayoutPaid: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseDoctorPayoutView"];
+                };
+            };
+        };
+    };
+    approveDoctorPayout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseDoctorPayoutView"];
                 };
             };
         };
@@ -44525,6 +69727,32 @@ export interface operations {
             };
         };
     };
+    refundDeposit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["DepositRefundRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseDepositView"];
+                };
+            };
+        };
+    };
     applyDeposit: {
         parameters: {
             query?: never;
@@ -44547,6 +69775,52 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseDepositView"];
+                };
+            };
+        };
+    };
+    listHsnSac: {
+        parameters: {
+            query?: {
+                query?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListHsnSacView"];
+                };
+            };
+        };
+    };
+    upsertHsnSac: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HsnSacRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseHsnSacView"];
                 };
             };
         };
@@ -44668,6 +69942,76 @@ export interface operations {
             };
         };
     };
+    listCashierHandovers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListCashierHandoverView"];
+                };
+            };
+        };
+    };
+    createCashierHandover: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CashierHandoverRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseCashierHandoverView"];
+                };
+            };
+        };
+    };
+    acknowledgeCashierHandover: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CashierHandoverAckRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseCashierHandoverView"];
+                };
+            };
+        };
+    };
     sync: {
         parameters: {
             query?: never;
@@ -44676,6 +70020,142 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
+    runNow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RunNowRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
+    schedules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
+    createSchedule_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExportScheduleInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
+    runSchedule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
+    boardPacks: {
+        parameters: {
+            query?: {
+                period?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
+    generateBoardPack: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GenerateBoardPackRequest"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {
@@ -45015,7 +70495,7 @@ export interface operations {
             };
         };
     };
-    history_2: {
+    history_4: {
         parameters: {
             query?: {
                 limit?: number;
@@ -45462,7 +70942,7 @@ export interface operations {
             };
         };
     };
-    schedule_1: {
+    schedule_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -45606,6 +71086,90 @@ export interface operations {
             };
         };
     };
+    scanLeakage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
+    scanDenials: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
+    models: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
+    createModel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModelCardInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
     dismissRailItem: {
         parameters: {
             query?: never;
@@ -45656,7 +71220,91 @@ export interface operations {
             };
         };
     };
-    models: {
+    scanNoShows: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
+    inventoryForecast: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
+    forecastInventory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
+    forecastBeds: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["BedForecastRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
+    models_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -45676,7 +71324,7 @@ export interface operations {
             };
         };
     };
-    createModel: {
+    createModel_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -45696,6 +71344,100 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseMapStringObject"];
+                };
+            };
+        };
+    };
+    callback: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dispatchId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImagingConnectorCallback"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseMapStringObject"];
+                };
+            };
+        };
+    };
+    redact: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RedactRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseMapStringObject"];
+                };
+            };
+        };
+    };
+    killSwitch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseKillSwitchView"];
+                };
+            };
+        };
+    };
+    setKillSwitch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KillSwitchRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseKillSwitchView"];
                 };
             };
         };
@@ -45788,6 +71530,50 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseEvalRunView"];
+                };
+            };
+        };
+    };
+    validations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
+    createValidation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClinicalValidationInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
                 };
             };
         };
@@ -45928,6 +71714,74 @@ export interface operations {
             };
         };
     };
+    rejectCoding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
+    acceptCoding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
+    codingAssist: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CodingAssistRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
     chat: {
         parameters: {
             query?: never;
@@ -45971,6 +71825,104 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    approvals: {
+        parameters: {
+            query?: {
+                status?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
+    createApproval: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HitlApprovalInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
+    reject_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApprovalDecisionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
+    approve_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ApprovalDecisionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
             };
         };
     };
@@ -46799,7 +72751,7 @@ export interface operations {
             };
         };
     };
-    replayOutbox: {
+    replayOutbox_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -46869,7 +72821,7 @@ export interface operations {
             };
         };
     };
-    list_5: {
+    list_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -46913,7 +72865,7 @@ export interface operations {
             };
         };
     };
-    revoke_2: {
+    revoke_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -47485,6 +73437,183 @@ export interface operations {
             };
         };
     };
+    regulatoryPack: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
+    updateRegulatoryPack: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegulatoryPackUpdateDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
+    updateSopStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    [key: string]: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
+    mockAuditDetail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
+    updateMockAudit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MockAuditUpdateDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
+    updateMockAuditItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MockAuditItemUpdateDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
+    updateClinicalAudit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClinicalAuditUpdateDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
     updateMeeting: {
         parameters: {
             query?: never;
@@ -47585,6 +73714,32 @@ export interface operations {
             };
         };
     };
+    updateCapaAction: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                actionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CapaActionUpdateDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
     auditDetail: {
         parameters: {
             query?: never;
@@ -47660,6 +73815,162 @@ export interface operations {
             };
         };
     };
+    updateChecklistItem_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChecklistUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseChecklistView"];
+                };
+            };
+        };
+    };
+    updateListingVersionStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ListingVersionStatusRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListingVersionView"];
+                };
+            };
+        };
+    };
+    updateTraining: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChecklistUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseChecklistView"];
+                };
+            };
+        };
+    };
+    updateTicket: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupportTicketUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseSupportTicketView"];
+                };
+            };
+        };
+    };
+    updateBillingStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BillingStatusRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseMarketplaceBillingView"];
+                };
+            };
+        };
+    };
+    updateLoadChaos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChecklistUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseChecklistView"];
+                };
+            };
+        };
+    };
     updateAdmissionStatus: {
         parameters: {
             query?: never;
@@ -47708,6 +74019,32 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseEdEncounterView"];
+                };
+            };
+        };
+    };
+    updateTumourBoard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TumourBoardUpdateDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseTumourBoardView"];
                 };
             };
         };
@@ -47939,6 +74276,84 @@ export interface operations {
             };
         };
     };
+    updateTrialStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClinicalTrialStatusDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseClinicalTrialView"];
+                };
+            };
+        };
+    };
+    updateTraining_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TrainingItemUpdateDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseTrainingItemView"];
+                };
+            };
+        };
+    };
+    updateCutover: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CutoverItemUpdateDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseCutoverItemView"];
+                };
+            };
+        };
+    };
     updateMarStatus: {
         parameters: {
             query?: never;
@@ -47961,6 +74376,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseMarView"];
+                };
+            };
+        };
+    };
+    stopInfusionPumpRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseInfusionPumpRecordView"];
                 };
             };
         };
@@ -47991,6 +74428,32 @@ export interface operations {
             };
         };
     };
+    updateDeteriorationBundle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeteriorationBundleStatusDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseDeteriorationBundleView"];
+                };
+            };
+        };
+    };
     updateNicuStatus: {
         parameters: {
             query?: never;
@@ -48013,6 +74476,32 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseNicuAdmissionView"];
+                };
+            };
+        };
+    };
+    linkNewborn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewbornLinkDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseNewbornView"];
                 };
             };
         };
@@ -48303,6 +74792,80 @@ export interface operations {
             };
         };
     };
+    reviewStewardship: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StewardshipReviewDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseStewardshipView"];
+                };
+            };
+        };
+    };
+    endIsolation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["IsolationEndDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseIsolationView"];
+                };
+            };
+        };
+    };
+    resolveHai: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseHaiView"];
+                };
+            };
+        };
+    };
     mine: {
         parameters: {
             query?: never;
@@ -48369,6 +74932,32 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseInfusionView"];
+                };
+            };
+        };
+    };
+    resolveCodeTeamEvent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CodeTeamEventResolveDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseCodeTeamEventView"];
                 };
             };
         };
@@ -48500,6 +75089,187 @@ export interface operations {
             };
         };
     };
+    updateTransferStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                transferId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransferStatusDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
+    updateSharedService: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                serviceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SharedServiceUpdateDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
+    updateCredential: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                credentialId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CredentialUpdateDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
+    revokeVisitorPass: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VisitorPassRevokeDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseVisitorPassView"];
+                };
+            };
+        };
+    };
+    returnVisitorPass: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseVisitorPassView"];
+                };
+            };
+        };
+    };
+    updateOcr: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DocumentOcrUpdateDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponsePatientDocumentDto"];
+                };
+            };
+        };
+    };
+    captureDocument: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DocumentCaptureDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponsePatientDocumentDto"];
+                };
+            };
+        };
+    };
     completeEncounter: {
         parameters: {
             query?: never;
@@ -48570,6 +75340,210 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseEmergencyRegistrationView"];
+                };
+            };
+        };
+    };
+    updateMlcRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MlcRecordUpdateDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseMlcRecordView"];
+                };
+            };
+        };
+    };
+    updateMassCasualty: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MassCasualtyUpdateDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseMassCasualtyView"];
+                };
+            };
+        };
+    };
+    standDownMassCasualty: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseMassCasualtyView"];
+                };
+            };
+        };
+    };
+    updateEmsHandoverStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmsHandoverStatusDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseEmsHandoverView"];
+                };
+            };
+        };
+    };
+    updateRetentionRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RetentionRuleUpdateDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
+    updateNotice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoticeUpdateDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
+    updateDpia: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DpiaUpdateDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
+    updateBreach: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BreachUpdateDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
                 };
             };
         };
@@ -48696,6 +75670,58 @@ export interface operations {
             };
         };
     };
+    updateProblemStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProblemStatusDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseProblemView"];
+                };
+            };
+        };
+    };
+    completeAudit_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClinicalAuditCompleteDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseClinicalAuditView"];
+                };
+            };
+        };
+    };
     updateUnitStatus: {
         parameters: {
             query?: never;
@@ -48775,6 +75801,32 @@ export interface operations {
             };
         };
     };
+    closeHemovigilance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["HemovigilanceCloseDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseHemovigilanceView"];
+                };
+            };
+        };
+    };
     confirmGrouping: {
         parameters: {
             query?: never;
@@ -48819,6 +75871,32 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseDonorView"];
+                };
+            };
+        };
+    };
+    updateCampStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DonorCampStatusDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseDonorCampView"];
                 };
             };
         };
@@ -48923,6 +76001,34 @@ export interface operations {
             };
         };
     };
+    updateLeakage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
     updateIncident_1: {
         parameters: {
             query?: never;
@@ -48945,6 +76051,32 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseAiIncidentView"];
+                };
+            };
+        };
+    };
+    updateValidation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ValidationUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
                 };
             };
         };
@@ -49083,6 +76215,46 @@ export interface operations {
             };
         };
     };
+    latest_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseForecastRunView"];
+                };
+            };
+        };
+    };
+    history: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListForecastRunView"];
+                };
+            };
+        };
+    };
     status: {
         parameters: {
             query?: never;
@@ -49121,6 +76293,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseConsultView"];
+                };
+            };
+        };
+    };
+    list_2: {
+        parameters: {
+            query?: {
+                status?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListMapStringObject"];
                 };
             };
         };
@@ -49232,6 +76426,86 @@ export interface operations {
             };
         };
     };
+    exportRadiation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+        };
+    };
+    exportPcpndt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+        };
+    };
+    exportOrganDonation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+        };
+    };
+    exportNdps: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+        };
+    };
     mlcIntimation: {
         parameters: {
             query?: never;
@@ -49314,6 +76588,26 @@ export interface operations {
             };
         };
     };
+    exportFireSafety: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+        };
+    };
     deathCertificate: {
         parameters: {
             query?: never;
@@ -49337,6 +76631,26 @@ export interface operations {
         };
     };
     exportDeaths: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+        };
+    };
+    exportClinicalEstablishment: {
         parameters: {
             query?: never;
             header?: never;
@@ -49682,6 +76996,29 @@ export interface operations {
             };
         };
     };
+    listAssignments: {
+        parameters: {
+            query?: {
+                status?: string;
+                orderId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListTeleradAssignmentView"];
+                };
+            };
+        };
+    };
     studyByUid: {
         parameters: {
             query: {
@@ -49722,6 +77059,50 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseListMwlRowView"];
+                };
+            };
+        };
+    };
+    listDoses: {
+        parameters: {
+            query?: {
+                orderId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListRadiationDoseView"];
+                };
+            };
+        };
+    };
+    doseSummary: {
+        parameters: {
+            query?: {
+                orderId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseRadiationDoseSummaryView"];
                 };
             };
         };
@@ -49920,6 +77301,88 @@ export interface operations {
             };
         };
     };
+    regulatoryPacks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
+    readiness: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
+    nabhIndicators: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
+    auditTemplateDetail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
     indicatorDashboard: {
         parameters: {
             query?: never;
@@ -49936,6 +77399,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseMapStringObject"];
+                };
+            };
+        };
+    };
+    incidentTrends: {
+        parameters: {
+            query?: {
+                months?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
                 };
             };
         };
@@ -49960,6 +77445,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseListPortalSlotView"];
+                };
+            };
+        };
+    };
+    serviceRequests: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListMapStringObject"];
                 };
             };
         };
@@ -50044,6 +77549,26 @@ export interface operations {
             };
         };
     };
+    payments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListMapStringObject"];
+                };
+            };
+        };
+    };
     notifications: {
         parameters: {
             query?: never;
@@ -50064,6 +77589,26 @@ export interface operations {
             };
         };
     };
+    mobileMeta: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseMapStringObject"];
+                };
+            };
+        };
+    };
     me: {
         parameters: {
             query?: never;
@@ -50080,6 +77625,46 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponsePortalMeView"];
+                };
+            };
+        };
+    };
+    loyalty: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseMapStringObject"];
+                };
+            };
+        };
+    };
+    locales: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListMapStringObject"];
                 };
             };
         };
@@ -50164,6 +77749,26 @@ export interface operations {
             };
         };
     };
+    accessibility: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListMapStringObject"];
+                };
+            };
+        };
+    };
     deployment: {
         parameters: {
             query?: never;
@@ -50200,6 +77805,215 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseEgressAudit"];
+                };
+            };
+        };
+    };
+    wormCheck: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseWormCheckView"];
+                };
+            };
+        };
+    };
+    tenantIsolationCheck: {
+        parameters: {
+            query?: {
+                hospitalId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseTenantIsolationCheckView"];
+                };
+            };
+        };
+    };
+    queue: {
+        parameters: {
+            query?: {
+                status?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListQueueItemView"];
+                };
+            };
+        };
+    };
+    dlq: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListQueueItemView"];
+                };
+            };
+        };
+    };
+    usageSummary: {
+        parameters: {
+            query: {
+                metricKey: string;
+                hospitalId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseUsageSummaryView"];
+                };
+            };
+        };
+    };
+    evaluateFeatureFlag: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseFeatureFlagEvaluateView"];
+                };
+            };
+        };
+    };
+    metrics: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseMetricsView"];
+                };
+            };
+        };
+    };
+    healthMetadata: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseHealthMetadataView"];
+                };
+            };
+        };
+    };
+    apiDocsMetadata: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseApiDocsMetadataView"];
+                };
+            };
+        };
+    };
+    costSummary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseCostSummaryView"];
                 };
             };
         };
@@ -50368,6 +78182,91 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseListAuthorizerView"];
+                };
+            };
+        };
+    };
+    vendorPerformance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListVendorPerformanceAnalyticsView"];
+                };
+            };
+        };
+    };
+    expiryRisk: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseExpiryRiskSummaryView"];
+                };
+            };
+        };
+    };
+    consumption: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListConsumptionRowView"];
+                };
+            };
+        };
+    };
+    autoReorderSuggestions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListAutoReorderSuggestionView"];
                 };
             };
         };
@@ -50549,7 +78448,7 @@ export interface operations {
             };
         };
     };
-    vendorPerformance: {
+    vendorPerformance_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -50671,6 +78570,70 @@ export interface operations {
             };
         };
     };
+    vendorSlaPerformance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListVendorSlaPerformanceView"];
+                };
+            };
+        };
+    };
+    stagingTrends: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListStagingView"];
+                };
+            };
+        };
+    };
+    listSafetyChecks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListChemoSafetyView"];
+                };
+            };
+        };
+    };
     getOrder: {
         parameters: {
             query?: never;
@@ -50715,6 +78678,112 @@ export interface operations {
             };
         };
     };
+    readiness_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseReadinessSummary"];
+                };
+            };
+        };
+    };
+    importDetail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseImportJobDetailView"];
+                };
+            };
+        };
+    };
+    reconciliation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseReconciliationReport"];
+                };
+            };
+        };
+    };
+    templates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListImportTemplateView"];
+                };
+            };
+        };
+    };
+    template: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entityType: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseImportTemplateView"];
+                };
+            };
+        };
+    };
     preview: {
         parameters: {
             query: {
@@ -50734,6 +78803,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseAuthorizePreview"];
+                };
+            };
+        };
+    };
+    workload: {
+        parameters: {
+            query?: {
+                wardId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListPatientWorkloadView"];
                 };
             };
         };
@@ -50818,6 +78909,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseListNotificationRequestView"];
+                };
+            };
+        };
+    };
+    listReceipts_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListMapStringObject"];
                 };
             };
         };
@@ -50913,6 +79026,28 @@ export interface operations {
             query?: never;
             header?: never;
             path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListNewbornView"];
+                };
+            };
+        };
+    };
+    listMotherNewborns: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+            };
             cookie?: never;
         };
         requestBody?: never;
@@ -51035,6 +79170,30 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseListTatRowView"];
+                };
+            };
+        };
+    };
+    leveyJennings: {
+        parameters: {
+            query: {
+                testCode: string;
+                level?: string;
+                instrument?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseLeveyJenningsView"];
                 };
             };
         };
@@ -51280,6 +79439,142 @@ export interface operations {
             };
         };
     };
+    clearances: {
+        parameters: {
+            query?: {
+                status?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListDischargeClearanceView"];
+                };
+            };
+        };
+    };
+    terminologySystems: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListMapStringObject"];
+                };
+            };
+        };
+    };
+    terminologySearch: {
+        parameters: {
+            query?: {
+                q?: string;
+                system?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListTerminologyConceptView"];
+                };
+            };
+        };
+    };
+    terminologyLookup: {
+        parameters: {
+            query: {
+                system: string;
+                code: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseTerminologyConceptView"];
+                };
+            };
+        };
+    };
+    outbox: {
+        parameters: {
+            query?: {
+                status?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListMapStringObject"];
+                };
+            };
+        };
+    };
+    dlq_1: {
+        parameters: {
+            query?: {
+                integration?: string;
+                status?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListMapStringObject"];
+                };
+            };
+        };
+    };
     health_1: {
         parameters: {
             query?: never;
@@ -51318,6 +79613,92 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseListIntegrityFindingView"];
+                };
+            };
+        };
+    };
+    schemes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListMapStringObject"];
+                };
+            };
+        };
+    };
+    remittance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseRemittanceBatchView"];
+                };
+            };
+        };
+    };
+    denialWorklist: {
+        parameters: {
+            query?: {
+                status?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListDenialWorkItemView"];
+                };
+            };
+        };
+    };
+    connectorStatuses: {
+        parameters: {
+            query?: {
+                hospitalId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListConnectorStatusView"];
                 };
             };
         };
@@ -51364,7 +79745,7 @@ export interface operations {
             };
         };
     };
-    list_4: {
+    list_5: {
         parameters: {
             query?: {
                 query?: string;
@@ -51382,6 +79763,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseListDirectoryUserView"];
+                };
+            };
+        };
+    };
+    severityTrend: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseSeverityTrendView"];
                 };
             };
         };
@@ -51456,6 +79859,28 @@ export interface operations {
             };
         };
     };
+    listApacheScores: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListApacheScoreView"];
+                };
+            };
+        };
+    };
     shifts: {
         parameters: {
             query?: {
@@ -51477,6 +79902,173 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseListShiftScheduleRowView"];
+                };
+            };
+        };
+    };
+    training_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListTrainingAssignmentView"];
+                };
+            };
+        };
+    };
+    summary_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseHrSelfSummaryView"];
+                };
+            };
+        };
+    };
+    shifts_1: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListShiftScheduleRowView"];
+                };
+            };
+        };
+    };
+    profile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseHrSelfProfileView"];
+                };
+            };
+        };
+    };
+    payslips: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListPayrollLineView"];
+                };
+            };
+        };
+    };
+    leaveBalances: {
+        parameters: {
+            query?: {
+                year?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListLeaveBalanceView"];
+                };
+            };
+        };
+    };
+    attendance: {
+        parameters: {
+            query?: {
+                date?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListAttendanceView"];
+                };
+            };
+        };
+    };
+    appraisals: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListAppraisalView"];
                 };
             };
         };
@@ -51521,6 +80113,50 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseListRatioRowView"];
+                };
+            };
+        };
+    };
+    payrollRun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponsePayrollRunView"];
+                };
+            };
+        };
+    };
+    statutorySummary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponsePayrollStatutorySummaryView"];
                 };
             };
         };
@@ -51723,7 +80359,7 @@ export interface operations {
             };
         };
     };
-    listAssignments: {
+    listAssignments_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -51931,6 +80567,28 @@ export interface operations {
             };
         };
     };
+    overview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
     intelligence: {
         parameters: {
             query?: never;
@@ -51971,6 +80629,75 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseListDirectoryEntryView"];
+                };
+            };
+        };
+    };
+    consolidatedProcurement: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
+    consolidatedFormulary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
+    consolidatedFinance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
                 };
             };
         };
@@ -52019,6 +80746,51 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseConfigResolveView"];
+                };
+            };
+        };
+    };
+    visitorPass: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseVisitorPassView"];
+                };
+            };
+        };
+    };
+    documents: {
+        parameters: {
+            query?: {
+                patientId?: string;
+                ocrStatus?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseDocumentCaptureQueueView"];
                 };
             };
         };
@@ -52131,6 +80903,28 @@ export interface operations {
             };
         };
     };
+    getExport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseAccountingExportView"];
+                };
+            };
+        };
+    };
     gstReturns: {
         parameters: {
             query?: never;
@@ -52237,6 +81031,28 @@ export interface operations {
             };
         };
     };
+    complianceSummary: {
+        parameters: {
+            query: {
+                period: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseMapStringObject"];
+                };
+            };
+        };
+    };
     closes: {
         parameters: {
             query?: never;
@@ -52301,6 +81117,28 @@ export interface operations {
             };
         };
     };
+    bankReconciliation: {
+        parameters: {
+            query?: {
+                bankAccountId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseMapStringObject"];
+                };
+            };
+        };
+    };
     accounts: {
         parameters: {
             query?: never;
@@ -52321,7 +81159,27 @@ export interface operations {
             };
         };
     };
-    history_1: {
+    metadata: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseMapStringObject"];
+                };
+            };
+        };
+    };
+    history_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -52759,6 +81617,46 @@ export interface operations {
             };
         };
     };
+    smartConfiguration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseMapStringObject"];
+                };
+            };
+        };
+    };
+    smartConfiguration_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseMapStringObject"];
+                };
+            };
+        };
+    };
     catalog: {
         parameters: {
             query?: never;
@@ -52779,7 +81677,7 @@ export interface operations {
             };
         };
     };
-    summary_1: {
+    summary_2: {
         parameters: {
             query: {
                 period: string;
@@ -52989,6 +81887,92 @@ export interface operations {
             };
         };
     };
+    listMlcRecords: {
+        parameters: {
+            query?: {
+                registrationId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListMlcRecordView"];
+                };
+            };
+        };
+    };
+    acknowledgements: {
+        parameters: {
+            query?: {
+                patientId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
+    consentSummary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
+    listAccess: {
+        parameters: {
+            query?: {
+                patientId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListVascularAccessView"];
+                };
+            };
+        };
+    };
     getSession: {
         parameters: {
             query?: never;
@@ -53007,6 +81991,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseDialysisSessionView"];
+                };
+            };
+        };
+    };
+    listAnemia: {
+        parameters: {
+            query?: {
+                patientId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListAnemiaView"];
                 };
             };
         };
@@ -53055,6 +82061,93 @@ export interface operations {
             };
         };
     };
+    syncRuns: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListSyncRunView"];
+                };
+            };
+        };
+    };
+    querySearch: {
+        parameters: {
+            query: {
+                q: string;
+                index?: string;
+                from?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseDataSearchResponseView"];
+                };
+            };
+        };
+    };
+    searchCounts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseMapStringLong"];
+                };
+            };
+        };
+    };
+    qualityResults: {
+        parameters: {
+            query?: {
+                checkId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListQualityResultView"];
+                };
+            };
+        };
+    };
     feedbackSummary: {
         parameters: {
             query?: never;
@@ -53071,6 +82164,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
+    crm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseMapStringObject"];
                 };
             };
         };
@@ -53095,7 +82210,7 @@ export interface operations {
             };
         };
     };
-    profile: {
+    profile_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -53155,6 +82270,72 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseConsentView"];
+                };
+            };
+        };
+    };
+    history_3: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListConsentHistoryView"];
+                };
+            };
+        };
+    };
+    template_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseConsentTemplateView"];
+                };
+            };
+        };
+    };
+    listForEncounter: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                encounterId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListConsentView"];
                 };
             };
         };
@@ -53223,6 +82404,116 @@ export interface operations {
             };
         };
     };
+    contextSummary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseClinicalContextSummaryView"];
+                };
+            };
+        };
+    };
+    getOrderSet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseOrderSetView"];
+                };
+            };
+        };
+    };
+    listCriticalResults_1: {
+        parameters: {
+            query?: {
+                status?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListCriticalResultWorkflowView"];
+                };
+            };
+        };
+    };
+    listCriticalResultEscalations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListCriticalResultEscalationView"];
+                };
+            };
+        };
+    };
+    smartOrderSearch: {
+        parameters: {
+            query: {
+                query: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListSmartOrderSuggestionView"];
+                };
+            };
+        };
+    };
     claims: {
         parameters: {
             query?: never;
@@ -53261,6 +82552,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseClaimView"];
+                };
+            };
+        };
+    };
+    scrubWorklist: {
+        parameters: {
+            query?: {
+                status?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListScrubWorkItemView"];
                 };
             };
         };
@@ -53326,6 +82639,54 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseListRefundView"];
+                };
+            };
+        };
+    };
+    paymentReconSummary: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseMapStringObject"];
+                };
+            };
+        };
+    };
+    resolvePrice: {
+        parameters: {
+            query: {
+                code: string;
+                payerId?: string;
+                payerClass?: string;
+                scheme?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponsePriceResolutionView"];
                 };
             };
         };
@@ -53415,6 +82776,49 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseListEInvoiceSubmissionView"];
+                };
+            };
+        };
+    };
+    irpStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseMapStringObject"];
+                };
+            };
+        };
+    };
+    validateHsnSac: {
+        parameters: {
+            query: {
+                code: string;
+                taxCategory?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseMapStringObject"];
                 };
             };
         };
@@ -53525,6 +82929,48 @@ export interface operations {
             };
         };
     };
+    runs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
+    downloadRun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+        };
+    };
     dashboard: {
         parameters: {
             query: {
@@ -53551,6 +82997,28 @@ export interface operations {
     };
     boardPack: {
         parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/html": string;
+                };
+            };
+        };
+    };
+    boardPack_1: {
+        parameters: {
             query: {
                 period: string;
             };
@@ -53571,7 +83039,7 @@ export interface operations {
             };
         };
     };
-    summary_2: {
+    summary_3: {
         parameters: {
             query: {
                 metric: string;
@@ -53764,7 +83232,7 @@ export interface operations {
             };
         };
     };
-    queue: {
+    queue_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -53780,6 +83248,46 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseQueueStats"];
+                };
+            };
+        };
+    };
+    quality: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseQualityDashboardView"];
+                };
+            };
+        };
+    };
+    population: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponsePopulationHealthView"];
                 };
             };
         };
@@ -53804,7 +83312,7 @@ export interface operations {
             };
         };
     };
-    overview: {
+    overview_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -53844,6 +83352,28 @@ export interface operations {
             };
         };
     };
+    groupBenchmarking: {
+        parameters: {
+            query?: {
+                metric?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseGroupBenchmarkingView"];
+                };
+            };
+        };
+    };
     encounters: {
         parameters: {
             query?: never;
@@ -53864,7 +83394,7 @@ export interface operations {
             };
         };
     };
-    billing: {
+    billing_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -53946,6 +83476,48 @@ export interface operations {
             };
         };
     };
+    leakage: {
+        parameters: {
+            query?: {
+                status?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
+    denials: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
     railItems: {
         parameters: {
             query?: never;
@@ -53962,6 +83534,46 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseListAttentionItemView"];
+                };
+            };
+        };
+    };
+    noShows: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
+                };
+            };
+        };
+    };
+    latestBedForecast: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
                 };
             };
         };
@@ -53986,7 +83598,7 @@ export interface operations {
             };
         };
     };
-    usage: {
+    usage_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -54026,7 +83638,7 @@ export interface operations {
             };
         };
     };
-    costs: {
+    costs_1: {
         parameters: {
             query?: {
                 from?: string;
@@ -54049,6 +83661,29 @@ export interface operations {
             };
         };
     };
+    consentCheck: {
+        parameters: {
+            query: {
+                patientId: string;
+                purpose?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseConsentCheckView"];
+                };
+            };
+        };
+    };
     evalGates: {
         parameters: {
             query?: {
@@ -54067,6 +83702,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseListEvalGate"];
+                };
+            };
+        };
+    };
+    codingSuggestions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseObject"];
                 };
             };
         };
@@ -54203,7 +83858,7 @@ export interface operations {
             };
         };
     };
-    outbox: {
+    outbox_1: {
         parameters: {
             query?: {
                 status?: string;
@@ -54398,6 +84053,28 @@ export interface operations {
             };
         };
     };
+    unsubscribePush: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseMapStringObject"];
+                };
+            };
+        };
+    };
     removeFromFormulary: {
         parameters: {
             query?: never;
@@ -54582,4 +84259,4 @@ export interface operations {
         };
     };
 }
-// openapi snapshot sha256: 6071ca2b4d88031645b6706fd0ca9adf3d3bee3acbb2156fc24936e2f62d889c
+// openapi snapshot sha256: 059bd1914d7596b6e0bd21a9842de36421ba98fc13d8094b67db184b7400b99b

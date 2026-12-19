@@ -54,6 +54,12 @@ class ReconStatement(
   var varianceInr: BigDecimal,
   @Column(name = "status", nullable = false, length = 10)
   var status: String,
+  @Column(name = "resolution_note", length = 400)
+  var resolutionNote: String? = null,
+  @Column(name = "resolved_at")
+  var resolvedAt: Instant? = null,
+  @Column(name = "resolved_by")
+  var resolvedBy: UUID? = null,
 ) : BaseEntity()
 
 // 03.06 refund: money out against one payment, supervisor-gated with a reason.

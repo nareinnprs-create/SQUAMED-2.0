@@ -20,8 +20,10 @@ import {
   Textarea,
 } from '@squamed/ui'
 import type { BadgeVariant } from '@squamed/ui'
+import { useOptionalAuth } from '@squamed/auth'
 import { useApi } from '@/lib/use-api'
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
+import { HiePanel, ReliabilityPanel, TerminologyPanel } from './extended-panels';
 import { statusLabel } from '@/lib/labels';
 
 interface FhirBundle {
@@ -119,7 +121,35 @@ const FHIR_RESOURCES = [
   'DiagnosticReport',
 ]
 
+const FHIR_RESOURCE_PERMISSION: Record<string, string> = {
+  Patient: 'patient:read:patient',
+  Practitioner: 'identity:read:user',
+  Organization: 'hospital-config:read:hospital',
+  Encounter: 'encounter:read:encounter',
+  Condition: 'clinical:read:encounter',
+  Observation: 'clinical:read:vital',
+  MedicationRequest: 'pharmacy:read:stock',
+  ServiceRequest: 'orders:read:order',
+  AllergyIntolerance: 'patient:read:patient',
+  DiagnosticReport: 'laboratory:read:lab',
+}
+
+function canReadResource(permissions: readonly string[], required: string): boolean {
+  if (permissions.length === 0) return true
+  const requiredParts = required.split(':')
+  return permissions.some((granted) => {
+    if (granted === required) return true
+    const parts = granted.split(':')
+    if (parts.length < 2 || requiredParts.length < 2) return false
+    if (parts[0] !== '*' && parts[0] !== requiredParts[0]) return false
+    if (parts[1] !== '*' && parts[1] !== requiredParts[1]) return false
+    if (parts.length > 2 && requiredParts.length > 2 && parts[2] !== '*' && parts[2] !== requiredParts[2]) return false
+    return true
+  })
+}
+
 const FHIR_BASE_URL = 'http://localhost:8080/api/v1/fhir'
+const EMPTY_PERMISSIONS: readonly string[] = []
 
 const HL7_SEGMENT_SEP = String.fromCharCode(13)
 
@@ -227,6 +257,11 @@ function EmptyState({ message }: { message: string }) {
 
 export default function IntegrationsPage() {
   const { apiFetch, isReady } = useApi()
+  const auth = useOptionalAuth()
+  const permissions = auth?.user?.permissions ?? EMPTY_PERMISSIONS
+  const visibleFhirResources = FHIR_RESOURCES.filter((resource) =>
+    canReadResource(permissions, FHIR_RESOURCE_PERMISSION[resource] ?? ''),
+  )
   const [activeTab, setActiveTab] = useState('fhir')
   const [hl7Health, setHl7Health] = useState<Hl7Health | null>(null)
   const [healthError, setHealthError] = useState<string | null>(null)
@@ -261,12 +296,15 @@ export default function IntegrationsPage() {
   const loadFhir = useCallback(async () => {
     try {
       setFhirLoading(true)
+      const resources = FHIR_RESOURCES.filter((resource) =>
+        canReadResource(permissions, FHIR_RESOURCE_PERMISSION[resource] ?? ''),
+      )
       const results = await Promise.allSettled(
-        FHIR_RESOURCES.map((resource) => apiFetch<FhirBundle>(`/fhir/${resource}`)),
+        resources.map((resource) => apiFetch<FhirBundle>(`/fhir/${resource}`)),
       )
       const next: Record<string, FhirResourceSummary> = {}
       let partialFailure = false
-      FHIR_RESOURCES.forEach((resource, index) => {
+      resources.forEach((resource, index) => {
         const settled = results[index]
         if (settled.status === 'fulfilled') {
           const bundle = settled.value
@@ -286,7 +324,7 @@ export default function IntegrationsPage() {
     } finally {
       setFhirLoading(false)
     }
-  }, [apiFetch])
+  }, [apiFetch, permissions])
 
   const loadMessages = useCallback(
     async (silent = false) => {
@@ -492,6 +530,9 @@ export default function IntegrationsPage() {
           <TabsTrigger value="fhir">{t('FHIR Resources')}</TabsTrigger>
           <TabsTrigger value="hl7">{t('HL7 Sandbox')}</TabsTrigger>
           <TabsTrigger value="connections">Connections</TabsTrigger>
+          <TabsTrigger value="terminology">{t('Terminology & FHIR metadata')}</TabsTrigger>
+          <TabsTrigger value="hie">{t('HIE exchange')}</TabsTrigger>
+          <TabsTrigger value="reliability">{t('Reliability & DLQ')}</TabsTrigger>
         </TabsList>
 
         <TabsContent value="fhir">
@@ -544,7 +585,7 @@ export default function IntegrationsPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {FHIR_RESOURCES.map((resource) => {
+                    {visibleFhirResources.map((resource) => {
                       const summary = fhirData[resource]
                       const open = Boolean(previewOpen[resource])
                       return (
@@ -589,7 +630,7 @@ export default function IntegrationsPage() {
                         </tr>
                       )
                     })}
-                    {FHIR_RESOURCES.map((resource) => {
+                    {visibleFhirResources.map((resource) => {
                       if (!previewOpen[resource] || !fhirData[resource]?.sample) return null
                       return (
                         <tr key={`${resource}-preview`}>
@@ -953,6 +994,18 @@ export default function IntegrationsPage() {
               </div>
             )}
           </ContentPanel>
+        </TabsContent>
+
+        <TabsContent value="terminology">
+          <TerminologyPanel apiFetch={apiFetch} />
+        </TabsContent>
+
+        <TabsContent value="hie">
+          <HiePanel apiFetch={apiFetch} />
+        </TabsContent>
+
+        <TabsContent value="reliability">
+          <ReliabilityPanel apiFetch={apiFetch} />
         </TabsContent>
       </Tabs>
 

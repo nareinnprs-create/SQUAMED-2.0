@@ -377,6 +377,8 @@ class PatientController(
     @RequestParam("file") file: MultipartFile,
     @RequestParam("name") name: String,
     @RequestParam("category", defaultValue = "other") category: String,
+    @RequestParam("documentType", required = false) documentType: String?,
+    @RequestParam("captureSource", required = false) captureSource: String?,
     @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ApiResponse<PatientDocumentDto> {
     requireSameHospital(principal, patientService.getHospitalId(id))
@@ -392,7 +394,10 @@ class PatientController(
           contentType = file.contentType ?: "",
           sizeBytes = file.size,
           storageKey = storageKey,
-        ),
+          documentType = documentType?.trim()?.ifEmpty { null },
+          captureSource = captureSource?.trim()?.ifEmpty { null } ?: "reception-scan",
+          capturedAt = java.time.Instant.now(),
+        ).also { it.createdBy = principal.userId },
       )
     return ApiResponse.ok(PatientDocumentDto.from(entity))
   }

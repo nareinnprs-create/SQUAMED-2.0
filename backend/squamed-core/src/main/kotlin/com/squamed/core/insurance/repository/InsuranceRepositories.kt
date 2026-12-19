@@ -8,6 +8,8 @@ import com.squamed.core.insurance.domain.InsurancePolicy
 import com.squamed.core.insurance.domain.Payer
 import com.squamed.core.insurance.domain.Preauth
 import org.springframework.data.jpa.repository.JpaRepository
+import org.springframework.data.jpa.repository.Query
+import org.springframework.data.repository.query.Param
 import java.util.UUID
 
 interface PayerRepository : JpaRepository<Payer, UUID> {
@@ -73,4 +75,15 @@ interface ClaimStatusHistoryRepository : JpaRepository<ClaimStatusHistory, UUID>
 
 interface ClaimDenialRepository : JpaRepository<ClaimDenial, UUID> {
   fun findByClaimIdOrderByCreatedAtDesc(claimId: UUID): List<ClaimDenial>
+
+  @Query("select d from ClaimDenial d, Claim c where d.claimId = c.id and c.hospitalId = :hid order by d.createdAt desc")
+  fun findAllForHospital(
+    @Param("hid") hospitalId: UUID,
+  ): List<ClaimDenial>
+
+  @Query("select d from ClaimDenial d, Claim c where d.claimId = c.id and d.id = :id and c.hospitalId = :hid")
+  fun findByIdForHospital(
+    @Param("id") id: UUID,
+    @Param("hid") hospitalId: UUID,
+  ): ClaimDenial?
 }

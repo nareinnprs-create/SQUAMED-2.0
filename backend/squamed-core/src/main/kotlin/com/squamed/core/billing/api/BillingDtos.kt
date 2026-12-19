@@ -284,10 +284,15 @@ data class PackageDto(
   val hospitalId: UUID? = null,
   val code: String,
   val name: String,
-  // H3.4: PMJAY | CGHS | null.
+  // H3.4: PMJAY | CGHS | STATE_SCHEME | null.
   val scheme: String? = null,
   val isActive: Boolean = true,
   val versions: List<PackageVersionDto> = emptyList(),
+  // M16: package builder content.
+  val description: String? = null,
+  val inclusions: String? = null,
+  val exclusions: String? = null,
+  val packageType: String? = "GENERAL",
 ) {
   companion object {
     fun from(
@@ -301,6 +306,10 @@ data class PackageDto(
       entity.scheme,
       entity.isActive,
       versions.map { PackageVersionDto.from(it) },
+      entity.description,
+      entity.inclusions,
+      entity.exclusions,
+      entity.packageType,
     )
   }
 }
@@ -520,6 +529,9 @@ data class ReconView(
   val recordedTotalInr: java.math.BigDecimal,
   val varianceInr: java.math.BigDecimal,
   val status: String,
+  val resolutionNote: String? = null,
+  val resolvedAt: Instant? = null,
+  val resolvedBy: UUID? = null,
 ) {
   companion object {
     fun from(entity: com.squamed.core.billing.domain.ReconStatement) =
@@ -533,6 +545,9 @@ data class ReconView(
         entity.recordedTotalInr,
         entity.varianceInr,
         entity.status,
+        entity.resolutionNote,
+        entity.resolvedAt,
+        entity.resolvedBy,
       )
   }
 }

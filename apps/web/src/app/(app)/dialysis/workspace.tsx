@@ -25,6 +25,7 @@ import { useOptionalAuth } from '@squamed/auth';
 import { Can } from '@/components/can';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 import { formatInr } from '@/lib/format-inr';
+import { DialysisDepthPanel } from './dialysis-depth-panel';
 
 interface PatientSummary {
   id: string;
@@ -897,6 +898,8 @@ export function DialysisWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
             </TableBody>
           </Table>
         </ContentPanel>
+
+        <DialysisDepthPanel apiFetch={apiFetch} />
       </Stack>
 
       <Modal

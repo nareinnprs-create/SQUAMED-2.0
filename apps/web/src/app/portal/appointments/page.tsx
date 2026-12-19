@@ -23,6 +23,7 @@ interface Appointment {
   scheduledStart?: string | null;
   status: string;
   appointmentType?: string | null;
+  doctorId?: string | null;
 }
 interface Doctor {
   id: string;
@@ -46,6 +47,7 @@ export default function PortalAppointments() {
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [cancelling, setCancelling] = useState<string | null>(null);
+  const [reschedulingId, setReschedulingId] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -102,12 +104,21 @@ export default function PortalAppointments() {
     setMessage(null);
     setError(null);
     try {
-      await apiFetch('/portal/appointments', {
-        method: 'POST',
-        body: JSON.stringify({ slotId: slot.id, appointmentType, reason: reason || null }),
-      });
-      setMessage(`${t('Booked for')} ${slot.slotDate} ${t('at')} ${slot.startTime.slice(0, 5)}.`);
-      setReason('');
+      if (reschedulingId) {
+        await apiFetch(`/portal/appointments/${reschedulingId}/reschedule`, {
+          method: 'POST',
+          body: JSON.stringify({ slotId: slot.id }),
+        });
+        setMessage(`${t('Rescheduled for')} ${slot.slotDate} ${t('at')} ${slot.startTime.slice(0, 5)}.`);
+        setReschedulingId(null);
+      } else {
+        await apiFetch('/portal/appointments', {
+          method: 'POST',
+          body: JSON.stringify({ slotId: slot.id, appointmentType, reason: reason || null }),
+        });
+        setMessage(`${t('Booked for')} ${slot.slotDate} ${t('at')} ${slot.startTime.slice(0, 5)}.`);
+        setReason('');
+      }
       await load();
       setSlots((current) => current.filter((s) => s.id !== slot.id));
     } catch (e) {
@@ -146,14 +157,27 @@ export default function PortalAppointments() {
                 <TableCell>{a.status}</TableCell>
                 <TableCell>
                   {!['cancelled', 'completed', 'no-show'].includes(String(a.status).toLowerCase()) && (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      disabled={cancelling === a.id}
-                      onClick={() => void cancel(a)}
-                    >
-                      {cancelling === a.id ? t('Cancelling.') : t('Cancel')}
-                    </Button>
+                    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => {
+                          setReschedulingId(a.id);
+                          if (a.doctorId) setDoctorId(a.doctorId);
+                          setMessage(t('Pick a new slot below to reschedule.'));
+                        }}
+                      >
+                        {t('Reschedule')}
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={cancelling === a.id}
+                        onClick={() => void cancel(a)}
+                      >
+                        {cancelling === a.id ? t('Cancelling.') : t('Cancel')}
+                      </Button>
+                    </div>
                   )}
                 </TableCell>
               </TableRow>
@@ -163,7 +187,16 @@ export default function PortalAppointments() {
       </ContentPanel>
 
       <ContentPanel bordered>
-        <h2 style={{ margin: '0 0 12px', fontSize: 17 }}>{t('Book an appointment')}</h2>
+        <h2 style={{ margin: '0 0 12px', fontSize: 17 }}>
+          {reschedulingId ? t('Reschedule appointment') : t('Book an appointment')}
+        </h2>
+        {reschedulingId && (
+          <div style={{ marginBottom: 10 }}>
+            <Button size="sm" variant="outline" onClick={() => setReschedulingId(null)}>
+              {t('Stop rescheduling')}
+            </Button>
+          </div>
+        )}
         <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'flex-end' }}>
           <label style={{ display: 'grid', gap: 4, fontSize: 13 }}>
             {t('Doctor')}

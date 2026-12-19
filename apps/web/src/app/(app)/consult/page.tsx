@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   Badge,
@@ -26,7 +26,7 @@ import { useOptionalAuth } from '@squamed/auth';
 import { Can } from '@/components/can';
 import { useApi } from '../../../lib/use-api';
 
-const TABS = ['Overview', 'Vitals', 'Note', 'Orders', 'Rx', 'Procedures', 'Referrals'];
+const TABS = ['Overview', 'Vitals', 'History', 'Note', 'Orders', 'Order sets', 'Rx', 'Procedures', 'Referrals', 'Safety'];
 
 const orderStatusVariants: Record<string, BadgeVariant> = {
   pending: 'warning',
@@ -178,6 +178,112 @@ interface Notice {
   label: string;
 }
 
+interface ProblemItem {
+  id: string | null;
+  code: string | null;
+  description: string;
+  status: string;
+  priority: string;
+  onsetDate: string | null;
+}
+
+interface HistoryItem {
+  id: string | null;
+  historyType: string;
+  category: string | null;
+  description: string;
+  status: string;
+  source: string;
+}
+
+interface ImmunizationItem {
+  id: string | null;
+  vaccineName: string;
+  doseNumber: number;
+  dueDate: string;
+  administeredDate: string | null;
+  status: string;
+}
+
+interface GrowthItem {
+  visitDate: string;
+  ageMonths: number | null;
+  weightKg: number | null;
+  heightCm: number | null;
+  bmi: number | null;
+  growthStatus: string | null;
+}
+
+interface ContextSummary {
+  patientId: string;
+  problems: ProblemItem[];
+  histories: HistoryItem[];
+  immunizations: ImmunizationItem[];
+  growth: GrowthItem[];
+}
+
+interface OrderSetItem {
+  id?: string | null;
+  orderType: string;
+  orderCode: string | null;
+  orderName: string;
+  defaultPriority: string;
+  defaultInstructions: string | null;
+}
+
+interface OrderSetTemplate {
+  id: string | null;
+  code: string;
+  name: string;
+  description: string | null;
+  category: string | null;
+  items: OrderSetItem[];
+}
+
+interface PathwayTemplate {
+  id: string | null;
+  code: string;
+  name: string;
+  description: string | null;
+  conditionName: string | null;
+  steps: Array<{ orderType: string; orderCode?: string | null; orderName: string; priority?: string | null }>;
+}
+
+interface SmartSuggestion {
+  source: string;
+  orderType: string;
+  orderCode: string | null;
+  orderName: string;
+  priority: string;
+  detail: string | null;
+}
+
+interface CdsFinding {
+  type: string;
+  severity: string;
+  drugA: string | null;
+  drugB: string | null;
+  message: string;
+}
+
+interface CdsResult {
+  findings: CdsFinding[];
+  highestSeverity: string;
+  renalAdjustments: Array<{ drugCode: string; adjustmentRequired: boolean; message: string }>;
+  paediatricDoses: Array<{ drugCode: string; message: string }>;
+}
+
+interface AuditItem {
+  id: string | null;
+  reviewType: string;
+  title: string;
+  criteria: string | null;
+  findings: string | null;
+  recommendations: string | null;
+  outcome: string;
+  score: number | null;
+}
+
 function fullName(patient: PatientSummary): string {
   return [patient.firstName, patient.lastName].filter(Boolean).join(' ') || 'Unnamed patient';
 }
@@ -263,6 +369,231 @@ export default function ConsultBoardPage() {
   const [signPin, setSignPin] = useState('');
 
   const [completing, setCompleting] = useState(false);
+
+  // G5 + M1/M2 clinical safety context, order sets, CPOE CDS and audits.
+  const [contextSummary, setContextSummary] = useState<ContextSummary | null>(null);
+  const [orderSets, setOrderSets] = useState<OrderSetTemplate[]>([]);
+  const [pathways, setPathways] = useState<PathwayTemplate[]>([]);
+  const [problemForm, setProblemForm] = useState({ code: '', description: '', priority: 'primary' });
+  const [historyForm, setHistoryForm] = useState({ historyType: 'medical', category: '', description: '' });
+  const [smartQuery, setSmartQuery] = useState('');
+  const [smartResults, setSmartResults] = useState<SmartSuggestion[]>([]);
+  const [cdsForm, setCdsForm] = useState({ drugNames: '', doseMgPerDay: '' });
+  const [cdsResult, setCdsResult] = useState<CdsResult | null>(null);
+  const [audits, setAudits] = useState<AuditItem[]>([]);
+  const [auditForm, setAuditForm] = useState({ reviewType: 'audit', title: '', criteria: '' });
+  const [safetyBusy, setSafetyBusy] = useState(false);
+
+  const loadContext = useCallback(
+    async (patientId: string) => {
+      try {
+        const data = await apiFetch<ContextSummary>(`/clinical-safety/patients/${patientId}/context-summary`);
+        setContextSummary(data ?? null);
+      } catch {
+        setContextSummary(null);
+      }
+    },
+    [apiFetch],
+  );
+
+  const loadOrderTemplates = useCallback(async () => {
+    try {
+      const [sets, paths] = await Promise.all([
+        apiFetch<OrderSetTemplate[]>('/clinical-safety/order-sets').catch(() => [] as OrderSetTemplate[]),
+        apiFetch<PathwayTemplate[]>('/clinical-safety/pathways').catch(() => [] as PathwayTemplate[]),
+      ]);
+      setOrderSets(Array.isArray(sets) ? sets : []);
+      setPathways(Array.isArray(paths) ? paths : []);
+    } catch {
+      setOrderSets([]);
+      setPathways([]);
+    }
+  }, [apiFetch]);
+
+  const loadAudits = useCallback(async () => {
+    try {
+      const rows = await apiFetch<AuditItem[]>('/clinical-safety/audits').catch(() => [] as AuditItem[]);
+      setAudits(Array.isArray(rows) ? rows : []);
+    } catch {
+      setAudits([]);
+    }
+  }, [apiFetch]);
+
+  useEffect(() => {
+    void loadOrderTemplates();
+  }, [loadOrderTemplates]);
+
+  useEffect(() => {
+    if (selectedPatient?.id) {
+      void loadContext(selectedPatient.id);
+      void loadAudits();
+    }
+  }, [selectedPatient, loadContext, loadAudits]);
+
+  async function saveProblem() {
+    if (!selectedPatient?.id || !problemForm.description.trim()) return;
+    setSafetyBusy(true);
+    setError(null);
+    try {
+      await apiFetch(`/clinical-safety/patients/${selectedPatient.id}/problems`, {
+        method: 'POST',
+        body: JSON.stringify({
+          code: problemForm.code || undefined,
+          description: problemForm.description,
+          priority: problemForm.priority,
+          encounterId: encounterId ?? undefined,
+        }),
+      });
+      setProblemForm({ code: '', description: '', priority: 'primary' });
+      setNotice({ tone: 'success', label: 'Problem added' });
+      await loadContext(selectedPatient.id);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to add problem');
+    } finally {
+      setSafetyBusy(false);
+    }
+  }
+
+  async function resolveProblem(id: string) {
+    if (!selectedPatient?.id) return;
+    setSafetyBusy(true);
+    try {
+      await apiFetch(`/clinical-safety/problems/${id}/status`, { method: 'PATCH', body: JSON.stringify({ status: 'resolved' }) });
+      await loadContext(selectedPatient.id);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to resolve problem');
+    } finally {
+      setSafetyBusy(false);
+    }
+  }
+
+  async function saveHistory() {
+    if (!selectedPatient?.id || !historyForm.description.trim()) return;
+    setSafetyBusy(true);
+    setError(null);
+    try {
+      await apiFetch(`/clinical-safety/patients/${selectedPatient.id}/history`, {
+        method: 'POST',
+        body: JSON.stringify({
+          historyType: historyForm.historyType,
+          category: historyForm.category || undefined,
+          description: historyForm.description,
+        }),
+      });
+      setHistoryForm({ historyType: historyForm.historyType, category: '', description: '' });
+      setNotice({ tone: 'success', label: 'History saved' });
+      await loadContext(selectedPatient.id);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to save history');
+    } finally {
+      setSafetyBusy(false);
+    }
+  }
+
+  async function applyOrderSet(id: string) {
+    if (!encounterId) return;
+    setSafetyBusy(true);
+    setError(null);
+    try {
+      await apiFetch(`/clinical-safety/order-sets/${id}/apply`, { method: 'POST', body: JSON.stringify({ encounterId }) });
+      setNotice({ tone: 'success', label: 'Order set applied to encounter' });
+      await loadDetail(encounterId);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to apply order set');
+    } finally {
+      setSafetyBusy(false);
+    }
+  }
+
+  async function applyPathway(id: string) {
+    if (!encounterId) return;
+    setSafetyBusy(true);
+    setError(null);
+    try {
+      await apiFetch(`/clinical-safety/pathways/${id}/apply`, { method: 'POST', body: JSON.stringify({ encounterId }) });
+      setNotice({ tone: 'success', label: 'Pathway applied to encounter' });
+      await loadDetail(encounterId);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to apply pathway');
+    } finally {
+      setSafetyBusy(false);
+    }
+  }
+
+  async function searchSmartOrders() {
+    if (smartQuery.trim().length < 2) return setSmartResults([]);
+    try {
+      const rows = await apiFetch<SmartSuggestion[]>(`/clinical-safety/cpoe/smart-search?query=${encodeURIComponent(smartQuery.trim())}`);
+      setSmartResults(Array.isArray(rows) ? rows : []);
+    } catch {
+      setSmartResults([]);
+    }
+  }
+
+  async function runCdsCheck() {
+    if (!selectedPatient?.id) return;
+    setSafetyBusy(true);
+    setError(null);
+    try {
+      const drugNames = cdsForm.drugNames
+        .split(',')
+        .map((name) => name.trim())
+        .filter(Boolean);
+      const result = await apiFetch<CdsResult>('/medication-safety/cpoe-check', {
+        method: 'POST',
+        body: JSON.stringify({
+          patientId: selectedPatient.id,
+          drugNames,
+          doseMgPerDay: cdsForm.doseMgPerDay !== '' ? Number(cdsForm.doseMgPerDay) : undefined,
+        }),
+      });
+      setCdsResult(result ?? null);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'CDS check failed');
+    } finally {
+      setSafetyBusy(false);
+    }
+  }
+
+  async function createAudit() {
+    if (!auditForm.title.trim()) return;
+    setSafetyBusy(true);
+    setError(null);
+    try {
+      await apiFetch('/clinical-safety/audits', {
+        method: 'POST',
+        body: JSON.stringify({
+          reviewType: auditForm.reviewType,
+          title: auditForm.title,
+          criteria: auditForm.criteria || undefined,
+          patientId: selectedPatient?.id ?? undefined,
+          encounterId: encounterId ?? undefined,
+        }),
+      });
+      setAuditForm({ reviewType: 'audit', title: '', criteria: '' });
+      setNotice({ tone: 'success', label: 'Audit case created' });
+      await loadAudits();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to create audit');
+    } finally {
+      setSafetyBusy(false);
+    }
+  }
+
+  async function completeAudit(id: string) {
+    setSafetyBusy(true);
+    try {
+      await apiFetch(`/clinical-safety/audits/${id}/complete`, {
+        method: 'PATCH',
+        body: JSON.stringify({ outcome: 'completed', findings: 'Reviewed in consultation safety tab' }),
+      });
+      await loadAudits();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to complete audit');
+    } finally {
+      setSafetyBusy(false);
+    }
+  }
 
   const loadTemplates = useCallback(async () => {
     try {
@@ -1147,6 +1478,379 @@ export default function ConsultBoardPage() {
                       </div>
                     ))}
                   </Stack>
+                )}
+              </ContentPanel>
+            </Stack>
+          ) : null}
+
+          {tab === 'History' ? (
+            <Stack gap={12}>
+              <ContentPanel>
+                <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--sq-fg-muted)', marginBottom: 8 }}>PROBLEM LIST</div>
+                {!contextSummary || contextSummary.problems.length === 0 ? (
+                  <span style={{ color: 'var(--sq-fg-muted)' }}>No problems recorded.</span>
+                ) : (
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Code</TableHead>
+                        <TableHead>Problem</TableHead>
+                        <TableHead>Priority</TableHead>
+                        <TableHead>Status</TableHead>
+                        <TableHead />
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {contextSummary.problems.map((problem) => (
+                        <TableRow key={problem.id ?? problem.description}>
+                          <TableCell>{problem.code ?? '-'}</TableCell>
+                          <TableCell>{problem.description}</TableCell>
+                          <TableCell>{problem.priority}</TableCell>
+                          <TableCell>
+                            <Badge variant={problem.status === 'active' ? 'warning' : 'success'} size="sm">
+                              {problem.status}
+                            </Badge>
+                          </TableCell>
+                          <TableCell>
+                            {problem.status === 'active' && problem.id ? (
+                              <Can anyOf="clinicalsafety:write:clinicalsafety">
+                                <Button size="sm" variant="outline" disabled={safetyBusy} onClick={() => void resolveProblem(problem.id!)}>
+                                  Resolve
+                                </Button>
+                              </Can>
+                            ) : null}
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                )}
+                <div style={{ height: 12 }} />
+                <Can anyOf="clinicalsafety:write:clinicalsafety">
+                  <Stack direction="row" gap={8} align="flex-end" wrap>
+                    <Input label="Problem code" value={problemForm.code} onChange={(e) => setProblemForm({ ...problemForm, code: e.target.value })} />
+                    <Input
+                      label="Problem description"
+                      value={problemForm.description}
+                      onChange={(e) => setProblemForm({ ...problemForm, description: e.target.value })}
+                    />
+                    <Select label="Priority" value={problemForm.priority} onChange={(e) => setProblemForm({ ...problemForm, priority: e.target.value })}>
+                      <option value="primary">Primary</option>
+                      <option value="secondary">Secondary</option>
+                      <option value="chronic">Chronic</option>
+                    </Select>
+                    <Button loading={safetyBusy} onClick={() => void saveProblem()}>
+                      Add problem
+                    </Button>
+                  </Stack>
+                </Can>
+              </ContentPanel>
+
+              <ContentPanel>
+                <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--sq-fg-muted)', marginBottom: 8 }}>
+                  MEDICAL / SURGICAL / FAMILY / SOCIAL HISTORY
+                </div>
+                {!contextSummary || contextSummary.histories.length === 0 ? (
+                  <span style={{ color: 'var(--sq-fg-muted)' }}>No history recorded.</span>
+                ) : (
+                  <Stack gap={8}>
+                    {contextSummary.histories.map((item) => (
+                      <div key={`${item.source}-${item.id ?? item.description}`} style={{ borderBottom: '1px solid var(--sq-border)', paddingBottom: 6 }}>
+                        <Badge variant="neutral" size="sm">
+                          {item.historyType}
+                        </Badge>{' '}
+                        <span>{item.description}</span>
+                        {item.category ? <span style={{ color: 'var(--sq-fg-muted)' }}> ({item.category})</span> : null}
+                      </div>
+                    ))}
+                  </Stack>
+                )}
+                <div style={{ height: 12 }} />
+                <Can anyOf="clinicalsafety:write:clinicalsafety">
+                  <Stack direction="row" gap={8} align="flex-end" wrap>
+                    <Select
+                      label="History type"
+                      value={historyForm.historyType}
+                      onChange={(e) => setHistoryForm({ ...historyForm, historyType: e.target.value })}
+                    >
+                      <option value="medical">Medical</option>
+                      <option value="surgical">Surgical</option>
+                      <option value="family">Family</option>
+                      <option value="social">Social</option>
+                    </Select>
+                    <Input label="History category" value={historyForm.category} onChange={(e) => setHistoryForm({ ...historyForm, category: e.target.value })} />
+                    <Input
+                      label="History details"
+                      value={historyForm.description}
+                      onChange={(e) => setHistoryForm({ ...historyForm, description: e.target.value })}
+                    />
+                    <Button loading={safetyBusy} onClick={() => void saveHistory()}>
+                      Add history
+                    </Button>
+                  </Stack>
+                </Can>
+              </ContentPanel>
+
+              <ContentPanel>
+                <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--sq-fg-muted)', marginBottom: 8 }}>IMMUNIZATION &amp; GROWTH SUMMARY</div>
+                {!contextSummary || contextSummary.immunizations.length === 0 ? (
+                  <span style={{ color: 'var(--sq-fg-muted)' }}>No immunizations recorded.</span>
+                ) : (
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Vaccine</TableHead>
+                        <TableHead>Dose</TableHead>
+                        <TableHead>Due</TableHead>
+                        <TableHead>Given</TableHead>
+                        <TableHead>Status</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {contextSummary.immunizations.map((row) => (
+                        <TableRow key={row.id ?? `${row.vaccineName}-${row.doseNumber}`}>
+                          <TableCell>{row.vaccineName}</TableCell>
+                          <TableCell>{row.doseNumber}</TableCell>
+                          <TableCell>{row.dueDate}</TableCell>
+                          <TableCell>{row.administeredDate ?? '-'}</TableCell>
+                          <TableCell>{row.status}</TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                )}
+                <div style={{ height: 10 }} />
+                {!contextSummary || contextSummary.growth.length === 0 ? (
+                  <span style={{ color: 'var(--sq-fg-muted)' }}>No growth measurements recorded.</span>
+                ) : (
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Visit</TableHead>
+                        <TableHead>Weight (kg)</TableHead>
+                        <TableHead>Height (cm)</TableHead>
+                        <TableHead>BMI</TableHead>
+                        <TableHead>Growth</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {contextSummary.growth.map((row) => (
+                        <TableRow key={row.visitDate}>
+                          <TableCell>{row.visitDate}</TableCell>
+                          <TableCell>{row.weightKg ?? '-'}</TableCell>
+                          <TableCell>{row.heightCm ?? '-'}</TableCell>
+                          <TableCell>{row.bmi ?? '-'}</TableCell>
+                          <TableCell>{row.growthStatus ?? '-'}</TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                )}
+              </ContentPanel>
+            </Stack>
+          ) : null}
+
+          {tab === 'Order sets' ? (
+            <Stack gap={12}>
+              <ContentPanel>
+                <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--sq-fg-muted)', marginBottom: 8 }}>CPOE SMART ORDER SEARCH</div>
+                <Stack direction="row" gap={8} align="flex-end" wrap>
+                  <Input label="Search orders" value={smartQuery} onChange={(e) => setSmartQuery(e.target.value)} placeholder="e.g. lactate, aspirin, CBC" />
+                  <Button variant="outline" onClick={() => void searchSmartOrders()}>
+                    Search
+                  </Button>
+                </Stack>
+                {smartResults.length > 0 ? (
+                  <Stack gap={6}>
+                    {smartResults.map((item) => (
+                      <div key={`${item.source}-${item.orderType}-${item.orderName}`} style={{ borderBottom: '1px solid var(--sq-border)', paddingBottom: 6 }}>
+                        <Badge variant="information" size="sm">
+                          {item.orderType}
+                        </Badge>{' '}
+                        <strong>{item.orderName}</strong>
+                        <span style={{ color: 'var(--sq-fg-muted)' }}>
+                          {' '}
+                          {item.orderCode ? `(${item.orderCode}) ` : ''}
+                          {item.detail ? `- ${item.detail}` : ''}
+                        </span>
+                      </div>
+                    ))}
+                  </Stack>
+                ) : null}
+              </ContentPanel>
+              <ContentPanel>
+                <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--sq-fg-muted)', marginBottom: 8 }}>ORDER SETS</div>
+                {orderSets.length === 0 ? (
+                  <span style={{ color: 'var(--sq-fg-muted)' }}>No order sets available.</span>
+                ) : (
+                  <Stack gap={10}>
+                    {orderSets.map((set) => (
+                      <div key={set.id ?? set.code} style={{ borderBottom: '1px solid var(--sq-border)', paddingBottom: 8 }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                          <div>
+                            <strong>{set.name}</strong>
+                            <span style={{ color: 'var(--sq-fg-muted)' }}> - {set.description ?? set.category ?? ''}</span>
+                          </div>
+                          <Can anyOf="clinicalsafety:write:clinicalsafety">
+                            <Button
+                              size="sm"
+                              disabled={!encounterId || safetyBusy}
+                              onClick={() => {
+                                if (set.id) void applyOrderSet(set.id);
+                              }}
+                            >
+                              Apply order set
+                            </Button>
+                          </Can>
+                        </div>
+                        <div style={{ fontSize: 12, color: 'var(--sq-fg-muted)', marginTop: 4 }}>
+                          {set.items.map((item) => item.orderName).join(' | ')}
+                        </div>
+                      </div>
+                    ))}
+                  </Stack>
+                )}
+              </ContentPanel>
+              <ContentPanel>
+                <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--sq-fg-muted)', marginBottom: 8 }}>CLINICAL PATHWAYS</div>
+                {pathways.length === 0 ? (
+                  <span style={{ color: 'var(--sq-fg-muted)' }}>No pathway templates available.</span>
+                ) : (
+                  <Stack gap={10}>
+                    {pathways.map((pathway) => (
+                      <div key={pathway.id ?? pathway.code} style={{ borderBottom: '1px solid var(--sq-border)', paddingBottom: 8 }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                          <div>
+                            <strong>{pathway.name}</strong>
+                            <span style={{ color: 'var(--sq-fg-muted)' }}> - {pathway.conditionName ?? pathway.description ?? ''}</span>
+                          </div>
+                          <Can anyOf="clinicalsafety:write:clinicalsafety">
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              disabled={!encounterId || safetyBusy}
+                              onClick={() => {
+                                if (pathway.id) void applyPathway(pathway.id);
+                              }}
+                            >
+                              Apply pathway
+                            </Button>
+                          </Can>
+                        </div>
+                        <div style={{ fontSize: 12, color: 'var(--sq-fg-muted)', marginTop: 4 }}>
+                          {pathway.steps.map((step) => step.orderName).join(' | ')}
+                        </div>
+                      </div>
+                    ))}
+                  </Stack>
+                )}
+              </ContentPanel>
+            </Stack>
+          ) : null}
+
+          {tab === 'Safety' ? (
+            <Stack gap={12}>
+              <ContentPanel>
+                <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--sq-fg-muted)', marginBottom: 8 }}>CPOE CLINICAL DECISION SUPPORT</div>
+                <Stack direction="row" gap={8} align="flex-end" wrap>
+                  <Input
+                    label="Drug names (comma separated)"
+                    value={cdsForm.drugNames}
+                    onChange={(e) => setCdsForm({ ...cdsForm, drugNames: e.target.value })}
+                    placeholder="e.g. warfarin, aspirin"
+                  />
+                  <Input
+                    label="Daily dose (mg)"
+                    type="number"
+                    value={cdsForm.doseMgPerDay}
+                    onChange={(e) => setCdsForm({ ...cdsForm, doseMgPerDay: e.target.value })}
+                  />
+                  <Button loading={safetyBusy} onClick={() => void runCdsCheck()}>
+                    Run CDS check
+                  </Button>
+                </Stack>
+                {cdsResult ? (
+                  <Stack gap={6}>
+                    <div>
+                      Highest severity: <Badge variant={cdsResult.highestSeverity === 'BLOCK' ? 'critical' : cdsResult.highestSeverity === 'WARN' ? 'warning' : 'success'}>{cdsResult.highestSeverity}</Badge>
+                    </div>
+                    {cdsResult.findings.map((finding, index) => (
+                      <div key={`${finding.type}-${index}`}>
+                        <Badge variant={finding.severity === 'BLOCK' ? 'critical' : 'warning'} size="sm">
+                          {finding.type}
+                        </Badge>{' '}
+                        {finding.message}
+                      </div>
+                    ))}
+                    {cdsResult.renalAdjustments.map((row) => (
+                      <div key={`renal-${row.drugCode}`}>
+                        <Badge variant={row.adjustmentRequired ? 'warning' : 'success'} size="sm">
+                          RENAL
+                        </Badge>{' '}
+                        {row.message}
+                      </div>
+                    ))}
+                    {cdsResult.paediatricDoses.map((row) => (
+                      <div key={`paed-${row.drugCode}`}>
+                        <Badge variant="information" size="sm">
+                          PAEDIATRIC
+                        </Badge>{' '}
+                        {row.message}
+                      </div>
+                    ))}
+                    {cdsResult.findings.length === 0 && cdsResult.renalAdjustments.length === 0 && cdsResult.paediatricDoses.length === 0 ? (
+                      <span style={{ color: 'var(--sq-fg-muted)' }}>No safety findings.</span>
+                    ) : null}
+                  </Stack>
+                ) : null}
+              </ContentPanel>
+              <ContentPanel>
+                <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--sq-fg-muted)', marginBottom: 8 }}>CLINICAL AUDIT &amp; PEER REVIEW</div>
+                <Can anyOf="clinicalsafety:write:clinicalsafety">
+                  <Stack direction="row" gap={8} align="flex-end" wrap>
+                    <Select label="Review type" value={auditForm.reviewType} onChange={(e) => setAuditForm({ ...auditForm, reviewType: e.target.value })}>
+                      <option value="audit">Clinical audit</option>
+                      <option value="peer_review">Peer review</option>
+                    </Select>
+                    <Input label="Audit title" value={auditForm.title} onChange={(e) => setAuditForm({ ...auditForm, title: e.target.value })} />
+                    <Input label="Audit criteria" value={auditForm.criteria} onChange={(e) => setAuditForm({ ...auditForm, criteria: e.target.value })} />
+                    <Button loading={safetyBusy} onClick={() => void createAudit()}>
+                      Create audit
+                    </Button>
+                  </Stack>
+                </Can>
+                <div style={{ height: 10 }} />
+                {audits.length === 0 ? (
+                  <span style={{ color: 'var(--sq-fg-muted)' }}>No audit or peer-review cases.</span>
+                ) : (
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Type</TableHead>
+                        <TableHead>Title</TableHead>
+                        <TableHead>Outcome</TableHead>
+                        <TableHead />
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {audits.map((audit) => (
+                        <TableRow key={audit.id ?? audit.title}>
+                          <TableCell>{audit.reviewType}</TableCell>
+                          <TableCell>{audit.title}</TableCell>
+                          <TableCell>{audit.outcome}</TableCell>
+                          <TableCell>
+                            {audit.outcome === 'open' && audit.id ? (
+                              <Can anyOf="clinicalsafety:write:clinicalsafety">
+                                <Button size="sm" variant="outline" disabled={safetyBusy} onClick={() => void completeAudit(audit.id!)}>
+                                  Complete
+                                </Button>
+                              </Can>
+                            ) : null}
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
                 )}
               </ContentPanel>
             </Stack>

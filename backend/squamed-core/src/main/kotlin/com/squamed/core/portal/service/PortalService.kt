@@ -428,7 +428,11 @@ class PortalService(
   fun pushStatus(userId: UUID): Map<String, Any?> {
     accountFor(userId)
     val subscriptions = pushRepository.findByUserIdOrderByCreatedAtDesc(userId).size
-    return mapOf("configured" to vapidPublicKey.isNotBlank(), "subscriptions" to subscriptions)
+    return mapOf(
+      "configured" to vapidPublicKey.isNotBlank(),
+      "subscriptions" to subscriptions,
+      "vapidPublicKey" to vapidPublicKey.ifBlank { null },
+    )
   }
 
   private fun accountFor(userId: UUID): PortalAccount {

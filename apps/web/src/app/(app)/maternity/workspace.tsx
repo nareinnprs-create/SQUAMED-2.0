@@ -23,6 +23,7 @@ import type { BadgeVariant } from '@squamed/ui';
 import { useOptionalAuth } from '@squamed/auth';
 import { Can } from '@/components/can';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
+import { MaternityDepthPanel } from './maternity-depth-panel';
 
 interface PatientSummary {
   id: string;
@@ -251,7 +252,7 @@ export function MaternityWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
   const canReadPatients = permissions.length === 0 || permissions.includes('patient:read:patient');
   const canReadIpd = permissions.length === 0 || permissions.includes('ipd:read:admission');
 
-  const [tab, setTab] = useState<'anc' | 'labour' | 'postnatal' | 'nicu'>('anc');
+  const [tab, setTab] = useState<'anc' | 'labour' | 'postnatal' | 'nicu' | 'depth'>('anc');
   const [registrations, setRegistrations] = useState<AncRegistration[]>([]);
   const [labours, setLabours] = useState<LabourAdmission[]>([]);
   const [deliveries, setDeliveries] = useState<DeliveryRecord[]>([]);
@@ -1037,6 +1038,7 @@ export function MaternityWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
             ['labour', 'Labour & Delivery'],
             ['postnatal', 'Postnatal & Discharge'],
             ['nicu', 'NICU'],
+            ['depth', 'CTG, Stages & Flowsheets'],
           ] as const
         ).map(([key, label]) => (
           <Button key={key} variant={tab === key ? 'primary' : 'outline'} onClick={() => setTab(key)}>
@@ -1359,6 +1361,8 @@ export function MaternityWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
           </ContentPanel>
         </Stack>
       ) : null}
+
+      {tab === 'depth' ? <MaternityDepthPanel apiFetch={apiFetch} /> : null}
 
       {/* --- ANC registration modal ------------------------------------------- */}
       <Modal

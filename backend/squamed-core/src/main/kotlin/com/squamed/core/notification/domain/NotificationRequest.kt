@@ -52,6 +52,10 @@ class NotificationRequest(
   var nextAttemptAt: java.time.Instant? = null,
   @Column(name = "payload", columnDefinition = "text")
   var payload: String? = null,
+  @Column(name = "delivered_at")
+  var deliveredAt: java.time.Instant? = null,
+  @Column(name = "receipt_status", length = 20)
+  var receiptStatus: String? = null,
 ) : BaseEntity() {
   companion object {
     val OUTBOUND_CHANNELS: Set<String> = setOf("sms", "whatsapp", "email", "push", "in_app")

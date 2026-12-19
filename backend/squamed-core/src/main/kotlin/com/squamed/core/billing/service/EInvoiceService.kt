@@ -15,10 +15,16 @@ import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.math.BigDecimal
 import java.math.RoundingMode
+import java.net.URI
+import java.net.http.HttpClient
+import java.net.http.HttpRequest
+import java.net.http.HttpResponse
 import java.security.MessageDigest
+import java.time.Duration
 import java.time.Instant
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
+import java.util.Base64
 import java.util.UUID
 
 /**
@@ -116,6 +122,20 @@ class EInvoiceService(
     )
   }
 
+  fun irpStatus(): Map<String, Any?> =
+    mapOf(
+      "configured" to !irpConfig("url").isNullOrBlank(),
+      "urlConfigured" to !irpConfig("url").isNullOrBlank(),
+      "usernameConfigured" to !irpConfig("username").isNullOrBlank(),
+      "clientIdConfigured" to !irpConfig("client-id").isNullOrBlank(),
+      "modes" to listOf("sandbox", "irp"),
+      "note" to "Set SQUAMED_IRP_URL (and SQUAMED_IRP_USERNAME/SQUAMED_IRP_PASSWORD or client credentials) to submit live.",
+    )
+
+  private fun irpConfig(key: String): String? =
+    System.getProperty("squamed.irp.$key")?.takeIf { it.isNotBlank() }
+      ?: System.getenv("SQUAMED_IRP_${key.uppercase().replace('-', '_')}")?.takeIf { it.isNotBlank() }
+
   @Transactional
   fun send(
     hospitalId: UUID,
@@ -124,7 +144,7 @@ class EInvoiceService(
     actorId: UUID?,
   ): EInvoiceSubmissionView {
     val resolvedMode = (mode?.trim()?.lowercase() ?: "sandbox").ifBlank { "sandbox" }
-    require(resolvedMode == "sandbox" || resolvedMode == "stub") { "E_INVOICE_MODE_UNSUPPORTED" }
+    require(resolvedMode == "sandbox" || resolvedMode == "stub" || resolvedMode == "irp") { "E_INVOICE_MODE_UNSUPPORTED" }
     val invoice =
       invoiceRepository.findById(invoiceId).orElseThrow { IllegalArgumentException("INVOICE_NOT_FOUND") }
     require(invoice.hospitalId == hospitalId) { "INVOICE_NOT_FOUND" }
@@ -132,6 +152,9 @@ class EInvoiceService(
     val requestJson = objectMapper.valueToTree<JsonNode>(payload)
     val profile = taxProfileRepository.findByHospitalId(hospitalId)
     val now = Instant.now()
+    if (resolvedMode == "irp") {
+      return sendToIrp(hospitalId, invoiceId, invoice.invoiceNumber, requestJson, now, actorId)
+    }
     val digest =
       MessageDigest
         .getInstance("SHA-256")
@@ -165,6 +188,105 @@ class EInvoiceService(
         ).also { it.createdBy = actorId },
       )
     return EInvoiceSubmissionView.from(saved)
+  }
+
+  private fun sendToIrp(
+    hospitalId: UUID,
+    invoiceId: UUID,
+    invoiceNumber: String,
+    requestJson: JsonNode,
+    now: Instant,
+    actorId: UUID?,
+  ): EInvoiceSubmissionView {
+    val url = irpConfig("url") ?: throw IllegalArgumentException("IRP_NOT_CONFIGURED")
+    val username = irpConfig("username")
+    val password = irpConfig("password")
+    val clientId = irpConfig("client-id")
+    val clientSecret = irpConfig("client-secret")
+    val body = objectMapper.writeValueAsString(requestJson)
+    val builder =
+      HttpRequest
+        .newBuilder()
+        .uri(URI.create(url))
+        .timeout(Duration.ofSeconds(20))
+        .header("Content-Type", "application/json")
+        .header("Accept", "application/json")
+        .POST(HttpRequest.BodyPublishers.ofString(body))
+    if (username != null && password != null) {
+      val token = Base64.getEncoder().encodeToString("$username:$password".toByteArray())
+      builder.header("Authorization", "Basic $token")
+    }
+    if (clientId != null) builder.header("client_id", clientId)
+    if (clientSecret != null) builder.header("client_secret", clientSecret)
+    val request = builder.build()
+    val client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build()
+    return try {
+      val response = client.send(request, HttpResponse.BodyHandlers.ofString())
+      val responseJson = parseJsonOrNull(response.body())
+      val ok = response.statusCode() in 200..299
+      val irn = fieldText(responseJson, "irn") ?: fieldText(responseJson, "Irn")
+      val ackNo = fieldText(responseJson, "ackNo") ?: fieldText(responseJson, "AckNo")
+      val status =
+        when {
+          !ok -> "FAILED"
+          !irn.isNullOrBlank() -> "ACKNOWLEDGED"
+          else -> "SUBMITTED"
+        }
+      val errorMessage =
+        if (ok) {
+          null
+        } else {
+          ("HTTP ${response.statusCode()}: ${response.body().take(300)}").take(400)
+        }
+      val saved =
+        submissionRepository.save(
+          EInvoiceSubmission(
+            hospitalId = hospitalId,
+            invoiceId = invoiceId,
+            mode = "irp",
+            status = status,
+            irn = irn,
+            ackNo = ackNo,
+            requestPayload = requestJson,
+            responsePayload = responseJson,
+            errorMessage = errorMessage,
+            submittedAt = now,
+          ).also { it.createdBy = actorId },
+        )
+      EInvoiceSubmissionView.from(saved)
+    } catch (e: Exception) {
+      val failed =
+        submissionRepository.save(
+          EInvoiceSubmission(
+            hospitalId = hospitalId,
+            invoiceId = invoiceId,
+            mode = "irp",
+            status = "FAILED",
+            requestPayload = requestJson,
+            errorMessage = "IRP submission failed for $invoiceNumber: ${e.message ?: e.javaClass.simpleName}".take(400),
+            submittedAt = now,
+          ).also { it.createdBy = actorId },
+        )
+      EInvoiceSubmissionView.from(failed)
+    }
+  }
+
+  private fun parseJsonOrNull(body: String): JsonNode? = runCatching { objectMapper.readTree(body) }.getOrNull()?.takeUnless { it.isNull || it.isMissingNode }
+
+  private fun fieldText(
+    node: JsonNode?,
+    field: String,
+  ): String? {
+    if (node == null) return null
+    val direct = node.get(field)
+    if (direct != null && !direct.isNull) return direct.asText()
+    node.fields().forEach { (_, value) ->
+      if (value.isObject) {
+        val nested = fieldText(value, field)
+        if (nested != null) return nested
+      }
+    }
+    return null
   }
 
   @Transactional(readOnly = true)

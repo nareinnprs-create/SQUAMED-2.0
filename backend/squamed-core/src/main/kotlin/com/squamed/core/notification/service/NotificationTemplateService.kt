@@ -156,6 +156,33 @@ class NotificationTemplateService(
     )
   }
 
+  @Transactional(readOnly = true)
+  fun preview(
+    hospitalId: UUID?,
+    code: String,
+    variables: Map<String, String>,
+  ): RenderedTemplate {
+    val normalized = code.trim().lowercase()
+    val template = resolve(hospitalId, normalized) ?: throw IllegalArgumentException("NOTIFICATION_TEMPLATE_NOT_FOUND: $normalized")
+    return RenderedTemplate(
+      code = normalized,
+      title = renderText(template.subject?.ifBlank { template.name } ?: template.name, variables),
+      body = renderText(template.body, variables),
+    )
+  }
+
+  /** Removes a hospital override so the global/default template applies again. */
+  @Transactional
+  fun resetOverride(
+    hospitalId: UUID,
+    code: String,
+  ): Boolean {
+    val normalized = code.trim().lowercase()
+    val override = repository.findFirstByCodeAndHospitalId(normalized, hospitalId) ?: return false
+    repository.delete(override)
+    return true
+  }
+
   private data class ResolvedTemplate(
     val subject: String?,
     val body: String,

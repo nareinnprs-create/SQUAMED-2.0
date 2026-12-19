@@ -1,7 +1,20 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Button, ContentPanel, Input, PageHeader, Select, Stack, StatusIndicator,
+import {
+  Button,
+  ContentPanel,
+  Input,
+  PageHeader,
+  Select,
+  Stack,
+  StatusIndicator,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
   t,
 } from '@squamed/ui';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
@@ -79,7 +92,14 @@ export function InsuranceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
   const [schemeFilter, setSchemeFilter] = useState('ALL');
   const [packageCode, setPackageCode] = useState('');
 
-  const [payer, setPayer] = useState({ code: '', name: '', payerType: 'TPA' });
+  const [payer, setPayer] = useState({
+    code: '',
+    name: '',
+    payerType: 'TPA',
+    schemeCode: '',
+    empanelmentId: '',
+    stateCode: '',
+  });
   const [patientQuery, setPatientQuery] = useState('');
   const [patientResults, setPatientResults] = useState<PatientSummary[]>([]);
   const [selectedPatient, setSelectedPatient] = useState<PatientSummary | null>(null);
@@ -105,22 +125,92 @@ export function InsuranceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
   const [appealNote, setAppealNote] = useState('');
   const [bundle, setBundle] = useState<Row | null>(null);
 
+  // M17/G6: RCM worklists.
+  const [schemes, setSchemes] = useState<Row[]>([]);
+  const [scrubWorklist, setScrubWorklist] = useState<Row[]>([]);
+  const [scrubClaimId, setScrubClaimId] = useState('');
+  const [scrubResult, setScrubResult] = useState<Row | null>(null);
+  const [denialWorklist, setDenialWorklist] = useState<Row[]>([]);
+  const [denialForm, setDenialForm] = useState({
+    id: '',
+    assignedTo: '',
+    priority: 'HIGH',
+    dueDate: '',
+    notes: '',
+    resolutionNote: '',
+  });
+  const [arFollowUps, setArFollowUps] = useState<Row[]>([]);
+  const [arForm, setArForm] = useState({ claimId: '', nextFollowUpDate: '', promisedAmountInr: '', notes: '' });
+  const [arActivityForm, setArActivityForm] = useState({ id: '', status: 'CONTACTED', note: '', nextFollowUpDate: '' });
+  const [remittances, setRemittances] = useState<Row[]>([]);
+  const [remitForm, setRemitForm] = useState({
+    payerId: '',
+    batchNumber: '',
+    remittanceDate: localDate(new Date()),
+    sourceReference: '',
+    notes: '',
+  });
+  const [remitLineForm, setRemitLineForm] = useState({
+    claimNumber: '',
+    billedAmountInr: '',
+    allowedAmountInr: '',
+    paidAmountInr: '',
+    patientResponsibilityInr: '',
+    denialCode: '',
+    denialReason: '',
+  });
+  const [remitLines, setRemitLines] = useState<Row[]>([]);
+  const [settlementRecons, setSettlementRecons] = useState<Row[]>([]);
+  const [settleForm, setSettleForm] = useState({
+    payerId: '',
+    periodStart: localDate(new Date()),
+    periodEnd: localDate(new Date()),
+    notes: '',
+  });
+
   const load = useCallback(async () => {
     try {
-      const [payerList, policyList, preauthList, claimList, schemeList, invoiceList] = await Promise.all([
+      const [
+        payerList,
+        policyList,
+        preauthList,
+        claimList,
+        schemeList,
+        invoiceList,
+        payerSchemes,
+        scrubList,
+        denialList,
+        arList,
+        remitList,
+        settleList,
+      ] = await Promise.all([
         apiFetch<Row[]>('/insurance/payers').catch(() => [] as Row[]),
         apiFetch<Row[]>('/insurance/policies').catch(() => [] as Row[]),
         apiFetch<Row[]>('/insurance/preauth').catch(() => [] as Row[]),
         apiFetch<Row[]>('/claims').catch(() => [] as Row[]),
         apiFetch<Row[]>('/billing/packages').catch(() => [] as Row[]),
         apiFetch<Row[]>('/billing/invoices').catch(() => [] as Row[]),
+        apiFetch<Row[]>('/insurance/schemes').catch(() => [] as Row[]),
+        apiFetch<Row[]>('/claims/scrub/worklist').catch(() => [] as Row[]),
+        apiFetch<Row[]>('/insurance/denials/worklist').catch(() => [] as Row[]),
+        apiFetch<Row[]>('/insurance/ar-follow-ups').catch(() => [] as Row[]),
+        apiFetch<Row[]>('/insurance/remittances').catch(() => [] as Row[]),
+        apiFetch<Row[]>('/insurance/settlements/reconcile').catch(() => [] as Row[]),
       ]);
       setPayers(asRows(payerList));
       setPolicies(asRows(policyList));
       setPreauth(asRows(preauthList));
       setClaims(asRows(claimList));
-      setSchemePackages(asRows(schemeList).filter((row) => row.scheme === 'PMJAY' || row.scheme === 'CGHS'));
+      setSchemePackages(
+        asRows(schemeList).filter((row) => ['PMJAY', 'CGHS', 'STATE_SCHEME', 'ESIC'].includes(String(row.scheme ?? ''))),
+      );
       setInvoices(asRows(invoiceList));
+      setSchemes(asRows(payerSchemes));
+      setScrubWorklist(asRows(scrubList));
+      setDenialWorklist(asRows(denialList));
+      setArFollowUps(asRows(arList));
+      setRemittances(asRows(remitList));
+      setSettlementRecons(asRows(settleList));
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to load insurance');
@@ -256,6 +346,133 @@ export function InsuranceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
     if (result) setAppealNote('');
   }
 
+  async function runClaimScrub() {
+    if (!scrubClaimId) return;
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const result = await apiFetch<Row>(`/claims/${encodeURIComponent(scrubClaimId)}/scrub`, { method: 'POST', body: JSON.stringify({}) });
+      setScrubResult(result);
+      setNotice(`Claim scrub ${String(result.status ?? 'done')} (score ${String(result.score ?? '')})`);
+      await load();
+    } catch (e) {
+      setScrubResult(null);
+      setError(e instanceof Error ? e.message : 'Failed to scrub claim');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function assignDenial() {
+    if (!denialForm.id) return;
+    const result = await post(
+      `/insurance/denials/${encodeURIComponent(denialForm.id)}/assign`,
+      {
+        assignedTo: denialForm.assignedTo.trim() || undefined,
+        priority: denialForm.priority,
+        dueDate: denialForm.dueDate || undefined,
+        notes: denialForm.notes.trim() || undefined,
+      },
+      'Denial assigned',
+    );
+    if (result) setDenialForm({ ...denialForm, assignedTo: '', notes: '' });
+  }
+
+  async function resolveDenial() {
+    if (!denialForm.id || !denialForm.resolutionNote.trim()) return;
+    const result = await post(
+      `/insurance/denials/${encodeURIComponent(denialForm.id)}/resolve`,
+      { resolutionNote: denialForm.resolutionNote.trim() },
+      'Denial resolved',
+    );
+    if (result) setDenialForm({ ...denialForm, resolutionNote: '' });
+  }
+
+  async function createArFollowUp() {
+    if (!arForm.claimId) return;
+    const result = await post(
+      '/insurance/ar-follow-ups',
+      {
+        claimId: arForm.claimId,
+        nextFollowUpDate: arForm.nextFollowUpDate || undefined,
+        promisedAmountInr: arForm.promisedAmountInr.trim() ? Number(arForm.promisedAmountInr) : undefined,
+        notes: arForm.notes.trim() || undefined,
+      },
+      'AR follow-up created',
+    );
+    if (result) setArForm({ ...arForm, promisedAmountInr: '', notes: '' });
+  }
+
+  async function recordArActivity() {
+    if (!arActivityForm.id) return;
+    const result = await post(
+      `/insurance/ar-follow-ups/${encodeURIComponent(arActivityForm.id)}/activity`,
+      {
+        status: arActivityForm.status,
+        note: arActivityForm.note.trim() || undefined,
+        nextFollowUpDate: arActivityForm.nextFollowUpDate || undefined,
+      },
+      'AR follow-up updated',
+    );
+    if (result) setArActivityForm({ ...arActivityForm, note: '' });
+  }
+
+  function addRemitLine() {
+    if (!remitLineForm.claimNumber.trim()) return;
+    setRemitLines([
+      ...remitLines,
+      {
+        claimNumber: remitLineForm.claimNumber.trim(),
+        billedAmountInr: Number(remitLineForm.billedAmountInr || 0),
+        allowedAmountInr: Number(remitLineForm.allowedAmountInr || 0),
+        paidAmountInr: Number(remitLineForm.paidAmountInr || 0),
+        patientResponsibilityInr: Number(remitLineForm.patientResponsibilityInr || 0),
+        denialCode: remitLineForm.denialCode.trim() || undefined,
+        denialReason: remitLineForm.denialReason.trim() || undefined,
+      },
+    ]);
+    setRemitLineForm({ ...remitLineForm, claimNumber: '', denialCode: '', denialReason: '', paidAmountInr: '' });
+  }
+
+  async function createRemittance() {
+    if (remitLines.length === 0) return;
+    const result = await post(
+      '/insurance/remittances',
+      {
+        payerId: remitForm.payerId || undefined,
+        batchNumber: remitForm.batchNumber.trim() || undefined,
+        remittanceDate: remitForm.remittanceDate || undefined,
+        sourceReference: remitForm.sourceReference.trim() || undefined,
+        notes: remitForm.notes.trim() || undefined,
+        lines: remitLines,
+      },
+      'Remittance batch recorded',
+    );
+    if (result) {
+      setRemitLines([]);
+      setRemitForm({ ...remitForm, batchNumber: '', sourceReference: '', notes: '' });
+    }
+  }
+
+  async function postRemittance(id: string) {
+    await post(`/insurance/remittances/${encodeURIComponent(id)}/post`, {}, 'Remittance posted to invoices');
+  }
+
+  async function reconcileSettlements() {
+    const result = await post(
+      '/insurance/settlements/reconcile',
+      {
+        payerId: settleForm.payerId || undefined,
+        periodStart: settleForm.periodStart,
+        periodEnd: settleForm.periodEnd,
+        notes: settleForm.notes.trim() || undefined,
+      },
+      'Settlement reconciliation recorded',
+    );
+    if (result) setSettleForm({ ...settleForm, notes: '' });
+  }
+
   const filteredPackages = useMemo(
     () => schemePackages.filter((row) => schemeFilter === 'ALL' || row.scheme === schemeFilter),
     [schemePackages, schemeFilter],
@@ -312,6 +529,8 @@ export function InsuranceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
                 <option value="ALL">All schemes</option>
                 <option value="PMJAY">PM-JAY</option>
                 <option value="CGHS">CGHS</option>
+                <option value="STATE_SCHEME">State scheme</option>
+                <option value="ESIC">ESIC</option>
               </Select>
             </div>
             <div style={{ width: 360 }}>
@@ -336,6 +555,10 @@ export function InsuranceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
           <div style={{ marginTop: 10 }}>
             <DataTable rows={withoutIds(filteredPackages)} empty="No scheme packages loaded." />
           </div>
+          <div style={{ marginTop: 12 }}>
+            <h3 style={{ margin: '0 0 6px', fontSize: 14 }}>Supported payer schemes (CGHS / PM-JAY / state)</h3>
+            <DataTable rows={schemes} empty="No scheme catalogue loaded." />
+          </div>
         </ContentPanel>
 
         <ContentPanel>
@@ -356,14 +579,38 @@ export function InsuranceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
                   <option value="GOVERNMENT">Government</option>
                   <option value="PMJAY">PMJAY</option>
                   <option value="CGHS">CGHS</option>
+                  <option value="STATE_SCHEME">State scheme</option>
+                  <option value="ESIC">ESIC</option>
+                  <option value="RAILWAY">Railway</option>
+                  <option value="DEFENCE">Defence / ECHS</option>
+                  <option value="AYUSHMAN">Ayushman / empanelled</option>
+                  <option value="PRIVATE">Private insurer</option>
                 </Select>
+              </div>
+              <div style={{ width: 140 }}>
+                <Input label="Payer scheme code" value={payer.schemeCode} onChange={(e) => setPayer({ ...payer, schemeCode: e.target.value })} />
+              </div>
+              <div style={{ width: 160 }}>
+                <Input label="Payer empanelment id" value={payer.empanelmentId} onChange={(e) => setPayer({ ...payer, empanelmentId: e.target.value })} />
+              </div>
+              <div style={{ width: 110 }}>
+                <Input label="Payer state code" value={payer.stateCode} onChange={(e) => setPayer({ ...payer, stateCode: e.target.value })} />
               </div>
               <Button
                 variant="outline"
                 disabled={busy || !payer.code || !payer.name}
                 onClick={async () => {
-                  const created = await post('/insurance/payers', payer, 'Payer added');
-                  if (created) setPayer({ code: '', name: '', payerType: payer.payerType });
+                  const created = await post(
+                    '/insurance/payers',
+                    {
+                      ...payer,
+                      schemeCode: payer.schemeCode.trim() || undefined,
+                      empanelmentId: payer.empanelmentId.trim() || undefined,
+                      stateCode: payer.stateCode.trim() || undefined,
+                    },
+                    'Payer added',
+                  );
+                  if (created) setPayer({ code: '', name: '', payerType: payer.payerType, schemeCode: '', empanelmentId: '', stateCode: '' });
                 }}
               >
                 Add payer
@@ -709,6 +956,281 @@ export function InsuranceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
               </pre>
             </div>
           ) : null}
+        </ContentPanel>
+
+        <ContentPanel>
+          <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Claim scrubbing</h2>
+          <DataTable rows={withoutIds(scrubWorklist)} empty="No claims to scrub." />
+          <Can anyOf={['insurance:manage:rcm', 'insurance:manage:claim']}>
+            <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end', marginTop: 12, flexWrap: 'wrap' }}>
+              <div style={{ width: 300 }}>
+                <Select label="Scrub claim" value={scrubClaimId} onChange={(e) => setScrubClaimId(e.target.value)}>
+                  <option value="">Select claim</option>
+                  {claims.map((row) => (
+                    <option key={String(row.id)} value={String(row.id)}>
+                      {claimLabel(row)}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+              <Button loading={busy} disabled={!scrubClaimId} onClick={() => void runClaimScrub()}>
+                Run claim scrub
+              </Button>
+            </div>
+          </Can>
+          {scrubResult ? (
+            <div style={{ marginTop: 10 }}>
+              <StatusIndicator
+                tone={String(scrubResult.status ?? '') === 'FAILED' ? 'critical' : String(scrubResult.status ?? '') === 'WARN' ? 'warning' : 'success'}
+                label={`Scrub ${String(scrubResult.status ?? '')} — score ${String(scrubResult.score ?? '')}/100`}
+              />
+              <DataTable rows={asRows(scrubResult.issues)} empty="No scrub issues." />
+            </div>
+          ) : null}
+        </ContentPanel>
+
+        <ContentPanel>
+          <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Denial management worklist</h2>
+          <DataTable rows={withoutIds(denialWorklist)} empty="No denials in the worklist." />
+          <Can anyOf={['insurance:manage:rcm', 'insurance:manage:claim']}>
+            <div style={{ marginTop: 12 }}>
+              <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end', flexWrap: 'wrap' }}>
+                <div style={{ width: 300 }}>
+                  <Select label="Denial worklist item" value={denialForm.id} onChange={(e) => setDenialForm({ ...denialForm, id: e.target.value })}>
+                    <option value="">Select denial</option>
+                    {denialWorklist.map((row) => (
+                      <option key={String(row.id)} value={String(row.id)}>
+                        {String(row.claimNumber ?? '')} — {String(row.code ?? '')} ({String(row.status ?? '')})
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+                <div style={{ width: 240 }}>
+                  <Input label="Denial assignee id" value={denialForm.assignedTo} onChange={(e) => setDenialForm({ ...denialForm, assignedTo: e.target.value })} />
+                </div>
+                <div style={{ width: 140 }}>
+                  <Select label="Denial priority" value={denialForm.priority} onChange={(e) => setDenialForm({ ...denialForm, priority: e.target.value })}>
+                    <option value="LOW">Low</option>
+                    <option value="MEDIUM">Medium</option>
+                    <option value="HIGH">High</option>
+                    <option value="CRITICAL">Critical</option>
+                  </Select>
+                </div>
+                <div style={{ width: 160 }}>
+                  <Input label="Denial due date" type="date" value={denialForm.dueDate} onChange={(e) => setDenialForm({ ...denialForm, dueDate: e.target.value })} />
+                </div>
+                <div style={{ width: 200 }}>
+                  <Input label="Denial notes" value={denialForm.notes} onChange={(e) => setDenialForm({ ...denialForm, notes: e.target.value })} />
+                </div>
+                <Button variant="outline" loading={busy} disabled={!denialForm.id} onClick={() => void assignDenial()}>
+                  Assign denial
+                </Button>
+              </div>
+              <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end', flexWrap: 'wrap', marginTop: 10 }}>
+                <div style={{ flex: 1, minWidth: 240 }}>
+                  <Input label="Denial resolution note" value={denialForm.resolutionNote} onChange={(e) => setDenialForm({ ...denialForm, resolutionNote: e.target.value })} />
+                </div>
+                <Button loading={busy} disabled={!denialForm.id || !denialForm.resolutionNote.trim()} onClick={() => void resolveDenial()}>
+                  Resolve denial
+                </Button>
+              </div>
+            </div>
+          </Can>
+        </ContentPanel>
+
+        <ContentPanel>
+          <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>AR follow-up</h2>
+          <DataTable rows={withoutIds(arFollowUps)} empty="No AR follow-ups." />
+          <Can anyOf={['insurance:manage:rcm', 'insurance:manage:claim']}>
+            <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end', flexWrap: 'wrap', marginTop: 12 }}>
+              <div style={{ width: 280 }}>
+                <Select label="AR follow-up claim" value={arForm.claimId} onChange={(e) => setArForm({ ...arForm, claimId: e.target.value })}>
+                  <option value="">Select claim</option>
+                  {claims.map((row) => (
+                    <option key={String(row.id)} value={String(row.id)}>
+                      {claimLabel(row)}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+              <div style={{ width: 160 }}>
+                <Input label="AR next follow-up date" type="date" value={arForm.nextFollowUpDate} onChange={(e) => setArForm({ ...arForm, nextFollowUpDate: e.target.value })} />
+              </div>
+              <div style={{ width: 160 }}>
+                <Input label="AR promised amount (₹)" type="number" min={0} value={arForm.promisedAmountInr} onChange={(e) => setArForm({ ...arForm, promisedAmountInr: e.target.value })} />
+              </div>
+              <div style={{ flex: 1, minWidth: 200 }}>
+                <Input label="AR notes" value={arForm.notes} onChange={(e) => setArForm({ ...arForm, notes: e.target.value })} />
+              </div>
+              <Button variant="outline" loading={busy} disabled={!arForm.claimId} onClick={() => void createArFollowUp()}>
+                Create AR follow-up
+              </Button>
+            </div>
+            <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end', flexWrap: 'wrap', marginTop: 10 }}>
+              <div style={{ width: 280 }}>
+                <Select label="AR follow-up item" value={arActivityForm.id} onChange={(e) => setArActivityForm({ ...arActivityForm, id: e.target.value })}>
+                  <option value="">Select follow-up</option>
+                  {arFollowUps.map((row) => (
+                    <option key={String(row.id)} value={String(row.id)}>
+                      {String(row.status ?? '')} — next {String(row.nextFollowUpDate ?? '—')}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+              <div style={{ width: 150 }}>
+                <Select label="AR activity status" value={arActivityForm.status} onChange={(e) => setArActivityForm({ ...arActivityForm, status: e.target.value })}>
+                  <option value="OPEN">Open</option>
+                  <option value="CONTACTED">Contacted</option>
+                  <option value="PROMISED">Promised</option>
+                  <option value="ESCALATED">Escalated</option>
+                  <option value="CLOSED">Closed</option>
+                </Select>
+              </div>
+              <div style={{ width: 180 }}>
+                <Input label="AR activity note" value={arActivityForm.note} onChange={(e) => setArActivityForm({ ...arActivityForm, note: e.target.value })} />
+              </div>
+              <div style={{ width: 160 }}>
+                <Input label="AR activity next date" type="date" value={arActivityForm.nextFollowUpDate} onChange={(e) => setArActivityForm({ ...arActivityForm, nextFollowUpDate: e.target.value })} />
+              </div>
+              <Button variant="outline" loading={busy} disabled={!arActivityForm.id} onClick={() => void recordArActivity()}>
+                Record AR activity
+              </Button>
+            </div>
+          </Can>
+        </ContentPanel>
+
+        <ContentPanel>
+          <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Remittance / EOB posting</h2>
+          <DataTable rows={withoutIds(remittances)} empty="No remittance batches." />
+          <div style={{ marginTop: 10 }}>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Batch</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Paid</TableHead>
+                  <TableHead>Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {remittances.length === 0 ? (
+                  <TableRow>
+                    <TableCell>No remittance batches.</TableCell>
+                  </TableRow>
+                ) : (
+                  remittances.map((row) => (
+                    <TableRow key={String(row.id)}>
+                      <TableCell>{String(row.batchNumber ?? '')}</TableCell>
+                      <TableCell>{String(row.status ?? '')}</TableCell>
+                      <TableCell>{formatInr(Number(row.totalPaidInr ?? 0))}</TableCell>
+                      <TableCell>
+                        {row.status !== 'POSTED' ? (
+                          <Can anyOf={['insurance:manage:rcm', 'insurance:manage:claim']}>
+                            <Button size="sm" variant="outline" loading={busy} onClick={() => void postRemittance(String(row.id))}>
+                              Post remittance
+                            </Button>
+                          </Can>
+                        ) : null}
+                      </TableCell>
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
+            </Table>
+          </div>
+          <Can anyOf={['insurance:manage:rcm', 'insurance:manage:claim']}>
+            <div style={{ marginTop: 12 }}>
+              <h3 style={{ margin: '0 0 8px', fontSize: 14 }}>Create remittance batch</h3>
+              <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end', flexWrap: 'wrap' }}>
+                <div style={{ width: 220 }}>
+                  <Select label="Remit payer" value={remitForm.payerId} onChange={(e) => setRemitForm({ ...remitForm, payerId: e.target.value })}>
+                    <option value="">Select payer</option>
+                    {payers.map((p) => (
+                      <option key={String(p.id)} value={String(p.id)}>
+                        {String(p.code ?? '')} — {String(p.name ?? '')}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+                <div style={{ width: 160 }}>
+                  <Input label="Remit batch number" value={remitForm.batchNumber} onChange={(e) => setRemitForm({ ...remitForm, batchNumber: e.target.value })} />
+                </div>
+                <div style={{ width: 150 }}>
+                  <Input label="Remit date" type="date" value={remitForm.remittanceDate} onChange={(e) => setRemitForm({ ...remitForm, remittanceDate: e.target.value })} />
+                </div>
+                <div style={{ width: 180 }}>
+                  <Input label="Remit source reference" value={remitForm.sourceReference} onChange={(e) => setRemitForm({ ...remitForm, sourceReference: e.target.value })} />
+                </div>
+              </div>
+              <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end', flexWrap: 'wrap', marginTop: 10 }}>
+                <div style={{ width: 150 }}>
+                  <Input label="EOB claim number" value={remitLineForm.claimNumber} onChange={(e) => setRemitLineForm({ ...remitLineForm, claimNumber: e.target.value })} />
+                </div>
+                <div style={{ width: 120 }}>
+                  <Input label="EOB billed (₹)" type="number" min={0} value={remitLineForm.billedAmountInr} onChange={(e) => setRemitLineForm({ ...remitLineForm, billedAmountInr: e.target.value })} />
+                </div>
+                <div style={{ width: 120 }}>
+                  <Input label="EOB allowed (₹)" type="number" min={0} value={remitLineForm.allowedAmountInr} onChange={(e) => setRemitLineForm({ ...remitLineForm, allowedAmountInr: e.target.value })} />
+                </div>
+                <div style={{ width: 120 }}>
+                  <Input label="EOB paid (₹)" type="number" min={0} value={remitLineForm.paidAmountInr} onChange={(e) => setRemitLineForm({ ...remitLineForm, paidAmountInr: e.target.value })} />
+                </div>
+                <div style={{ width: 120 }}>
+                  <Input label="EOB patient share (₹)" type="number" min={0} value={remitLineForm.patientResponsibilityInr} onChange={(e) => setRemitLineForm({ ...remitLineForm, patientResponsibilityInr: e.target.value })} />
+                </div>
+                <div style={{ width: 120 }}>
+                  <Input label="EOB denial code" value={remitLineForm.denialCode} onChange={(e) => setRemitLineForm({ ...remitLineForm, denialCode: e.target.value })} />
+                </div>
+                <div style={{ width: 170 }}>
+                  <Input label="EOB denial reason" value={remitLineForm.denialReason} onChange={(e) => setRemitLineForm({ ...remitLineForm, denialReason: e.target.value })} />
+                </div>
+                <Button variant="outline" disabled={!remitLineForm.claimNumber.trim()} onClick={addRemitLine}>
+                  Add EOB line
+                </Button>
+              </div>
+              {remitLines.length > 0 ? (
+                <div style={{ marginTop: 8 }}>
+                  <DataTable rows={remitLines} empty="No EOB lines." />
+                  <div style={{ marginTop: 8 }}>
+                    <Button loading={busy} onClick={() => void createRemittance()}>
+                      Create remittance batch
+                    </Button>
+                  </div>
+                </div>
+              ) : null}
+            </div>
+          </Can>
+        </ContentPanel>
+
+        <ContentPanel>
+          <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Settlement reconciliation</h2>
+          <DataTable rows={withoutIds(settlementRecons)} empty="No settlement reconciliations." />
+          <Can anyOf={['insurance:manage:rcm', 'insurance:manage:claim']}>
+            <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end', flexWrap: 'wrap', marginTop: 12 }}>
+              <div style={{ width: 220 }}>
+                <Select label="Settle payer" value={settleForm.payerId} onChange={(e) => setSettleForm({ ...settleForm, payerId: e.target.value })}>
+                  <option value="">All payers</option>
+                  {payers.map((p) => (
+                    <option key={String(p.id)} value={String(p.id)}>
+                      {String(p.code ?? '')} — {String(p.name ?? '')}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+              <div style={{ width: 150 }}>
+                <Input label="Settle period start" type="date" value={settleForm.periodStart} onChange={(e) => setSettleForm({ ...settleForm, periodStart: e.target.value })} />
+              </div>
+              <div style={{ width: 150 }}>
+                <Input label="Settle period end" type="date" value={settleForm.periodEnd} onChange={(e) => setSettleForm({ ...settleForm, periodEnd: e.target.value })} />
+              </div>
+              <div style={{ flex: 1, minWidth: 180 }}>
+                <Input label="Settle notes" value={settleForm.notes} onChange={(e) => setSettleForm({ ...settleForm, notes: e.target.value })} />
+              </div>
+              <Button loading={busy} onClick={() => void reconcileSettlements()}>
+                Run settlement reconciliation
+              </Button>
+            </div>
+          </Can>
         </ContentPanel>
       </Stack>
     </div>

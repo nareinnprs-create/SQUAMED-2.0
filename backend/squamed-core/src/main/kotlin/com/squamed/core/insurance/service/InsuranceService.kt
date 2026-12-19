@@ -33,6 +33,10 @@ data class PayerView(
   val name: String,
   val payerType: String,
   val active: Boolean,
+  val schemeCode: String? = null,
+  val empanelmentId: String? = null,
+  val stateCode: String? = null,
+  val contactEmail: String? = null,
 )
 
 data class PolicyView(
@@ -116,7 +120,8 @@ class InsuranceService(
   private val billingService: BillingService,
 ) {
   companion object {
-    private val PAYER_TYPES = setOf("TPA", "PMJAY", "CGHS", "CORPORATE", "GOVERNMENT")
+    private val PAYER_TYPES =
+      setOf("TPA", "PMJAY", "CGHS", "CORPORATE", "GOVERNMENT", "STATE_SCHEME", "ESIC", "RAILWAY", "DEFENCE", "AYUSHMAN", "PRIVATE")
     private val CLAIM_STATUSES = setOf("SUBMITTED", "QUERIED", "APPROVED", "REJECTED", "DENIED", "SETTLED")
   }
 
@@ -129,12 +134,30 @@ class InsuranceService(
     name: String,
     payerType: String,
     actorId: UUID?,
+    schemeCode: String? = null,
+    empanelmentId: String? = null,
+    stateCode: String? = null,
+    contactEmail: String? = null,
   ): PayerView {
-    val type = payerType.uppercase()
+    val type = payerType.trim().uppercase()
     require(type in PAYER_TYPES) { "INSURANCE_PAYER_TYPE_INVALID" }
-    require(code.isNotBlank() && name.isNotBlank()) { "INSURANCE_PAYER_INCOMPLETE" }
-    require(payerRepository.findByHospitalIdAndCode(hospitalId, code) == null) { "INSURANCE_PAYER_EXISTS" }
-    return view(payerRepository.save(Payer(hospitalId, code, name, type).also { it.createdBy = actorId }))
+    val normalizedCode = code.trim()
+    require(normalizedCode.isNotBlank() && name.isNotBlank()) { "INSURANCE_PAYER_INCOMPLETE" }
+    require(payerRepository.findByHospitalIdAndCode(hospitalId, normalizedCode) == null) { "INSURANCE_PAYER_EXISTS" }
+    return view(
+      payerRepository.save(
+        Payer(
+          hospitalId = hospitalId,
+          code = normalizedCode,
+          name = name.trim(),
+          payerType = type,
+          schemeCode = schemeCode?.trim()?.ifBlank { null } ?: if (type in setOf("PMJAY", "CGHS", "STATE_SCHEME", "ESIC")) type else null,
+          empanelmentId = empanelmentId?.trim()?.ifBlank { null },
+          stateCode = stateCode?.trim()?.ifBlank { null },
+          contactEmail = contactEmail?.trim()?.ifBlank { null },
+        ).also { it.createdBy = actorId },
+      ),
+    )
   }
 
   fun policies(hospitalId: UUID): List<PolicyView> = policyRepository.findByHospitalIdOrderByCreatedAtDesc(hospitalId).map(::view)
@@ -368,7 +391,13 @@ class InsuranceService(
       "REJECTED", "DENIED" -> {
         require(!denialCode.isNullOrBlank() && !denialReason.isNullOrBlank()) { "INSURANCE_DENIAL_CODE_REQUIRED" }
         denialRepository.save(
-          ClaimDenial(claimId = claim.id!!, code = denialCode!!.take(40), reason = denialReason!!.take(400)).also {
+          ClaimDenial(
+            claimId = claim.id!!,
+            code = denialCode!!.take(40),
+            reason = denialReason!!.take(400),
+            hospitalId = hospitalId,
+            priority = "HIGH",
+          ).also {
             it.createdBy = actorId
           },
         )
@@ -510,7 +539,18 @@ class InsuranceService(
     )
   }
 
-  private fun view(payer: Payer): PayerView = PayerView(payer.id, payer.code, payer.name, payer.payerType, payer.active)
+  private fun view(payer: Payer): PayerView =
+    PayerView(
+      payer.id,
+      payer.code,
+      payer.name,
+      payer.payerType,
+      payer.active,
+      payer.schemeCode,
+      payer.empanelmentId,
+      payer.stateCode,
+      payer.contactEmail,
+    )
 
   private fun view(policy: InsurancePolicy): PolicyView {
     val approved = approvedTotal(policy.id!!)

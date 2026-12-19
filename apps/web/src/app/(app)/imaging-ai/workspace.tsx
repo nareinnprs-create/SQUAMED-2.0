@@ -76,6 +76,27 @@ interface RadOrder {
   status?: string;
 }
 
+interface ConnectorStatus {
+  routeId?: string;
+  listingId: string;
+  listingName: string | null;
+  listingVersion: string | null;
+  listingStatus: string | null;
+  installStatus: string | null;
+  modality: string;
+  destinationAe: string;
+  destinationHost: string;
+  destinationPort: number;
+  active: boolean;
+  status: string;
+  issues: string[];
+  queued: number;
+  sent: number;
+  failed: number;
+  lastDispatchAt: string | null;
+  lastFindingAt: string | null;
+}
+
 const MODALITIES = ['CT', 'MR', 'DX', 'CR', 'US', 'MG', 'NM', 'PT', 'XA', 'RF', 'OT'];
 
 function shortId(value: string | null | undefined): string {
@@ -97,12 +118,13 @@ export function ImagingAiWorkspace({
   const [listings, setListings] = useState<ListingDto[]>([]);
   const [installs, setInstalls] = useState<InstallDto[] | null>(null);
   const [orders, setOrders] = useState<RadOrder[]>([]);
+  const [connectorStatuses, setConnectorStatuses] = useState<ConnectorStatus[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
-      const [routeList, dispatchList, listingList, orderList, installList] = await Promise.all([
+      const [routeList, dispatchList, listingList, orderList, installList, statusList] = await Promise.all([
         apiFetch<RouteDto[]>(withHospital('/imaging/ai/routes')).catch(() => [] as RouteDto[]),
         apiFetch<DispatchDto[]>(withHospital('/imaging/ai/dispatches')).catch(() => [] as DispatchDto[]),
         apiFetch<ListingDto[]>('/marketplace/listings?type=IMAGING_AI').catch(() => [] as ListingDto[]),
@@ -112,12 +134,14 @@ export function ImagingAiWorkspace({
               () => null as InstallDto[] | null,
             )
           : Promise.resolve(null as InstallDto[] | null),
+        apiFetch<ConnectorStatus[]>(withHospital('/imaging/ai/connectors/status')).catch(() => [] as ConnectorStatus[]),
       ]);
       setRoutes(Array.isArray(routeList) ? routeList : []);
       setDispatches(Array.isArray(dispatchList) ? dispatchList : []);
       setListings(Array.isArray(listingList) ? listingList : []);
       setOrders(Array.isArray(orderList) ? orderList : []);
       setInstalls(Array.isArray(installList) ? installList : null);
+      setConnectorStatuses(Array.isArray(statusList) ? statusList : []);
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to load imaging AI');
@@ -364,6 +388,62 @@ export function ImagingAiWorkspace({
       {notice ? <StatusIndicator tone="success" label={notice} /> : null}
 
       <Stack gap={16}>
+        <ContentPanel>
+          <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Connector status</h2>
+          {connectorStatuses.length === 0 ? (
+            <span style={{ fontSize: 13, color: 'var(--sq-fg-muted)' }}>No connector routes configured.</span>
+          ) : (
+            <Stack gap={8}>
+              {connectorStatuses.map((connector) => (
+                <div
+                  key={connector.routeId ?? `${connector.listingId}-${connector.modality}`}
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    gap: 12,
+                    flexWrap: 'wrap',
+                    alignItems: 'center',
+                    padding: '8px 10px',
+                    border: '1px solid var(--sq-border)',
+                    borderRadius: 8,
+                  }}
+                >
+                  <div style={{ fontSize: 14 }}>
+                    <strong>{connector.modality}</strong>{' '}
+                    {connector.listingName ? `${connector.listingName}${connector.listingVersion ? ` v${connector.listingVersion}` : ''}` : shortId(connector.listingId)}
+                    <span style={{ marginLeft: 8, fontSize: 12, color: 'var(--sq-fg-muted)' }}>
+                      {`${connector.destinationAe} @ ${connector.destinationHost}:${connector.destinationPort}`}
+                    </span>
+                  </div>
+                  <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                    <span style={{ fontSize: 12, color: 'var(--sq-fg-muted)' }}>
+                      {`Queued ${connector.queued} · Sent ${connector.sent} · Failed ${connector.failed}`}
+                    </span>
+                    <Badge
+                      variant={
+                        connector.status === 'READY'
+                          ? 'success'
+                          : connector.status === 'WARNING'
+                            ? 'warning'
+                            : connector.status === 'ERROR'
+                              ? 'critical'
+                              : 'neutral'
+                      }
+                    >
+                      {statusLabel(connector.status)}
+                    </Badge>
+                  </div>
+                  {connector.issues.length > 0 ? (
+                    <div style={{ width: '100%', fontSize: 12, color: 'var(--sq-fg-muted)' }}>
+                      Validation: {connector.issues.join(', ')}
+                    </div>
+                  ) : null}
+                </div>
+              ))}
+            </Stack>
+          )}
+        </ContentPanel>
+
         <ContentPanel>
           <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Routes</h2>
           <Table>

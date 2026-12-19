@@ -23,7 +23,7 @@ export class ApiError extends Error {
 }
 
 export function useApi() {
-  const { accessToken } = useAuth();
+  const { accessToken, isLoading } = useAuth();
 
   const authHeaders = useCallback(
     (): Record<string, string> => (accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
@@ -90,5 +90,5 @@ export function useApi() {
     [authHeaders],
   );
 
-  return { apiFetch, apiFetchRaw, isReady: accessToken !== null };
+  return { apiFetch, apiFetchRaw, isReady: accessToken !== null && !isLoading };
 }

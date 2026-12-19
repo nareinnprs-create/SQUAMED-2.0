@@ -20,9 +20,17 @@ class BillingPackage(
   var name: String,
   @Column(name = "is_active", nullable = false)
   var isActive: Boolean = true,
-  // H3.4: PMJAY | CGHS | null (hospital's own package).
+  // H3.4: PMJAY | CGHS | STATE_SCHEME | null (hospital's own package).
   @Column(name = "scheme", length = 20)
   var scheme: String? = null,
+  @Column(name = "description", length = 400)
+  var description: String? = null,
+  @Column(name = "inclusions", columnDefinition = "TEXT")
+  var inclusions: String? = null,
+  @Column(name = "exclusions", columnDefinition = "TEXT")
+  var exclusions: String? = null,
+  @Column(name = "package_type", length = 30)
+  var packageType: String? = "GENERAL",
 ) : BaseEntity()
 
 @Entity

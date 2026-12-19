@@ -5,9 +5,11 @@ import { Button, ContentPanel, Input, PageHeader, Select, Stack, StatusIndicator
   t,
 } from '@squamed/ui';
 import { Can } from '@/components/can';
+import { HrDepthPanel } from './HrDepthPanel';
 
 type Row = Record<string, unknown>;
-type Tab = 'roster' | 'schedule' | 'attendance' | 'leave' | 'credentials' | 'staff';
+type Tab = 'roster' | 'schedule' | 'attendance' | 'leave' | 'credentials' | 'staff' | 'payroll' | 'biometric' | 'privileges' | 'training' | 'appraisals' | 'self';
+const DEPTH_TABS = new Set<Tab>(['payroll', 'biometric', 'privileges', 'training', 'appraisals', 'self']);
 
 const TABS: Array<{ id: Tab; label: string }> = [
   { id: 'roster', label: 'Roster & shifts' },
@@ -16,6 +18,12 @@ const TABS: Array<{ id: Tab; label: string }> = [
   { id: 'leave', label: 'Leave & balances' },
   { id: 'credentials', label: 'Credentials & expiry' },
   { id: 'staff', label: 'Staff directory' },
+  { id: 'payroll', label: 'Payroll & statutory' },
+  { id: 'biometric', label: 'Biometric attendance' },
+  { id: 'privileges', label: 'Credentialing & privileging' },
+  { id: 'training', label: 'Training' },
+  { id: 'appraisals', label: 'Appraisals' },
+  { id: 'self', label: 'My self-service' },
 ];
 
 function localDate(date: Date): string {
@@ -180,6 +188,8 @@ export function HrWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Request
               </Select>
             </div>
           </div>
+
+          {DEPTH_TABS.has(tab) ? <HrDepthPanel apiFetch={apiFetch} tab={tab} employees={employees} /> : null}
 
           {tab === 'roster' ? (
             <Stack gap={12}>

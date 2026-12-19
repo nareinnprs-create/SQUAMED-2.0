@@ -3,16 +3,46 @@
 import { useCallback, useEffect, useState } from 'react';
 import { DpdpPanel } from './dpdp-panel';
 import { AbdmPanel } from './abdm-panel';
+import { ConsentPanel } from './consent-panel';
+import { DpdpOperationsPanel } from './dpdp-operations-panel';
+import { NabhPanel } from './nabh-panel';
+import { StatutoryExtraPanel } from './statutory-extra-panel';
+import { QmsDepthPanel } from './qms-depth-panel';
 import { Can } from '@/components/can';
 import { Button, ContentPanel, Input, PageHeader, Select, Stack, StatusIndicator, Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
   t,
 } from '@squamed/ui';
 
 type Row = Record<string, unknown>;
-type Tab = 'indicators' | 'incidents' | 'capa' | 'audits' | 'meetings' | 'risks' | 'mlc' | 'births' | 'deaths' | 'bmw' | 'idsp' | 'schedule-h';
+type Tab =
+  | 'indicators'
+  | 'incidents'
+  | 'capa'
+  | 'audits'
+  | 'meetings'
+  | 'risks'
+  | 'mlc'
+  | 'births'
+  | 'deaths'
+  | 'bmw'
+  | 'idsp'
+  | 'schedule-h'
+  | 'consent'
+  | 'dpdp-ops'
+  | 'nabh'
+  | 'pcpndt'
+  | 'radiation'
+  | 'clinical-establishment'
+  | 'ndps'
+  | 'fire-safety'
+  | 'organ-donation'
+  | 'trends'
+  | 'regulatory-packs';
 
-const QMS_TABS: Tab[] = ['indicators', 'incidents', 'capa', 'audits', 'meetings', 'risks'];
-const STATUTORY_TABS: Tab[] = ['mlc', 'births', 'deaths', 'bmw', 'idsp', 'schedule-h'];
+const QMS_TABS: Tab[] = ['indicators', 'incidents', 'capa', 'audits', 'meetings', 'risks', 'trends', 'regulatory-packs', 'nabh'];
+const STATUTORY_TABS: Tab[] = ['mlc', 'births', 'deaths', 'bmw', 'idsp', 'schedule-h', 'pcpndt', 'radiation', 'clinical-establishment', 'ndps', 'fire-safety', 'organ-donation'];
+const EXTRA_TABS: Tab[] = ['pcpndt', 'radiation', 'clinical-establishment', 'ndps', 'fire-safety', 'organ-donation'];
+const NEW_PANEL_TABS: Tab[] = ['consent', 'dpdp-ops', 'nabh', 'trends', 'regulatory-packs', ...EXTRA_TABS];
 
 const TAB_LABELS: Record<Tab, string> = {
   indicators: 'Quality indicators (NABH)',
@@ -27,6 +57,17 @@ const TAB_LABELS: Record<Tab, string> = {
   bmw: 'Bio-medical waste',
   idsp: 'IDSP notifications',
   'schedule-h': 'Schedule H register',
+  consent: 'E-consent lifecycle',
+  'dpdp-ops': 'DPDP Act operations',
+  nabh: 'NABH / NABH Digital readiness',
+  pcpndt: 'PCPNDT register',
+  radiation: 'AERB / radiation register',
+  'clinical-establishment': 'Clinical Establishments Act',
+  ndps: 'NDPS register',
+  'fire-safety': 'Fire safety register',
+  'organ-donation': 'Organ donation register',
+  trends: 'Incident trends & CAPA depth',
+  'regulatory-packs': 'Regulatory submission packs',
 };
 
 const STATUTORY_CONFIG: Record<
@@ -165,10 +206,21 @@ export function QualityWorkspace({
   const [meetingEdit, setMeetingEdit] = useState<Record<string, string>>({});
   const [auditFindings, setAuditFindings] = useState('');
 
-  const isStatutory = STATUTORY_TABS.includes(tab);
+  const isStatutory = STATUTORY_TABS.includes(tab) && !EXTRA_TABS.includes(tab);
   const statutory = isStatutory ? STATUTORY_CONFIG[tab] : null;
+  const isExtraStatutory = EXTRA_TABS.includes(tab);
+  const isNewPanel = NEW_PANEL_TABS.includes(tab);
 
   const load = useCallback(async () => {
+    if (isNewPanel) {
+      setRows([]);
+      setIndicators([]);
+      setQmsIndicators([]);
+      setAuditDetail(null);
+      setError(null);
+      setBusy(false);
+      return;
+    }
     setBusy(true);
     try {
       const indicatorPromise = apiFetch<Row[]>('/statutory/indicators').catch(() => [] as Row[]);
@@ -200,7 +252,7 @@ export function QualityWorkspace({
     } finally {
       setBusy(false);
     }
-  }, [apiFetch, tab, statutory, selectedAuditId]);
+  }, [apiFetch, tab, statutory, selectedAuditId, isNewPanel]);
 
   useEffect(() => {
     void load();
@@ -431,6 +483,7 @@ export function QualityWorkspace({
   const columns = isStatutory && statutory ? statutory.columns : (qmsColumns[tab] ?? []);
   const showActions = tab === 'incidents' || tab === 'capa' || tab === 'audits' || tab === 'meetings' || (isStatutory && Boolean(statutory?.printPath));
   const showIndicators = tab === 'indicators';
+  const showExportCsv = isStatutory && !isExtraStatutory;
 
   return (
     <div style={{ padding: 24 }}>
@@ -439,7 +492,7 @@ export function QualityWorkspace({
         description="Incidents, CAPA, audits, NABH indicators, committee meetings, MLC and statutory registers."
         actions={
           <div style={{ display: 'flex', gap: 8 }}>
-            {isStatutory && apiFetchRaw ? (
+            {showExportCsv && apiFetchRaw ? (
               <Button variant="outline" loading={busy} onClick={() => void exportCsv()}>
                 {t('Export CSV')}
               </Button>
@@ -465,9 +518,9 @@ export function QualityWorkspace({
           <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end', marginBottom: 12, flexWrap: 'wrap' }}>
             <div style={{ width: 260 }}>
               <Select label="Module" value={tab} onChange={(e) => setTab(e.target.value as Tab)}>
-                {[...QMS_TABS, ...STATUTORY_TABS].map((t) => (
+                {[...QMS_TABS, ...STATUTORY_TABS, 'consent', 'dpdp-ops'].map((t) => (
                   <option key={t} value={t}>
-                    {TAB_LABELS[t]}
+                    {TAB_LABELS[t as Tab]}
                   </option>
                 ))}
               </Select>
@@ -747,7 +800,13 @@ export function QualityWorkspace({
             <StatusIndicator tone="information" label="Derived from dispensations of Schedule H / H1 / X drugs." />
           ) : null}
 
-          {tab !== 'indicators' ? (
+          {tab === 'consent' ? <ConsentPanel apiFetch={apiFetch} /> : null}
+          {tab === 'dpdp-ops' ? <DpdpOperationsPanel apiFetch={apiFetch} /> : null}
+          {tab === 'nabh' ? <NabhPanel apiFetch={apiFetch} /> : null}
+          {tab === 'trends' || tab === 'regulatory-packs' ? <QmsDepthPanel apiFetch={apiFetch} /> : null}
+          {isExtraStatutory ? <StatutoryExtraPanel apiFetch={apiFetch} apiFetchRaw={apiFetchRaw} register={tab} /> : null}
+
+          {!isNewPanel && tab !== 'indicators' ? (
             <Table>
               <TableHeader>
                 <TableRow>

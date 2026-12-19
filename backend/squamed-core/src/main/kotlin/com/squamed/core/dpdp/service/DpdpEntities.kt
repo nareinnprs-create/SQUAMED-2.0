@@ -1,13 +1,16 @@
 package com.squamed.core.dpdp.service
 
+import com.fasterxml.jackson.databind.JsonNode
 import com.squamed.core.common.domain.BaseEntity
 import jakarta.persistence.Column
 import jakarta.persistence.Entity
 import jakarta.persistence.Table
+import org.hibernate.annotations.JdbcTypeCode
+import org.hibernate.type.SqlTypes
 import java.time.Instant
 import java.util.UUID
 
-/** A DPDP data-principal request: ACCESS (what do you hold) or ERASURE (anonymise me). */
+/** A DPDP data-principal request: ACCESS, ERASURE, CORRECTION, WITHDRAWAL or GRIEVANCE. */
 @Entity
 @Table(name = "request", schema = "dpdp")
 class DpdpRequest(
@@ -23,6 +26,13 @@ class DpdpRequest(
   var note: String? = null,
   @Column(name = "fulfilled_at")
   var fulfilledAt: Instant? = null,
+  @Column(name = "due_at")
+  var dueAt: Instant? = null,
+  @Column(name = "resolution_note", length = 600)
+  var resolutionNote: String? = null,
+  @JdbcTypeCode(SqlTypes.JSON)
+  @Column(name = "details", columnDefinition = "jsonb")
+  var details: JsonNode? = null,
 ) : BaseEntity()
 
 /** A care handoff between flows (F-G): OPD -> home care, tele -> OPD, day-care -> discharge. */

@@ -133,3 +133,30 @@ interface IcuCriticalAlertRepository : JpaRepository<IcuCriticalAlert, UUID> {
 interface IcuSeverityScoreRepository : org.springframework.data.jpa.repository.JpaRepository<com.squamed.core.icu.domain.IcuSeverityScore, java.util.UUID> {
   fun findByPatientIdOrderByRecordedAtDesc(patientId: java.util.UUID): List<com.squamed.core.icu.domain.IcuSeverityScore>
 }
+
+interface IcuApacheScoreRepository : org.springframework.data.jpa.repository.JpaRepository<com.squamed.core.icu.domain.IcuApacheScore, java.util.UUID> {
+  @Query(
+    "select a from IcuApacheScore a where a.patientId = :patientId and (:hid is null or a.hospitalId = :hid) order by a.recordedAt desc",
+  )
+  fun findByPatientIdOrderByRecordedAtDesc(
+    @Param("patientId") patientId: java.util.UUID,
+    @Param("hid") hid: java.util.UUID?,
+  ): List<com.squamed.core.icu.domain.IcuApacheScore>
+}
+
+interface IcuCodeTeamEventRepository : org.springframework.data.jpa.repository.JpaRepository<com.squamed.core.icu.domain.IcuCodeTeamEvent, java.util.UUID> {
+  @Query(
+    """
+    select e from IcuCodeTeamEvent e
+    where (:hid is null or e.hospitalId = :hid)
+      and (:patientId is null or e.patientId = :patientId)
+      and (:status is null or e.status = :status)
+    order by e.calledAt desc
+    """,
+  )
+  fun list(
+    @Param("hid") hid: java.util.UUID?,
+    @Param("patientId") patientId: java.util.UUID?,
+    @Param("status") status: String?,
+  ): List<com.squamed.core.icu.domain.IcuCodeTeamEvent>
+}

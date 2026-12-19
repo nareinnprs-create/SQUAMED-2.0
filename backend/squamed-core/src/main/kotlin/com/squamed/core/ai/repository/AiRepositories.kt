@@ -70,6 +70,17 @@ interface InteractionLogRepository : JpaRepository<InteractionLog, UUID> {
     @Param("from") from: java.time.Instant,
   ): java.math.BigDecimal
 
+  @Query(
+    """
+    select coalesce(sum(l.costUsd), 0) from InteractionLog l
+    where l.hospitalId = :hid and l.createdAt >= :from
+    """,
+  )
+  fun sumCostForHospitalSince(
+    @Param("hid") hid: UUID,
+    @Param("from") from: java.time.Instant,
+  ): java.math.BigDecimal
+
   // 05.07 cost dashboard: rows are [capability, requests, tokens, cost].
   @Query(
     """

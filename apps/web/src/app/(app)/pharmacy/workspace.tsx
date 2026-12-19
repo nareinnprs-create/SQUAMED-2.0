@@ -24,10 +24,12 @@ import { Can } from '@/components/can';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 import { statusLabel } from '@/lib/labels';
 import { formatInr, formatIndianDate, formatIndianDateTime } from '@/lib/format-inr';
+import { PharmacyDepthPanel } from './PharmacyDepthPanel';
 
 type ApiFetch = <T>(path: string, options?: RequestInit) => Promise<T>;
 
-const TABS = ['Stock', 'Expiry alerts', 'Dispensing', 'Indents', 'GRN', 'Registers'];
+const TABS = ['Stock', 'Expiry alerts', 'Dispensing', 'Indents', 'GRN', 'Registers', 'IPD orders', 'IV admixtures', 'NDPS register', 'Cold chain', 'Auto-reorder', 'Substitution', 'Rx audit', 'Analytics'];
+const DEPTH_TABS = new Set(['IPD orders', 'IV admixtures', 'NDPS register', 'Cold chain', 'Auto-reorder', 'Substitution', 'Rx audit', 'Analytics']);
 
 const dispenseStatusVariants: Record<string, BadgeVariant> = {
   dispensed: 'information',
@@ -780,6 +782,8 @@ export function PharmacyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
       </div>
 
       <div style={{ height: 16 }} />
+
+      {DEPTH_TABS.has(tab) ? <PharmacyDepthPanel apiFetch={apiFetch} tab={tab} /> : null}
 
       {tab === 'Stock' ? (
         <Stack gap={12}>

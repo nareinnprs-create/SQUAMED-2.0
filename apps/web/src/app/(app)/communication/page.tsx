@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Badge,
@@ -211,6 +212,19 @@ export default function CommunicationPage() {
             <Badge variant="information" appearance="filled">
               {unreadTotal} unread
             </Badge>
+            <Link
+              href="/communication/notifications"
+              style={{
+                padding: '8px 12px',
+                borderRadius: 8,
+                border: '1px solid var(--sq-border)',
+                color: 'var(--sq-fg)',
+                textDecoration: 'none',
+                fontSize: 13,
+              }}
+            >
+              {t('Notification settings')}
+            </Link>
             <Can anyOf="communication:manage:channel">
               <Button onClick={() => setModalOpen(true)}>{t('New channel')}</Button>
             </Can>

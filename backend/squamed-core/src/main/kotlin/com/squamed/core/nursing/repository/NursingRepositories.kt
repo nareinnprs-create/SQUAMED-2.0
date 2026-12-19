@@ -188,3 +188,69 @@ interface RiskScaleRepository : org.springframework.data.jpa.repository.JpaRepos
 
   fun findByHospitalIdOrderByCode(hospitalId: java.util.UUID): List<com.squamed.core.nursing.domain.RiskScale>
 }
+
+interface InfusionPumpRecordRepository :
+  org.springframework.data.jpa.repository.JpaRepository<com.squamed.core.nursing.domain.InfusionPumpRecord, java.util.UUID> {
+  @Query(
+    """
+    select p from InfusionPumpRecord p
+    where p.patientId = :patientId and (:hid is null or p.hospitalId = :hid)
+    order by p.startedAt desc
+    """,
+  )
+  fun findByPatientIdOrderByStartedAtDesc(
+    @Param("patientId") patientId: java.util.UUID,
+    @Param("hid") hid: java.util.UUID?,
+  ): List<com.squamed.core.nursing.domain.InfusionPumpRecord>
+
+  @Query(
+    "select p from InfusionPumpRecord p where (:hid is null or p.hospitalId = :hid) order by p.startedAt desc",
+  )
+  fun findAllByHospital(
+    @Param("hid") hid: java.util.UUID?,
+  ): List<com.squamed.core.nursing.domain.InfusionPumpRecord>
+}
+
+interface EarlyWarningScoreRepository :
+  org.springframework.data.jpa.repository.JpaRepository<com.squamed.core.nursing.domain.EarlyWarningScore, java.util.UUID> {
+  @Query(
+    """
+    select e from EarlyWarningScore e
+    where e.patientId = :patientId and (:hid is null or e.hospitalId = :hid)
+    order by e.recordedAt desc
+    """,
+  )
+  fun findByPatientIdOrderByRecordedAtDesc(
+    @Param("patientId") patientId: java.util.UUID,
+    @Param("hid") hid: java.util.UUID?,
+  ): List<com.squamed.core.nursing.domain.EarlyWarningScore>
+
+  @Query(
+    "select e from EarlyWarningScore e where (:hid is null or e.hospitalId = :hid) order by e.recordedAt desc",
+  )
+  fun findAllByHospital(
+    @Param("hid") hid: java.util.UUID?,
+  ): List<com.squamed.core.nursing.domain.EarlyWarningScore>
+}
+
+interface DeteriorationBundleRepository :
+  org.springframework.data.jpa.repository.JpaRepository<com.squamed.core.nursing.domain.DeteriorationBundle, java.util.UUID> {
+  @Query(
+    """
+    select b from DeteriorationBundle b
+    where b.patientId = :patientId and (:hid is null or b.hospitalId = :hid)
+    order by b.openedAt desc
+    """,
+  )
+  fun findByPatientIdOrderByOpenedAtDesc(
+    @Param("patientId") patientId: java.util.UUID,
+    @Param("hid") hid: java.util.UUID?,
+  ): List<com.squamed.core.nursing.domain.DeteriorationBundle>
+
+  @Query(
+    "select b from DeteriorationBundle b where (:hid is null or b.hospitalId = :hid) order by b.openedAt desc",
+  )
+  fun findAllByHospital(
+    @Param("hid") hid: java.util.UUID?,
+  ): List<com.squamed.core.nursing.domain.DeteriorationBundle>
+}

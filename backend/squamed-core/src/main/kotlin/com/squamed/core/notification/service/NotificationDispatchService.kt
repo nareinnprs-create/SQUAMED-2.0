@@ -34,6 +34,7 @@ class NotificationDispatchService(
   private val templateService: NotificationTemplateService,
   private val patientRecordRepository: PatientRecordRepository,
   private val hospitalRepository: HospitalRepository,
+  private val preferenceService: NotificationPreferenceService,
 ) {
   private val logger = LoggerFactory.getLogger(javaClass)
 
@@ -41,6 +42,7 @@ class NotificationDispatchService(
     private const val SENT = "SENT"
     private const val FAILED = "FAILED"
     private const val BLOCKED_NO_CONSENT = "BLOCKED_NO_CONSENT"
+    private const val BLOCKED_PREFERENCE = "BLOCKED_PREFERENCE"
     private const val DEFERRED_DND = "DEFERRED_DND"
     private const val SKIPPED_PROVIDER_DISABLED = "SKIPPED_PROVIDER_DISABLED"
   }
@@ -79,6 +81,20 @@ class NotificationDispatchService(
       if (body.isNullOrBlank()) body = rendered.body
     }
     val finalTitle = title?.takeIf { it.isNotBlank() } ?: throw IllegalArgumentException("NOTIFICATION_TITLE_REQUIRED")
+    val category = dto.type?.trim()?.ifEmpty { null } ?: templateCode ?: "all"
+    if (!preferenceService.allowed(hospitalId, dto.patientId, dto.recipientId, channel, category)) {
+      return record(
+        dto = dto,
+        hospitalId = hospitalId,
+        actorId = actorId,
+        channel = channel,
+        title = finalTitle,
+        body = body,
+        status = BLOCKED_PREFERENCE,
+        errorMessage = "recipient preference disabled for $channel/$category",
+        templateCode = templateCode,
+      )
+    }
 
     if (channel == "in_app") {
       val recipientId = dto.recipientId ?: throw IllegalArgumentException("NOTIFICATION_RECIPIENT_REQUIRED")
@@ -232,6 +248,13 @@ class NotificationDispatchService(
     if (patientId != null && !consentService.channelAllowed(patientId, request.channel, hid)) {
       request.status = BLOCKED_NO_CONSENT
       request.errorMessage = "consent not granted"
+      request.nextAttemptAt = null
+      return NotificationRequestView.from(requestRepository.save(request))
+    }
+    val category = request.type.ifBlank { request.templateCode ?: "all" }
+    if (!preferenceService.allowed(hid, patientId, request.recipientId, request.channel, category)) {
+      request.status = BLOCKED_PREFERENCE
+      request.errorMessage = "recipient preference disabled for ${request.channel}/$category"
       request.nextAttemptAt = null
       return NotificationRequestView.from(requestRepository.save(request))
     }

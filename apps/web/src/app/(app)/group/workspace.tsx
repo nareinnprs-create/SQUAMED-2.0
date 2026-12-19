@@ -8,6 +8,7 @@ import { useOptionalAuth } from '@squamed/auth';
 import { Can } from '@/components/can';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 import { DataTable } from '@/components/data-table';
+import { GroupDepthPanel } from './group-depth-panel';
 import { formatInr, localDate, localMonth } from '@/lib/format-inr';
 
 type Row = Record<string, unknown>;
@@ -442,6 +443,8 @@ export function GroupWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Requ
             <DataTable rows={Array.isArray(benchmarks?.rows) ? (benchmarks.rows as Row[]) : []} empty="No hospital has opted in yet." />
           </div>
         </ContentPanel>
+
+        <GroupDepthPanel apiFetch={apiFetch} groupId={groupId} hospitals={groupHospitals} />
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12 }}>
           {[

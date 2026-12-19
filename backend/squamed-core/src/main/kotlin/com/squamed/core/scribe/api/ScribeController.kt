@@ -26,6 +26,12 @@ data class ScribeCreateRequest(
   val patientName: String? = null,
   val chiefComplaint: String? = null,
   val consentId: UUID? = null,
+  val language: String? = null,
+  val template: String? = null,
+)
+
+data class ScribeTemplateRequest(
+  val template: String,
 )
 
 data class ScribeStopRecordingRequest(
@@ -83,9 +89,26 @@ class ScribeController(
         req.chiefComplaint,
         tenantResolver.pinOrDefault(principal, null),
         req.consentId,
+        req.language ?: "en",
+        req.template ?: "SOAP",
       )
     return ApiResponse.ok(session.toView(segmentCodec))
   }
+
+  @PostMapping("/sessions/{id}/template")
+  @RequiresPermission("ai:manage:agent")
+  fun setTemplate(
+    @PathVariable id: UUID,
+    @RequestBody req: ScribeTemplateRequest,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<Map<String, Any?>> = ApiResponse.ok(scribeService.setTemplate(id, principal.hospitalId, req.template).toView(segmentCodec))
+
+  @PostMapping("/sessions/{id}/enhance")
+  @RequiresPermission("ai:manage:agent")
+  fun enhance(
+    @PathVariable id: UUID,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<Map<String, Any?>> = ApiResponse.ok(scribeService.enhance(id, principal.hospitalId, principal.userId).toView(segmentCodec))
 
   @PostMapping("/sessions/{id}/start-recording")
   @RequiresPermission("ai:manage:agent")
@@ -199,5 +222,8 @@ private fun com.squamed.core.scribe.domain.ScribeSession.toView(codec: SegmentJs
     "signedAt" to signedAt,
     "consentId" to consentId,
     "recording" to (recordingStartedAt != null && signedAt == null),
+    "language" to language,
+    "template" to template,
+    "extractedData" to extractedData,
     "createdAt" to createdAt,
   )

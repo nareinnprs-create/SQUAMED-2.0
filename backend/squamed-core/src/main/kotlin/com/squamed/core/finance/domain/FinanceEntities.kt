@@ -102,6 +102,8 @@ class BankStatementLine(
   @Column(name = "reference", length = 120) var reference: String? = null,
   @Column(name = "matched_entry_id") var matchedEntryId: UUID? = null,
   @Column(name = "status", nullable = false, length = 20) var status: String = "UNMATCHED",
+  @Column(name = "matched_at") var matchedAt: Instant? = null,
+  @Column(name = "matched_by") var matchedBy: UUID? = null,
 ) : BaseEntity()
 
 @Entity
@@ -159,6 +161,7 @@ class PeriodClose(
 class GstReturn(
   @Column(name = "hospital_id", nullable = false) var hospitalId: UUID,
   @Column(name = "period", nullable = false, length = 7) var period: String,
+  @Column(name = "return_type", nullable = false, length = 20) var returnType: String = "GSTR3B",
   @Column(name = "status", nullable = false, length = 20) var status: String = "DRAFT",
   @Column(name = "taxable_value", nullable = false) var taxableValue: BigDecimal = BigDecimal.ZERO,
   @Column(name = "cgst_qar", nullable = false) var cgstInr: BigDecimal = BigDecimal.ZERO,

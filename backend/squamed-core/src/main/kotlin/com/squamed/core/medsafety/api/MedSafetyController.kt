@@ -29,6 +29,14 @@ class MedSafetyController(
     @RequestBody dto: MedSafetyCheckDto,
   ): ApiResponse<MedSafetyResultView> = ApiResponse.ok(medicationSafetyService.check(dto))
 
+  // G5 CPOE CDS: interactions + allergy + duplicate + dose + renal + paediatric weight guidance.
+  @PostMapping("/cpoe-check")
+  @RequiresPermission("medsafety:check:medication")
+  @Transactional(readOnly = true)
+  fun cpoeCheck(
+    @RequestBody dto: CpoeCheckDto,
+  ): ApiResponse<CpoeCheckResultView> = ApiResponse.ok(medicationSafetyService.cpoeCheck(dto))
+
   @PostMapping("/overrides")
   @ResponseStatus(HttpStatus.CREATED)
   @RequiresPermission("medsafety:override:medication")

@@ -58,6 +58,48 @@ class CxService(
   }
 
   @Transactional
+  fun logCall(
+    hospitalId: UUID,
+    patientId: UUID?,
+    direction: String,
+    subject: String?,
+    callerNumber: String?,
+    queueName: String?,
+    waitSeconds: Int?,
+    talkSeconds: Int?,
+    disposition: String?,
+    followUpAt: Instant?,
+    recordingRef: String?,
+    agentId: UUID?,
+    actorId: UUID?,
+  ): ContactInteraction {
+    val dir = direction.trim().uppercase()
+    if (dir !in DIRECTIONS) throw IllegalArgumentException("CX_DIRECTION_INVALID")
+    val callSubject =
+      subject?.trim()?.ifEmpty { null } ?: "Call ${if (dir == "INBOUND") "from" else "to"} ${callerNumber?.trim()?.ifEmpty { null } ?: "patient"}"
+    val saved =
+      interactionRepository.save(
+        ContactInteraction(
+          hospitalId = hospitalId,
+          patientId = patientId,
+          channel = "PHONE",
+          direction = dir,
+          subject = callSubject.take(300),
+          agentId = agentId,
+          aiSuggestedReply = suggestedReply(callSubject),
+          callerNumber = callerNumber?.trim()?.take(40),
+          queueName = queueName?.trim()?.take(80),
+          waitSeconds = waitSeconds?.coerceAtLeast(0),
+          talkSeconds = talkSeconds?.coerceAtLeast(0),
+          disposition = disposition?.trim()?.take(60),
+          followUpAt = followUpAt,
+          recordingRef = recordingRef?.trim()?.take(200),
+        ).also { it.createdBy = actorId },
+      )
+    return saved
+  }
+
+  @Transactional
   fun closeInteraction(
     id: UUID,
     hospitalId: UUID,

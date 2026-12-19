@@ -40,6 +40,7 @@ import com.squamed.core.billing.domain.Payment
 import com.squamed.core.billing.domain.RateCard
 import com.squamed.core.billing.domain.ReconStatement
 import com.squamed.core.billing.domain.Refund
+import com.squamed.core.billing.domain.RefundApprovalRule
 import com.squamed.core.billing.domain.ShiftCashup
 import com.squamed.core.billing.domain.TariffItem
 import com.squamed.core.billing.domain.TaxLine
@@ -91,15 +92,17 @@ class BillingService(
   private val shiftCashupRepository: ShiftCashupRepository,
   private val reconStatementRepository: ReconStatementRepository,
   private val refundRepository: RefundRepository,
+  private val refundApprovalRuleRepository: com.squamed.core.billing.repository.RefundApprovalRuleRepository,
   private val taskService: TaskService,
   private val permissionEvaluator: SquamedPermissionEvaluator,
   private val notificationEventService: com.squamed.core.notification.service.NotificationEventService,
 ) {
-  private val payerClasses = setOf("general", "cghs", "esic", "tpa", "corporate", "pmjay")
+  private val payerClasses = setOf("general", "cghs", "esic", "tpa", "corporate", "pmjay", "state_scheme")
   private val discountApprovalThresholdPct = BigDecimal("10")
 
-  // India payment rails: UPI/wallet/cheque/DD/credit sit alongside the existing cash/card/transfer.
-  private val paymentMethods = setOf("cash", "card", "upi", "wallet", "cheque", "dd", "credit", "insurance", "transfer")
+  // India payment rails: UPI/RuPay/NACH/wallet/cheque/DD/credit sit alongside cash/card/transfer.
+  private val paymentMethods =
+    setOf("cash", "card", "upi", "rupay", "nach", "neft", "rtgs", "wallet", "cheque", "dd", "credit", "insurance", "transfer")
 
   private fun normalizeMethod(raw: String?): String {
     val method = raw?.trim()?.lowercase() ?: throw IllegalArgumentException("PAYMENT_METHOD_REQUIRED")
@@ -539,9 +542,56 @@ class BillingService(
     hospitalId: UUID?,
   ): PackageDto {
     if (dto.code.isBlank()) throw IllegalArgumentException("PACKAGE_CODE_REQUIRED")
+    if (dto.name.isBlank()) throw IllegalArgumentException("PACKAGE_NAME_REQUIRED")
     if (billingPackageRepository.findByCode(dto.code.trim()) != null) throw IllegalArgumentException("PACKAGE_CODE_EXISTS")
-    val saved = billingPackageRepository.save(BillingPackage(hospitalId = hospitalId, code = dto.code.trim(), name = dto.name))
+    val saved =
+      billingPackageRepository.save(
+        BillingPackage(
+          hospitalId = hospitalId,
+          code = dto.code.trim(),
+          name = dto.name.trim(),
+          scheme =
+            dto.scheme
+              ?.trim()
+              ?.uppercase()
+              ?.ifBlank { null },
+          isActive = dto.isActive,
+          description = dto.description?.trim()?.ifBlank { null },
+          inclusions = dto.inclusions?.trim()?.ifBlank { null },
+          exclusions = dto.exclusions?.trim()?.ifBlank { null },
+          packageType =
+            dto.packageType
+              ?.trim()
+              ?.uppercase()
+              ?.ifBlank { null } ?: "GENERAL",
+        ),
+      )
     return PackageDto.from(saved, emptyList())
+  }
+
+  @Transactional
+  fun updatePackage(
+    id: UUID,
+    dto: PackageDto,
+    hospitalId: UUID?,
+  ): PackageDto {
+    val pkg = billingPackageRepository.findById(id).orElseThrow { IllegalArgumentException("PACKAGE_NOT_FOUND") }
+    requireSameHospital(hospitalId, pkg.hospitalId)
+    if (dto.name.isNotBlank()) pkg.name = dto.name.trim()
+    pkg.scheme = dto.scheme
+      ?.trim()
+      ?.uppercase()
+      ?.ifBlank { null } ?: pkg.scheme
+    pkg.isActive = dto.isActive
+    pkg.description = dto.description?.trim()?.ifBlank { null } ?: pkg.description
+    pkg.inclusions = dto.inclusions?.trim()?.ifBlank { null } ?: pkg.inclusions
+    pkg.exclusions = dto.exclusions?.trim()?.ifBlank { null } ?: pkg.exclusions
+    pkg.packageType = dto.packageType
+      ?.trim()
+      ?.uppercase()
+      ?.ifBlank { null } ?: pkg.packageType
+    val saved = billingPackageRepository.save(pkg)
+    return PackageDto.from(saved, packageVersionRepository.findByPackageIdOrderByPackageVersionDesc(id))
   }
 
   @Transactional
@@ -874,6 +924,44 @@ class BillingService(
     val reason = dto.reason.trim()
     if (reason.isEmpty()) throw IllegalArgumentException("REFUND_REASON_REQUIRED")
     val invoice = findInvoice(payment.invoiceId, hospitalId)
+    // M18: the approval matrix decides which permission a refund of this size needs.
+    val refundHospital = invoice.hospitalId ?: hospitalId ?: throw IllegalArgumentException("HOSPITAL_REQUIRED")
+    var refundRules = refundApprovalRuleRepository.findByHospitalIdAndIsActiveTrueOrderByMinAmountInrAsc(refundHospital)
+    if (refundRules.isEmpty()) {
+      refundRules =
+        refundApprovalRuleRepository.saveAll(
+          listOf(
+            RefundApprovalRule(
+              hospitalId = refundHospital,
+              minAmountInr = BigDecimal.ZERO,
+              maxAmountInr = BigDecimal("10000.00"),
+              requiredPermission = "billing:approve:creditnote",
+              level = 1,
+            ),
+            RefundApprovalRule(
+              hospitalId = refundHospital,
+              minAmountInr = BigDecimal("10000.01"),
+              maxAmountInr = BigDecimal("50000.00"),
+              requiredPermission = "billing:approve:discount",
+              level = 2,
+            ),
+            RefundApprovalRule(
+              hospitalId = refundHospital,
+              minAmountInr = BigDecimal("50000.01"),
+              requiredPermission = "finance:close:finance",
+              level = 3,
+            ),
+          ),
+        )
+    }
+    val requiredPermission =
+      refundRules
+        .firstOrNull { rule ->
+          dto.amountInr >= rule.minAmountInr && (rule.maxAmountInr == null || dto.amountInr <= rule.maxAmountInr)
+        }?.requiredPermission ?: "billing:approve:creditnote"
+    if (!permissionEvaluator.check(principal, requiredPermission)) {
+      throw IllegalArgumentException("REFUND_APPROVAL_REQUIRED")
+    }
     val refund =
       refundRepository.save(
         Refund(

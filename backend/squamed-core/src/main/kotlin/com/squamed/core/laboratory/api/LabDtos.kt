@@ -73,7 +73,7 @@ data class CreateReferenceRangeDto(
 
 data class ReferenceRangeView(
   val id: UUID?,
-  val hospitalId: UUID,
+  val hospitalId: UUID?,
   val testCode: String,
   val sex: String,
   val ageMinYears: Int,

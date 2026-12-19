@@ -1,16 +1,26 @@
 package com.squamed.core.consent.service
 
-import com.squamed.core.consent.api.ChannelOptInDto
 import com.squamed.core.consent.api.ConsentCaptureDto
+import com.squamed.core.consent.api.ConsentHistoryView
+import com.squamed.core.consent.api.ConsentRevokeDto
+import com.squamed.core.consent.api.ConsentSignDto
+import com.squamed.core.consent.api.ConsentTemplateCreateDto
+import com.squamed.core.consent.api.ConsentTemplateView
 import com.squamed.core.consent.api.ConsentView
+import com.squamed.core.consent.api.ConsentWitnessDto
 import com.squamed.core.consent.domain.Consent
 import com.squamed.core.consent.domain.ConsentChannelOptIn
+import com.squamed.core.consent.domain.ConsentHistory
+import com.squamed.core.consent.domain.ConsentTemplate
 import com.squamed.core.consent.repository.ConsentChannelOptInRepository
+import com.squamed.core.consent.repository.ConsentHistoryRepository
 import com.squamed.core.consent.repository.ConsentRepository
+import com.squamed.core.consent.repository.ConsentTemplateRepository
 import com.squamed.core.events.DomainEvent
 import com.squamed.core.events.DomainEventPublisher
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import java.security.MessageDigest
 import java.time.Instant
 import java.util.UUID
 
@@ -19,7 +29,92 @@ class ConsentService(
   private val consentRepository: ConsentRepository,
   private val optInRepository: ConsentChannelOptInRepository,
   private val eventPublisher: DomainEventPublisher,
+  private val templateRepository: ConsentTemplateRepository,
+  private val historyRepository: ConsentHistoryRepository,
 ) {
+  // --- G8: templates ---------------------------------------------------------
+  @Transactional
+  fun createTemplate(
+    dto: ConsentTemplateCreateDto,
+    actorId: UUID?,
+  ): ConsentTemplateView {
+    val code =
+      dto.code
+        ?.trim()
+        ?.uppercase()
+        ?.ifEmpty { null } ?: throw IllegalArgumentException("CONSENT_TEMPLATE_CODE_REQUIRED")
+    val name = dto.name?.trim()?.ifEmpty { null } ?: throw IllegalArgumentException("CONSENT_TEMPLATE_NAME_REQUIRED")
+    val type = dto.consentType?.trim()?.lowercase() ?: throw IllegalArgumentException("CONSENT_TEMPLATE_TYPE_REQUIRED")
+    if (type !in Consent.TYPES) throw IllegalArgumentException("CONSENT_TEMPLATE_TYPE_INVALID: $type")
+    val title = dto.title?.trim()?.ifEmpty { null } ?: throw IllegalArgumentException("CONSENT_TEMPLATE_TITLE_REQUIRED")
+    val body = dto.body?.trim()?.ifEmpty { null } ?: throw IllegalArgumentException("CONSENT_TEMPLATE_BODY_REQUIRED")
+    val language =
+      (
+        dto.language
+          ?.trim()
+          ?.lowercase()
+          ?.ifEmpty { null } ?: "en"
+      ).take(10)
+    val existing = templateRepository.findByCodeOrderByTemplateVersionDesc(code)
+    val version = dto.templateVersion ?: ((existing.maxOfOrNull { it.templateVersion } ?: 0) + 1)
+    if (version <= 0) throw IllegalArgumentException("CONSENT_TEMPLATE_VERSION_INVALID")
+    if (existing.any { it.templateVersion == version && it.language == language && it.hospitalId == dto.hospitalId }) {
+      throw IllegalStateException("CONSENT_TEMPLATE_VERSION_EXISTS")
+    }
+    val saved =
+      templateRepository.save(
+        ConsentTemplate(
+          hospitalId = dto.hospitalId,
+          code = code,
+          name = name,
+          consentType = type,
+          templateVersion = version,
+          language = language,
+          title = title,
+          body = body,
+          requiresWitness = dto.requiresWitness ?: false,
+          requiresSignature = dto.requiresSignature ?: true,
+        ).also { it.createdBy = actorId },
+      )
+    return ConsentTemplateView.from(saved)
+  }
+
+  @Transactional(readOnly = true)
+  fun templates(
+    hospitalId: UUID?,
+    consentType: String?,
+    language: String?,
+    activeOnly: Boolean,
+  ): List<ConsentTemplateView> {
+    val rows =
+      if (hospitalId == null) {
+        templateRepository.findAll()
+      } else {
+        templateRepository.findByHospitalIdIsNullOrHospitalIdOrderByCodeAscTemplateVersionDesc(hospitalId)
+      }
+    return rows
+      .asSequence()
+      .filter { !activeOnly || it.active }
+      .filter { consentType.isNullOrBlank() || it.consentType.equals(consentType.trim(), ignoreCase = true) }
+      .filter { language.isNullOrBlank() || it.language.equals(language.trim(), ignoreCase = true) }
+      .sortedWith(compareBy<ConsentTemplate> { it.code }.thenByDescending { it.templateVersion })
+      .map(ConsentTemplateView::from)
+      .toList()
+  }
+
+  @Transactional(readOnly = true)
+  fun template(
+    id: UUID,
+    hospitalId: UUID?,
+  ): ConsentTemplateView {
+    val template = templateRepository.findById(id).orElseThrow { IllegalArgumentException("CONSENT_TEMPLATE_NOT_FOUND") }
+    if (template.hospitalId != null && hospitalId != null && template.hospitalId != hospitalId) {
+      throw IllegalArgumentException("CONSENT_TEMPLATE_NOT_FOUND")
+    }
+    return ConsentTemplateView.from(template)
+  }
+
+  // --- capture / lifecycle ---------------------------------------------------
   @Transactional
   fun capture(
     dto: ConsentCaptureDto,
@@ -30,6 +125,36 @@ class ConsentService(
     if (purpose !in Consent.PURPOSES) {
       throw IllegalArgumentException("CONSENT_INVALID_PURPOSE: $purpose")
     }
+    val template =
+      dto.templateId?.let { templateId ->
+        templateRepository.findById(templateId).orElseThrow { IllegalArgumentException("CONSENT_TEMPLATE_NOT_FOUND") }.also {
+          if (it.hospitalId != null && dto.hospitalId != null && it.hospitalId != dto.hospitalId) {
+            throw IllegalArgumentException("CONSENT_TEMPLATE_NOT_FOUND")
+          }
+          if (!it.active) throw IllegalArgumentException("CONSENT_TEMPLATE_INACTIVE")
+        }
+      }
+    val consentType = (
+      dto.consentType
+        ?.trim()
+        ?.lowercase()
+        ?.ifEmpty { null } ?: template?.consentType
+    )
+    if (consentType != null && consentType !in Consent.TYPES) throw IllegalArgumentException("CONSENT_INVALID_TYPE: $consentType")
+    if (template != null && consentType != null && template.consentType != consentType) {
+      throw IllegalArgumentException("CONSENT_TEMPLATE_TYPE_MISMATCH")
+    }
+    val signature = dto.signatureData?.trim()?.ifEmpty { null }
+    val witness = dto.witnessName?.trim()?.ifEmpty { null }
+    val requiresSignature = template?.requiresSignature ?: false
+    val requiresWitness = template?.requiresWitness ?: false
+    val status =
+      when {
+        requiresSignature && signature == null -> "pending"
+        requiresWitness && witness == null -> "pending_witness"
+        else -> "granted"
+      }
+    val now = Instant.now()
     val consent =
       consentRepository
         .save(
@@ -37,14 +162,30 @@ class ConsentService(
             hospitalId = dto.hospitalId,
             patientId = patientId,
             purpose = purpose,
-            status = "granted",
+            status = status,
             scope = dto.scope,
-            signatureData = dto.signatureData,
+            signatureData = signature,
             signedByName = dto.signedByName,
-            signedAt = Instant.now(),
+            signedAt = if (signature != null) now else null,
             expiresAt = dto.expiresAt,
-          ),
-        ).also { it.createdBy = actorId }
+            encounterId = dto.encounterId,
+            consentType = consentType,
+            templateId = template?.id,
+            templateVersion = template?.templateVersion,
+            language =
+              (
+                dto.language
+                  ?.trim()
+                  ?.lowercase()
+                  ?.ifEmpty { null } ?: template?.language ?: "en"
+              ).take(10),
+            witnessName = witness,
+            witnessRelation = dto.witnessRelation,
+            witnessSignedAt = if (witness != null) now else null,
+            signatureMethod = dto.signatureMethod ?: if (signature != null) "handwriting" else null,
+            signatureHash = signature?.let(::sha256),
+          ).also { it.createdBy = actorId },
+        )
     val consentId = consent.id ?: throw IllegalStateException("CONSENT_ID_MISSING")
     (dto.channelOptIns ?: emptyList())
       .filter { it.channel != null }
@@ -61,8 +202,110 @@ class ConsentService(
           ),
         )
       }
+    recordHistory(consent, "created", actorId, dto.scope)
     publish("consent.captured", consent, mapOf("purpose" to purpose, "patientId" to patientId.toString()), consent.signedByName)
     return view(consentId)
+  }
+
+  @Transactional
+  fun sign(
+    id: UUID,
+    dto: ConsentSignDto,
+    actorId: UUID?,
+    hospitalId: UUID?,
+  ): ConsentView {
+    val consent = resolveConsent(id, hospitalId)
+    val effective = Consent.effectiveStatus(consent.status, consent.expiresAt, consent.withdrawnAt, Instant.now(), consent.revokedAt)
+    if (effective == "revoked" || effective == "withdrawn" || effective == "expired") {
+      throw IllegalStateException("CONSENT_NOT_SIGNABLE")
+    }
+    val signature = dto.signatureData?.trim()?.ifEmpty { null } ?: throw IllegalArgumentException("CONSENT_SIGNATURE_REQUIRED")
+    consent.signatureData = signature
+    consent.signatureHash = sha256(signature)
+    consent.signedByName = dto.signedByName?.trim()?.ifEmpty { null } ?: consent.signedByName
+    consent.signatureMethod = dto.signatureMethod?.trim()?.ifEmpty { null } ?: "handwriting"
+    consent.signedAt = Instant.now()
+    val template = consent.templateId?.let { templateRepository.findById(it).orElse(null) }
+    consent.status =
+      if (template?.requiresWitness == true && consent.witnessName.isNullOrBlank()) "pending_witness" else "granted"
+    consent.updatedBy = actorId
+    consentRepository.save(consent)
+    recordHistory(consent, "signed", actorId, null)
+    publish("consent.signed", consent, mapOf("purpose" to consent.purpose, "patientId" to consent.patientId.toString()), consent.signedByName)
+    return view(id)
+  }
+
+  @Transactional
+  fun witness(
+    id: UUID,
+    dto: ConsentWitnessDto,
+    actorId: UUID?,
+    hospitalId: UUID?,
+  ): ConsentView {
+    val consent = resolveConsent(id, hospitalId)
+    val effective = Consent.effectiveStatus(consent.status, consent.expiresAt, consent.withdrawnAt, Instant.now(), consent.revokedAt)
+    if (effective == "revoked" || effective == "withdrawn" || effective == "expired") {
+      throw IllegalStateException("CONSENT_NOT_WITNESSABLE")
+    }
+    val witnessName = dto.witnessName?.trim()?.ifEmpty { null } ?: throw IllegalArgumentException("CONSENT_WITNESS_REQUIRED")
+    consent.witnessName = witnessName
+    consent.witnessRelation = dto.witnessRelation?.trim()?.ifEmpty { null }
+    consent.witnessSignedAt = Instant.now()
+    val template = consent.templateId?.let { templateRepository.findById(it).orElse(null) }
+    val needsSignature = template?.requiresSignature ?: false
+    if (consent.status == "pending_witness" && (!needsSignature || !consent.signatureData.isNullOrBlank())) {
+      consent.status = "granted"
+    }
+    consent.updatedBy = actorId
+    consentRepository.save(consent)
+    recordHistory(consent, "witnessed", actorId, null)
+    return view(id)
+  }
+
+  @Transactional
+  fun revoke(
+    id: UUID,
+    dto: ConsentRevokeDto,
+    actorId: UUID?,
+    hospitalId: UUID?,
+  ): ConsentView {
+    val consent = resolveConsent(id, hospitalId)
+    val effective = Consent.effectiveStatus(consent.status, consent.expiresAt, consent.withdrawnAt, Instant.now(), consent.revokedAt)
+    if (effective == "revoked" || effective == "withdrawn") throw IllegalStateException("CONSENT_NOT_ACTIVE")
+    val now = Instant.now()
+    consent.status = "revoked"
+    consent.revokedAt = now
+    consent.revocationReason = dto.reason?.trim()?.ifEmpty { null }
+    consent.withdrawnAt = now
+    consent.withdrawnBy = actorId
+    consent.updatedBy = actorId
+    consentRepository.save(consent)
+    recordHistory(consent, "revoked", actorId, dto.reason)
+    publish(
+      "consent.revoked",
+      consent,
+      mapOf("purpose" to consent.purpose, "patientId" to consent.patientId.toString(), "reason" to (dto.reason ?: "REVOKED")),
+      consent.signedByName,
+    )
+    return view(id)
+  }
+
+  @Transactional(readOnly = true)
+  fun history(
+    id: UUID,
+    hospitalId: UUID?,
+  ): List<ConsentHistoryView> {
+    resolveConsent(id, hospitalId)
+    return historyRepository.findByConsentIdOrderByVersionNoAsc(id).map(ConsentHistoryView::from)
+  }
+
+  @Transactional(readOnly = true)
+  fun listForEncounter(
+    encounterId: UUID,
+    hospitalId: UUID?,
+  ): List<ConsentView> {
+    val now = Instant.now()
+    return consentRepository.findByEncounter(encounterId, hospitalId).map { ConsentView.from(it, optInRepository.findByConsentId(it.id!!), now) }
   }
 
   @Transactional(readOnly = true)
@@ -93,7 +336,7 @@ class ConsentService(
     hospitalId: UUID?,
   ): ConsentView {
     val consent = resolveConsent(id, hospitalId)
-    if (Consent.effectiveStatus(consent.status, consent.expiresAt, consent.withdrawnAt, Instant.now()) != "granted") {
+    if (Consent.effectiveStatus(consent.status, consent.expiresAt, consent.withdrawnAt, Instant.now(), consent.revokedAt) != "granted") {
       throw IllegalArgumentException("CONSENT_NOT_ACTIVE")
     }
     consent.status = "withdrawn"
@@ -101,6 +344,7 @@ class ConsentService(
     consent.withdrawnBy = actorId
     consent.updatedBy = actorId
     consentRepository.save(consent)
+    recordHistory(consent, "withdrawn", actorId, reason)
     publish(
       "consent.withdrawn",
       consent,
@@ -123,7 +367,7 @@ class ConsentService(
     val now = Instant.now()
     return consentRepository
       .findByPatient(patientId, hospitalId)
-      .filter { Consent.effectiveStatus(it.status, it.expiresAt, it.withdrawnAt, now) == "granted" }
+      .filter { Consent.effectiveStatus(it.status, it.expiresAt, it.withdrawnAt, now, it.revokedAt) == "granted" }
       .any { consent ->
         consent.purpose == "communications" &&
           optInRepository.findByConsentId(consent.id!!).any { it.channel == channel && it.optedIn }
@@ -145,6 +389,38 @@ class ConsentService(
     val consent = consentRepository.findById(id).orElseThrow { IllegalStateException("CONSENT_ID_MISSING") }
     return ConsentView.from(consent, optInRepository.findByConsentId(id), Instant.now())
   }
+
+  private fun recordHistory(
+    consent: Consent,
+    eventType: String,
+    actorId: UUID?,
+    note: String?,
+  ) {
+    val consentId = consent.id ?: return
+    val nextVersion = (historyRepository.countByConsentId(consentId) + 1).toInt()
+    historyRepository.save(
+      ConsentHistory(
+        hospitalId = consent.hospitalId,
+        consentId = consentId,
+        versionNo = nextVersion,
+        eventType = eventType,
+        status = consent.status,
+        language = consent.language,
+        scope = consent.scope,
+        signatureHash = consent.signatureHash,
+        witnessName = consent.witnessName,
+        note = note?.take(400),
+        actorId = actorId,
+        occurredAt = Instant.now(),
+      ).also { it.createdBy = actorId },
+    )
+  }
+
+  private fun sha256(value: String): String =
+    MessageDigest
+      .getInstance("SHA-256")
+      .digest(value.toByteArray())
+      .joinToString("") { "%02x".format(it) }
 
   private fun publish(
     eventType: String,

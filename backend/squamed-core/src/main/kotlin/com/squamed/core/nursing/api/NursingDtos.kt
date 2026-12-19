@@ -420,3 +420,232 @@ data class RiskScaleDto(
       RiskScaleDto(entity.id, entity.hospitalId, entity.code, entity.name, entity.minScore, entity.lowMax, entity.moderateMax, entity.isActive)
   }
 }
+
+// M3 BCMA + infusion pump.
+data class BcmaVerifyDto(
+  val patientBarcode: String? = null,
+  val patientQr: String? = null,
+  val drugBarcode: String? = null,
+  val drugQr: String? = null,
+  val dose: String? = null,
+  val route: String? = null,
+  val rightTime: Boolean? = null,
+)
+
+data class BcmaVerifyView(
+  val marId: UUID?,
+  val rightPatient: Boolean,
+  val rightDrug: Boolean,
+  val rightDose: Boolean,
+  val rightRoute: Boolean,
+  val rightTime: Boolean,
+  val allRightsVerified: Boolean,
+  val messages: List<String>,
+  val expectedPatientBarcode: String?,
+  val expectedDrugCode: String?,
+)
+
+data class BcmaAdministerDto(
+  val patientBarcode: String? = null,
+  val patientQr: String? = null,
+  val drugBarcode: String? = null,
+  val drugQr: String? = null,
+  val dose: String? = null,
+  val route: String? = null,
+  val rightTime: Boolean? = null,
+  val secondCheckerId: UUID? = null,
+  val prnReason: String? = null,
+  val pumpDeviceId: String? = null,
+  val pumpRateMlPerHour: Double? = null,
+  val pumpVolumeMl: Double? = null,
+  val pumpRoute: String? = null,
+)
+
+data class BcmaAdministerResultView(
+  val mar: MarView,
+  val fiveRights: BcmaVerifyView,
+  val pumpRecord: InfusionPumpRecordView? = null,
+)
+
+data class InfusionPumpCreateDto(
+  val hospitalId: UUID? = null,
+  val patientId: UUID,
+  val admissionId: UUID? = null,
+  val marId: UUID? = null,
+  val deviceId: String,
+  val drugName: String,
+  val dose: String? = null,
+  val rateMlPerHour: Double? = null,
+  val volumeMl: Double? = null,
+  val route: String? = null,
+)
+
+data class InfusionPumpRecordView(
+  val id: UUID?,
+  val hospitalId: UUID?,
+  val patientId: UUID,
+  val admissionId: UUID?,
+  val marId: UUID?,
+  val deviceId: String,
+  val drugName: String,
+  val dose: String?,
+  val rateMlPerHour: Double?,
+  val volumeMl: Double?,
+  val route: String?,
+  val status: String,
+  val startedAt: Instant?,
+  val stoppedAt: Instant?,
+  val recordedBy: UUID?,
+) {
+  companion object {
+    fun from(e: com.squamed.core.nursing.domain.InfusionPumpRecord) =
+      InfusionPumpRecordView(
+        e.id,
+        e.hospitalId,
+        e.patientId,
+        e.admissionId,
+        e.marId,
+        e.deviceId,
+        e.drugName,
+        e.dose,
+        e.rateMlPerHour,
+        e.volumeMl,
+        e.route,
+        e.status,
+        e.startedAt,
+        e.stoppedAt,
+        e.recordedBy,
+      )
+  }
+}
+
+// M4 early warning + deterioration bundle + workload.
+data class EarlyWarningCreateDto(
+  val hospitalId: UUID? = null,
+  val patientId: UUID,
+  val admissionId: UUID? = null,
+  val scoreType: String? = null,
+  val respiratoryRate: Int? = null,
+  val oxygenSaturation: Int? = null,
+  val supplementalOxygen: Boolean? = null,
+  val systolic: Int? = null,
+  val heartRate: Int? = null,
+  val temperature: Double? = null,
+  val consciousness: String? = null,
+  val gcs: Int? = null,
+)
+
+data class EarlyWarningScoreView(
+  val id: UUID?,
+  val hospitalId: UUID?,
+  val patientId: UUID,
+  val admissionId: UUID?,
+  val scoreType: String,
+  val respiratoryRate: Int?,
+  val oxygenSaturation: Int?,
+  val supplementalOxygen: Boolean,
+  val systolic: Int?,
+  val heartRate: Int?,
+  val temperature: Double?,
+  val consciousness: String?,
+  val gcs: Int?,
+  val score: Int,
+  val riskLevel: String,
+  val escalation: String?,
+  val bundleTriggered: Boolean,
+  val recordedBy: UUID?,
+  val recordedAt: Instant?,
+) {
+  companion object {
+    fun from(e: com.squamed.core.nursing.domain.EarlyWarningScore) =
+      EarlyWarningScoreView(
+        e.id,
+        e.hospitalId,
+        e.patientId,
+        e.admissionId,
+        e.scoreType,
+        e.respiratoryRate,
+        e.oxygenSaturation,
+        e.supplementalOxygen,
+        e.systolic,
+        e.heartRate,
+        e.temperature,
+        e.consciousness,
+        e.gcs,
+        e.score,
+        e.riskLevel,
+        e.escalation,
+        e.bundleTriggered,
+        e.recordedBy,
+        e.recordedAt,
+      )
+  }
+}
+
+data class DeteriorationBundleCreateDto(
+  val hospitalId: UUID? = null,
+  val patientId: UUID,
+  val admissionId: UUID? = null,
+  val triggerType: String? = null,
+  val checklist: List<String> = emptyList(),
+  val notes: String? = null,
+)
+
+data class DeteriorationBundleStatusDto(
+  val status: String,
+  val checklist: List<String>? = null,
+  val notes: String? = null,
+)
+
+data class DeteriorationBundleView(
+  val id: UUID?,
+  val hospitalId: UUID?,
+  val patientId: UUID,
+  val admissionId: UUID?,
+  val triggerType: String,
+  val status: String,
+  val checklist: List<String>,
+  val notes: String?,
+  val openedAt: Instant?,
+  val closedAt: Instant?,
+  val recordedBy: UUID?,
+) {
+  companion object {
+    fun from(e: com.squamed.core.nursing.domain.DeteriorationBundle) =
+      DeteriorationBundleView(
+        e.id,
+        e.hospitalId,
+        e.patientId,
+        e.admissionId,
+        e.triggerType,
+        e.status,
+        parseChecklist(e.checklistJson),
+        e.notes,
+        e.openedAt,
+        e.closedAt,
+        e.recordedBy,
+      )
+
+    private fun parseChecklist(raw: String): List<String> =
+      try {
+        com.fasterxml.jackson.databind
+          .ObjectMapper()
+          .readTree(raw)
+          .map { it.asText() }
+      } catch (ex: Exception) {
+        emptyList()
+      }
+  }
+}
+
+data class PatientWorkloadView(
+  val patientId: UUID,
+  val admissionId: UUID? = null,
+  val scheduledMeds: Int,
+  val highAlertScheduled: Int,
+  val activeCarePlans: Int,
+  val latestNewsScore: Int? = null,
+  val riskLevel: String? = null,
+  val acuityLevel: String,
+  val workloadScore: Int,
+)

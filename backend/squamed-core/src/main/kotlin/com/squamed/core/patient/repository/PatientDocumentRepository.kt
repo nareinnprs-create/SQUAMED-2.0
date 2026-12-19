@@ -6,4 +6,16 @@ import java.util.UUID
 
 interface PatientDocumentRepository : JpaRepository<PatientDocument, UUID> {
   fun findByPatientIdOrderByCreatedAtDesc(patientId: UUID): List<PatientDocument>
+
+  fun findByHospitalIdOrderByCreatedAtDesc(hospitalId: UUID): List<PatientDocument>
+
+  fun findByHospitalIdAndPatientIdOrderByCreatedAtDesc(
+    hospitalId: UUID,
+    patientId: UUID,
+  ): List<PatientDocument>
+
+  fun findByHospitalIdAndOcrStatusOrderByCreatedAtDesc(
+    hospitalId: UUID,
+    ocrStatus: String,
+  ): List<PatientDocument>
 }

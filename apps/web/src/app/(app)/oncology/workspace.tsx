@@ -24,6 +24,7 @@ import type { BadgeVariant } from '@squamed/ui';
 import { useOptionalAuth } from '@squamed/auth';
 import { Can } from '@/components/can';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
+import { OncologyDepthPanel } from './oncology-depth-panel';
 
 interface PatientSummary {
   id: string;
@@ -1203,6 +1204,8 @@ export function OncologyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
             </TableBody>
           </Table>
         </ContentPanel>
+
+        <OncologyDepthPanel apiFetch={apiFetch} />
       </Stack>
 
       <Modal

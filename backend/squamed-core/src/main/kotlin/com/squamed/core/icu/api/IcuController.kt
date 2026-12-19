@@ -177,4 +177,61 @@ class IcuController(
     @RequestBody dto: CriticalAlertStatusDto,
     @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ApiResponse<CriticalAlertView> = ApiResponse.ok(icuService.updateAlertStatus(id, dto, principal.userId))
+
+  // -- M5 APACHE trend + code-blue / rapid-response logs --
+
+  @PostMapping("/apache-scores")
+  @ResponseStatus(HttpStatus.CREATED)
+  @RequiresPermission("icu:write:icu")
+  @Transactional
+  fun recordApacheScore(
+    @RequestBody dto: ApacheScoreRequestDto,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<ApacheScoreView> =
+    ApiResponse.ok(icuService.recordApacheScore(dto.copy(hospitalId = tenantResolver.pin(principal, dto.hospitalId)), principal.userId))
+
+  @GetMapping("/patients/{patientId}/apache-scores")
+  @RequiresPermission("icu:read:icu")
+  @Transactional(readOnly = true)
+  fun listApacheScores(
+    @PathVariable patientId: UUID,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<List<ApacheScoreView>> = ApiResponse.ok(icuService.listApacheScores(patientId, principal.hospitalId))
+
+  @GetMapping("/patients/{patientId}/severity-trend")
+  @RequiresPermission("icu:read:icu")
+  @Transactional(readOnly = true)
+  fun severityTrend(
+    @PathVariable patientId: UUID,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<SeverityTrendView> = ApiResponse.ok(icuService.severityTrend(patientId, principal.hospitalId))
+
+  @PostMapping("/code-team-events")
+  @ResponseStatus(HttpStatus.CREATED)
+  @RequiresPermission("icu:write:icu")
+  @Transactional
+  fun createCodeTeamEvent(
+    @RequestBody dto: CodeTeamEventCreateDto,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<CodeTeamEventView> =
+    ApiResponse.ok(icuService.createCodeTeamEvent(dto.copy(hospitalId = tenantResolver.pin(principal, dto.hospitalId)), principal.userId))
+
+  @GetMapping("/code-team-events")
+  @RequiresPermission("icu:read:icu")
+  @Transactional(readOnly = true)
+  fun listCodeTeamEvents(
+    @RequestParam(name = "patientId", required = false) patientId: UUID?,
+    @RequestParam(name = "status", required = false) status: String?,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<List<CodeTeamEventView>> = ApiResponse.ok(icuService.listCodeTeamEvents(patientId, status, principal.hospitalId))
+
+  @PatchMapping("/code-team-events/{id}/resolve")
+  @RequiresPermission("icu:write:icu")
+  @Transactional
+  fun resolveCodeTeamEvent(
+    @PathVariable id: UUID,
+    @RequestBody(required = false) dto: CodeTeamEventResolveDto?,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<CodeTeamEventView> =
+    ApiResponse.ok(icuService.resolveCodeTeamEvent(id, dto ?: CodeTeamEventResolveDto(), principal.hospitalId, principal.userId))
 }

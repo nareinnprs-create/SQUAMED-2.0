@@ -72,6 +72,14 @@ class ImagingAiController(
       ),
     )
 
+  @GetMapping("/connectors/status")
+  @RequiresPermission("imaging:read:ai")
+  fun connectorStatuses(
+    @RequestParam(name = "hospitalId", required = false) hospitalId: UUID?,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<List<com.squamed.core.imaging.service.ConnectorStatusView>> =
+    ApiResponse.ok(imagingAiService.connectorStatuses(tenantResolver.pinOrDefault(principal, hospitalId)))
+
   @GetMapping("/dispatches")
   @RequiresPermission("imaging:read:ai")
   fun dispatches(

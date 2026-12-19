@@ -77,10 +77,45 @@ class RuleBasedScribeGenerator : ScribeDraftGenerator {
         "Assessment pending clinician sign-off."
       }
 
+    // E2: ambient scribe note templates. SOAP stays the default; referral and discharge reuse the
+    // same captured transcript and always remain unverified drafts for clinician sign-off.
+    if (session.template == "REFERRAL") {
+      return buildString {
+        appendLine("REFERRAL LETTER - AI DRAFT (unverified, for clinician review)")
+        appendLine()
+        appendLine("REASON FOR REFERRAL: ${cc.ifEmpty { "-" }}")
+        appendLine()
+        appendLine("CLINICAL SUMMARY")
+        appendLine(subjective)
+        appendLine(objective)
+        appendLine(assessment)
+        appendLine()
+        appendLine("REQUESTED ACTION")
+        appendLine("- Specialist review and opinion")
+        appendLine("- Attach relevant investigation reports")
+      }
+    }
+    if (session.template == "DISCHARGE") {
+      return buildString {
+        appendLine("DISCHARGE SUMMARY - AI DRAFT (unverified, for clinician review)")
+        appendLine()
+        appendLine("PRESENTING COMPLAINT: ${cc.ifEmpty { "-" }}")
+        appendLine()
+        appendLine("COURSE IN HOSPITAL")
+        appendLine(subjective)
+        appendLine(objective)
+        appendLine(assessment)
+        appendLine()
+        appendLine("DISCHARGE PLAN")
+        appendLine("- Medications: reconcile before discharge")
+        appendLine("- Follow-up: schedule before close")
+      }
+    }
+
     return buildString {
-      appendLine("SOAP NOTE — AI DRAFT (unverified, for clinician review)")
+      appendLine("SOAP NOTE - AI DRAFT (unverified, for clinician review)")
       appendLine()
-      appendLine("CHIEF COMPLAINT: ${cc.ifEmpty { "—" }}")
+      appendLine("CHIEF COMPLAINT: ${cc.ifEmpty { "-" }}")
       appendLine()
       appendLine("SUBJECTIVE")
       appendLine(subjective)

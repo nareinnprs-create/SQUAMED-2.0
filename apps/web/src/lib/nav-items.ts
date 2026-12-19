@@ -28,6 +28,7 @@ export const navItems: SidebarItem[] = [
   { id: 'empi', label: 'EMPI Review', href: '/empi' },
   { id: 'tasks', label: 'Task Inbox', href: '/tasks' },
   { id: 'quality', label: 'Quality & Registers', href: '/quality' },
+  { id: 'infection-control', label: 'Infection Control', href: '/infection-control' },
   { id: 'audit', label: 'Audit Viewer', href: '/audit' },
   { id: 'appointments', label: 'Appointments', href: '/appointments' },
   { id: 'reception', label: 'Reception & Triage', href: '/reception' },
@@ -52,5 +53,7 @@ export const navItems: SidebarItem[] = [
   { id: 'hr', label: 'HR & Workforce', href: '/hr' },
   { id: 'master-data', label: 'Master Data', href: '/master-data' },
   { id: 'hospital-config', label: 'Hospital Config', href: '/hospital-config' },
+  { id: 'onboarding', label: 'Go-Live & Onboarding', href: '/onboarding' },
+  { id: 'platform-ops', label: 'Platform Ops', href: '/platform-ops' },
   { id: 'settings', label: 'Settings', href: '/settings' },
 ];

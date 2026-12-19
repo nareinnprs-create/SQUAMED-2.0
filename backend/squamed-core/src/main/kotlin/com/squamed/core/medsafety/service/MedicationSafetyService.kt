@@ -7,12 +7,16 @@ import com.squamed.core.identity.security.SquamedPrincipal
 import com.squamed.core.laboratory.repository.LabTestRequestRepository
 import com.squamed.core.masterdata.domain.Drug
 import com.squamed.core.masterdata.repository.DrugRepository
+import com.squamed.core.medsafety.api.CpoeCheckDto
+import com.squamed.core.medsafety.api.CpoeCheckResultView
 import com.squamed.core.medsafety.api.MedSafetyCheckDto
 import com.squamed.core.medsafety.api.MedSafetyFindingView
 import com.squamed.core.medsafety.api.MedSafetyOverrideDto
 import com.squamed.core.medsafety.api.MedSafetyOverrideView
 import com.squamed.core.medsafety.api.MedSafetyResultView
 import com.squamed.core.medsafety.api.OverrideKpiRowView
+import com.squamed.core.medsafety.api.PaediatricDoseView
+import com.squamed.core.medsafety.api.RenalDoseAdjustmentView
 import com.squamed.core.medsafety.repository.AllergenClassMapRepository
 import com.squamed.core.medsafety.repository.DoseRuleRepository
 import com.squamed.core.medsafety.repository.InteractionRuleRepository
@@ -318,6 +322,77 @@ class MedicationSafetyService(
         null
       }
     }
+  }
+
+  // -- G5 CPOE CDS: base findings + renal adjustment + paediatric weight-based guidance --
+
+  @Transactional(readOnly = true)
+  fun cpoeCheck(dto: CpoeCheckDto): CpoeCheckResultView {
+    val batch =
+      (dto.drugIds.mapNotNull { resolveDrug(it, null) } + dto.drugNames.mapNotNull { resolveDrug(null, it) })
+        .distinctBy { it.id }
+    val base =
+      check(
+        MedSafetyCheckDto(
+          patientId = dto.patientId,
+          drugIds = batch.mapNotNull { it.id },
+          doseMgPerDay = dto.doseMgPerDay,
+          excludePrescriptionId = dto.excludePrescriptionId,
+        ),
+      )
+    val rules = doseRuleRepository.findByIsActiveTrue().associateBy { it.drugCode.trim().lowercase() }
+    val patient = patientRecordRepository.findById(dto.patientId).orElse(null)
+    val ageYears = patient?.dateOfBirth?.let { Period.between(it, LocalDate.now()).years }
+    val weightKg = vitalSignRepository.findTopByPatientIdOrderByRecordedAtDesc(dto.patientId)?.weightKg?.toDouble()
+    val egfr =
+      labTestRequestRepository
+        .findReleasedResults(dto.patientId, "eGFR")
+        .firstOrNull()
+        ?.resultValue
+        ?.trim()
+        ?.toDoubleOrNull()
+
+    val renal =
+      batch.mapNotNull { drug ->
+        val rule = rules[drug.code.trim().lowercase()] ?: return@mapNotNull null
+        if (!rule.renalFlag) return@mapNotNull null
+        val threshold = rule.renalEgfrThreshold
+        val required = egfr != null && threshold != null && egfr < threshold
+        val message =
+          when {
+            egfr == null -> "Renal dose adjustment flagged for ${drug.code}; obtain latest eGFR"
+            required -> "Renal dose adjustment required for ${drug.code}: eGFR $egfr below threshold $threshold"
+            threshold != null -> "No renal adjustment needed for ${drug.code} (eGFR $egfr >= $threshold)"
+            else -> "Renal dose adjustment flagged for ${drug.code} (eGFR $egfr)"
+          }
+        RenalDoseAdjustmentView(drug.code, egfr, threshold, required, message, rule.note)
+      }
+
+    val paediatric =
+      batch.mapNotNull { drug ->
+        val rule = rules[drug.code.trim().lowercase()] ?: return@mapNotNull null
+        val perKg = rule.maxDailyMgPerKg ?: return@mapNotNull null
+        if (ageYears == null || ageYears >= 12) return@mapNotNull null
+        val recommended = weightKg?.let { it * perKg }
+        val message =
+          if (recommended != null) {
+            "Paediatric max daily dose for ${drug.code}: ${"%.1f".format(recommended)} mg ($perKg mg/kg x ${"%.1f".format(weightKg)} kg)"
+          } else {
+            "Paediatric weight-based dosing applies to ${drug.code} ($perKg mg/kg/day); record weight"
+          }
+        PaediatricDoseView(drug.code, ageYears, weightKg, perKg, recommended, rule.adultMaxDailyMg, message)
+      }
+
+    return CpoeCheckResultView(
+      patientId = dto.patientId,
+      findings = base.findings,
+      highestSeverity = base.highestSeverity,
+      renalAdjustments = renal,
+      paediatricDoses = paediatric,
+      ageYears = ageYears,
+      weightKg = weightKg,
+      checkedAt = Instant.now(),
+    )
   }
 
   // -- overrides + KPIs --

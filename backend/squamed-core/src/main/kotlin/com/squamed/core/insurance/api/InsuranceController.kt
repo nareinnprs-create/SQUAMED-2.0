@@ -26,6 +26,10 @@ data class PayerCreateRequest(
   val code: String,
   val name: String,
   val payerType: String,
+  val schemeCode: String? = null,
+  val empanelmentId: String? = null,
+  val stateCode: String? = null,
+  val contactEmail: String? = null,
 )
 
 data class PolicyCreateRequest(
@@ -95,6 +99,10 @@ class InsuranceController(
         req.name,
         req.payerType,
         principal.userId,
+        req.schemeCode,
+        req.empanelmentId,
+        req.stateCode,
+        req.contactEmail,
       ),
     )
 

@@ -20,6 +20,15 @@ interface ConsentRepository : JpaRepository<Consent, UUID> {
     @org.springframework.data.repository.query.Param("patientId") patientId: UUID,
     @org.springframework.data.repository.query.Param("hospitalId") hospitalId: UUID?,
   ): List<Consent>
+
+  @org.springframework.data.jpa.repository.Query(
+    "select c from Consent c where c.encounterId = :encounterId " +
+      "and (:hospitalId is null or c.hospitalId = :hospitalId) order by c.createdAt desc",
+  )
+  fun findByEncounter(
+    @org.springframework.data.repository.query.Param("encounterId") encounterId: UUID,
+    @org.springframework.data.repository.query.Param("hospitalId") hospitalId: UUID?,
+  ): List<Consent>
 }
 
 interface ConsentChannelOptInRepository : JpaRepository<ConsentChannelOptIn, UUID> {

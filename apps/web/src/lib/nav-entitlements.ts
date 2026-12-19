@@ -23,6 +23,7 @@ const NAV_PERMISSION: Record<string, string | string[]> = {
   empi: ['patient:merge:patient', 'patient:merge:cosign'],
   tasks: 'task:manage:task',
   quality: 'qms:read:qms',
+  'infection-control': 'ipc:read:ipc',
   audit: 'audit:read:audit',
   appointments: 'scheduling:read:appointment',
   reception: 'reception:read:visit',
@@ -46,6 +47,8 @@ const NAV_PERMISSION: Record<string, string | string[]> = {
   hr: 'hr:read:hr',
   'master-data': 'master-data:read:catalog',
   'hospital-config': 'hospital-config:read:hospital',
+  onboarding: 'onboarding:read:onboarding',
+  'platform-ops': 'platform-ops:read:observability',
   // The ward is entered by whoever reads or admits: nursing and doctors read, reception admits.
   ward: ['ipd:read:admission', 'ipd:write:admission'],
   nursing: 'nursing:read:nursing',

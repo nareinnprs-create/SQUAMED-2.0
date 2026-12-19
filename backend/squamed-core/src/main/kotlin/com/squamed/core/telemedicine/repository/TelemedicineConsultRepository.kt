@@ -11,4 +11,6 @@ interface TelemedicineConsultRepository : JpaRepository<TelemedicineConsult, UUI
   ): TelemedicineConsult?
 
   fun findByHospitalIdOrderByScheduledAtDesc(hospitalId: UUID): List<TelemedicineConsult>
+
+  fun findByPatientIdOrderByScheduledAtDesc(patientId: UUID): List<TelemedicineConsult>
 }

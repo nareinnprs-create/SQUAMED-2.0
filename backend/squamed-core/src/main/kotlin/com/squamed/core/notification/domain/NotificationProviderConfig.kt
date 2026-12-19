@@ -25,6 +25,11 @@ class NotificationProviderConfig(
   @JdbcTypeCode(SqlTypes.JSON)
   @Column(name = "config", columnDefinition = "jsonb", nullable = false)
   var config: JsonNode = JsonNodeFactory.instance.objectNode(),
+  @Column(name = "failover_provider", length = 40)
+  var failoverProvider: String? = null,
+  @JdbcTypeCode(SqlTypes.JSON)
+  @Column(name = "failover_config", columnDefinition = "jsonb", nullable = false)
+  var failoverConfig: JsonNode = JsonNodeFactory.instance.objectNode(),
 ) : BaseEntity()
 
 /** Global (hospital_id null) or hospital-overridden message template (V225). */

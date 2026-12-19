@@ -36,6 +36,11 @@ class Capa(
   @Column(name = "preventive_action", length = 600) var preventiveAction: String? = null,
   @Column(name = "severity", length = 20) var severity: String? = null,
   @Column(name = "incident_id") var incidentId: UUID? = null,
+  @Column(name = "verification_due_on") var verificationDueOn: LocalDate? = null,
+  @Column(name = "effectiveness_check", length = 600) var effectivenessCheck: String? = null,
+  @Column(name = "verified_by") var verifiedBy: UUID? = null,
+  @Column(name = "verified_at") var verifiedAt: Instant? = null,
+  @Column(name = "effectiveness_result", length = 30) var effectivenessResult: String? = null,
 ) : BaseEntity()
 
 @Entity

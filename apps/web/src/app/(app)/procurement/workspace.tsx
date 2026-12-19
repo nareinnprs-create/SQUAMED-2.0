@@ -23,6 +23,7 @@ import type { BadgeVariant, StatusTone } from '@squamed/ui';
 import { Can } from '@/components/can';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 import { formatInr, formatIndianDateTime } from '@/lib/format-inr';
+import { ProcurementDepthPanel } from './ProcurementDepthPanel';
 
 type ApiFetch = <T>(path: string, options?: RequestInit) => Promise<T>;
 
@@ -117,7 +118,8 @@ interface Notice {
   label: string;
 }
 
-const TABS = ['Requisitions', 'Purchase orders', 'Goods receipts', 'Vendors', 'Vendor payments', 'Stock'];
+const TABS = ['Requisitions', 'Purchase orders', 'Goods receipts', 'Vendors', 'Vendor payments', 'Stock', 'Invoices', 'Scorecards', 'Rate contracts', 'Tenders', 'Stock transfers', 'Barcode / RFID', 'Analytics'];
+const DEPTH_TABS = new Set(['Invoices', 'Scorecards', 'Rate contracts', 'Tenders', 'Stock transfers', 'Barcode / RFID', 'Analytics']);
 
 const statusVariants: Record<string, BadgeVariant> = {
   DRAFT: 'neutral',
@@ -521,6 +523,8 @@ export function ProcurementWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
       </div>
 
       <div style={{ height: 16 }} />
+
+      {DEPTH_TABS.has(tab) ? <ProcurementDepthPanel apiFetch={apiFetch} tab={tab} /> : null}
 
       {tab === 'Requisitions' ? (
         <ContentPanel>

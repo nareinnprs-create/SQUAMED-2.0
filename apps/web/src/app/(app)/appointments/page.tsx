@@ -26,6 +26,7 @@ import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 import { useApi } from '@/lib/use-api';
 import { Can } from '@/components/can';
 import { DoctorPicker } from '@/components/doctor-picker';
+import { OtEquipmentPanel } from './OtEquipmentPanel';
 
 interface Appointment {
   id: string | null;
@@ -730,6 +731,10 @@ export default function AppointmentsPage() {
           </Stack>
         ) : null}
       </Modal>
+
+      <div style={{ marginTop: 16 }}>
+        <OtEquipmentPanel apiFetch={apiFetch} />
+      </div>
     </div>
   );
 }

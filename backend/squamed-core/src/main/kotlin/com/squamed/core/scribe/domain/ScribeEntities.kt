@@ -46,6 +46,13 @@ class ScribeSession(
   var consentId: UUID? = null,
   @Column(name = "recording_started_at")
   var recordingStartedAt: Instant? = null,
+  // E2: ambient scribe enhancements - language, note template and structured clinical extraction.
+  @Column(name = "language", nullable = false, length = 10)
+  var language: String = "en",
+  @Column(name = "template", nullable = false, length = 30)
+  var template: String = "SOAP",
+  @Column(name = "extracted_data", columnDefinition = "TEXT")
+  var extractedData: String? = null,
 ) : BaseEntity()
 
 /** A clinician edit of the AI draft, kept as eval data (V111). */

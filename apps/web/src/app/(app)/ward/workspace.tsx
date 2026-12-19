@@ -24,6 +24,7 @@ import { useOptionalAuth } from '@squamed/auth';
 import { Can } from '@/components/can';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 import { formatInr, formatIndianDateTime } from '@/lib/format-inr';
+import { IpdOperationsPanel } from './IpdOperationsPanel';
 
 interface BedRow {
   bedId: string;
@@ -551,6 +552,10 @@ export function WardWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
           </Table>
         </ContentPanel>
       </Stack>
+
+      <div style={{ marginTop: 16 }}>
+        <IpdOperationsPanel apiFetch={apiFetch} />
+      </div>
 
       <Modal
         open={admitOpen}

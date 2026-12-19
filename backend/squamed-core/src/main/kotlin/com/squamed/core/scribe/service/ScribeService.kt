@@ -60,6 +60,8 @@ class ScribeService(
     chiefComplaint: String?,
     hospitalId: UUID?,
     consentId: UUID? = null,
+    language: String = "en",
+    template: String = "SOAP",
   ): ScribeSession {
     // 05.05: recording a patient conversation needs a granted treatment consent, recorded on the session.
     if (patientId != null) {
@@ -73,6 +75,8 @@ class ScribeService(
         throw IllegalArgumentException("SCRIBE_CONSENT_EXPIRED")
       }
     }
+    val normalizedTemplate = template.trim().uppercase()
+    if (normalizedTemplate !in setOf("SOAP", "REFERRAL", "DISCHARGE")) throw IllegalArgumentException("SCRIBE_TEMPLATE_INVALID")
     return repository.save(
       ScribeSession(
         hospitalId = hospitalId,
@@ -82,9 +86,87 @@ class ScribeService(
         chiefComplaint = chiefComplaint,
         stage = "CREATED",
         consentId = consentId,
+        language =
+          language
+            .trim()
+            .lowercase()
+            .ifBlank { "en" }
+            .take(10),
+        template = normalizedTemplate,
       ),
     )
   }
+
+  @Transactional
+  fun setTemplate(
+    id: UUID,
+    hospitalId: UUID?,
+    template: String,
+  ): ScribeSession {
+    val session = find(id, hospitalId)
+    if (session.status == "SIGNED") throw IllegalStateException("SCRIBE_SESSION_SIGNED")
+    val normalized = template.trim().uppercase()
+    if (normalized !in setOf("SOAP", "REFERRAL", "DISCHARGE")) throw IllegalArgumentException("SCRIBE_TEMPLATE_INVALID")
+    session.template = normalized
+    return repository.save(session)
+  }
+
+  // E2: ambient scribe enhancement - pull vitals, medications and follow-up mentions out of the
+  // transcript/draft into structured JSON so the clinician sees them without re-reading the note.
+  @Transactional
+  fun enhance(
+    id: UUID,
+    hospitalId: UUID?,
+    actorId: UUID? = null,
+  ): ScribeSession {
+    val session = find(id, hospitalId)
+    val text = listOfNotNull(session.draft, session.transcript).joinToString("\n").trim()
+    if (text.isBlank()) throw IllegalArgumentException("SCRIBE_TRANSCRIPT_REQUIRED")
+    val bp = Regex("""\b(\d{2,3}/\d{2,3})\s*(?:mmhg)?\b""", RegexOption.IGNORE_CASE).find(text)?.groupValues?.get(1)
+    val temp = Regex("""\b(?:temp|temperature)\s*[:=]?\s*(\d{2,3}(?:\.\d)?)""", RegexOption.IGNORE_CASE).find(text)?.groupValues?.get(1)
+    val pulse = Regex("""\b(?:pulse|hr|heart rate)\s*[:=]?\s*(\d{2,3})""", RegexOption.IGNORE_CASE).find(text)?.groupValues?.get(1)
+    val spo2 = Regex("""\b(?:spo2|o2 sat(?:uration)?|saturation)\s*[:=]?\s*(\d{2,3})\s*%?""", RegexOption.IGNORE_CASE).find(text)?.groupValues?.get(1)
+    val weight = Regex("""\bweight\s*[:=]?\s*(\d{1,3}(?:\.\d)?)\s*kg\b""", RegexOption.IGNORE_CASE).find(text)?.groupValues?.get(1)
+    val medications =
+      text
+        .lines()
+        .map { it.trim() }
+        .filter { line -> Regex("""\b\d+(?:\.\d+)?\s*(?:mg|mcg|ml|units?|tablet|capsule|inhaler|syrup)\b""", RegexOption.IGNORE_CASE).containsMatchIn(line) }
+        .map { it.trimStart('-', '*', ' ') }
+        .distinct()
+        .take(20)
+    val followUp =
+      Regex("""follow[\s-]?up[^.\n]*""", RegexOption.IGNORE_CASE)
+        .findAll(text)
+        .map { it.value.trim() }
+        .distinct()
+        .take(5)
+        .toList()
+    val json =
+      buildString {
+        append("{\"bloodPressure\":${jsonString(bp)},\"temperatureC\":${jsonString(temp)},\"pulse\":${jsonString(pulse)},")
+        append("\"spo2\":${jsonString(spo2)},\"weightKg\":${jsonString(weight)},")
+        append("\"medications\":[${medications.joinToString(",") { jsonString(it) }}],")
+        append("\"followUp\":[${followUp.joinToString(",") { jsonString(it) }}],")
+        append("\"extractedAt\":${jsonString(Instant.now().toString())}}")
+      }
+    session.extractedData = json
+    session.updatedBy = actorId
+    return repository.save(session)
+  }
+
+  private fun jsonString(value: String?): String =
+    if (value == null) {
+      "null"
+    } else {
+      "\"" +
+        value
+          .replace("\\", "\\\\")
+          .replace("\"", "\\\"")
+          .replace("\n", "\\n")
+          .replace("\r", "") +
+        "\""
+    }
 
   @Transactional
   fun startRecording(

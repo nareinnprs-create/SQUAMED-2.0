@@ -16,8 +16,13 @@ const LINKS = [
   { href: '/portal/prescriptions', label: 'Prescriptions' },
   { href: '/portal/bills', label: 'Bills' },
   { href: '/portal/records', label: 'Records' },
+  { href: '/portal/teleconsults', label: 'Teleconsult' },
+  { href: '/portal/reminders', label: 'Reminders' },
+  { href: '/portal/caregivers', label: 'Family & caregivers' },
   { href: '/portal/consents', label: 'Consents' },
   { href: '/portal/notifications', label: 'Notifications' },
+  { href: '/portal/feedback', label: 'Feedback' },
+  { href: '/portal/international', label: 'International desk' },
   { href: '/portal/profile', label: 'Profile' },
 ];
 
@@ -25,6 +30,12 @@ const LANGUAGES: Array<{ value: Locale; label: string }> = [
   { value: 'en', label: 'English' },
   { value: 'hi', label: 'हिन्दी' },
   { value: 'ta', label: 'தமிழ்' },
+  { value: 'mr', label: 'मराठी' },
+  { value: 'bn', label: 'বাংলা' },
+  { value: 'te', label: 'తెలుగు' },
+  { value: 'kn', label: 'ಕನ್ನಡ' },
+  { value: 'ml', label: 'മലയാളം' },
+  { value: 'gu', label: 'ગુજરાતી' },
 ];
 
 // The patient's own shell: no staff sidebar, no hospital modules, only what belongs to them.
@@ -66,6 +77,42 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
 
   return (
     <div style={{ minHeight: '100vh', background: 'var(--sq-bg)', color: 'var(--sq-fg)' }}>
+      <a
+        href="#portal-main"
+        style={{
+          position: 'absolute',
+          left: -9999,
+          top: 8,
+          padding: '8px 12px',
+          background: 'var(--sq-primary)',
+          color: '#fff',
+          borderRadius: 6,
+          zIndex: 100,
+        }}
+        onFocus={(event) => {
+          event.currentTarget.style.left = '12px';
+        }}
+        onBlur={(event) => {
+          event.currentTarget.style.left = '-9999px';
+        }}
+      >
+        {t('Skip to main content')}
+      </a>
+      <style>{`
+        .portal-shell a:focus-visible, .portal-shell button:focus-visible, .portal-shell input:focus-visible, .portal-shell select:focus-visible, .portal-shell textarea:focus-visible {
+          outline: 2px solid var(--sq-primary);
+          outline-offset: 2px;
+        }
+        .portal-shell button, .portal-shell a[role="button"] { min-height: 44px; }
+        @media (prefers-reduced-motion: reduce) {
+          .portal-shell *, .portal-shell *::before, .portal-shell *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+        }
+        @media (max-width: 640px) {
+          .portal-shell header { padding: 10px 14px !important; gap: 10px !important; }
+          .portal-shell main { padding: 16px 12px 40px !important; }
+        }
+      `}</style>
+      <div className="portal-shell">
       <header
         style={{
           display: 'flex',
@@ -102,13 +149,14 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
           })}
         </nav>
         <span style={{ fontSize: 13, color: 'var(--sq-fg-muted)' }}>{patientName ?? user?.displayName ?? user?.email}</span>
-        <div style={{ display: 'flex', gap: 4 }}>
+        <div role="group" aria-label={t('Language')} style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
           {LANGUAGES.map((language) => (
             <Button
               key={language.value}
               size="sm"
               variant={locale === language.value ? 'primary' : 'outline'}
               aria-pressed={locale === language.value}
+              lang={language.value}
               onClick={() => switchLanguage(language.value)}
             >
               {language.label}
@@ -134,7 +182,8 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
           {t('Sign out')}
         </button>
       </header>
-      <main style={{ maxWidth: 1080, margin: '0 auto', padding: '28px 20px 60px' }}>{children}</main>
+      <main id="portal-main" tabIndex={-1} style={{ maxWidth: 1080, margin: '0 auto', padding: '28px 20px 60px' }}>{children}</main>
+      </div>
     </div>
   );
 }

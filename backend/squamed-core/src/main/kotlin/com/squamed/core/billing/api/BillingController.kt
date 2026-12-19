@@ -128,6 +128,15 @@ class BillingController(
     @RequestParam(name = "scheme", required = false) scheme: String?,
   ): ApiResponse<List<PackageDto>> = ApiResponse.ok(billingService.listPackages(scheme))
 
+  @PutMapping("/packages/{id}")
+  @RequiresPermission("billing:write:invoice")
+  @Transactional
+  fun updatePackage(
+    @PathVariable id: UUID,
+    @RequestBody dto: PackageDto,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<PackageDto> = ApiResponse.ok(billingService.updatePackage(id, dto, tenantResolver.pin(principal, dto.hospitalId)))
+
   @PostMapping("/packages/{id}/versions")
   @ResponseStatus(HttpStatus.CREATED)
   @RequiresPermission("billing:write:invoice")
@@ -345,4 +354,8 @@ class BillingController(
     @PathVariable id: UUID,
     @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ApiResponse<List<EInvoiceSubmissionView>> = ApiResponse.ok(eInvoiceService.submissions(tenantResolver.pinOrDefault(principal, null), id))
+
+  @GetMapping("/compliance/irp-status")
+  @RequiresPermission("billing:read:invoice")
+  fun irpStatus(): ApiResponse<Map<String, Any?>> = ApiResponse.ok(eInvoiceService.irpStatus())
 }

@@ -7,6 +7,7 @@ import { Button, ContentPanel, Input, PageHeader, Stack, StatusIndicator,
 import { DataTable } from '@/components/data-table';
 import { Can } from '@/components/can';
 import { localMonth } from '@/lib/format-inr';
+import { BiExpansionPanel } from './expansion-panel';
 
 type Row = Record<string, unknown>;
 
@@ -25,10 +26,19 @@ function rowsFrom(data: Row | Row[] | null, key: 'kpis' | 'metrics'): Row[] | Ro
 export function BiWorkspace({
   apiFetch,
   apiFetchRaw,
+  canManageExport = false,
+  canWriteForecast = false,
+  canReadTwin = false,
+  canReadReport = false,
 }: {
   apiFetch: <T>(p: string, o?: RequestInit) => Promise<T>;
   apiFetchRaw?: (p: string, o?: RequestInit) => Promise<Response>;
+  canManageExport?: boolean;
+  canWriteForecast?: boolean;
+  canReadTwin?: boolean;
+  canReadReport?: boolean;
 }) {
+  const [view, setView] = useState<'overview' | 'expansion'>('overview');
   const [period, setPeriod] = useState(() => localMonth());
   const [role, setRole] = useState('');
   const [kpis, setKpis] = useState<Row[] | Row | null>(null);
@@ -178,6 +188,28 @@ export function BiWorkspace({
       {error ? <StatusIndicator tone="critical" label={error} /> : null}
       {notice ? <StatusIndicator tone="success" label={notice} /> : null}
 
+      <div style={{ display: 'flex', gap: 8, margin: '12px 0 16px', flexWrap: 'wrap' }}>
+        <Button variant={view === 'overview' ? 'primary' : 'outline'} size="sm" onClick={() => setView('overview')}>
+          Executive overview
+        </Button>
+        <Button variant={view === 'expansion' ? 'primary' : 'outline'} size="sm" onClick={() => setView('expansion')}>
+          Quality, benchmarks &amp; exports
+        </Button>
+      </div>
+
+      {view === 'expansion' ? (
+        <BiExpansionPanel
+          apiFetch={apiFetch}
+          apiFetchRaw={apiFetchRaw}
+          period={period}
+          canManageExport={canManageExport}
+          canWriteForecast={canWriteForecast}
+          canReadTwin={canReadTwin}
+          canReadReport={canReadReport}
+        />
+      ) : null}
+
+      {view === 'overview' ? (
       <Stack gap={16}>
         {/* H2.3: the live twin - what is true now, what is projected, and the arithmetic behind it. */}
         <ContentPanel>
@@ -255,6 +287,7 @@ export function BiWorkspace({
           <DataTable rows={cohort} empty="No cohort rows." />
         </ContentPanel>
       </Stack>
+      ) : null}
     </div>
   );
 }

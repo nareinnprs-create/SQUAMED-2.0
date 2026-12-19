@@ -23,6 +23,15 @@ class Payer(
   var payerType: String,
   @Column(name = "active", nullable = false)
   var active: Boolean = true,
+  // G6: scheme payer metadata (PM-JAY / CGHS / state scheme / ESIC / etc).
+  @Column(name = "scheme_code", length = 40)
+  var schemeCode: String? = null,
+  @Column(name = "empanelment_id", length = 80)
+  var empanelmentId: String? = null,
+  @Column(name = "state_code", length = 4)
+  var stateCode: String? = null,
+  @Column(name = "contact_email", length = 160)
+  var contactEmail: String? = null,
 ) : BaseEntity()
 
 @Entity
@@ -145,4 +154,20 @@ class ClaimDenial(
   var reason: String,
   @Column(name = "resolved", nullable = false)
   var resolved: Boolean = false,
+  @Column(name = "hospital_id")
+  var hospitalId: UUID? = null,
+  @Column(name = "status", nullable = false, length = 20)
+  var status: String = "OPEN",
+  @Column(name = "priority", nullable = false, length = 20)
+  var priority: String = "MEDIUM",
+  @Column(name = "assigned_to")
+  var assignedTo: UUID? = null,
+  @Column(name = "due_date")
+  var dueDate: LocalDate? = null,
+  @Column(name = "notes", length = 400)
+  var notes: String? = null,
+  @Column(name = "resolution_note", length = 400)
+  var resolutionNote: String? = null,
+  @Column(name = "resolved_at")
+  var resolvedAt: Instant? = null,
 ) : BaseEntity()

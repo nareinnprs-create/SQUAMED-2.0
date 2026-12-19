@@ -156,3 +156,63 @@ class RiskScale(
   @Column(name = "moderate_max", nullable = false) var moderateMax: Int,
   @Column(name = "is_active", nullable = false) var isActive: Boolean = true,
 ) : BaseEntity()
+
+// M3: smart-pump infusion record hooked from BCMA administration.
+@Entity
+@Table(name = "infusion_pump_record", schema = "nursing")
+class InfusionPumpRecord(
+  @Column(name = "hospital_id", nullable = false) var hospitalId: UUID,
+  @Column(name = "patient_id", nullable = false) var patientId: UUID,
+  @Column(name = "admission_id") var admissionId: UUID? = null,
+  @Column(name = "mar_id") var marId: UUID? = null,
+  @Column(name = "device_id", nullable = false, length = 80) var deviceId: String,
+  @Column(name = "drug_name", nullable = false, length = 255) var drugName: String,
+  @Column(name = "dose", length = 100) var dose: String? = null,
+  @Column(name = "rate_ml_per_hour") var rateMlPerHour: Double? = null,
+  @Column(name = "volume_ml") var volumeMl: Double? = null,
+  @Column(name = "route", length = 30) var route: String? = null,
+  @Column(name = "status", nullable = false, length = 20) var status: String = "running",
+  @Column(name = "started_at", nullable = false) var startedAt: Instant = Instant.now(),
+  @Column(name = "stopped_at") var stoppedAt: Instant? = null,
+  @Column(name = "recorded_by") var recordedBy: UUID? = null,
+) : BaseEntity()
+
+// M4: NEWS/MEWS early-warning score.
+@Entity
+@Table(name = "early_warning_score", schema = "nursing")
+class EarlyWarningScore(
+  @Column(name = "hospital_id", nullable = false) var hospitalId: UUID,
+  @Column(name = "patient_id", nullable = false) var patientId: UUID,
+  @Column(name = "admission_id") var admissionId: UUID? = null,
+  @Column(name = "score_type", nullable = false, length = 10) var scoreType: String = "NEWS2",
+  @Column(name = "respiratory_rate") var respiratoryRate: Int? = null,
+  @Column(name = "oxygen_saturation") var oxygenSaturation: Int? = null,
+  @Column(name = "supplemental_oxygen", nullable = false) var supplementalOxygen: Boolean = false,
+  @Column(name = "systolic") var systolic: Int? = null,
+  @Column(name = "heart_rate") var heartRate: Int? = null,
+  @Column(name = "temperature") var temperature: Double? = null,
+  @Column(name = "consciousness", length = 30) var consciousness: String? = null,
+  @Column(name = "gcs") var gcs: Int? = null,
+  @Column(name = "score", nullable = false) var score: Int,
+  @Column(name = "risk_level", nullable = false, length = 20) var riskLevel: String,
+  @Column(name = "escalation", length = 400) var escalation: String? = null,
+  @Column(name = "bundle_triggered", nullable = false) var bundleTriggered: Boolean = false,
+  @Column(name = "recorded_by") var recordedBy: UUID? = null,
+  @Column(name = "recorded_at", nullable = false) var recordedAt: Instant = Instant.now(),
+) : BaseEntity()
+
+// M4: sepsis / deterioration bundle checklist.
+@Entity
+@Table(name = "deterioration_bundle", schema = "nursing")
+class DeteriorationBundle(
+  @Column(name = "hospital_id", nullable = false) var hospitalId: UUID,
+  @Column(name = "patient_id", nullable = false) var patientId: UUID,
+  @Column(name = "admission_id") var admissionId: UUID? = null,
+  @Column(name = "trigger_type", nullable = false, length = 30) var triggerType: String = "sepsis",
+  @Column(name = "status", nullable = false, length = 20) var status: String = "open",
+  @Column(name = "checklist_json", nullable = false, columnDefinition = "TEXT") var checklistJson: String,
+  @Column(name = "notes") var notes: String? = null,
+  @Column(name = "opened_at", nullable = false) var openedAt: Instant = Instant.now(),
+  @Column(name = "closed_at") var closedAt: Instant? = null,
+  @Column(name = "recorded_by") var recordedBy: UUID? = null,
+) : BaseEntity()

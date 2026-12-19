@@ -22,6 +22,8 @@ import {
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 import { statusLabel } from '@/lib/labels';
 import { DataTable } from '@/components/data-table';
+import { AiProductionPanel } from './production-panel';
+import { AiExpansionPanel } from './expansion-panel';
 
 type Row = Record<string, unknown>;
 
@@ -46,7 +48,7 @@ interface SpeechRecognitionLike {
   onerror: (() => void) | null;
   start: () => void;
 }
-const TABS = ['Chat', 'Approvals', 'Agents', 'Voice', 'Governance'] as const;
+const TABS = ['Chat', 'Approvals', 'Agents', 'Voice', 'Production', 'Expansion', 'Governance'] as const;
 type Tab = (typeof TABS)[number];
 
 /** The AI workspace: talk to the assistant, approve what it drafts, run agents, and review governance. */
@@ -54,14 +56,29 @@ export function AiWorkspace({
   apiFetch,
   canGovern = false,
   canReadExternalAgents = false,
+  canReadRegistry = false,
+  canManageRegistry = false,
+  canApprove = false,
+  canReadAgent = false,
+  canManageAgent = false,
 }: {
   apiFetch: <T>(p: string, o?: RequestInit) => Promise<T>;
   // Governance is admin-only; everyone else gets the assistant, approvals, agents and voice.
   canGovern?: boolean;
   canReadExternalAgents?: boolean;
+  canReadRegistry?: boolean;
+  canManageRegistry?: boolean;
+  canApprove?: boolean;
+  canReadAgent?: boolean;
+  canManageAgent?: boolean;
 }) {
-  // Governance is admin-only; everyone else gets the assistant, approvals, agents and voice.
-  const tabs = canGovern ? TABS : TABS.filter((entry) => entry !== 'Governance');
+  // Governance is admin-only; production/expansion tabs follow their own permission gates.
+  const tabs = TABS.filter((entry) => {
+    if (entry === 'Governance') return canGovern;
+    if (entry === 'Production') return canReadRegistry;
+    if (entry === 'Expansion') return canReadAgent;
+    return true;
+  });
   const [tab, setTab] = useState<Tab>('Chat');
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -690,6 +707,12 @@ export function AiWorkspace({
           />
         </Stack>
       </Modal>
+
+      {tab === 'Production' ? (
+        <AiProductionPanel apiFetch={apiFetch} canManageRegistry={canManageRegistry} canApprove={canApprove} canReadAgent={canReadAgent} />
+      ) : null}
+
+      {tab === 'Expansion' ? <AiExpansionPanel apiFetch={apiFetch} canManage={canManageAgent} /> : null}
 
       {tab === 'Governance' ? (
         <Stack gap={16}>

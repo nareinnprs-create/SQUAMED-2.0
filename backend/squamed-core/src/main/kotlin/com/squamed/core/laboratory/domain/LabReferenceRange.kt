@@ -10,8 +10,8 @@ import java.util.UUID
 @Entity
 @Table(name = "lab_reference_range", schema = "laboratory")
 class LabReferenceRange(
-  @Column(name = "hospital_id", nullable = false)
-  var hospitalId: UUID,
+  @Column(name = "hospital_id")
+  var hospitalId: UUID? = null,
   @Column(name = "test_code", nullable = false, length = 50)
   var testCode: String,
   /** M | F | ANY */

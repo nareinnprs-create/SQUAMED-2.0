@@ -87,6 +87,60 @@ interface PatientSummary {
   mrn: string | null;
 }
 
+interface PumpRecord {
+  id: string;
+  patientId: string;
+  deviceId: string;
+  drugName: string;
+  rateMlPerHour: number | null;
+  volumeMl: number | null;
+  status: string;
+  startedAt: string | null;
+}
+
+interface EarlyWarningRow {
+  id: string;
+  patientId: string;
+  scoreType: string;
+  score: number;
+  riskLevel: string;
+  escalation: string | null;
+  bundleTriggered: boolean;
+  recordedAt: string | null;
+}
+
+interface BundleRow {
+  id: string;
+  patientId: string;
+  triggerType: string;
+  status: string;
+  checklist: string[];
+  openedAt: string | null;
+}
+
+interface WorkloadRow {
+  patientId: string;
+  scheduledMeds: number;
+  highAlertScheduled: number;
+  activeCarePlans: number;
+  latestNewsScore: number | null;
+  riskLevel: string | null;
+  acuityLevel: string;
+  workloadScore: number;
+}
+
+interface BcmaVerifyResult {
+  rightPatient: boolean;
+  rightDrug: boolean;
+  rightDose: boolean;
+  rightRoute: boolean;
+  rightTime: boolean;
+  allRightsVerified: boolean;
+  messages: string[];
+  expectedPatientBarcode: string | null;
+  expectedDrugCode: string | null;
+}
+
 type ApiFetch = <T>(path: string, options?: RequestInit) => Promise<T>;
 
 const OMISSION_CODES = ['PATIENT_REFUSED', 'NPO', 'VOMITING', 'UNAVAILABLE', 'HELD_FOR_CLINICAL_REASON', 'PATIENT_ABSENT'];
@@ -116,21 +170,33 @@ export function NursingWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [pumpRecords, setPumpRecords] = useState<PumpRecord[]>([]);
+  const [earlyWarnings, setEarlyWarnings] = useState<EarlyWarningRow[]>([]);
+  const [bundles, setBundles] = useState<BundleRow[]>([]);
+  const [workload, setWorkload] = useState<WorkloadRow[]>([]);
 
   const load = useCallback(async () => {
     try {
-      const [meds, obs, handoverList, assessmentList, planList] = await Promise.all([
+      const [meds, obs, handoverList, assessmentList, planList, pumps, ews, bundleList, loadRows] = await Promise.all([
         apiFetch<MarRow[]>('/nursing/mar').catch(() => [] as MarRow[]),
         apiFetch<VitalsRow[]>('/nursing/vitals').catch(() => [] as VitalsRow[]),
         apiFetch<HandoverRow[]>('/nursing/handovers').catch(() => [] as HandoverRow[]),
         apiFetch<AssessmentRow[]>('/nursing/assessments').catch(() => [] as AssessmentRow[]),
         apiFetch<CarePlanRow[]>('/nursing/careplans').catch(() => [] as CarePlanRow[]),
+        apiFetch<PumpRecord[]>('/nursing/infusions/pump').catch(() => [] as PumpRecord[]),
+        apiFetch<EarlyWarningRow[]>('/nursing/early-warning').catch(() => [] as EarlyWarningRow[]),
+        apiFetch<BundleRow[]>('/nursing/bundles').catch(() => [] as BundleRow[]),
+        apiFetch<WorkloadRow[]>('/nursing/workload').catch(() => [] as WorkloadRow[]),
       ]);
-      setMar(meds ?? []);
-      setVitals(obs ?? []);
-      setHandovers(handoverList ?? []);
-      setAssessments(assessmentList ?? []);
-      setCarePlans(planList ?? []);
+      setMar(Array.isArray(meds) ? meds : []);
+      setVitals(Array.isArray(obs) ? obs : []);
+      setHandovers(Array.isArray(handoverList) ? handoverList : []);
+      setAssessments(Array.isArray(assessmentList) ? assessmentList : []);
+      setCarePlans(Array.isArray(planList) ? planList : []);
+      setPumpRecords(Array.isArray(pumps) ? pumps : []);
+      setEarlyWarnings(Array.isArray(ews) ? ews : []);
+      setBundles(Array.isArray(bundleList) ? bundleList : []);
+      setWorkload(Array.isArray(loadRows) ? loadRows : []);
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to load the nursing workspace');
@@ -225,6 +291,173 @@ export function NursingWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
       await load();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to omit the dose');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  // --- M3 BCMA verification + smart pump -----------------------------------
+  const [bcmaTarget, setBcmaTarget] = useState<MarRow | null>(null);
+  const [bcmaPatientScan, setBcmaPatientScan] = useState('');
+  const [bcmaDrugScan, setBcmaDrugScan] = useState('');
+  const [bcmaDose, setBcmaDose] = useState('');
+  const [bcmaRoute, setBcmaRoute] = useState('');
+  const [bcmaRightTime, setBcmaRightTime] = useState(true);
+  const [bcmaCheck, setBcmaCheck] = useState<BcmaVerifyResult | null>(null);
+  const [bcmaPumpDevice, setBcmaPumpDevice] = useState('');
+  const [bcmaPumpRate, setBcmaPumpRate] = useState('');
+  const [bcmaSecondChecker, setBcmaSecondChecker] = useState<StaffOption | null>(null);
+  const [bcmaPrnReason, setBcmaPrnReason] = useState('');
+
+  function openBcma(row: MarRow) {
+    setBcmaTarget(row);
+    setBcmaPatientScan('');
+    setBcmaDrugScan('');
+    setBcmaDose(row.dose ?? '');
+    setBcmaRoute(row.route ?? '');
+    setBcmaRightTime(true);
+    setBcmaCheck(null);
+    setBcmaPumpDevice('');
+    setBcmaPumpRate('');
+    setBcmaSecondChecker(null);
+    setBcmaPrnReason('');
+  }
+
+  async function verifyBcma() {
+    if (!bcmaTarget) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const result = await apiFetch<BcmaVerifyResult>(`/nursing/mar/${bcmaTarget.id}/bcma-verify`, {
+        method: 'POST',
+        body: JSON.stringify({
+          patientQr: bcmaPatientScan,
+          drugQr: bcmaDrugScan,
+          dose: bcmaDose,
+          route: bcmaRoute,
+          rightTime: bcmaRightTime,
+        }),
+      });
+      setBcmaCheck(result ?? null);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'BCMA verification failed');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function administerBcma() {
+    if (!bcmaTarget) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await apiFetch(`/nursing/mar/${bcmaTarget.id}/administer-bcma`, {
+        method: 'POST',
+        body: JSON.stringify({
+          patientQr: bcmaPatientScan,
+          drugQr: bcmaDrugScan,
+          dose: bcmaDose,
+          route: bcmaRoute,
+          rightTime: bcmaRightTime,
+          prnReason: bcmaPrnReason.trim() || undefined,
+          secondCheckerId: bcmaSecondChecker?.id || undefined,
+          pumpDeviceId: bcmaPumpDevice.trim() || undefined,
+          pumpRateMlPerHour: bcmaPumpRate ? Number(bcmaPumpRate) : undefined,
+        }),
+      });
+      setNotice(`${bcmaTarget.medicationName} administered (BCMA verified)`);
+      setBcmaTarget(null);
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to administer via BCMA');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function stopPump(row: PumpRecord) {
+    setBusy(true);
+    try {
+      await apiFetch(`/nursing/infusions/pump/${row.id}/stop`, { method: 'PATCH', body: '{}' });
+      setNotice(`${row.drugName} infusion stopped`);
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to stop the infusion');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  // --- M4 early warning, deterioration bundle, workload --------------------
+  const [ewsPatient, setEwsPatient] = useState<PatientOption | null>(null);
+  const [ewsForm, setEwsForm] = useState({
+    scoreType: 'NEWS2',
+    respiratoryRate: '',
+    oxygenSaturation: '',
+    systolic: '',
+    heartRate: '',
+    temperature: '',
+    supplementalOxygen: false,
+  });
+  const [bundlePatient, setBundlePatient] = useState<PatientOption | null>(null);
+  const [bundleForm, setBundleForm] = useState({ triggerType: 'sepsis', notes: '' });
+
+  async function recordEws() {
+    if (!ewsPatient) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const row = await apiFetch<EarlyWarningRow>('/nursing/early-warning', {
+        method: 'POST',
+        body: JSON.stringify({
+          patientId: ewsPatient.id,
+          scoreType: ewsForm.scoreType,
+          respiratoryRate: ewsForm.respiratoryRate ? Number(ewsForm.respiratoryRate) : undefined,
+          oxygenSaturation: ewsForm.oxygenSaturation ? Number(ewsForm.oxygenSaturation) : undefined,
+          systolic: ewsForm.systolic ? Number(ewsForm.systolic) : undefined,
+          heartRate: ewsForm.heartRate ? Number(ewsForm.heartRate) : undefined,
+          temperature: ewsForm.temperature ? Number(ewsForm.temperature) : undefined,
+          supplementalOxygen: ewsForm.supplementalOxygen,
+        }),
+      });
+      setNotice(`Early warning score ${row?.score ?? ''} (${row?.riskLevel ?? ''})`);
+      setEwsPatient(null);
+      setEwsForm({ scoreType: 'NEWS2', respiratoryRate: '', oxygenSaturation: '', systolic: '', heartRate: '', temperature: '', supplementalOxygen: false });
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to calculate the early warning score');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function createBundle() {
+    if (!bundlePatient) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await apiFetch('/nursing/bundles', {
+        method: 'POST',
+        body: JSON.stringify({ patientId: bundlePatient.id, triggerType: bundleForm.triggerType, notes: bundleForm.notes || undefined }),
+      });
+      setNotice('Deterioration bundle opened');
+      setBundlePatient(null);
+      setBundleForm({ triggerType: 'sepsis', notes: '' });
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to open the bundle');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function completeBundle(row: BundleRow) {
+    setBusy(true);
+    try {
+      await apiFetch(`/nursing/bundles/${row.id}/status`, { method: 'PATCH', body: JSON.stringify({ status: 'completed' }) });
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to update the bundle');
     } finally {
       setBusy(false);
     }
@@ -410,6 +643,9 @@ export function NursingWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
                           <Button size="sm" disabled={busy} onClick={() => openAdminister(row)}>
                             {t('Administer')}
                           </Button>
+                          <Button size="sm" variant="outline" disabled={busy} onClick={() => openBcma(row)}>
+                            BCMA
+                          </Button>
                           <Button size="sm" variant="outline" disabled={busy} onClick={() => setOmitTarget(row)}>
                             {t('Omit')}
                           </Button>
@@ -523,7 +759,227 @@ export function NursingWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
             </div>
           </ContentPanel>
         </div>
+
+        <ContentPanel>
+          <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Infusion pump records</h2>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t('Patient')}</TableHead>
+                <TableHead>Device</TableHead>
+                <TableHead>Drug</TableHead>
+                <TableHead>Rate ml/h</TableHead>
+                <TableHead>{t('Status')}</TableHead>
+                <TableHead />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {pumpRecords.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={6}>No infusion pump records.</TableCell>
+                </TableRow>
+              ) : null}
+              {pumpRecords.map((row) => (
+                <TableRow key={row.id}>
+                  <TableCell>{patientLabel(row.patientId)}</TableCell>
+                  <TableCell>{row.deviceId}</TableCell>
+                  <TableCell>{row.drugName}</TableCell>
+                  <TableCell>{row.rateMlPerHour ?? '-'}</TableCell>
+                  <TableCell>
+                    <Badge variant={row.status === 'running' ? 'information' : 'neutral'}>{row.status}</Badge>
+                  </TableCell>
+                  <TableCell>
+                    {row.status === 'running' ? (
+                      <Can anyOf="nursing:write:nursing">
+                        <Button size="sm" variant="outline" disabled={busy} onClick={() => void stopPump(row)}>
+                          Stop pump
+                        </Button>
+                      </Can>
+                    ) : null}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </ContentPanel>
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 16 }}>
+          <ContentPanel>
+            <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>NEWS / MEWS early warning</h2>
+            <Can anyOf="nursing:write:nursing">
+              <Stack gap={8}>
+                <PatientPicker apiFetch={apiFetch} label="EWS patient" value={ewsPatient} onSelect={setEwsPatient} onClear={() => setEwsPatient(null)} />
+                <Select label="EWS score type" value={ewsForm.scoreType} onChange={(e) => setEwsForm({ ...ewsForm, scoreType: e.target.value })}>
+                  <option value="NEWS2">NEWS2</option>
+                  <option value="MEWS">MEWS</option>
+                </Select>
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <Input label="EWS RR" type="number" value={ewsForm.respiratoryRate} onChange={(e) => setEwsForm({ ...ewsForm, respiratoryRate: e.target.value })} />
+                  <Input label="EWS SpO2" type="number" value={ewsForm.oxygenSaturation} onChange={(e) => setEwsForm({ ...ewsForm, oxygenSaturation: e.target.value })} />
+                </div>
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <Input label="EWS systolic" type="number" value={ewsForm.systolic} onChange={(e) => setEwsForm({ ...ewsForm, systolic: e.target.value })} />
+                  <Input label="EWS heart rate" type="number" value={ewsForm.heartRate} onChange={(e) => setEwsForm({ ...ewsForm, heartRate: e.target.value })} />
+                  <Input label="EWS temperature" type="number" step="0.1" value={ewsForm.temperature} onChange={(e) => setEwsForm({ ...ewsForm, temperature: e.target.value })} />
+                </div>
+                <label style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 13 }}>
+                  <input type="checkbox" checked={ewsForm.supplementalOxygen} onChange={(e) => setEwsForm({ ...ewsForm, supplementalOxygen: e.target.checked })} />
+                  Supplemental oxygen
+                </label>
+                <Button loading={busy} disabled={!ewsPatient} onClick={() => void recordEws()}>
+                  Calculate EWS
+                </Button>
+              </Stack>
+            </Can>
+            <div style={{ display: 'grid', gap: 6, marginTop: 10 }}>
+              {earlyWarnings.slice(0, 5).map((row) => (
+                <div key={row.id} style={{ borderTop: '1px solid var(--sq-border)', paddingTop: 6, fontSize: 13 }}>
+                  {patientLabel(row.patientId)} - {row.scoreType} {row.score}{' '}
+                  <Badge variant={row.riskLevel === 'high' ? 'critical' : row.riskLevel === 'medium' ? 'warning' : 'success'} size="sm">
+                    {row.riskLevel}
+                  </Badge>
+                </div>
+              ))}
+            </div>
+          </ContentPanel>
+
+          <ContentPanel>
+            <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Sepsis / deterioration bundle</h2>
+            <Can anyOf="nursing:write:nursing">
+              <Stack gap={8}>
+                <PatientPicker apiFetch={apiFetch} label="Bundle patient" value={bundlePatient} onSelect={setBundlePatient} onClear={() => setBundlePatient(null)} />
+                <Select label="Bundle trigger" value={bundleForm.triggerType} onChange={(e) => setBundleForm({ ...bundleForm, triggerType: e.target.value })}>
+                  <option value="sepsis">Sepsis</option>
+                  <option value="deterioration">Deterioration</option>
+                  <option value="rapid_response">Rapid response</option>
+                </Select>
+                <Input label="Bundle notes" value={bundleForm.notes} onChange={(e) => setBundleForm({ ...bundleForm, notes: e.target.value })} />
+                <Button loading={busy} disabled={!bundlePatient} onClick={() => void createBundle()}>
+                  Open bundle
+                </Button>
+              </Stack>
+            </Can>
+            <div style={{ display: 'grid', gap: 8, marginTop: 10 }}>
+              {bundles.slice(0, 5).map((row) => (
+                <div key={row.id} style={{ borderTop: '1px solid var(--sq-border)', paddingTop: 6 }}>
+                  <div style={{ fontSize: 13 }}>
+                    {patientLabel(row.patientId)} - {row.triggerType}{' '}
+                    <Badge variant={row.status === 'completed' ? 'success' : 'warning'} size="sm">
+                      {row.status}
+                    </Badge>
+                  </div>
+                  <div style={{ fontSize: 12, color: 'var(--sq-fg-muted)' }}>{row.checklist.join(' | ')}</div>
+                  {row.status !== 'completed' ? (
+                    <Can anyOf="nursing:write:nursing">
+                      <Button size="sm" variant="outline" disabled={busy} onClick={() => void completeBundle(row)}>
+                        Complete bundle
+                      </Button>
+                    </Can>
+                  ) : null}
+                </div>
+              ))}
+            </div>
+          </ContentPanel>
+
+          <ContentPanel>
+            <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Nursing workload</h2>
+            {workload.length === 0 ? <span style={{ fontSize: 13, color: 'var(--sq-fg-muted)' }}>No admitted patients.</span> : null}
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{t('Patient')}</TableHead>
+                  <TableHead>Meds</TableHead>
+                  <TableHead>Care plans</TableHead>
+                  <TableHead>EWS</TableHead>
+                  <TableHead>Acuity</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {workload.slice(0, 8).map((row) => (
+                  <TableRow key={row.patientId}>
+                    <TableCell>{patientLabel(row.patientId)}</TableCell>
+                    <TableCell>
+                      {row.scheduledMeds} ({row.highAlertScheduled} high alert)
+                    </TableCell>
+                    <TableCell>{row.activeCarePlans}</TableCell>
+                    <TableCell>{row.latestNewsScore ?? '-'}</TableCell>
+                    <TableCell>
+                      <Badge variant={row.acuityLevel === 'high' ? 'critical' : row.acuityLevel === 'medium' ? 'warning' : 'success'}>{row.acuityLevel}</Badge>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </ContentPanel>
+        </div>
       </Stack>
+
+      <Modal
+        open={Boolean(bcmaTarget)}
+        onClose={() => setBcmaTarget(null)}
+        title="BCMA administration"
+        description={bcmaTarget ? `${bcmaTarget.medicationName} ${bcmaTarget.dose ?? ''}` : undefined}
+        footer={
+          <>
+            <Button variant="outline" onClick={() => setBcmaTarget(null)}>
+              {t('Cancel')}
+            </Button>
+            <Button variant="outline" loading={busy} onClick={() => void verifyBcma()}>
+              Verify five rights
+            </Button>
+            <Button
+              loading={busy}
+              disabled={
+                !bcmaPatientScan ||
+                !bcmaDrugScan ||
+                Boolean(bcmaTarget?.isPrn && !bcmaPrnReason.trim()) ||
+                Boolean(bcmaTarget?.highAlert && !bcmaSecondChecker)
+              }
+              onClick={() => void administerBcma()}
+            >
+              Confirm BCMA administration
+            </Button>
+          </>
+        }
+      >
+        <Stack gap={12}>
+          {error ? <StatusIndicator tone="critical" label={error} /> : null}
+          <Input label="BCMA patient wristband / QR" value={bcmaPatientScan} onChange={(e) => setBcmaPatientScan(e.target.value)} />
+          <Input label="BCMA medicine barcode / QR" value={bcmaDrugScan} onChange={(e) => setBcmaDrugScan(e.target.value)} />
+          <div style={{ display: 'flex', gap: 12 }}>
+            <Input label="BCMA dose" value={bcmaDose} onChange={(e) => setBcmaDose(e.target.value)} />
+            <Input label="BCMA route" value={bcmaRoute} onChange={(e) => setBcmaRoute(e.target.value)} />
+          </div>
+          <label style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 13 }}>
+            <input type="checkbox" checked={bcmaRightTime} onChange={(e) => setBcmaRightTime(e.target.checked)} />
+            Right time verified
+          </label>
+          <Input label="Smart pump device ID (optional)" value={bcmaPumpDevice} onChange={(e) => setBcmaPumpDevice(e.target.value)} />
+          <Input label="Pump rate ml/h (optional)" type="number" value={bcmaPumpRate} onChange={(e) => setBcmaPumpRate(e.target.value)} />
+          {bcmaTarget?.isPrn ? (
+            <Input label="BCMA PRN reason (required)" value={bcmaPrnReason} onChange={(e) => setBcmaPrnReason(e.target.value)} />
+          ) : null}
+          {bcmaTarget?.highAlert ? (
+            <StaffPicker
+              apiFetch={apiFetch}
+              label="BCMA second checker (required)"
+              value={bcmaSecondChecker ? [bcmaSecondChecker] : []}
+              onChange={(picked) => setBcmaSecondChecker(picked[0] ?? null)}
+            />
+          ) : null}
+          {bcmaCheck ? (
+            <div style={{ fontSize: 13 }}>
+              <Badge variant={bcmaCheck.allRightsVerified ? 'success' : 'critical'}>
+                {bcmaCheck.allRightsVerified ? 'All five rights verified' : bcmaCheck.messages.join(', ')}
+              </Badge>
+              <div style={{ color: 'var(--sq-fg-muted)', marginTop: 4 }}>
+                Patient {bcmaCheck.rightPatient ? 'OK' : 'FAIL'} | Drug {bcmaCheck.rightDrug ? 'OK' : 'FAIL'} | Dose{' '}
+                {bcmaCheck.rightDose ? 'OK' : 'FAIL'} | Route {bcmaCheck.rightRoute ? 'OK' : 'FAIL'} | Time {bcmaCheck.rightTime ? 'OK' : 'FAIL'}
+              </div>
+            </div>
+          ) : null}
+        </Stack>
+      </Modal>
 
       <Modal
         open={Boolean(medTarget)}

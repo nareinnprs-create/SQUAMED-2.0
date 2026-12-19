@@ -23,6 +23,7 @@ import type { BadgeVariant } from '@squamed/ui';
 import { Can } from '@/components/can';
 import { humanizeLabel } from '@/lib/labels';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
+import { BiomedicalPanel } from './BiomedicalPanel';
 
 interface Tray {
   id: string;
@@ -382,6 +383,10 @@ export function CssdWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
           </Select>
         </Stack>
       </Modal>
+
+      <div style={{ marginTop: 16 }}>
+        <BiomedicalPanel apiFetch={apiFetch} />
+      </div>
     </div>
   );
 }

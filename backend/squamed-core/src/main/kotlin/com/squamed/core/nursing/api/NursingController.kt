@@ -258,4 +258,104 @@ class NursingController(
   fun listRiskScales(
     @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ApiResponse<List<RiskScaleDto>> = ApiResponse.ok(nursingService.listRiskScales(principal.hospitalId ?: tenantResolver.primaryHospitalId()))
+
+  // -- M3 BCMA five-rights + infusion pump records --
+
+  @PostMapping("/mar/{id}/bcma-verify")
+  @RequiresPermission("nursing:read:nursing")
+  @Transactional(readOnly = true)
+  fun bcmaVerify(
+    @PathVariable id: UUID,
+    @RequestBody dto: BcmaVerifyDto,
+  ): ApiResponse<BcmaVerifyView> = ApiResponse.ok(nursingService.bcmaVerify(id, dto))
+
+  @PostMapping("/mar/{id}/administer-bcma")
+  @RequiresPermission("nursing:write:nursing")
+  @Transactional
+  fun administerBcma(
+    @PathVariable id: UUID,
+    @RequestBody dto: BcmaAdministerDto,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<BcmaAdministerResultView> = ApiResponse.ok(nursingService.administerBcma(id, dto, principal.userId))
+
+  @PostMapping("/infusions/pump")
+  @ResponseStatus(HttpStatus.CREATED)
+  @RequiresPermission("nursing:write:nursing")
+  @Transactional
+  fun createInfusionPumpRecord(
+    @RequestBody dto: InfusionPumpCreateDto,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<InfusionPumpRecordView> =
+    ApiResponse.ok(nursingService.createInfusionPumpRecord(dto.copy(hospitalId = tenantResolver.pin(principal, dto.hospitalId)), principal.userId))
+
+  @GetMapping("/infusions/pump")
+  @RequiresPermission("nursing:read:nursing")
+  @Transactional(readOnly = true)
+  fun listInfusionPumpRecords(
+    @RequestParam(name = "patientId", required = false) patientId: UUID?,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<List<InfusionPumpRecordView>> = ApiResponse.ok(nursingService.listInfusionPumpRecords(patientId, principal.hospitalId))
+
+  @PatchMapping("/infusions/pump/{id}/stop")
+  @RequiresPermission("nursing:write:nursing")
+  @Transactional
+  fun stopInfusionPumpRecord(
+    @PathVariable id: UUID,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<InfusionPumpRecordView> = ApiResponse.ok(nursingService.stopInfusionPumpRecord(id, principal.hospitalId, principal.userId))
+
+  // -- M4 early warning scores, deterioration bundles, workload --
+
+  @PostMapping("/early-warning")
+  @ResponseStatus(HttpStatus.CREATED)
+  @RequiresPermission("nursing:write:nursing")
+  @Transactional
+  fun recordEarlyWarning(
+    @RequestBody dto: EarlyWarningCreateDto,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<EarlyWarningScoreView> =
+    ApiResponse.ok(nursingService.recordEarlyWarning(dto.copy(hospitalId = tenantResolver.pin(principal, dto.hospitalId)), principal.userId))
+
+  @GetMapping("/early-warning")
+  @RequiresPermission("nursing:read:nursing")
+  @Transactional(readOnly = true)
+  fun listEarlyWarnings(
+    @RequestParam(name = "patientId", required = false) patientId: UUID?,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<List<EarlyWarningScoreView>> = ApiResponse.ok(nursingService.listEarlyWarnings(patientId, principal.hospitalId))
+
+  @PostMapping("/bundles")
+  @ResponseStatus(HttpStatus.CREATED)
+  @RequiresPermission("nursing:write:nursing")
+  @Transactional
+  fun createDeteriorationBundle(
+    @RequestBody dto: DeteriorationBundleCreateDto,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<DeteriorationBundleView> =
+    ApiResponse.ok(nursingService.createDeteriorationBundle(dto.copy(hospitalId = tenantResolver.pin(principal, dto.hospitalId)), principal.userId))
+
+  @GetMapping("/bundles")
+  @RequiresPermission("nursing:read:nursing")
+  @Transactional(readOnly = true)
+  fun listDeteriorationBundles(
+    @RequestParam(name = "patientId", required = false) patientId: UUID?,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<List<DeteriorationBundleView>> = ApiResponse.ok(nursingService.listDeteriorationBundles(patientId, principal.hospitalId))
+
+  @PatchMapping("/bundles/{id}/status")
+  @RequiresPermission("nursing:write:nursing")
+  @Transactional
+  fun updateDeteriorationBundle(
+    @PathVariable id: UUID,
+    @RequestBody dto: DeteriorationBundleStatusDto,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<DeteriorationBundleView> = ApiResponse.ok(nursingService.updateDeteriorationBundle(id, dto, principal.hospitalId, principal.userId))
+
+  @GetMapping("/workload")
+  @RequiresPermission("nursing:read:nursing")
+  @Transactional(readOnly = true)
+  fun workload(
+    @RequestParam(name = "wardId", required = false) wardId: UUID?,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<List<PatientWorkloadView>> = ApiResponse.ok(nursingService.workload(wardId, principal.hospitalId))
 }

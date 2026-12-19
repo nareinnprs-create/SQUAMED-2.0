@@ -7,13 +7,18 @@ import org.springframework.data.repository.query.Param
 import java.util.UUID
 
 interface LabReferenceRangeRepository : JpaRepository<LabReferenceRange, UUID> {
-  fun findByHospitalIdAndTestCodeAndIsActiveTrue(
-    hospitalId: UUID,
-    testCode: String,
+  @Query(
+    "select r from LabReferenceRange r where r.isActive = true and r.testCode = :testCode " +
+      "and (r.hospitalId = :hid or r.hospitalId is null)",
+  )
+  fun findForHospitalAndTestCode(
+    @Param("hid") hospitalId: UUID?,
+    @Param("testCode") testCode: String,
   ): List<LabReferenceRange>
 
   // 00.04 tenant sweep: null-safe hospital scope (U8) — admin callers pass null.
-  @Query("select r from LabReferenceRange r where (:hid is null or r.hospitalId = :hid)")
+  // Includes hospital-independent defaults (hospital_id NULL).
+  @Query("select r from LabReferenceRange r where (:hid is null or r.hospitalId = :hid or r.hospitalId is null)")
   fun findAllForHospital(
     @Param("hid") hospitalId: UUID?,
   ): List<LabReferenceRange>

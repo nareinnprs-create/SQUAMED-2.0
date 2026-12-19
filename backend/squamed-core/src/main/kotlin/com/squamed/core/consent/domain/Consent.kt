@@ -34,18 +34,45 @@ class Consent(
   var withdrawnAt: Instant? = null,
   @Column(name = "withdrawn_by")
   var withdrawnBy: UUID? = null,
+  @Column(name = "encounter_id")
+  var encounterId: UUID? = null,
+  @Column(name = "consent_type", length = 30)
+  var consentType: String? = null,
+  @Column(name = "template_id")
+  var templateId: UUID? = null,
+  @Column(name = "template_version")
+  var templateVersion: Int? = null,
+  @Column(name = "language", nullable = false, length = 10)
+  var language: String = "en",
+  @Column(name = "witness_name", length = 255)
+  var witnessName: String? = null,
+  @Column(name = "witness_relation", length = 120)
+  var witnessRelation: String? = null,
+  @Column(name = "witness_signed_at")
+  var witnessSignedAt: Instant? = null,
+  @Column(name = "revoked_at")
+  var revokedAt: Instant? = null,
+  @Column(name = "revocation_reason", length = 400)
+  var revocationReason: String? = null,
+  @Column(name = "signature_method", length = 30)
+  var signatureMethod: String? = null,
+  @Column(name = "signature_hash", length = 128)
+  var signatureHash: String? = null,
 ) : BaseEntity() {
   companion object {
     val PURPOSES: Set<String> = setOf("treatment", "data_sharing", "communications")
+    val TYPES: Set<String> = setOf("procedure", "anesthesia", "blood", "telemedicine", "ai")
 
-    /** Effective status: withdrawal wins, then expiry (derived at read time). */
+    /** Effective status: revocation/withdrawal wins, then expiry (derived at read time). */
     fun effectiveStatus(
       status: String,
       expiresAt: Instant?,
       withdrawnAt: Instant?,
       now: Instant,
+      revokedAt: Instant? = null,
     ): String =
       when {
+        status == "revoked" || revokedAt != null -> "revoked"
         status == "withdrawn" || withdrawnAt != null -> "withdrawn"
         expiresAt != null && !expiresAt.isAfter(now) -> "expired"
         else -> status

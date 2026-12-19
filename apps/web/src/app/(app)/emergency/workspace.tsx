@@ -23,6 +23,7 @@ import type { BadgeVariant } from '@squamed/ui';
 import { Can } from '@/components/can';
 import { humanizeLabel } from '@/lib/labels';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
+import { EmergencyDepthPanel } from './emergency-depth-panel';
 
 interface Registration {
   id: string;
@@ -745,6 +746,8 @@ export function EmergencyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
             </div>
           </Can>
         </ContentPanel>
+
+        <EmergencyDepthPanel apiFetch={apiFetch} />
       </Stack>
 
       <Modal

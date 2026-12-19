@@ -21,15 +21,20 @@ import {
 } from '@squamed/ui';
 import type { BadgeVariant, StatusTone } from '@squamed/ui';
 import { Can } from '@/components/can';
+import { DataTable } from '@/components/data-table';
 import { formatInr, formatIndianDateTime } from '@/lib/format-inr';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 import { useApi } from '../../../lib/use-api';
 
-const TABS = ['Charges', 'Invoices', 'Tariffs'];
+const TABS = ['Charges', 'Invoices', 'Tariffs', 'Packages', 'Price lists', 'Payouts', 'Compliance', 'Collections'];
 
 type Row = Record<string, unknown>;
 
-const PAYMENT_METHODS = ['cash', 'card', 'upi', 'wallet', 'cheque', 'dd', 'credit', 'insurance', 'transfer'];
+function asRows(value: unknown): Row[] {
+  return Array.isArray(value) ? (value as Row[]) : [];
+}
+
+const PAYMENT_METHODS = ['cash', 'card', 'upi', 'rupay', 'nach', 'neft', 'rtgs', 'wallet', 'cheque', 'dd', 'credit', 'insurance', 'transfer'];
 
 const invoiceStatusVariants: Record<string, BadgeVariant> = {
   draft: 'neutral',
@@ -140,7 +145,12 @@ interface PackageOption {
   code: string;
   name: string;
   scheme?: string | null;
-  versions?: { packageVersion?: number; priceInr?: number }[];
+  description?: string | null;
+  inclusions?: string | null;
+  exclusions?: string | null;
+  packageType?: string | null;
+  isActive?: boolean;
+  versions?: { id?: string; packageVersion?: number; priceInr?: number }[];
 }
 
 function downloadFile(name: string, content: string, type: string) {
@@ -222,6 +232,105 @@ export default function BillingPage() {
   const [submittingTariff, setSubmittingTariff] = useState(false);
   const [tariffForm, setTariffForm] = useState({ code: '', name: '', category: '', priceInr: '', hsnCode: '' });
 
+  // M16/E4: package builder + payer price lists.
+  const [packageForm, setPackageForm] = useState({
+    code: '',
+    name: '',
+    scheme: '',
+    packageType: 'GENERAL',
+    description: '',
+    inclusions: '',
+    exclusions: '',
+    priceInr: '',
+    effectiveFrom: '',
+  });
+  const [packageEditCode, setPackageEditCode] = useState('');
+  const [packageVersionForm, setPackageVersionForm] = useState({ packageCode: '', priceInr: '', effectiveFrom: '' });
+
+  const [priceLists, setPriceLists] = useState<Row[]>([]);
+  const [priceListForm, setPriceListForm] = useState({ name: '', payerClass: 'general', scheme: '', effectiveFrom: '', effectiveTo: '' });
+  const [selectedPriceListId, setSelectedPriceListId] = useState('');
+  const [priceItemForm, setPriceItemForm] = useState({
+    code: '',
+    name: '',
+    category: '',
+    procedureCode: '',
+    priceInr: '',
+    hsnSac: '',
+    taxCategory: 'EXEMPT_SERVICE',
+  });
+  const [priceResolveForm, setPriceResolveForm] = useState({ code: '', payerClass: 'general', scheme: '' });
+  const [priceResolution, setPriceResolution] = useState<Row | null>(null);
+
+  // M18: doctor payouts + share rules.
+  const [doctorRules, setDoctorRules] = useState<Row[]>([]);
+  const [doctorPayouts, setDoctorPayouts] = useState<Row[]>([]);
+  const [doctorRuleForm, setDoctorRuleForm] = useState({
+    doctorId: '',
+    doctorName: '',
+    serviceCode: '',
+    category: '',
+    sharePct: '30',
+    tdsPct: '10',
+  });
+  const [doctorPayoutForm, setDoctorPayoutForm] = useState({
+    doctorId: '',
+    doctorName: '',
+    period: '',
+    serviceCode: '',
+    grossAmountInr: '',
+    sharePct: '',
+    tdsPct: '',
+    note: '',
+  });
+
+  // H4/M18: compliance, e-way bills, refund approval matrix, IRP status.
+  const [hsnCodes, setHsnCodes] = useState<Row[]>([]);
+  const [hsnQuery, setHsnQuery] = useState('');
+  const [hsnValidateForm, setHsnValidateForm] = useState({ code: '9993', taxCategory: 'EXEMPT_SERVICE' });
+  const [hsnValidation, setHsnValidation] = useState<Row | null>(null);
+  const [ewayBills, setEwayBills] = useState<Row[]>([]);
+  const [ewayForm, setEwayForm] = useState({
+    invoiceId: '',
+    vehicleNo: '',
+    transporterName: '',
+    transporterGstin: '',
+    distanceKm: '100',
+    supplyType: 'OUTWARD',
+  });
+  const [refundMatrix, setRefundMatrix] = useState<Row[]>([]);
+  const [refundMatrixForm, setRefundMatrixForm] = useState({
+    minAmountInr: '',
+    maxAmountInr: '',
+    requiredPermission: 'billing:approve:creditnote',
+    level: '1',
+  });
+  const [irpStatus, setIrpStatus] = useState<Row | null>(null);
+
+  // M17/M19: collections — cashups, recon, handovers.
+  const [cashups, setCashups] = useState<Row[]>([]);
+  const [cashupOpenForm, setCashupOpenForm] = useState({ openingFloatInr: '0' });
+  const [cashupCloseForm, setCashupCloseForm] = useState({ cashupId: '', countedCashInr: '', note: '' });
+  const [reconStatements, setReconStatements] = useState<Row[]>([]);
+  const [reconForm, setReconForm] = useState({
+    method: 'cash',
+    periodStart: '',
+    periodEnd: '',
+    statementTotalInr: '',
+  });
+  const [reconResolveForm, setReconResolveForm] = useState({ statementId: '', resolutionNote: '' });
+  const [handovers, setHandovers] = useState<Row[]>([]);
+  const [handoverForm, setHandoverForm] = useState({ cashupId: '', toCashierId: '', cashHandedInr: '', note: '' });
+  const [complianceInvoices, setComplianceInvoices] = useState<Row[]>([]);
+
+  // M18: split billing + final bill audit on the invoice detail.
+  const [splitAllocations, setSplitAllocations] = useState<Row[]>([]);
+  const [splitForm, setSplitForm] = useState({
+    rows: [{ payerType: 'PATIENT', payerName: 'Patient', amountInr: '' }],
+  });
+  const [finalAudits, setFinalAudits] = useState<Row[]>([]);
+  const [finalAuditNote, setFinalAuditNote] = useState('');
+
   const loadCharges = useCallback(async () => {
     if (!isReady || !chargePatient) return;
     try {
@@ -256,16 +365,83 @@ export default function BillingPage() {
     }
   }, [apiFetch, isReady, tariffSearch]);
 
+  const loadPackages = useCallback(async () => {
+    if (!isReady) return;
+    try {
+      const data = await apiFetch<PackageOption[]>('/billing/packages');
+      setPackages(Array.isArray(data) ? data : []);
+    } catch {
+      setPackages([]);
+    }
+  }, [apiFetch, isReady]);
+
+  const loadPriceLists = useCallback(async () => {
+    if (!isReady) return;
+    try {
+      setPriceLists(asRows(await apiFetch('/billing/price-lists')));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to load price lists');
+    }
+  }, [apiFetch, isReady]);
+
+  const loadPayouts = useCallback(async () => {
+    if (!isReady) return;
+    try {
+      const [rules, payouts] = await Promise.all([
+        apiFetch<Row[]>('/billing/doctor-share-rules').catch(() => [] as Row[]),
+        apiFetch<Row[]>('/billing/doctor-payouts').catch(() => [] as Row[]),
+      ]);
+      setDoctorRules(asRows(rules));
+      setDoctorPayouts(asRows(payouts));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to load payouts');
+    }
+  }, [apiFetch, isReady]);
+
+  const loadCompliance = useCallback(async () => {
+    if (!isReady) return;
+    try {
+      const [hsn, eway, matrix, irp, invoices] = await Promise.all([
+        apiFetch<Row[]>(`/billing/compliance/hsn-sac${hsnQuery.trim() ? `?query=${encodeURIComponent(hsnQuery.trim())}` : ''}`).catch(() => [] as Row[]),
+        apiFetch<Row[]>('/billing/eway-bills').catch(() => [] as Row[]),
+        apiFetch<Row[]>('/billing/refund-approval-matrix').catch(() => [] as Row[]),
+        apiFetch<Row>('/billing/compliance/irp-status').catch(() => null),
+        apiFetch<Row[]>('/billing/invoices').catch(() => [] as Row[]),
+      ]);
+      setHsnCodes(asRows(hsn));
+      setEwayBills(asRows(eway));
+      setRefundMatrix(asRows(matrix));
+      setIrpStatus(irp && typeof irp === 'object' ? (irp as Row) : null);
+      setComplianceInvoices(asRows(invoices));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to load compliance');
+    }
+  }, [apiFetch, isReady, hsnQuery]);
+
+  const loadCollections = useCallback(async () => {
+    if (!isReady) return;
+    try {
+      const [cashupRows, reconRows, handoverRows] = await Promise.all([
+        apiFetch<Row[]>('/billing/cashups').catch(() => [] as Row[]),
+        apiFetch<Row[]>('/billing/recon/statements').catch(() => [] as Row[]),
+        apiFetch<Row[]>('/billing/cashier-handovers').catch(() => [] as Row[]),
+      ]);
+      setCashups(asRows(cashupRows));
+      setReconStatements(asRows(reconRows));
+      setHandovers(asRows(handoverRows));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to load collections');
+    }
+  }, [apiFetch, isReady]);
+
   useEffect(() => {
     if (tab === 'Charges') void loadCharges();
   }, [tab, loadCharges]);
 
   useEffect(() => {
     if (!isReady) return;
-    apiFetch<PackageOption[]>('/billing/packages')
-      .then((data) => setPackages(Array.isArray(data) ? data : []))
-      .catch(() => setPackages([]));
-  }, [apiFetch, isReady]);
+    void loadPackages();
+  }, [isReady, loadPackages]);
 
   // Realtime: another seat's write repaints this screen without waiting for a reload.
   useRealtimeRefresh(['billing', 'insurance'], loadCharges);
@@ -277,6 +453,26 @@ export default function BillingPage() {
   useEffect(() => {
     if (tab === 'Tariffs') void loadTariffs();
   }, [tab, loadTariffs]);
+
+  useEffect(() => {
+    if (tab === 'Packages') void loadPackages();
+  }, [tab, loadPackages]);
+
+  useEffect(() => {
+    if (tab === 'Price lists') void loadPriceLists();
+  }, [tab, loadPriceLists]);
+
+  useEffect(() => {
+    if (tab === 'Payouts') void loadPayouts();
+  }, [tab, loadPayouts]);
+
+  useEffect(() => {
+    if (tab === 'Compliance') void loadCompliance();
+  }, [tab, loadCompliance]);
+
+  useEffect(() => {
+    if (tab === 'Collections') void loadCollections();
+  }, [tab, loadCollections]);
 
   async function searchChargePatients() {
     const term = chargeQuery.trim();
@@ -385,6 +581,10 @@ export default function BillingPage() {
       setCreditForm({ amountInr: '', reason: '' });
       setEInvoiceJson(null);
       setEInvoiceSubmissions([]);
+      setSplitAllocations([]);
+      setFinalAudits([]);
+      setSplitForm({ rows: [{ payerType: 'PATIENT', payerName: 'Patient', amountInr: '' }] });
+      setFinalAuditNote('');
       setDetailOpen(true);
       await loadInvoices();
     } catch (e) {
@@ -426,6 +626,12 @@ export default function BillingPage() {
     setPaymentAmount(updated.invoice.amountDueInr ? String(updated.invoice.amountDueInr) : '0');
     const refundList = await apiFetch<Refund[]>('/billing/refunds').catch(() => [] as Refund[]);
     setRefunds(Array.isArray(refundList) ? refundList.filter((row) => row.invoiceId === invoiceId) : []);
+    const [splitRows, auditRows] = await Promise.all([
+      apiFetch<Row[]>(`/billing/invoices/${invoiceId}/split-billing`).catch(() => [] as Row[]),
+      apiFetch<Row[]>(`/billing/invoices/${invoiceId}/final-audit`).catch(() => [] as Row[]),
+    ]);
+    setSplitAllocations(asRows(splitRows));
+    setFinalAudits(asRows(auditRows));
     return updated;
   }
 
@@ -439,6 +645,10 @@ export default function BillingPage() {
     setRefundForm({ paymentId: '', amountInr: '', reason: '' });
     setCreditForm({ amountInr: '', reason: '' });
     setPaymentReference('');
+    setSplitAllocations([]);
+    setFinalAudits([]);
+    setSplitForm({ rows: [{ payerType: 'PATIENT', payerName: 'Patient', amountInr: '' }] });
+    setFinalAuditNote('');
     try {
       const data = await refreshDetail(invoice.id);
       setPaymentMethod('card');
@@ -542,22 +752,345 @@ export default function BillingPage() {
     }
   }
 
-  async function sendEInvoice() {
+  async function sendEInvoice(mode = 'sandbox') {
     if (!detail) return;
     setEInvoiceBusy(true);
     setError(null);
     try {
       const result = await apiFetch<Row>(`/billing/invoices/${detail.invoice.id}/e-invoice/send`, {
         method: 'POST',
-        body: JSON.stringify({ mode: 'sandbox' }),
+        body: JSON.stringify({ mode }),
       });
-      setNotice({ tone: 'success', label: `E-invoice sandbox submission: ${String(result.status ?? 'sent')}` });
+      setNotice({ tone: String(result.status ?? '') === 'FAILED' ? 'critical' : 'success', label: `E-invoice ${mode} submission: ${String(result.status ?? 'sent')}` });
       const submissions = await apiFetch<Row[]>(`/billing/invoices/${detail.invoice.id}/e-invoice/submissions`).catch(() => [] as Row[]);
       setEInvoiceSubmissions(Array.isArray(submissions) ? submissions : []);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to send e-invoice');
     } finally {
       setEInvoiceBusy(false);
+    }
+  }
+
+  async function postAction(path: string, body: unknown, done: string, method = 'POST') {
+    setError(null);
+    setNotice(null);
+    try {
+      const result = await apiFetch<Row>(path, { method, body: JSON.stringify(body) });
+      setNotice({ tone: 'success', label: done });
+      return result;
+    } catch (e) {
+      setError(e instanceof Error ? e.message : done);
+      return null;
+    }
+  }
+
+  async function createPackageBuilder() {
+    const created = await postAction(
+      '/billing/packages',
+      {
+        code: packageForm.code.trim(),
+        name: packageForm.name.trim(),
+        scheme: packageForm.scheme.trim() || undefined,
+        packageType: packageForm.packageType,
+        description: packageForm.description.trim() || undefined,
+        inclusions: packageForm.inclusions.trim() || undefined,
+        exclusions: packageForm.exclusions.trim() || undefined,
+      },
+      'Package created',
+    );
+    if (created && created.id && Number(packageForm.priceInr) >= 0 && packageForm.priceInr !== '') {
+      await postAction(
+        `/billing/packages/${String(created.id)}/versions`,
+        { priceInr: Number(packageForm.priceInr), effectiveFrom: packageForm.effectiveFrom || undefined },
+        'Package version added',
+      );
+    }
+    if (created) {
+      setPackageForm({ code: '', name: '', scheme: '', packageType: 'GENERAL', description: '', inclusions: '', exclusions: '', priceInr: '', effectiveFrom: '' });
+      await loadPackages();
+    }
+  }
+
+  async function updatePackageBuilder() {
+    const pkg = packages.find((entry) => entry.code === packageEditCode);
+    if (!pkg || !pkg.id) return;
+    const result = await postAction(
+      `/billing/packages/${pkg.id}`,
+      {
+        code: pkg.code,
+        name: pkg.name,
+        scheme: packageForm.scheme.trim() || undefined,
+        packageType: packageForm.packageType,
+        description: packageForm.description.trim() || undefined,
+        inclusions: packageForm.inclusions.trim() || undefined,
+        exclusions: packageForm.exclusions.trim() || undefined,
+        isActive: true,
+      },
+      'Package updated',
+      'PUT',
+    );
+    if (result) await loadPackages();
+  }
+
+  async function addPackageVersion() {
+    const pkg = packages.find((entry) => entry.code === packageVersionForm.packageCode);
+    if (!pkg || !pkg.id || packageVersionForm.priceInr === '') return;
+    const result = await postAction(
+      `/billing/packages/${pkg.id}/versions`,
+      { priceInr: Number(packageVersionForm.priceInr), effectiveFrom: packageVersionForm.effectiveFrom || undefined },
+      'Package version added',
+    );
+    if (result) {
+      setPackageVersionForm({ packageCode: packageVersionForm.packageCode, priceInr: '', effectiveFrom: '' });
+      await loadPackages();
+    }
+  }
+
+  async function createPriceList() {
+    const result = await postAction(
+      '/billing/price-lists',
+      {
+        name: priceListForm.name.trim(),
+        payerClass: priceListForm.payerClass || undefined,
+        scheme: priceListForm.scheme.trim() || undefined,
+        effectiveFrom: priceListForm.effectiveFrom || undefined,
+        effectiveTo: priceListForm.effectiveTo || undefined,
+      },
+      'Price list created',
+    );
+    if (result) {
+      if (result.id) setSelectedPriceListId(String(result.id));
+      setPriceListForm({ ...priceListForm, name: '' });
+      await loadPriceLists();
+    }
+  }
+
+  async function addPriceListItem() {
+    if (!selectedPriceListId) return;
+    const result = await postAction(
+      `/billing/price-lists/${selectedPriceListId}/items`,
+      {
+        code: priceItemForm.code.trim(),
+        name: priceItemForm.name.trim(),
+        category: priceItemForm.category.trim() || undefined,
+        procedureCode: priceItemForm.procedureCode.trim() || undefined,
+        priceInr: Number(priceItemForm.priceInr),
+        hsnSac: priceItemForm.hsnSac.trim() || undefined,
+        taxCategory: priceItemForm.taxCategory,
+      },
+      'Price list item saved',
+    );
+    if (result) {
+      setPriceItemForm({ ...priceItemForm, code: '', name: '', procedureCode: '', priceInr: '' });
+      await loadPriceLists();
+    }
+  }
+
+  async function resolvePrice() {
+    setError(null);
+    try {
+      const query = new URLSearchParams({ code: priceResolveForm.code.trim() });
+      if (priceResolveForm.payerClass) query.set('payerClass', priceResolveForm.payerClass);
+      if (priceResolveForm.scheme.trim()) query.set('scheme', priceResolveForm.scheme.trim());
+      const result = await apiFetch<Row | null>(`/billing/price-lists/resolve?${query.toString()}`);
+      setPriceResolution(result && typeof result === 'object' ? (result as Row) : null);
+      if (!result) setNotice({ tone: 'information', label: 'No matching price list item' });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to resolve price');
+    }
+  }
+
+  async function createDoctorRule() {
+    const result = await postAction(
+      '/billing/doctor-share-rules',
+      {
+        doctorId: doctorRuleForm.doctorId.trim(),
+        doctorName: doctorRuleForm.doctorName.trim() || undefined,
+        serviceCode: doctorRuleForm.serviceCode.trim() || undefined,
+        category: doctorRuleForm.category.trim() || undefined,
+        sharePct: Number(doctorRuleForm.sharePct),
+        tdsPct: Number(doctorRuleForm.tdsPct),
+      },
+      'Doctor share rule saved',
+    );
+    if (result) await loadPayouts();
+  }
+
+  async function createDoctorPayout() {
+    const result = await postAction(
+      '/billing/doctor-payouts',
+      {
+        doctorId: doctorPayoutForm.doctorId.trim(),
+        doctorName: doctorPayoutForm.doctorName.trim() || undefined,
+        period: doctorPayoutForm.period.trim() || undefined,
+        serviceCode: doctorPayoutForm.serviceCode.trim() || undefined,
+        grossAmountInr: Number(doctorPayoutForm.grossAmountInr),
+        sharePct: doctorPayoutForm.sharePct.trim() ? Number(doctorPayoutForm.sharePct) : undefined,
+        tdsPct: doctorPayoutForm.tdsPct.trim() ? Number(doctorPayoutForm.tdsPct) : undefined,
+        note: doctorPayoutForm.note.trim() || undefined,
+      },
+      'Doctor payout created',
+    );
+    if (result) {
+      setDoctorPayoutForm({ ...doctorPayoutForm, grossAmountInr: '', note: '' });
+      await loadPayouts();
+    }
+  }
+
+  async function validateHsn() {
+    setError(null);
+    try {
+      const query = new URLSearchParams({ code: hsnValidateForm.code.trim() });
+      if (hsnValidateForm.taxCategory) query.set('taxCategory', hsnValidateForm.taxCategory);
+      const result = await apiFetch<Row>(`/billing/compliance/hsn-sac/validate?${query.toString()}`);
+      setHsnValidation(result);
+    } catch (e) {
+      setHsnValidation(null);
+      setError(e instanceof Error ? e.message : 'Failed to validate HSN/SAC');
+    }
+  }
+
+  async function createEwayBill() {
+    if (!ewayForm.invoiceId) return;
+    const result = await postAction(
+      '/billing/eway-bills',
+      {
+        invoiceId: ewayForm.invoiceId,
+        vehicleNo: ewayForm.vehicleNo.trim(),
+        transporterName: ewayForm.transporterName.trim() || undefined,
+        transporterGstin: ewayForm.transporterGstin.trim() || undefined,
+        distanceKm: ewayForm.distanceKm.trim() ? Number(ewayForm.distanceKm) : undefined,
+        supplyType: ewayForm.supplyType,
+      },
+      'E-way bill generated',
+    );
+    if (result) {
+      setEwayForm({ ...ewayForm, vehicleNo: '', transporterName: '' });
+      await loadCompliance();
+    }
+  }
+
+  async function saveRefundMatrixRule() {
+    const result = await postAction(
+      '/billing/refund-approval-matrix',
+      {
+        minAmountInr: Number(refundMatrixForm.minAmountInr),
+        maxAmountInr: refundMatrixForm.maxAmountInr.trim() ? Number(refundMatrixForm.maxAmountInr) : undefined,
+        requiredPermission: refundMatrixForm.requiredPermission.trim(),
+        level: Number(refundMatrixForm.level),
+      },
+      'Refund approval rule saved',
+    );
+    if (result) {
+      setRefundMatrixForm({ ...refundMatrixForm, minAmountInr: '', maxAmountInr: '' });
+      await loadCompliance();
+    }
+  }
+
+  async function openCashup() {
+    const result = await postAction(
+      '/billing/cashups',
+      { openingFloatInr: Number(cashupOpenForm.openingFloatInr || 0) },
+      'Cashier shift opened',
+    );
+    if (result) await loadCollections();
+  }
+
+  async function closeCashup() {
+    if (!cashupCloseForm.cashupId) return;
+    const result = await postAction(
+      `/billing/cashups/${encodeURIComponent(cashupCloseForm.cashupId)}/close`,
+      { countedCashInr: Number(cashupCloseForm.countedCashInr), note: cashupCloseForm.note.trim() || undefined },
+      'Cashier shift closed',
+    );
+    if (result) {
+      setCashupCloseForm({ cashupId: '', countedCashInr: '', note: '' });
+      await loadCollections();
+    }
+  }
+
+  async function createReconStatement() {
+    const result = await postAction(
+      '/billing/recon/statements',
+      {
+        method: reconForm.method,
+        periodStart: new Date(reconForm.periodStart).toISOString(),
+        periodEnd: new Date(reconForm.periodEnd).toISOString(),
+        statementTotalInr: Number(reconForm.statementTotalInr),
+      },
+      'Payment reconciliation recorded',
+    );
+    if (result) await loadCollections();
+  }
+
+  async function resolveReconStatement() {
+    if (!reconResolveForm.statementId) return;
+    const result = await postAction(
+      `/billing/recon/statements/${encodeURIComponent(reconResolveForm.statementId)}/resolve`,
+      { resolutionNote: reconResolveForm.resolutionNote.trim() },
+      'Reconciliation resolved',
+    );
+    if (result) {
+      setReconResolveForm({ statementId: '', resolutionNote: '' });
+      await loadCollections();
+    }
+  }
+
+  async function createHandover() {
+    const result = await postAction(
+      '/billing/cashier-handovers',
+      {
+        cashupId: handoverForm.cashupId || undefined,
+        toCashierId: handoverForm.toCashierId.trim(),
+        cashHandedInr: Number(handoverForm.cashHandedInr),
+        note: handoverForm.note.trim() || undefined,
+      },
+      'Cashier handover recorded',
+    );
+    if (result) {
+      setHandoverForm({ cashupId: '', toCashierId: '', cashHandedInr: '', note: '' });
+      await loadCollections();
+    }
+  }
+
+  async function acknowledgeHandover(id: string) {
+    const result = await postAction(`/billing/cashier-handovers/${encodeURIComponent(id)}/acknowledge`, { status: 'ACKNOWLEDGED' }, 'Handover acknowledged');
+    if (result) await loadCollections();
+  }
+
+  async function saveSplitBilling() {
+    if (!detail) return;
+    const allocations = splitForm.rows
+      .filter((row) => Number(row.amountInr) > 0)
+      .map((row) => ({
+        payerType: String(row.payerType ?? 'PATIENT'),
+        payerName: String(row.payerName ?? ''),
+        amountInr: Number(row.amountInr),
+      }));
+    const result = await postAction(
+      `/billing/invoices/${detail.invoice.id}/split-billing`,
+      { allocations, replace: true },
+      'Split billing saved',
+    );
+    if (result) await refreshDetail(detail.invoice.id);
+  }
+
+  async function runFinalAudit() {
+    if (!detail) return;
+    const result = await postAction(`/billing/invoices/${detail.invoice.id}/final-audit`, {}, 'Final bill audit completed');
+    if (result) await refreshDetail(detail.invoice.id);
+  }
+
+  async function approveFinalAudit() {
+    if (!detail) return;
+    const result = await postAction(
+      `/billing/invoices/${detail.invoice.id}/final-audit/approve`,
+      { note: finalAuditNote.trim() || undefined },
+      'Final bill audit approved',
+    );
+    if (result) {
+      setFinalAuditNote('');
+      await refreshDetail(detail.invoice.id);
     }
   }
 
@@ -865,6 +1398,630 @@ export default function BillingPage() {
                 )}
               </TableBody>
             </Table>
+          </ContentPanel>
+        </Stack>
+      ) : null}
+
+      {tab === 'Packages' ? (
+        <Stack gap={12}>
+          <ContentPanel>
+            <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Package builder</h2>
+            <DataTable rows={packages as unknown as Row[]} empty="No packages." />
+            <Can anyOf="billing:write:invoice">
+              <Stack gap={10} style={{ marginTop: 12 }}>
+                <h3 style={{ margin: 0, fontSize: 14 }}>New package</h3>
+                <Stack direction="row" gap={8} align="flex-end" wrap>
+                  <div style={{ width: 150 }}>
+                    <Input label="Package code" value={packageForm.code} onChange={(e) => setPackageForm({ ...packageForm, code: e.target.value })} />
+                  </div>
+                  <div style={{ flex: 1, minWidth: 180 }}>
+                    <Input label="Package name" value={packageForm.name} onChange={(e) => setPackageForm({ ...packageForm, name: e.target.value })} />
+                  </div>
+                  <div style={{ width: 140 }}>
+                    <Select label="Package scheme" value={packageForm.scheme} onChange={(e) => setPackageForm({ ...packageForm, scheme: e.target.value })}>
+                      <option value="">Hospital package</option>
+                      <option value="PMJAY">PM-JAY</option>
+                      <option value="CGHS">CGHS</option>
+                      <option value="STATE_SCHEME">State scheme</option>
+                      <option value="ESIC">ESIC</option>
+                    </Select>
+                  </div>
+                  <div style={{ width: 140 }}>
+                    <Input label="Package type" value={packageForm.packageType} onChange={(e) => setPackageForm({ ...packageForm, packageType: e.target.value })} />
+                  </div>
+                  <div style={{ width: 130 }}>
+                    <Input label="Package price (₹)" type="number" min={0} value={packageForm.priceInr} onChange={(e) => setPackageForm({ ...packageForm, priceInr: e.target.value })} />
+                  </div>
+                  <div style={{ width: 150 }}>
+                    <Input label="Effective from" type="date" value={packageForm.effectiveFrom} onChange={(e) => setPackageForm({ ...packageForm, effectiveFrom: e.target.value })} />
+                  </div>
+                </Stack>
+                <Input label="Package description" value={packageForm.description} onChange={(e) => setPackageForm({ ...packageForm, description: e.target.value })} />
+                <Stack direction="row" gap={8} wrap>
+                  <div style={{ flex: 1, minWidth: 240 }}>
+                    <Input label="Package inclusions" value={packageForm.inclusions} onChange={(e) => setPackageForm({ ...packageForm, inclusions: e.target.value })} />
+                  </div>
+                  <div style={{ flex: 1, minWidth: 240 }}>
+                    <Input label="Package exclusions" value={packageForm.exclusions} onChange={(e) => setPackageForm({ ...packageForm, exclusions: e.target.value })} />
+                  </div>
+                </Stack>
+                <div>
+                  <Button
+                    loading={submittingTariff}
+                    disabled={!packageForm.code.trim() || !packageForm.name.trim()}
+                    onClick={() => void createPackageBuilder()}
+                  >
+                    Create package
+                  </Button>
+                </div>
+              </Stack>
+              <Stack gap={10} style={{ marginTop: 14 }}>
+                <h3 style={{ margin: 0, fontSize: 14 }}>Edit package content / add version</h3>
+                <Stack direction="row" gap={8} align="flex-end" wrap>
+                  <div style={{ width: 300 }}>
+                    <Select
+                      label="Edit package"
+                      value={packageEditCode}
+                      onChange={(e) => {
+                        const code = e.target.value;
+                        setPackageEditCode(code);
+                        const pkg = packages.find((entry) => entry.code === code);
+                        if (pkg) {
+                          setPackageForm({
+                            ...packageForm,
+                            scheme: pkg.scheme ?? '',
+                            packageType: pkg.packageType ?? 'GENERAL',
+                            description: pkg.description ?? '',
+                            inclusions: pkg.inclusions ?? '',
+                            exclusions: pkg.exclusions ?? '',
+                          });
+                        }
+                      }}
+                    >
+                      <option value="">Select package</option>
+                      {packages.map((pkg) => (
+                        <option key={pkg.code} value={pkg.code}>
+                          {pkg.code} — {pkg.name}
+                        </option>
+                      ))}
+                    </Select>
+                  </div>
+                  <Button variant="outline" disabled={!packageEditCode} onClick={() => void updatePackageBuilder()}>
+                    Update package
+                  </Button>
+                  <div style={{ width: 260 }}>
+                    <Select label="Version package" value={packageVersionForm.packageCode} onChange={(e) => setPackageVersionForm({ ...packageVersionForm, packageCode: e.target.value })}>
+                      <option value="">Select package</option>
+                      {packages.map((pkg) => (
+                        <option key={pkg.code} value={pkg.code}>
+                          {pkg.code}
+                        </option>
+                      ))}
+                    </Select>
+                  </div>
+                  <div style={{ width: 140 }}>
+                    <Input label="Version price (₹)" type="number" min={0} value={packageVersionForm.priceInr} onChange={(e) => setPackageVersionForm({ ...packageVersionForm, priceInr: e.target.value })} />
+                  </div>
+                  <div style={{ width: 150 }}>
+                    <Input label="Version effective" type="date" value={packageVersionForm.effectiveFrom} onChange={(e) => setPackageVersionForm({ ...packageVersionForm, effectiveFrom: e.target.value })} />
+                  </div>
+                  <Button variant="outline" disabled={!packageVersionForm.packageCode || packageVersionForm.priceInr === ''} onClick={() => void addPackageVersion()}>
+                    Add package version
+                  </Button>
+                </Stack>
+              </Stack>
+            </Can>
+          </ContentPanel>
+        </Stack>
+      ) : null}
+
+      {tab === 'Price lists' ? (
+        <Stack gap={12}>
+          <ContentPanel>
+            <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Payer-specific price lists</h2>
+            <DataTable
+              rows={priceLists.map((row) => ({
+                name: (row.list as Row | undefined)?.name ?? row.name,
+                payerClass: (row.list as Row | undefined)?.payerClass ?? row.payerClass,
+                scheme: (row.list as Row | undefined)?.scheme ?? row.scheme,
+                items: Array.isArray(row.items) ? (row.items as Row[]).length : 0,
+                isActive: (row.list as Row | undefined)?.isActive ?? row.isActive,
+              }))}
+              empty="No price lists."
+            />
+            <Can anyOf="billing:write:invoice">
+              <Stack gap={10} style={{ marginTop: 12 }}>
+                <h3 style={{ margin: 0, fontSize: 14 }}>Create price list</h3>
+                <Stack direction="row" gap={8} align="flex-end" wrap>
+                  <div style={{ flex: 1, minWidth: 200 }}>
+                    <Input label="Price list name" value={priceListForm.name} onChange={(e) => setPriceListForm({ ...priceListForm, name: e.target.value })} />
+                  </div>
+                  <div style={{ width: 150 }}>
+                    <Select label="Price list payer class" value={priceListForm.payerClass} onChange={(e) => setPriceListForm({ ...priceListForm, payerClass: e.target.value })}>
+                      <option value="general">General</option>
+                      <option value="cghs">CGHS</option>
+                      <option value="pmjay">PM-JAY</option>
+                      <option value="state_scheme">State scheme</option>
+                      <option value="esic">ESIC</option>
+                      <option value="tpa">TPA</option>
+                      <option value="corporate">Corporate</option>
+                    </Select>
+                  </div>
+                  <div style={{ width: 160 }}>
+                    <Input label="Price list scheme" value={priceListForm.scheme} onChange={(e) => setPriceListForm({ ...priceListForm, scheme: e.target.value })} />
+                  </div>
+                  <div style={{ width: 150 }}>
+                    <Input label="List valid from" type="date" value={priceListForm.effectiveFrom} onChange={(e) => setPriceListForm({ ...priceListForm, effectiveFrom: e.target.value })} />
+                  </div>
+                  <div style={{ width: 150 }}>
+                    <Input label="List valid to" type="date" value={priceListForm.effectiveTo} onChange={(e) => setPriceListForm({ ...priceListForm, effectiveTo: e.target.value })} />
+                  </div>
+                  <Button disabled={!priceListForm.name.trim()} onClick={() => void createPriceList()}>
+                    Create price list
+                  </Button>
+                </Stack>
+                <h3 style={{ margin: '8px 0 0', fontSize: 14 }}>Add procedure price</h3>
+                <Stack direction="row" gap={8} align="flex-end" wrap>
+                  <div style={{ width: 280 }}>
+                    <Select label="Price list" value={selectedPriceListId} onChange={(e) => setSelectedPriceListId(e.target.value)}>
+                      <option value="">Select price list</option>
+                      {priceLists.map((row) => {
+                        const list = (row.list as Row | undefined) ?? row;
+                        return (
+                          <option key={String(list.id ?? list.name)} value={String(list.id ?? '')}>
+                            {String(list.name ?? '')}
+                          </option>
+                        );
+                      })}
+                    </Select>
+                  </div>
+                  <div style={{ width: 130 }}>
+                    <Input label="Procedure code" value={priceItemForm.code} onChange={(e) => setPriceItemForm({ ...priceItemForm, code: e.target.value })} />
+                  </div>
+                  <div style={{ width: 200 }}>
+                    <Input label="Procedure name" value={priceItemForm.name} onChange={(e) => setPriceItemForm({ ...priceItemForm, name: e.target.value })} />
+                  </div>
+                  <div style={{ width: 120 }}>
+                    <Input label="Procedure price (₹)" type="number" min={0} value={priceItemForm.priceInr} onChange={(e) => setPriceItemForm({ ...priceItemForm, priceInr: e.target.value })} />
+                  </div>
+                  <div style={{ width: 130 }}>
+                    <Input label="Procedure HSN/SAC" value={priceItemForm.hsnSac} onChange={(e) => setPriceItemForm({ ...priceItemForm, hsnSac: e.target.value })} />
+                  </div>
+                  <div style={{ width: 170 }}>
+                    <Select label="Procedure tax category" value={priceItemForm.taxCategory} onChange={(e) => setPriceItemForm({ ...priceItemForm, taxCategory: e.target.value })}>
+                      <option value="EXEMPT_SERVICE">Exempt service</option>
+                      <option value="GOODS_GST_5">Goods GST 5%</option>
+                      <option value="GOODS_GST_12">Goods GST 12%</option>
+                    </Select>
+                  </div>
+                  <Button variant="outline" disabled={!selectedPriceListId || !priceItemForm.code.trim() || !priceItemForm.name.trim() || priceItemForm.priceInr === ''} onClick={() => void addPriceListItem()}>
+                    Add price item
+                  </Button>
+                </Stack>
+              </Stack>
+            </Can>
+          </ContentPanel>
+          <ContentPanel>
+            <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Resolve package/procedure price</h2>
+            <Stack direction="row" gap={8} align="flex-end" wrap>
+              <div style={{ width: 150 }}>
+                <Input label="Resolve code" value={priceResolveForm.code} onChange={(e) => setPriceResolveForm({ ...priceResolveForm, code: e.target.value })} />
+              </div>
+              <div style={{ width: 150 }}>
+                <Select label="Resolve payer class" value={priceResolveForm.payerClass} onChange={(e) => setPriceResolveForm({ ...priceResolveForm, payerClass: e.target.value })}>
+                  <option value="general">General</option>
+                  <option value="cghs">CGHS</option>
+                  <option value="pmjay">PM-JAY</option>
+                  <option value="state_scheme">State scheme</option>
+                  <option value="esic">ESIC</option>
+                  <option value="tpa">TPA</option>
+                  <option value="corporate">Corporate</option>
+                </Select>
+              </div>
+              <div style={{ width: 160 }}>
+                <Input label="Resolve scheme" value={priceResolveForm.scheme} onChange={(e) => setPriceResolveForm({ ...priceResolveForm, scheme: e.target.value })} />
+              </div>
+              <Button variant="outline" disabled={!priceResolveForm.code.trim()} onClick={() => void resolvePrice()}>
+                Resolve price
+              </Button>
+            </Stack>
+            {priceResolution ? (
+              <div style={{ marginTop: 10 }}>
+                <StatusIndicator
+                  tone="information"
+                  label={`${String(priceResolution.name ?? '')} (${String(priceResolution.code ?? '')}): ${formatInr(Number(priceResolution.priceInr ?? 0))} from ${String(priceResolution.priceListName ?? '')}`}
+                />
+              </div>
+            ) : null}
+          </ContentPanel>
+        </Stack>
+      ) : null}
+
+      {tab === 'Payouts' ? (
+        <Stack gap={12}>
+          <ContentPanel>
+            <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Doctor share rules</h2>
+            <DataTable rows={doctorRules} empty="No doctor share rules." />
+            <Can anyOf={['billing:manage:payout', 'billing:approve:creditnote']}>
+              <Stack direction="row" gap={8} align="flex-end" wrap style={{ marginTop: 12 }}>
+                <div style={{ width: 250 }}>
+                  <Input label="Rule doctor id" value={doctorRuleForm.doctorId} onChange={(e) => setDoctorRuleForm({ ...doctorRuleForm, doctorId: e.target.value })} />
+                </div>
+                <div style={{ width: 170 }}>
+                  <Input label="Rule doctor name" value={doctorRuleForm.doctorName} onChange={(e) => setDoctorRuleForm({ ...doctorRuleForm, doctorName: e.target.value })} />
+                </div>
+                <div style={{ width: 140 }}>
+                  <Input label="Rule service code" value={doctorRuleForm.serviceCode} onChange={(e) => setDoctorRuleForm({ ...doctorRuleForm, serviceCode: e.target.value })} />
+                </div>
+                <div style={{ width: 120 }}>
+                  <Input label="Rule share %" type="number" value={doctorRuleForm.sharePct} onChange={(e) => setDoctorRuleForm({ ...doctorRuleForm, sharePct: e.target.value })} />
+                </div>
+                <div style={{ width: 120 }}>
+                  <Input label="Rule TDS %" type="number" value={doctorRuleForm.tdsPct} onChange={(e) => setDoctorRuleForm({ ...doctorRuleForm, tdsPct: e.target.value })} />
+                </div>
+                <Button variant="outline" disabled={!doctorRuleForm.doctorId.trim()} onClick={() => void createDoctorRule()}>
+                  Save share rule
+                </Button>
+              </Stack>
+            </Can>
+          </ContentPanel>
+          <ContentPanel>
+            <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Consultant payouts</h2>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Doctor</TableHead>
+                  <TableHead>Period</TableHead>
+                  <TableHead>Gross</TableHead>
+                  <TableHead>Share</TableHead>
+                  <TableHead>TDS</TableHead>
+                  <TableHead>Net payout</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {doctorPayouts.length === 0 ? (
+                  <TableRow>
+                    <TableCell>No payouts.</TableCell>
+                  </TableRow>
+                ) : (
+                  doctorPayouts.map((row) => (
+                    <TableRow key={String(row.id)}>
+                      <TableCell>{String(row.doctorName ?? '')}</TableCell>
+                      <TableCell>{String(row.period ?? '—')}</TableCell>
+                      <TableCell>{formatInr(Number(row.grossAmountInr ?? 0))}</TableCell>
+                      <TableCell>{String(row.sharePct ?? '')}%</TableCell>
+                      <TableCell>{formatInr(Number(row.tdsAmountInr ?? 0))}</TableCell>
+                      <TableCell>{formatInr(Number(row.netPayoutInr ?? 0))}</TableCell>
+                      <TableCell>
+                        <Badge variant="neutral">{String(row.status ?? '')}</Badge>
+                      </TableCell>
+                      <TableCell>
+                        <Can anyOf={['billing:manage:payout', 'billing:approve:creditnote']}>
+                          {row.status === 'DRAFT' ? (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={async () => {
+                                const res = await postAction(`/billing/doctor-payouts/${String(row.id)}/approve`, {}, 'Payout approved');
+                                if (res) await loadPayouts();
+                              }}
+                            >
+                              Approve payout
+                            </Button>
+                          ) : null}
+                          {row.status === 'APPROVED' ? (
+                            <Button
+                              size="sm"
+                              onClick={async () => {
+                                const res = await postAction(`/billing/doctor-payouts/${String(row.id)}/pay`, {}, 'Payout marked paid');
+                                if (res) await loadPayouts();
+                              }}
+                            >
+                              Mark payout paid
+                            </Button>
+                          ) : null}
+                        </Can>
+                      </TableCell>
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
+            </Table>
+            <Can anyOf={['billing:manage:payout', 'billing:approve:creditnote']}>
+              <Stack direction="row" gap={8} align="flex-end" wrap style={{ marginTop: 12 }}>
+                <div style={{ width: 250 }}>
+                  <Input label="Payout doctor id" value={doctorPayoutForm.doctorId} onChange={(e) => setDoctorPayoutForm({ ...doctorPayoutForm, doctorId: e.target.value })} />
+                </div>
+                <div style={{ width: 170 }}>
+                  <Input label="Payout doctor name" value={doctorPayoutForm.doctorName} onChange={(e) => setDoctorPayoutForm({ ...doctorPayoutForm, doctorName: e.target.value })} />
+                </div>
+                <div style={{ width: 120 }}>
+                  <Input label="Payout period" value={doctorPayoutForm.period} placeholder="2026-12" onChange={(e) => setDoctorPayoutForm({ ...doctorPayoutForm, period: e.target.value })} />
+                </div>
+                <div style={{ width: 150 }}>
+                  <Input label="Payout gross (₹)" type="number" min={0} value={doctorPayoutForm.grossAmountInr} onChange={(e) => setDoctorPayoutForm({ ...doctorPayoutForm, grossAmountInr: e.target.value })} />
+                </div>
+                <div style={{ width: 130 }}>
+                  <Input label="Payout share %" type="number" value={doctorPayoutForm.sharePct} onChange={(e) => setDoctorPayoutForm({ ...doctorPayoutForm, sharePct: e.target.value })} />
+                </div>
+                <div style={{ width: 130 }}>
+                  <Input label="Payout TDS %" type="number" value={doctorPayoutForm.tdsPct} onChange={(e) => setDoctorPayoutForm({ ...doctorPayoutForm, tdsPct: e.target.value })} />
+                </div>
+                <Button
+                  disabled={!doctorPayoutForm.doctorId.trim() || !(Number(doctorPayoutForm.grossAmountInr) >= 0) || doctorPayoutForm.grossAmountInr === ''}
+                  onClick={() => void createDoctorPayout()}
+                >
+                  Create doctor payout
+                </Button>
+              </Stack>
+            </Can>
+          </ContentPanel>
+        </Stack>
+      ) : null}
+
+      {tab === 'Compliance' ? (
+        <Stack gap={12}>
+          <ContentPanel>
+            <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>GST / HSN / SAC compliance</h2>
+            <Stack direction="row" gap={8} align="flex-end" wrap>
+              <div style={{ width: 260 }}>
+                <Input label="Search HSN/SAC" value={hsnQuery} onChange={(e) => setHsnQuery(e.target.value)} />
+              </div>
+              <Button variant="outline" onClick={() => void loadCompliance()}>
+                Search HSN/SAC
+              </Button>
+              <div style={{ width: 150 }}>
+                <Input label="Validate HSN/SAC code" value={hsnValidateForm.code} onChange={(e) => setHsnValidateForm({ ...hsnValidateForm, code: e.target.value })} />
+              </div>
+              <div style={{ width: 190 }}>
+                <Select label="Validate tax category" value={hsnValidateForm.taxCategory} onChange={(e) => setHsnValidateForm({ ...hsnValidateForm, taxCategory: e.target.value })}>
+                  <option value="EXEMPT_SERVICE">Exempt service</option>
+                  <option value="GOODS_GST_5">Goods GST 5%</option>
+                  <option value="GOODS_GST_12">Goods GST 12%</option>
+                </Select>
+              </div>
+              <Button variant="outline" onClick={() => void validateHsn()}>
+                Validate HSN/SAC
+              </Button>
+            </Stack>
+            {hsnValidation ? (
+              <div style={{ marginTop: 8 }}>
+                <StatusIndicator
+                  tone={hsnValidation.valid ? 'success' : 'critical'}
+                  label={`${String(hsnValidation.code ?? '')}: ${hsnValidation.valid ? 'Valid' : `Invalid (${String(hsnValidation.reason ?? '')})`} — ${String(hsnValidation.description ?? '')}`}
+                />
+              </div>
+            ) : null}
+            <div style={{ marginTop: 10 }}>
+              <DataTable rows={hsnCodes} empty="No HSN/SAC codes." />
+            </div>
+          </ContentPanel>
+          <ContentPanel>
+            <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>E-way bills</h2>
+            <DataTable rows={ewayBills} empty="No e-way bills." />
+            <Can anyOf={['billing:manage:compliance', 'billing:write:invoice']}>
+              <Stack direction="row" gap={8} align="flex-end" wrap style={{ marginTop: 12 }}>
+                <div style={{ width: 300 }}>
+                  <Select label="E-way invoice" value={ewayForm.invoiceId} onChange={(e) => setEwayForm({ ...ewayForm, invoiceId: e.target.value })}>
+                    <option value="">Select invoice</option>
+                    {complianceInvoices.map((row) => (
+                      <option key={String(row.id)} value={String(row.id)}>
+                        {String(row.invoiceNumber ?? row.id)} — {formatInr(Number(row.totalInr ?? 0))}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+                <div style={{ width: 140 }}>
+                  <Input label="E-way vehicle no" value={ewayForm.vehicleNo} onChange={(e) => setEwayForm({ ...ewayForm, vehicleNo: e.target.value })} />
+                </div>
+                <div style={{ width: 170 }}>
+                  <Input label="E-way transporter" value={ewayForm.transporterName} onChange={(e) => setEwayForm({ ...ewayForm, transporterName: e.target.value })} />
+                </div>
+                <div style={{ width: 130 }}>
+                  <Input label="E-way distance km" type="number" min={1} value={ewayForm.distanceKm} onChange={(e) => setEwayForm({ ...ewayForm, distanceKm: e.target.value })} />
+                </div>
+                <div style={{ width: 140 }}>
+                  <Select label="E-way supply type" value={ewayForm.supplyType} onChange={(e) => setEwayForm({ ...ewayForm, supplyType: e.target.value })}>
+                    <option value="OUTWARD">Outward</option>
+                    <option value="INWARD">Inward</option>
+                  </Select>
+                </div>
+                <Button disabled={!ewayForm.invoiceId || !ewayForm.vehicleNo.trim()} onClick={() => void createEwayBill()}>
+                  Generate e-way bill
+                </Button>
+              </Stack>
+            </Can>
+          </ContentPanel>
+          <ContentPanel>
+            <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Refund approval matrix &amp; IRP status</h2>
+            <DataTable rows={refundMatrix} empty="No refund approval rules." />
+            <Can anyOf={['billing:approve:discount', 'billing:approve:creditnote']}>
+              <Stack direction="row" gap={8} align="flex-end" wrap style={{ marginTop: 12 }}>
+                <div style={{ width: 150 }}>
+                  <Input label="Rule min amount (₹)" type="number" min={0} value={refundMatrixForm.minAmountInr} onChange={(e) => setRefundMatrixForm({ ...refundMatrixForm, minAmountInr: e.target.value })} />
+                </div>
+                <div style={{ width: 150 }}>
+                  <Input label="Rule max amount (₹)" type="number" min={0} value={refundMatrixForm.maxAmountInr} onChange={(e) => setRefundMatrixForm({ ...refundMatrixForm, maxAmountInr: e.target.value })} />
+                </div>
+                <div style={{ width: 260 }}>
+                  <Input label="Rule permission" value={refundMatrixForm.requiredPermission} onChange={(e) => setRefundMatrixForm({ ...refundMatrixForm, requiredPermission: e.target.value })} />
+                </div>
+                <div style={{ width: 110 }}>
+                  <Input label="Rule level" type="number" min={1} value={refundMatrixForm.level} onChange={(e) => setRefundMatrixForm({ ...refundMatrixForm, level: e.target.value })} />
+                </div>
+                <Button variant="outline" disabled={refundMatrixForm.minAmountInr === '' || !refundMatrixForm.requiredPermission.trim()} onClick={() => void saveRefundMatrixRule()}>
+                  Save refund rule
+                </Button>
+              </Stack>
+            </Can>
+            {irpStatus ? (
+              <div style={{ marginTop: 10 }}>
+                <StatusIndicator
+                  tone={irpStatus.configured ? 'success' : 'information'}
+                  label={`IRP ${irpStatus.configured ? 'configured' : 'not configured'} — ${String(irpStatus.note ?? '')}`}
+                />
+              </div>
+            ) : null}
+          </ContentPanel>
+        </Stack>
+      ) : null}
+
+      {tab === 'Collections' ? (
+        <Stack gap={12}>
+          <ContentPanel>
+            <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Cashier shift close</h2>
+            <DataTable rows={cashups} empty="No cashier shifts." />
+            <Can anyOf="billing:collect:payment">
+              <Stack direction="row" gap={8} align="flex-end" wrap style={{ marginTop: 12 }}>
+                <div style={{ width: 150 }}>
+                  <Input label="Opening float (₹)" type="number" min={0} value={cashupOpenForm.openingFloatInr} onChange={(e) => setCashupOpenForm({ openingFloatInr: e.target.value })} />
+                </div>
+                <Button variant="outline" onClick={() => void openCashup()}>
+                  Open cashier shift
+                </Button>
+                <div style={{ width: 260 }}>
+                  <Select label="Close shift" value={cashupCloseForm.cashupId} onChange={(e) => setCashupCloseForm({ ...cashupCloseForm, cashupId: e.target.value })}>
+                    <option value="">Select open shift</option>
+                    {cashups
+                      .filter((row) => row.status === 'OPEN')
+                      .map((row) => (
+                        <option key={String(row.id)} value={String(row.id)}>
+                          {String(row.id)} — float {formatInr(Number(row.openingFloatInr ?? 0))}
+                        </option>
+                      ))}
+                  </Select>
+                </div>
+                <div style={{ width: 150 }}>
+                  <Input label="Counted cash (₹)" type="number" min={0} value={cashupCloseForm.countedCashInr} onChange={(e) => setCashupCloseForm({ ...cashupCloseForm, countedCashInr: e.target.value })} />
+                </div>
+                <div style={{ width: 200 }}>
+                  <Input label="Shift close note" value={cashupCloseForm.note} onChange={(e) => setCashupCloseForm({ ...cashupCloseForm, note: e.target.value })} />
+                </div>
+                <Button disabled={!cashupCloseForm.cashupId || cashupCloseForm.countedCashInr === ''} onClick={() => void closeCashup()}>
+                  Close cashier shift
+                </Button>
+              </Stack>
+            </Can>
+          </ContentPanel>
+          <ContentPanel>
+            <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Payment reconciliation</h2>
+            <DataTable rows={reconStatements} empty="No reconciliation statements." />
+            <Can anyOf="billing:write:invoice">
+              <Stack direction="row" gap={8} align="flex-end" wrap style={{ marginTop: 12 }}>
+                <div style={{ width: 140 }}>
+                  <Select label="Recon payment method" value={reconForm.method} onChange={(e) => setReconForm({ ...reconForm, method: e.target.value })}>
+                    {PAYMENT_METHODS.map((method) => (
+                      <option key={method} value={method}>
+                        {method.toUpperCase()}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+                <div style={{ width: 210 }}>
+                  <Input label="Recon period start" type="datetime-local" value={reconForm.periodStart} onChange={(e) => setReconForm({ ...reconForm, periodStart: e.target.value })} />
+                </div>
+                <div style={{ width: 210 }}>
+                  <Input label="Recon period end" type="datetime-local" value={reconForm.periodEnd} onChange={(e) => setReconForm({ ...reconForm, periodEnd: e.target.value })} />
+                </div>
+                <div style={{ width: 160 }}>
+                  <Input label="Statement total (₹)" type="number" min={0} value={reconForm.statementTotalInr} onChange={(e) => setReconForm({ ...reconForm, statementTotalInr: e.target.value })} />
+                </div>
+                <Button
+                  variant="outline"
+                  disabled={!reconForm.periodStart || !reconForm.periodEnd || reconForm.statementTotalInr === ''}
+                  onClick={() => void createReconStatement()}
+                >
+                  Record reconciliation
+                </Button>
+              </Stack>
+            </Can>
+            <Can anyOf={['billing:approve:creditnote', 'billing:approve:discount']}>
+              <Stack direction="row" gap={8} align="flex-end" wrap style={{ marginTop: 10 }}>
+                <div style={{ width: 280 }}>
+                  <Select label="Resolve reconciliation" value={reconResolveForm.statementId} onChange={(e) => setReconResolveForm({ ...reconResolveForm, statementId: e.target.value })}>
+                    <option value="">Select statement</option>
+                    {reconStatements.map((row) => (
+                      <option key={String(row.id)} value={String(row.id)}>
+                        {String(row.method ?? '')} — {String(row.status ?? '')} ({formatInr(Number(row.varianceInr ?? 0))})
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+                <div style={{ flex: 1, minWidth: 220 }}>
+                  <Input label="Reconciliation resolution note" value={reconResolveForm.resolutionNote} onChange={(e) => setReconResolveForm({ ...reconResolveForm, resolutionNote: e.target.value })} />
+                </div>
+                <Button variant="outline" disabled={!reconResolveForm.statementId || !reconResolveForm.resolutionNote.trim()} onClick={() => void resolveReconStatement()}>
+                  Resolve reconciliation
+                </Button>
+              </Stack>
+            </Can>
+          </ContentPanel>
+          <ContentPanel>
+            <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Cashier handover</h2>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Cash handed</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Note</TableHead>
+                  <TableHead>Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {handovers.length === 0 ? (
+                  <TableRow>
+                    <TableCell>No handovers.</TableCell>
+                  </TableRow>
+                ) : (
+                  handovers.map((row) => (
+                    <TableRow key={String(row.id)}>
+                      <TableCell>{formatInr(Number(row.cashHandedInr ?? 0))}</TableCell>
+                      <TableCell>
+                        <Badge variant="neutral">{String(row.status ?? '')}</Badge>
+                      </TableCell>
+                      <TableCell>{String(row.note ?? '—')}</TableCell>
+                      <TableCell>
+                        {row.status === 'PENDING' ? (
+                          <Can anyOf="billing:collect:payment">
+                            <Button size="sm" variant="outline" onClick={() => void acknowledgeHandover(String(row.id))}>
+                              Acknowledge handover
+                            </Button>
+                          </Can>
+                        ) : null}
+                      </TableCell>
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
+            </Table>
+            <Can anyOf="billing:collect:payment">
+              <Stack direction="row" gap={8} align="flex-end" wrap style={{ marginTop: 12 }}>
+                <div style={{ width: 260 }}>
+                  <Select label="Handover shift" value={handoverForm.cashupId} onChange={(e) => setHandoverForm({ ...handoverForm, cashupId: e.target.value })}>
+                    <option value="">No shift link</option>
+                    {cashups.map((row) => (
+                      <option key={String(row.id)} value={String(row.id)}>
+                        {String(row.id)} — {String(row.status ?? '')}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+                <div style={{ width: 260 }}>
+                  <Input label="To cashier id" value={handoverForm.toCashierId} onChange={(e) => setHandoverForm({ ...handoverForm, toCashierId: e.target.value })} />
+                </div>
+                <div style={{ width: 150 }}>
+                  <Input label="Cash handed (₹)" type="number" min={0} value={handoverForm.cashHandedInr} onChange={(e) => setHandoverForm({ ...handoverForm, cashHandedInr: e.target.value })} />
+                </div>
+                <div style={{ width: 200 }}>
+                  <Input label="Handover note" value={handoverForm.note} onChange={(e) => setHandoverForm({ ...handoverForm, note: e.target.value })} />
+                </div>
+                <Button disabled={!handoverForm.toCashierId.trim() || handoverForm.cashHandedInr === ''} onClick={() => void createHandover()}>
+                  Record handover
+                </Button>
+              </Stack>
+            </Can>
           </ContentPanel>
         </Stack>
       ) : null}
@@ -1297,6 +2454,98 @@ export default function BillingPage() {
             </Can>
 
             <div>
+              <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--sq-fg-muted)', marginBottom: 8 }}>SPLIT BILLING</div>
+              <DataTable rows={splitAllocations} empty="No split allocations." />
+              <Can anyOf="billing:write:invoice">
+                <Stack gap={8} style={{ marginTop: 8 }}>
+                  {splitForm.rows.map((row, index) => (
+                    <Stack key={index} direction="row" gap={8} align="flex-end" wrap>
+                      <div style={{ width: 150 }}>
+                        <Select
+                          label={`Split payer type ${index + 1}`}
+                          value={String(row.payerType ?? 'PATIENT')}
+                          onChange={(e) => {
+                            const rows = [...splitForm.rows];
+                            rows[index] = { ...row, payerType: e.target.value };
+                            setSplitForm({ rows });
+                          }}
+                        >
+                          <option value="PATIENT">Patient</option>
+                          <option value="INSURANCE">Insurance</option>
+                          <option value="SCHEME">Scheme</option>
+                          <option value="CORPORATE">Corporate</option>
+                          <option value="GOVERNMENT">Government</option>
+                        </Select>
+                      </div>
+                      <div style={{ width: 180 }}>
+                        <Input
+                          label={`Split payer name ${index + 1}`}
+                          value={String(row.payerName ?? '')}
+                          onChange={(e) => {
+                            const rows = [...splitForm.rows];
+                            rows[index] = { ...row, payerName: e.target.value };
+                            setSplitForm({ rows });
+                          }}
+                        />
+                      </div>
+                      <div style={{ width: 150 }}>
+                        <Input
+                          label={`Split amount ${index + 1} (₹)`}
+                          type="number"
+                          min={0}
+                          value={String(row.amountInr ?? '')}
+                          onChange={(e) => {
+                            const rows = [...splitForm.rows];
+                            rows[index] = { ...row, amountInr: e.target.value };
+                            setSplitForm({ rows });
+                          }}
+                        />
+                      </div>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={splitForm.rows.length <= 1}
+                        onClick={() => setSplitForm({ rows: splitForm.rows.filter((_, i) => i !== index) })}
+                      >
+                        Remove split line
+                      </Button>
+                    </Stack>
+                  ))}
+                  <Stack direction="row" gap={8}>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => setSplitForm({ rows: [...splitForm.rows, { payerType: 'INSURANCE', payerName: '', amountInr: '' }] })}
+                    >
+                      Add split line
+                    </Button>
+                    <Button size="sm" onClick={() => void saveSplitBilling()}>
+                      Save split billing
+                    </Button>
+                  </Stack>
+                </Stack>
+              </Can>
+            </div>
+
+            <div>
+              <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--sq-fg-muted)', marginBottom: 8 }}>FINAL BILL AUDIT</div>
+              <DataTable rows={finalAudits} empty="No final bill audits." />
+              <Can anyOf={['billing:write:invoice', 'billing:approve:creditnote']}>
+                <Stack direction="row" gap={8} align="flex-end" wrap style={{ marginTop: 8 }}>
+                  <Button variant="outline" onClick={() => void runFinalAudit()}>
+                    Run final bill audit
+                  </Button>
+                  <div style={{ width: 220 }}>
+                    <Input label="Final audit note" value={finalAuditNote} onChange={(e) => setFinalAuditNote(e.target.value)} />
+                  </div>
+                  <Button variant="outline" onClick={() => void approveFinalAudit()}>
+                    Approve final bill audit
+                  </Button>
+                </Stack>
+              </Can>
+            </div>
+
+            <div>
               <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--sq-fg-muted)', marginBottom: 8 }}>E-INVOICE (IRP SANDBOX)</div>
               <Stack direction="row" gap={8} wrap align="flex-end">
                 <Button variant="outline" loading={eInvoiceBusy} onClick={() => void generateEInvoice()}>
@@ -1315,6 +2564,9 @@ export default function BillingPage() {
                 <Can anyOf="billing:write:invoice">
                   <Button loading={eInvoiceBusy} onClick={() => void sendEInvoice()}>
                     Send to IRP (sandbox)
+                  </Button>
+                  <Button variant="outline" loading={eInvoiceBusy} onClick={() => void sendEInvoice('irp')}>
+                    Send to IRP (live hook)
                   </Button>
                 </Can>
               </Stack>

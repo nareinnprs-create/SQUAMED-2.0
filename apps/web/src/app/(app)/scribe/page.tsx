@@ -46,7 +46,21 @@ interface ScribeSession {
   signedAt: string | null
   consentId?: string | null
   recording?: boolean
+  language?: string | null
+  template?: string | null
+  extractedData?: string | null
   createdAt: string | null
+}
+
+interface ScribeExtraction {
+  bloodPressure?: string | null
+  temperatureC?: string | null
+  pulse?: string | null
+  spo2?: string | null
+  weightKg?: string | null
+  medications?: string[]
+  followUp?: string[]
+  extractedAt?: string
 }
 
 const STAGES = ['CREATED', 'TRANSCRIBING', 'TRANSCRIBED', 'SPEAKERS_RESOLVED', 'DRAFTED', 'SIGNED']
@@ -70,7 +84,7 @@ Doctor: Airways sound clear, mild wheeze on expiration noted.
 Patient: My temperature was 38 at home.
 Doctor: Prescribing an inhaler and a chest X-ray.`
 
-const emptyCreateForm = { patientName: '', chiefComplaint: '' }
+const emptyCreateForm = { patientName: '', chiefComplaint: '', template: 'SOAP', language: 'en' }
 
 function formatDateTime(value: string | null | undefined): string {
   if (!value) return '—'
@@ -80,10 +94,19 @@ function formatDateTime(value: string | null | undefined): string {
 }
 
 function formatDuration(seconds: number): string {
-  if (seconds <= 0) return '—'
+  if (seconds <= 0) return '-'
   const m = Math.floor(seconds / 60)
   const s = seconds % 60
   return `${m}:${s.toString().padStart(2, '0')}`
+}
+
+function parseExtraction(raw: string | null | undefined): ScribeExtraction | null {
+  if (!raw) return null
+  try {
+    return JSON.parse(raw) as ScribeExtraction
+  } catch {
+    return null
+  }
 }
 
 const mutedText = {
@@ -146,6 +169,7 @@ function StageStepper({ stage }: { stage: string }) {
 export default function ScribePage() {
   const { apiFetch, isReady } = useApi()
   const canCaptureConsent = usePermission('consent:manage:consent')
+  const canManageScribe = usePermission('ai:manage:agent')
   const [sessions, setSessions] = useState<ScribeSession[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -255,6 +279,8 @@ export default function ScribePage() {
           consentId,
           patientName: createForm.patientName.trim() || undefined,
           chiefComplaint: createForm.chiefComplaint.trim() || undefined,
+          template: createForm.template,
+          language: createForm.language,
         }),
       })
       setCreateOpen(false)
@@ -317,6 +343,42 @@ export default function ScribePage() {
       setError(null)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to save draft')
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  async function enhanceSession() {
+    if (!selectedId) return
+    setBusy('enhance')
+    try {
+      const result = await apiFetch<ScribeSession>(`/scribe/sessions/${selectedId}/enhance`, {
+        method: 'POST',
+        body: '{}',
+      })
+      refreshDetail(result)
+      await loadSessions(true)
+      setError(null)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to extract structured data')
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  async function changeTemplate(template: string) {
+    if (!selectedId) return
+    setBusy('template')
+    try {
+      const result = await apiFetch<ScribeSession>(`/scribe/sessions/${selectedId}/template`, {
+        method: 'POST',
+        body: JSON.stringify({ template }),
+      })
+      refreshDetail(result)
+      await loadSessions(true)
+      setError(null)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to change template')
     } finally {
       setBusy(null)
     }
@@ -541,6 +603,51 @@ export default function ScribePage() {
               </div>
 
               <div>
+                <div style={sectionLabelStyle}>Template &amp; structured extraction</div>
+                <Stack gap={8}>
+                  <Stack direction="row" gap={8} align="flex-end">
+                    <label style={{ fontSize: 12 }}>
+                      Note template
+                      <select
+                        value={detail.template ?? 'SOAP'}
+                        disabled={!canManageScribe || detail.status === 'SIGNED'}
+                        onChange={(e) => void changeTemplate(e.target.value)}
+                        style={{ display: 'block', marginTop: 4, padding: 6, borderRadius: 6 }}
+                      >
+                        <option value="SOAP">SOAP</option>
+                        <option value="REFERRAL">Referral letter</option>
+                        <option value="DISCHARGE">Discharge summary</option>
+                      </select>
+                    </label>
+                    <Button size="sm" variant="outline" loading={busy === 'enhance'} disabled={!canManageScribe} onClick={() => void enhanceSession()}>
+                      Extract vitals &amp; meds
+                    </Button>
+                    <span style={mutedText}>Language: {detail.language ?? 'en'}</span>
+                  </Stack>
+                  {(() => {
+                    const extraction = parseExtraction(detail.extractedData)
+                    if (!extraction) return <span style={mutedText}>No structured extraction yet.</span>
+                    return (
+                      <div style={{ fontSize: 13, display: 'grid', gap: 4 }}>
+                        <div>
+                          <strong>Vitals:</strong> BP {extraction.bloodPressure ?? '-'} · Temp {extraction.temperatureC ?? '-'} °C · Pulse{' '}
+                          {extraction.pulse ?? '-'} · SpO2 {extraction.spo2 ?? '-'}% · Weight {extraction.weightKg ?? '-'} kg
+                        </div>
+                        <div>
+                          <strong>Medications:</strong>{' '}
+                          {extraction.medications && extraction.medications.length > 0 ? extraction.medications.join('; ') : '-'}
+                        </div>
+                        <div>
+                          <strong>Follow-up:</strong>{' '}
+                          {extraction.followUp && extraction.followUp.length > 0 ? extraction.followUp.join('; ') : '-'}
+                        </div>
+                      </div>
+                    )
+                  })()}
+                </Stack>
+              </div>
+
+              <div>
                 <div style={sectionLabelStyle}>Clinical draft</div>
                 <Stack gap={8}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -551,7 +658,7 @@ export default function ScribePage() {
                         disabled={!canGenerate}
                         onClick={() => void runAction('generate')}
                       >
-                        Generate SOAP draft
+                        Generate draft
                       </Button>
                       <span style={mutedText}>Structured note assembled from transcript + chief complaint.</span>
                     </Stack>
@@ -653,6 +760,30 @@ export default function ScribePage() {
             placeholder="e.g. Persistent cough and wheeze for 5 days"
             onChange={(e) => setCreateForm({ ...createForm, chiefComplaint: e.target.value })}
           />
+          <label style={{ fontSize: 12 }}>
+            Note template
+            <select
+              value={createForm.template}
+              onChange={(e) => setCreateForm({ ...createForm, template: e.target.value })}
+              style={{ display: 'block', marginTop: 4, padding: 6, borderRadius: 6, width: '100%' }}
+            >
+              <option value="SOAP">SOAP</option>
+              <option value="REFERRAL">Referral letter</option>
+              <option value="DISCHARGE">Discharge summary</option>
+            </select>
+          </label>
+          <label style={{ fontSize: 12 }}>
+            Language
+            <select
+              value={createForm.language}
+              onChange={(e) => setCreateForm({ ...createForm, language: e.target.value })}
+              style={{ display: 'block', marginTop: 4, padding: 6, borderRadius: 6, width: '100%' }}
+            >
+              <option value="en">English</option>
+              <option value="hi">Hindi</option>
+              <option value="ta">Tamil</option>
+            </select>
+          </label>
         </Stack>
       </Modal>
     </div>

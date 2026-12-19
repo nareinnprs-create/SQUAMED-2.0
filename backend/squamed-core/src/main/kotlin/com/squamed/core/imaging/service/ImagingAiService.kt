@@ -46,6 +46,27 @@ data class DispatchView(
   val destinationAe: String?,
 )
 
+data class ConnectorStatusView(
+  val routeId: UUID?,
+  val listingId: UUID,
+  val listingName: String?,
+  val listingVersion: String?,
+  val listingStatus: String?,
+  val installStatus: String?,
+  val modality: String,
+  val destinationAe: String,
+  val destinationHost: String,
+  val destinationPort: Int,
+  val active: Boolean,
+  val status: String,
+  val issues: List<String>,
+  val queued: Long,
+  val sent: Long,
+  val failed: Long,
+  val lastDispatchAt: Instant?,
+  val lastFindingAt: Instant?,
+)
+
 /**
  * 08.07: the platform decides *which* installed imaging-AI connector gets *which* study, and hands
  * it over. Squamed builds no imaging models and moves no pixels: the connector performs the DICOM
@@ -68,6 +89,64 @@ class ImagingAiService(
 
   fun routes(hospitalId: UUID): List<RouteView> = routeRepository.findByHospitalIdOrderByCreatedAtDesc(hospitalId).map(::view)
 
+  /** Validation + live queue status for each configured connector route (no network probe). */
+  @Transactional(readOnly = true)
+  fun connectorStatuses(hospitalId: UUID): List<ConnectorStatusView> {
+    val routes = routeRepository.findByHospitalIdOrderByCreatedAtDesc(hospitalId)
+    val dispatches = dispatchRepository.findByHospitalIdOrderByCreatedAtDesc(hospitalId)
+    val findings = findingRepository.findByHospitalIdOrderByCreatedAtDesc(hospitalId)
+    return routes.map { route ->
+      val listing = listingRepository.findById(route.listingId).orElse(null)
+      val install = installRepository.findByListingIdAndHospitalId(route.listingId, hospitalId)
+      val issues = mutableListOf<String>()
+      if (listing == null) {
+        issues += "LISTING_NOT_FOUND"
+      } else {
+        if (listing.listingType != LISTING_TYPE) issues += "LISTING_NOT_IMAGING_AI"
+        if (listing.status != "PUBLISHED") issues += "LISTING_NOT_PUBLISHED"
+      }
+      if (install == null) {
+        issues += "LISTING_NOT_INSTALLED"
+      } else if (install.status != "ACTIVE") {
+        issues += "INSTALL_NOT_ACTIVE"
+      }
+      if (route.destinationAe.isBlank() || route.destinationAe.length > 16) issues += "AE_TITLE_INVALID"
+      if (route.destinationHost.isBlank() || route.destinationHost.any { it.isWhitespace() }) issues += "HOST_INVALID"
+      if (route.destinationPort !in 1..65535) issues += "PORT_INVALID"
+      if (!route.active) issues += "ROUTE_INACTIVE"
+      val routeDispatches = dispatches.filter { it.routeId == route.id }
+      val orderIds = routeDispatches.map { it.radOrderId }.toSet()
+      val failed = routeDispatches.count { it.status == "FAILED" }.toLong()
+      val status =
+        when {
+          !route.active -> "INACTIVE"
+          issues.isNotEmpty() -> "ERROR"
+          failed > 0 -> "WARNING"
+          else -> "READY"
+        }
+      ConnectorStatusView(
+        routeId = route.id,
+        listingId = route.listingId,
+        listingName = listing?.name,
+        listingVersion = listing?.listingVersion,
+        listingStatus = listing?.status,
+        installStatus = install?.status,
+        modality = route.modality,
+        destinationAe = route.destinationAe,
+        destinationHost = route.destinationHost,
+        destinationPort = route.destinationPort,
+        active = route.active,
+        status = status,
+        issues = issues,
+        queued = routeDispatches.count { it.status == "QUEUED" }.toLong(),
+        sent = routeDispatches.count { it.status == "SENT" }.toLong(),
+        failed = failed,
+        lastDispatchAt = routeDispatches.mapNotNull { it.createdAt }.maxOrNull(),
+        lastFindingAt = findings.firstOrNull { it.radOrderId in orderIds }?.createdAt,
+      )
+    }
+  }
+
   @Transactional
   fun configureRoute(
     hospitalId: UUID,
@@ -79,9 +158,13 @@ class ImagingAiService(
     actorId: UUID?,
   ): RouteView {
     val normalizedModality = modality.trim().uppercase()
-    val ae = destinationAe.trim()
+    val ae = destinationAe.trim().uppercase()
     val host = destinationHost.trim()
     require(normalizedModality.isNotBlank() && ae.isNotBlank() && host.isNotBlank()) { "IMAGING_AI_ROUTE_INCOMPLETE" }
+    require(normalizedModality.length <= 16) { "IMAGING_AI_ROUTE_MODALITY_INVALID" }
+    // DICOM AE titles are at most 16 characters; a longer value would be rejected by the peer.
+    require(ae.length <= 16) { "IMAGING_AI_ROUTE_AE_INVALID" }
+    require(host.none { it.isWhitespace() }) { "IMAGING_AI_ROUTE_HOST_INVALID" }
     require(destinationPort in 1..65535) { "IMAGING_AI_ROUTE_PORT_INVALID" }
     val listing = listingRepository.findById(listingId).orElseThrow { IllegalArgumentException("LISTING_NOT_FOUND") }
     require(listing.listingType == LISTING_TYPE) { "LISTING_NOT_IMAGING_AI" }

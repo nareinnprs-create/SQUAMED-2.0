@@ -564,6 +564,33 @@ class LabService(
     return rules
   }
 
+  /** Manual chain-of-custody event (hand-off, transport, storage location, etc.). */
+  @Transactional
+  fun addCustodyEvent(
+    orderId: UUID,
+    hospitalId: UUID?,
+    event: String,
+    note: String?,
+    actorId: UUID?,
+  ): LabOrderDetailView {
+    val labOrder = findOrder(orderId)
+    requireSameHospital(hospitalId, labOrder.hospitalId)
+    val normalized = event.trim().uppercase().replace(Regex("\\s+"), "_")
+    if (normalized.isEmpty() || normalized.length > 30) throw IllegalArgumentException("CUSTODY_EVENT_INVALID")
+    custody(labOrder, normalized, actorId, note?.trim()?.ifEmpty { null })
+    return getOrderDetail(orderId, hospitalId)
+  }
+
+  @Transactional(readOnly = true)
+  fun custodyTrail(
+    orderId: UUID,
+    hospitalId: UUID?,
+  ): List<SpecimenCustodyView> {
+    val labOrder = findOrder(orderId)
+    requireSameHospital(hospitalId, labOrder.hospitalId)
+    return specimenCustodyRepository.findByLabOrderIdOrderByOccurredAtAsc(orderId).map { SpecimenCustodyView.from(it) }
+  }
+
   private fun custody(
     labOrder: LabOrder,
     event: String,
@@ -652,9 +679,9 @@ class LabService(
         else -> return null
       }
     return labReferenceRangeRepository
-      .findByHospitalIdAndTestCodeAndIsActiveTrue(hospitalId, testCode)
+      .findForHospitalAndTestCode(hospitalId, testCode)
       .filter { age >= it.ageMinYears && age <= it.ageMaxYears && (it.sex == sex || it.sex == "ANY") }
-      .minWithOrNull(compareBy({ it.sex != sex }, { it.ageMaxYears - it.ageMinYears }))
+      .minWithOrNull(compareBy({ it.sex != sex }, { it.hospitalId == null }, { it.ageMaxYears - it.ageMinYears }))
   }
 
   /**

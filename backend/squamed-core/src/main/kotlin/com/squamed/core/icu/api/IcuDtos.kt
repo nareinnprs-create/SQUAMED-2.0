@@ -310,3 +310,113 @@ data class SeverityScoreView(
       )
   }
 }
+
+// M5 APACHE II + severity trend + code team logs.
+data class ApacheScoreRequestDto(
+  val patientId: UUID,
+  val hospitalId: UUID? = null,
+  val admissionId: UUID? = null,
+  val ageYears: Int? = null,
+  val temperature: Double? = null,
+  val meanArterialPressure: Double? = null,
+  val heartRate: Int? = null,
+  val respiratoryRate: Int? = null,
+  val fio2: Double? = null,
+  val pao2: Double? = null,
+  val ph: Double? = null,
+  val sodium: Double? = null,
+  val potassium: Double? = null,
+  val creatinine: Double? = null,
+  val hematocrit: Double? = null,
+  val wbc: Double? = null,
+  val gcs: Int? = null,
+  val chronicHealthPoints: Int? = null,
+)
+
+data class ApacheScoreView(
+  val id: UUID?,
+  val patientId: UUID,
+  val admissionId: UUID?,
+  val ageYears: Int?,
+  val acutePhysiologyScore: Int,
+  val agePoints: Int,
+  val chronicPoints: Int,
+  val total: Int,
+  val riskOfDeathPercent: Double?,
+  val recordedAt: Instant?,
+) {
+  companion object {
+    fun from(e: com.squamed.core.icu.domain.IcuApacheScore) =
+      ApacheScoreView(
+        e.id,
+        e.patientId,
+        e.admissionId,
+        e.ageYears,
+        e.acutePhysiologyScore,
+        e.agePoints,
+        e.chronicPoints,
+        e.total,
+        e.riskOfDeathPercent,
+        e.recordedAt,
+      )
+  }
+}
+
+data class SeverityTrendView(
+  val patientId: UUID,
+  val sofa: List<SeverityScoreView>,
+  val apache: List<ApacheScoreView>,
+)
+
+data class CodeTeamEventCreateDto(
+  val hospitalId: UUID? = null,
+  val patientId: UUID? = null,
+  val admissionId: UUID? = null,
+  val eventType: String,
+  val location: String? = null,
+  val calledAt: Instant? = null,
+  val respondedAt: Instant? = null,
+  val teamLead: String? = null,
+  val notes: String? = null,
+)
+
+data class CodeTeamEventResolveDto(
+  val outcome: String? = null,
+  val notes: String? = null,
+  val respondedAt: Instant? = null,
+)
+
+data class CodeTeamEventView(
+  val id: UUID?,
+  val hospitalId: UUID?,
+  val patientId: UUID?,
+  val admissionId: UUID?,
+  val eventType: String,
+  val location: String?,
+  val calledAt: Instant?,
+  val respondedAt: Instant?,
+  val teamLead: String?,
+  val outcome: String?,
+  val notes: String?,
+  val status: String,
+  val recordedBy: UUID?,
+) {
+  companion object {
+    fun from(e: com.squamed.core.icu.domain.IcuCodeTeamEvent) =
+      CodeTeamEventView(
+        e.id,
+        e.hospitalId,
+        e.patientId,
+        e.admissionId,
+        e.eventType,
+        e.location,
+        e.calledAt,
+        e.respondedAt,
+        e.teamLead,
+        e.outcome,
+        e.notes,
+        e.status,
+        e.recordedBy,
+      )
+  }
+}

@@ -1,12 +1,24 @@
 package com.squamed.core.nursing.service
 
+import com.squamed.core.common.tenant.requireSameHospital
 import com.squamed.core.encounter.repository.PrescriptionRepository
 import com.squamed.core.events.DomainEvent
 import com.squamed.core.events.DomainEventPublisher
 import com.squamed.core.masterdata.repository.DrugRepository
 import com.squamed.core.nursing.api.AssessmentTemplateDto
+import com.squamed.core.nursing.api.BcmaAdministerDto
+import com.squamed.core.nursing.api.BcmaAdministerResultView
+import com.squamed.core.nursing.api.BcmaVerifyDto
+import com.squamed.core.nursing.api.BcmaVerifyView
 import com.squamed.core.nursing.api.CarePlanApplyDto
 import com.squamed.core.nursing.api.CarePlanTemplateDto
+import com.squamed.core.nursing.api.DeteriorationBundleCreateDto
+import com.squamed.core.nursing.api.DeteriorationBundleStatusDto
+import com.squamed.core.nursing.api.DeteriorationBundleView
+import com.squamed.core.nursing.api.EarlyWarningCreateDto
+import com.squamed.core.nursing.api.EarlyWarningScoreView
+import com.squamed.core.nursing.api.InfusionPumpCreateDto
+import com.squamed.core.nursing.api.InfusionPumpRecordView
 import com.squamed.core.nursing.api.MarAdministerDto
 import com.squamed.core.nursing.api.MarCreateDto
 import com.squamed.core.nursing.api.MarOmitDto
@@ -22,6 +34,7 @@ import com.squamed.core.nursing.api.NursingHandoverCreateDto
 import com.squamed.core.nursing.api.NursingHandoverView
 import com.squamed.core.nursing.api.NursingNoteCreateDto
 import com.squamed.core.nursing.api.NursingNoteView
+import com.squamed.core.nursing.api.PatientWorkloadView
 import com.squamed.core.nursing.api.RiskAssessmentCreateDto
 import com.squamed.core.nursing.api.RiskAssessmentView
 import com.squamed.core.nursing.api.RiskScaleDto
@@ -29,6 +42,9 @@ import com.squamed.core.nursing.api.VitalsCreateDto
 import com.squamed.core.nursing.api.VitalsView
 import com.squamed.core.nursing.domain.AssessmentTemplate
 import com.squamed.core.nursing.domain.CarePlanTemplate
+import com.squamed.core.nursing.domain.DeteriorationBundle
+import com.squamed.core.nursing.domain.EarlyWarningScore
+import com.squamed.core.nursing.domain.InfusionPumpRecord
 import com.squamed.core.nursing.domain.MedicationAdministrationRecord
 import com.squamed.core.nursing.domain.NursingAssessment
 import com.squamed.core.nursing.domain.NursingCarePlan
@@ -39,6 +55,9 @@ import com.squamed.core.nursing.domain.RiskScale
 import com.squamed.core.nursing.domain.VitalsEntry
 import com.squamed.core.nursing.repository.AssessmentTemplateRepository
 import com.squamed.core.nursing.repository.CarePlanTemplateRepository
+import com.squamed.core.nursing.repository.DeteriorationBundleRepository
+import com.squamed.core.nursing.repository.EarlyWarningScoreRepository
+import com.squamed.core.nursing.repository.InfusionPumpRecordRepository
 import com.squamed.core.nursing.repository.MedicationAdministrationRecordRepository
 import com.squamed.core.nursing.repository.NursingAssessmentRepository
 import com.squamed.core.nursing.repository.NursingCarePlanRepository
@@ -72,6 +91,10 @@ class NursingService(
   private val patientRecordLookup: com.squamed.core.patient.repository.PatientRecordRepository,
   private val taskService: TaskService,
   private val eventPublisher: DomainEventPublisher,
+  private val infusionPumpRecordRepository: InfusionPumpRecordRepository,
+  private val earlyWarningScoreRepository: EarlyWarningScoreRepository,
+  private val deteriorationBundleRepository: DeteriorationBundleRepository,
+  private val admissionRepository: com.squamed.core.ipd.repository.AdmissionRepository,
 ) {
   @Transactional
   fun createAssessment(
@@ -699,6 +722,537 @@ class NursingService(
         payload = mapOf("patientId" to plan.patientId, "status" to plan.status, "change" to change),
       ),
     )
+  }
+
+  // -- M3 BCMA five-rights verification + smart pump hook --
+
+  @Transactional(readOnly = true)
+  fun bcmaVerify(
+    marId: UUID,
+    dto: BcmaVerifyDto,
+  ): BcmaVerifyView {
+    val mar = marRepository.findById(marId).orElseThrow { IllegalArgumentException("NURSING_MAR_NOT_FOUND") }
+    val patient = patientRecordLookup.findById(mar.patientId).orElse(null)
+    val expectedPatient = patient?.mrn ?: patient?.id?.toString()
+    val patientInput = (dto.patientBarcode ?: dto.patientQr)?.trim()
+    val rightPatient = matchesScan(patientInput, expectedPatient)
+    val drugInput = (dto.drugBarcode ?: dto.drugQr)?.trim()
+    val rightDrug =
+      matchesScan(drugInput, mar.drugCode) || matchesScan(drugInput, mar.medicationName)
+    val rightDose =
+      if (mar.dose.isNullOrBlank()) {
+        true
+      } else {
+        normalizeToken(dto.dose) == normalizeToken(mar.dose)
+      }
+    val rightRoute =
+      if (mar.route.isNullOrBlank()) {
+        true
+      } else {
+        normalizeToken(dto.route) == normalizeToken(mar.route)
+      }
+    val rightTime = dto.rightTime ?: (kotlin.math.abs(Duration.between(mar.scheduledAt, Instant.now()).toMinutes()) <= 240)
+    val messages = mutableListOf<String>()
+    if (!rightPatient) messages += "RIGHT_PATIENT_FAILED"
+    if (!rightDrug) messages += "RIGHT_DRUG_FAILED"
+    if (!rightDose) messages += "RIGHT_DOSE_FAILED"
+    if (!rightRoute) messages += "RIGHT_ROUTE_FAILED"
+    if (!rightTime) messages += "RIGHT_TIME_FAILED"
+    return BcmaVerifyView(
+      marId = mar.id,
+      rightPatient = rightPatient,
+      rightDrug = rightDrug,
+      rightDose = rightDose,
+      rightRoute = rightRoute,
+      rightTime = rightTime,
+      allRightsVerified = rightPatient && rightDrug && rightDose && rightRoute && rightTime,
+      messages = messages,
+      expectedPatientBarcode = expectedPatient,
+      expectedDrugCode = mar.drugCode,
+    )
+  }
+
+  @Transactional
+  fun administerBcma(
+    id: UUID,
+    dto: BcmaAdministerDto,
+    actorId: UUID,
+  ): BcmaAdministerResultView {
+    val mar = marRepository.findById(id).orElseThrow { IllegalArgumentException("NURSING_MAR_NOT_FOUND") }
+    if (mar.status != "scheduled") throw IllegalArgumentException("MAR_NOT_SCHEDULED")
+    val rights =
+      bcmaVerify(
+        id,
+        BcmaVerifyDto(
+          patientBarcode = dto.patientBarcode,
+          patientQr = dto.patientQr,
+          drugBarcode = dto.drugBarcode,
+          drugQr = dto.drugQr,
+          dose = dto.dose,
+          route = dto.route,
+          rightTime = dto.rightTime,
+        ),
+      )
+    if (!rights.allRightsVerified) throw IllegalStateException("BCMA_FIVE_RIGHTS_FAILED:${rights.messages.joinToString(",")}")
+    val prnReason = dto.prnReason?.trim()
+    if (mar.isPrn && prnReason.isNullOrEmpty()) throw IllegalArgumentException("MAR_PRN_REASON_REQUIRED")
+    if (mar.highAlert) {
+      val checker = dto.secondCheckerId ?: throw IllegalArgumentException("HIGH_ALERT_SECOND_CHECK_REQUIRED")
+      if (checker == actorId) throw IllegalArgumentException("HIGH_ALERT_SECOND_CHECK_REQUIRED")
+    }
+    val now = Instant.now()
+    mar.status = "administered"
+    mar.administeredAt = now
+    mar.administeredBy = actorId
+    mar.omittedReason = null
+    mar.omissionCode = null
+    mar.secondCheckerId = dto.secondCheckerId
+    mar.barcodeVerified = true
+    mar.prnReason = prnReason
+    mar.updatedBy = actorId
+    marRepository.save(mar)
+    publishMar(mar, "nursing.dose_administered", mapOf("patientId" to mar.patientId, "medicationName" to mar.medicationName, "bcma" to true))
+    val pump =
+      dto.pumpDeviceId?.trim()?.takeIf { it.isNotEmpty() }?.let { deviceId ->
+        infusionPumpRecordRepository.save(
+          InfusionPumpRecord(
+            hospitalId = mar.hospitalId,
+            patientId = mar.patientId,
+            admissionId = mar.admissionId,
+            marId = mar.id,
+            deviceId = deviceId,
+            drugName = mar.medicationName,
+            dose = mar.dose,
+            rateMlPerHour = dto.pumpRateMlPerHour,
+            volumeMl = dto.pumpVolumeMl,
+            route = dto.pumpRoute?.trim()?.takeIf { it.isNotEmpty() } ?: mar.route,
+            recordedBy = actorId,
+          ).also { it.createdBy = actorId },
+        )
+      }
+    return BcmaAdministerResultView(MarView.from(mar), rights, pump?.let { InfusionPumpRecordView.from(it) })
+  }
+
+  private fun matchesScan(
+    input: String?,
+    expected: String?,
+  ): Boolean {
+    if (input.isNullOrBlank() || expected.isNullOrBlank()) return false
+    val raw = input.trim()
+    if (raw.equals(expected.trim(), ignoreCase = true)) return true
+    val tokens = raw.split(Regex("[:|/,;\\s]+")).filter { it.isNotBlank() }
+    return tokens.any { it.equals(expected.trim(), ignoreCase = true) }
+  }
+
+  private fun normalizeToken(value: String?): String = value?.trim()?.lowercase()?.replace(Regex("\\s+"), "") ?: ""
+
+  @Transactional
+  fun createInfusionPumpRecord(
+    dto: InfusionPumpCreateDto,
+    actorId: UUID,
+  ): InfusionPumpRecordView {
+    val hospitalId = dto.hospitalId ?: throw IllegalArgumentException("NURSING_HOSPITAL_REQUIRED")
+    if (dto.deviceId.isBlank() || dto.drugName.isBlank()) throw IllegalArgumentException("PUMP_RECORD_FIELDS_REQUIRED")
+    val row =
+      infusionPumpRecordRepository.save(
+        InfusionPumpRecord(
+          hospitalId = hospitalId,
+          patientId = dto.patientId,
+          admissionId = dto.admissionId,
+          marId = dto.marId,
+          deviceId = dto.deviceId.trim(),
+          drugName = dto.drugName.trim(),
+          dose = dto.dose,
+          rateMlPerHour = dto.rateMlPerHour,
+          volumeMl = dto.volumeMl,
+          route = dto.route,
+          recordedBy = actorId,
+        ).also { it.createdBy = actorId },
+      )
+    return InfusionPumpRecordView.from(row)
+  }
+
+  @Transactional(readOnly = true)
+  fun listInfusionPumpRecords(
+    patientId: UUID?,
+    hospitalId: UUID?,
+  ): List<InfusionPumpRecordView> {
+    val rows =
+      if (patientId != null) {
+        infusionPumpRecordRepository.findByPatientIdOrderByStartedAtDesc(patientId, hospitalId)
+      } else {
+        infusionPumpRecordRepository.findAllByHospital(hospitalId)
+      }
+    return rows.map { InfusionPumpRecordView.from(it) }
+  }
+
+  @Transactional
+  fun stopInfusionPumpRecord(
+    id: UUID,
+    hospitalId: UUID?,
+    actorId: UUID,
+  ): InfusionPumpRecordView {
+    val row = infusionPumpRecordRepository.findById(id).orElseThrow { IllegalArgumentException("PUMP_RECORD_NOT_FOUND") }
+    requireSameHospital(hospitalId, row.hospitalId)
+    if (row.status == "running") {
+      row.status = "stopped"
+      row.stoppedAt = Instant.now()
+      row.updatedBy = actorId
+      infusionPumpRecordRepository.save(row)
+    }
+    return InfusionPumpRecordView.from(row)
+  }
+
+  // -- M4 NEWS/MEWS + deterioration bundle + workload --
+
+  @Transactional
+  fun recordEarlyWarning(
+    dto: EarlyWarningCreateDto,
+    actorId: UUID,
+  ): EarlyWarningScoreView {
+    val hospitalId = dto.hospitalId ?: throw IllegalArgumentException("NURSING_HOSPITAL_REQUIRED")
+    val latest = vitalsRepository.findByPatientIdOrderByRecordedAtDesc(dto.patientId, hospitalId).firstOrNull()
+    val rr = dto.respiratoryRate ?: latest?.respiratoryRate
+    val spo2 = dto.oxygenSaturation ?: latest?.oxygenSaturation
+    val systolic = dto.systolic ?: latest?.systolic
+    val hr = dto.heartRate ?: latest?.heartRate
+    val temp = dto.temperature ?: latest?.temperature
+    val gcs = dto.gcs ?: latest?.gcs
+    val consciousness = dto.consciousness
+    val supplemental = dto.supplementalOxygen ?: false
+    val type = (dto.scoreType ?: "NEWS2").trim().uppercase()
+    if (type !in setOf("NEWS2", "NEWS", "MEWS")) throw IllegalArgumentException("EWS_SCORE_TYPE_INVALID")
+    val score =
+      if (type == "MEWS") {
+        mewsScore(rr, systolic, hr, temp, consciousness, gcs)
+      } else {
+        news2Score(rr, spo2, supplemental, systolic, hr, temp, consciousness, gcs)
+      }
+    val riskLevel =
+      when {
+        score >= 7 || (type != "MEWS" && score >= 5) -> "high"
+        score >= 3 -> "medium"
+        else -> "low"
+      }
+    val escalation =
+      when (riskLevel) {
+        "high" -> "Immediate senior clinician review / rapid response; activate deterioration or sepsis bundle"
+        "medium" -> "Increase monitoring frequency and inform the treating doctor"
+        else -> "Continue routine monitoring"
+      }
+    val row =
+      earlyWarningScoreRepository.save(
+        EarlyWarningScore(
+          hospitalId = hospitalId,
+          patientId = dto.patientId,
+          admissionId = dto.admissionId,
+          scoreType = if (type == "MEWS") "MEWS" else "NEWS2",
+          respiratoryRate = rr,
+          oxygenSaturation = spo2,
+          supplementalOxygen = supplemental,
+          systolic = systolic,
+          heartRate = hr,
+          temperature = temp,
+          consciousness = consciousness,
+          gcs = gcs,
+          score = score,
+          riskLevel = riskLevel,
+          escalation = escalation,
+          bundleTriggered = riskLevel == "high",
+          recordedBy = actorId,
+        ).also { it.createdBy = actorId },
+      )
+    return EarlyWarningScoreView.from(row)
+  }
+
+  private fun news2Score(
+    rr: Int?,
+    spo2: Int?,
+    supplementalOxygen: Boolean,
+    systolic: Int?,
+    hr: Int?,
+    temp: Double?,
+    consciousness: String?,
+    gcs: Int?,
+  ): Int {
+    var total = 0
+    rr?.let {
+      total +=
+        when {
+          it <= 8 -> 3
+          it <= 11 -> 1
+          it <= 20 -> 0
+          it <= 24 -> 2
+          else -> 3
+        }
+    }
+    spo2?.let {
+      total +=
+        when {
+          it <= 91 -> 3
+          it <= 93 -> 2
+          it <= 95 -> 1
+          else -> 0
+        }
+    }
+    if (supplementalOxygen) total += 2
+    systolic?.let {
+      total +=
+        when {
+          it <= 90 -> 3
+          it <= 100 -> 2
+          it <= 110 -> 1
+          it <= 219 -> 0
+          else -> 3
+        }
+    }
+    hr?.let {
+      total +=
+        when {
+          it <= 40 -> 3
+          it <= 50 -> 1
+          it <= 90 -> 0
+          it <= 110 -> 1
+          it <= 130 -> 2
+          else -> 3
+        }
+    }
+    temp?.let {
+      total +=
+        when {
+          it <= 35.0 -> 3
+          it <= 36.0 -> 1
+          it <= 38.0 -> 0
+          it <= 39.0 -> 1
+          else -> 2
+        }
+    }
+    total += consciousnessScore(consciousness, gcs)
+    return total
+  }
+
+  private fun mewsScore(
+    rr: Int?,
+    systolic: Int?,
+    hr: Int?,
+    temp: Double?,
+    consciousness: String?,
+    gcs: Int?,
+  ): Int {
+    var total = 0
+    rr?.let {
+      total +=
+        when {
+          it < 10 -> 2
+          it <= 14 -> 0
+          it <= 20 -> 1
+          it <= 29 -> 2
+          else -> 3
+        }
+    }
+    hr?.let {
+      total +=
+        when {
+          it < 40 -> 2
+          it <= 50 -> 1
+          it <= 100 -> 0
+          it <= 110 -> 1
+          it <= 129 -> 2
+          else -> 3
+        }
+    }
+    systolic?.let {
+      total +=
+        when {
+          it < 70 -> 3
+          it <= 80 -> 2
+          it <= 100 -> 1
+          it <= 199 -> 0
+          else -> 2
+        }
+    }
+    temp?.let {
+      total +=
+        when {
+          it < 35.0 -> 2
+          it <= 38.4 -> 0
+          else -> 2
+        }
+    }
+    val avpu =
+      when (consciousness?.trim()?.lowercase()) {
+        "voice", "v" -> 2
+        "pain", "p", "unresponsive", "u" -> 3
+        "confused", "new confusion" -> 1
+        else -> if (gcs != null && gcs < 15) 3 else 0
+      }
+    total += avpu
+    return total
+  }
+
+  private fun consciousnessScore(
+    consciousness: String?,
+    gcs: Int?,
+  ): Int {
+    if (gcs != null && gcs < 15) return 3
+    return when (consciousness?.trim()?.lowercase()) {
+      "alert", "a", null, "" -> 0
+      "confused", "new confusion", "c" -> 3
+      "voice", "v", "pain", "p", "unresponsive", "u" -> 3
+      else -> 0
+    }
+  }
+
+  @Transactional(readOnly = true)
+  fun listEarlyWarnings(
+    patientId: UUID?,
+    hospitalId: UUID?,
+  ): List<EarlyWarningScoreView> {
+    val rows =
+      if (patientId != null) {
+        earlyWarningScoreRepository.findByPatientIdOrderByRecordedAtDesc(patientId, hospitalId)
+      } else {
+        earlyWarningScoreRepository.findAllByHospital(hospitalId)
+      }
+    return rows.map { EarlyWarningScoreView.from(it) }
+  }
+
+  @Transactional
+  fun createDeteriorationBundle(
+    dto: DeteriorationBundleCreateDto,
+    actorId: UUID,
+  ): DeteriorationBundleView {
+    val hospitalId = dto.hospitalId ?: throw IllegalArgumentException("NURSING_HOSPITAL_REQUIRED")
+    val trigger = (dto.triggerType ?: "sepsis").trim().lowercase()
+    if (trigger !in setOf("sepsis", "deterioration", "rapid_response", "code_blue")) {
+      throw IllegalArgumentException("BUNDLE_TRIGGER_TYPE_INVALID")
+    }
+    val checklist =
+      dto.checklist.filter { it.isNotBlank() }.ifEmpty {
+        if (trigger == "sepsis") {
+          listOf(
+            "Measure serum lactate",
+            "Blood cultures before antibiotics",
+            "Administer IV broad-spectrum antibiotics",
+            "IV fluid resuscitation",
+            "Monitor urine output",
+            "Repeat lactate and reassess",
+          )
+        } else {
+          listOf(
+            "Airway and breathing assessment",
+            "Oxygen therapy to target saturation",
+            "IV access and fluid assessment",
+            "Notify treating doctor / rapid response",
+            "Continuous monitoring",
+            "Reassess and document response",
+          )
+        }
+      }
+    val row =
+      deteriorationBundleRepository.save(
+        DeteriorationBundle(
+          hospitalId = hospitalId,
+          patientId = dto.patientId,
+          admissionId = dto.admissionId,
+          triggerType = trigger,
+          checklistJson = OBJECT_MAPPER.writeValueAsString(checklist),
+          notes = dto.notes,
+          recordedBy = actorId,
+        ).also { it.createdBy = actorId },
+      )
+    return DeteriorationBundleView.from(row)
+  }
+
+  @Transactional(readOnly = true)
+  fun listDeteriorationBundles(
+    patientId: UUID?,
+    hospitalId: UUID?,
+  ): List<DeteriorationBundleView> {
+    val rows =
+      if (patientId != null) {
+        deteriorationBundleRepository.findByPatientIdOrderByOpenedAtDesc(patientId, hospitalId)
+      } else {
+        deteriorationBundleRepository.findAllByHospital(hospitalId)
+      }
+    return rows.map { DeteriorationBundleView.from(it) }
+  }
+
+  @Transactional
+  fun updateDeteriorationBundle(
+    id: UUID,
+    dto: DeteriorationBundleStatusDto,
+    hospitalId: UUID?,
+    actorId: UUID,
+  ): DeteriorationBundleView {
+    val row = deteriorationBundleRepository.findById(id).orElseThrow { IllegalArgumentException("BUNDLE_NOT_FOUND") }
+    requireSameHospital(hospitalId, row.hospitalId)
+    val status = dto.status.trim().lowercase()
+    if (status !in setOf("open", "in_progress", "completed", "cancelled")) throw IllegalArgumentException("BUNDLE_STATUS_INVALID")
+    row.status = status
+    row.closedAt = if (status == "completed" || status == "cancelled") Instant.now() else null
+    dto.checklist?.let { row.checklistJson = OBJECT_MAPPER.writeValueAsString(it) }
+    dto.notes?.let { row.notes = it }
+    row.updatedBy = actorId
+    deteriorationBundleRepository.save(row)
+    return DeteriorationBundleView.from(row)
+  }
+
+  @Transactional(readOnly = true)
+  fun workload(
+    wardId: UUID?,
+    hospitalId: UUID?,
+  ): List<PatientWorkloadView> {
+    val admissions =
+      if (wardId != null) {
+        admissionRepository.findByWardId(wardId, hospitalId).filter { it.status == "admitted" }
+      } else {
+        admissionRepository.findByStatus("admitted", hospitalId)
+      }
+    val scoped = admissions.map { it.patientId to it.id }
+    val fallback =
+      if (scoped.isNotEmpty()) {
+        scoped
+      } else {
+        (
+          marRepository.findAllByHospital(hospitalId).map { it.patientId } +
+            carePlanRepository.findAllByHospital(hospitalId).map { it.patientId } +
+            earlyWarningScoreRepository.findAllByHospital(hospitalId).map { it.patientId }
+        ).distinct().map { it to null }
+      }
+    return fallback
+      .map { (patientId, admissionId) ->
+        val meds = marRepository.findByPatientIdOrderByScheduledAtDesc(patientId, hospitalId).filter { it.status == "scheduled" }
+        val plans = carePlanRepository.findByPatientIdOrderByCreatedAtDesc(patientId, hospitalId).filter { it.status in setOf("active", "in_progress") }
+        val latestEws = earlyWarningScoreRepository.findByPatientIdOrderByRecordedAtDesc(patientId, hospitalId).firstOrNull()
+        val score =
+          meds.size + meds.count { it.highAlert } + plans.size * 2 +
+            when {
+              latestEws == null -> 0
+              latestEws.score >= 7 -> 4
+              latestEws.score >= 5 -> 2
+              latestEws.score >= 3 -> 1
+              else -> 0
+            }
+        PatientWorkloadView(
+          patientId = patientId,
+          admissionId = admissionId,
+          scheduledMeds = meds.size,
+          highAlertScheduled = meds.count { it.highAlert },
+          activeCarePlans = plans.size,
+          latestNewsScore = latestEws?.score,
+          riskLevel = latestEws?.riskLevel,
+          acuityLevel =
+            if (score >= 6) {
+              "high"
+            } else if (score >= 3) {
+              "medium"
+            } else {
+              "low"
+            },
+          workloadScore = score,
+        )
+      }.sortedByDescending { it.workloadScore }
   }
 
   companion object {

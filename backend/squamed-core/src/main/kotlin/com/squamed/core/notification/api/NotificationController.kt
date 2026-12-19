@@ -5,11 +5,14 @@ import com.squamed.core.common.tenant.TenantResolver
 import com.squamed.core.identity.security.RequiresPermission
 import com.squamed.core.identity.security.SquamedPrincipal
 import com.squamed.core.notification.service.NotificationDispatchService
+import com.squamed.core.notification.service.NotificationPreferenceService
 import com.squamed.core.notification.service.NotificationProviderService
+import com.squamed.core.notification.service.NotificationReceiptService
 import com.squamed.core.notification.service.NotificationService
 import com.squamed.core.notification.service.NotificationTemplateService
 import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.transaction.annotation.Transactional
+import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
@@ -27,6 +30,8 @@ class NotificationController(
   private val dispatchService: NotificationDispatchService,
   private val providerService: NotificationProviderService,
   private val templateService: NotificationTemplateService,
+  private val preferenceService: NotificationPreferenceService,
+  private val receiptService: NotificationReceiptService,
   private val tenantResolver: TenantResolver,
   private val patientRecordRepository: com.squamed.core.patient.repository.PatientRecordRepository,
 ) {
@@ -138,4 +143,59 @@ class NotificationController(
     @RequestBody dto: NotificationTemplateUpsertDto,
     @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ApiResponse<NotificationTemplateView> = ApiResponse.ok(templateService.upsert(tenantResolver.pinOrDefault(principal, null), code, dto, principal.userId))
+
+  @PostMapping("/templates/{code}/preview")
+  @RequiresPermission("notification:send:notification")
+  fun previewTemplate(
+    @PathVariable code: String,
+    @RequestBody(required = false) dto: TemplatePreviewDto?,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<Map<String, Any?>> {
+    val rendered = templateService.preview(tenantResolver.pinOrDefault(principal, null), code, dto?.variables ?: emptyMap())
+    return ApiResponse.ok(mapOf("code" to rendered.code, "title" to rendered.title, "body" to rendered.body))
+  }
+
+  @DeleteMapping("/templates/{code}")
+  @RequiresPermission("notification:manage:template")
+  @Transactional
+  fun resetTemplate(
+    @PathVariable code: String,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<Map<String, Any?>> {
+    val removed = templateService.resetOverride(tenantResolver.pinOrDefault(principal, null), code)
+    return ApiResponse.ok(mapOf("code" to code, "overrideRemoved" to removed))
+  }
+
+  @GetMapping("/preferences")
+  @RequiresPermission("notification:read:notification")
+  @Transactional(readOnly = true)
+  fun listPreferences(
+    @RequestParam(name = "patientId", required = false) patientId: UUID?,
+    @RequestParam(name = "userId", required = false) userId: UUID?,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<List<Map<String, Any?>>> = ApiResponse.ok(preferenceService.list(tenantResolver.pin(principal, null), patientId, userId))
+
+  @PutMapping("/preferences")
+  @RequiresPermission("notification:manage:preference")
+  @Transactional
+  fun upsertPreference(
+    @RequestBody dto: NotificationPreferenceUpsertDto,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<Map<String, Any?>> = ApiResponse.ok(preferenceService.upsert(tenantResolver.pinOrDefault(principal, null), dto, principal.userId))
+
+  @PostMapping("/receipts")
+  @RequiresPermission("notification:send:notification")
+  @Transactional
+  fun recordReceipt(
+    @RequestBody dto: DeliveryReceiptDto,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<Map<String, Any?>> = ApiResponse.ok(receiptService.record(tenantResolver.pin(principal, null), dto))
+
+  @GetMapping("/requests/{id}/receipts")
+  @RequiresPermission("notification:send:notification")
+  @Transactional(readOnly = true)
+  fun listReceipts(
+    @PathVariable id: UUID,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<List<Map<String, Any?>>> = ApiResponse.ok(receiptService.list(id, tenantResolver.pin(principal, null)))
 }

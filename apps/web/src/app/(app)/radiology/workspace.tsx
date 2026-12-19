@@ -27,7 +27,14 @@ import { Can } from '@/components/can';
 
 type ApiFetch = <T>(path: string, options?: RequestInit) => Promise<T>;
 
-const TABS = ['Radiologist worklist', 'Modality worklist', 'Critical findings'];
+const TABS = [
+  'Radiologist worklist',
+  'Modality worklist',
+  'Critical findings',
+  'Dose tracking',
+  'PACS / DICOM config',
+  'Teleradiology',
+];
 
 interface ReportView {
   id: string;
@@ -117,6 +124,56 @@ interface MwlRow {
   clinicalNote: string | null;
 }
 
+interface RadiationDose {
+  id: string;
+  orderId: string;
+  studyId: string | null;
+  patientId: string;
+  modality: string;
+  bodyPart: string | null;
+  doseLengthProduct: number | null;
+  ctdiVol: number | null;
+  doseAreaProduct: number | null;
+  entranceSkinDose: number | null;
+  effectiveDose: number | null;
+  exposureCount: number;
+  acquisitionDatetime: string | null;
+  recordedBy: string | null;
+  notes: string | null;
+}
+
+interface DicomConfig {
+  id: string;
+  configType: string;
+  name: string;
+  aeTitle: string;
+  host: string;
+  port: number;
+  tlsEnabled: boolean;
+  pacsUrl: string | null;
+  mwlEnabled: boolean;
+  notes: string | null;
+  isActive: boolean;
+}
+
+interface TeleradAssignment {
+  id: string;
+  orderId: string;
+  accession: string | null;
+  modality: string | null;
+  assignedTo: string;
+  assignedBy: string | null;
+  assignedAt: string | null;
+  status: string;
+  remoteOrganization: string | null;
+  dueAt: string | null;
+  acceptedAt: string | null;
+  startedAt: string | null;
+  completedAt: string | null;
+  notes: string | null;
+  statusNote: string | null;
+}
+
 interface Notice {
   tone: StatusTone;
   label: string;
@@ -187,6 +244,49 @@ export function RadiologyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
     impressionTemplate: '',
   });
 
+  // Dose tracking
+  const [doses, setDoses] = useState<RadiationDose[]>([]);
+  const [doseOrderId, setDoseOrderId] = useState('');
+  const [doseForm, setDoseForm] = useState({
+    bodyPart: '',
+    doseLengthProduct: '',
+    ctdiVol: '',
+    doseAreaProduct: '',
+    entranceSkinDose: '',
+    effectiveDose: '',
+    exposureCount: '1',
+    acquisitionDatetime: '',
+    notes: '',
+  });
+
+  // DICOM / PACS / MWL configuration records
+  const [dicomConfigs, setDicomConfigs] = useState<DicomConfig[]>([]);
+  const [dicomForm, setDicomForm] = useState({
+    configType: 'PACS',
+    name: '',
+    aeTitle: '',
+    host: '',
+    port: '11112',
+    tlsEnabled: false,
+    pacsUrl: '',
+    mwlEnabled: true,
+    notes: '',
+    isActive: true,
+  });
+
+  // Teleradiology assignments
+  const [assignments, setAssignments] = useState<TeleradAssignment[]>([]);
+  const [assignmentStatusFilter, setAssignmentStatusFilter] = useState('ALL');
+  const [assignOrderId, setAssignOrderId] = useState('');
+  const [assignForm, setAssignForm] = useState({
+    assignedTo: '',
+    remoteOrganization: '',
+    dueAt: '',
+    notes: '',
+  });
+  const [assignmentTarget, setAssignmentTarget] = useState<{ row: TeleradAssignment; next: string } | null>(null);
+  const [assignmentNote, setAssignmentNote] = useState('');
+
   const load = useCallback(async () => {
     try {
       const [worklist, findingsRows, templateRows] = await Promise.all([
@@ -213,6 +313,31 @@ export function RadiologyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
     }
   }, [apiFetch, mwlModality]);
 
+  const loadDoses = useCallback(async () => {
+    try {
+      setDoses((await apiFetch<RadiationDose[]>('/radiology/doses')) ?? []);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to load radiation doses');
+    }
+  }, [apiFetch]);
+
+  const loadDicomConfigs = useCallback(async () => {
+    try {
+      setDicomConfigs((await apiFetch<DicomConfig[]>('/radiology/dicom-config')) ?? []);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to load DICOM configuration');
+    }
+  }, [apiFetch]);
+
+  const loadAssignments = useCallback(async () => {
+    try {
+      const query = assignmentStatusFilter !== 'ALL' ? `?status=${encodeURIComponent(assignmentStatusFilter)}` : '';
+      setAssignments((await apiFetch<TeleradAssignment[]>(`/radiology/teleradiology/assignments${query}`)) ?? []);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to load teleradiology assignments');
+    }
+  }, [apiFetch, assignmentStatusFilter]);
+
   useEffect(() => {
     void load();
   }, [load]);
@@ -220,6 +345,30 @@ export function RadiologyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
   useEffect(() => {
     if (tab === 'Modality worklist') void loadMwl();
   }, [tab, loadMwl]);
+
+  useEffect(() => {
+    if (tab === 'Dose tracking') void loadDoses();
+  }, [tab, loadDoses]);
+
+  useEffect(() => {
+    if (tab === 'Dose tracking' && !doseOrderId && orders.length > 0) {
+      setDoseOrderId(orders[0].id);
+    }
+  }, [tab, doseOrderId, orders]);
+
+  useEffect(() => {
+    if (tab === 'PACS / DICOM config') void loadDicomConfigs();
+  }, [tab, loadDicomConfigs]);
+
+  useEffect(() => {
+    if (tab === 'Teleradiology') void loadAssignments();
+  }, [tab, loadAssignments]);
+
+  useEffect(() => {
+    if (tab === 'Teleradiology' && !assignOrderId && orders.length > 0) {
+      setAssignOrderId(orders[0].id);
+    }
+  }, [tab, assignOrderId, orders]);
 
   useRealtimeRefresh(['radiology', 'imaging', 'encounter'], load);
 
@@ -418,7 +567,197 @@ export function RadiologyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
       .finally(() => setWorking(null));
   };
 
+  // ---- Dose tracking ----
+  const recordDose = () => {
+    setError(null);
+    if (!doseOrderId) {
+      setError('Select an imaging order.');
+      return;
+    }
+    const numericFields = {
+      doseLengthProduct: doseForm.doseLengthProduct,
+      ctdiVol: doseForm.ctdiVol,
+      doseAreaProduct: doseForm.doseAreaProduct,
+      entranceSkinDose: doseForm.entranceSkinDose,
+      effectiveDose: doseForm.effectiveDose,
+    };
+    const body: Record<string, unknown> = {};
+    let hasMetric = false;
+    for (const [key, raw] of Object.entries(numericFields)) {
+      if (raw.trim() !== '') {
+        const value = Number(raw);
+        if (!Number.isFinite(value) || value < 0) {
+          setError('Dose metrics must be non-negative numbers.');
+          return;
+        }
+        body[key] = value;
+        hasMetric = true;
+      }
+    }
+    if (!hasMetric) {
+      setError('Enter at least one dose metric (DLP, CTDIvol, DAP, ESD or effective dose).');
+      return;
+    }
+    const exposures = Number(doseForm.exposureCount || '1');
+    if (!Number.isInteger(exposures) || exposures < 0) {
+      setError('Exposure count must be a non-negative whole number.');
+      return;
+    }
+    body.exposureCount = exposures;
+    if (doseForm.bodyPart.trim()) body.bodyPart = doseForm.bodyPart.trim();
+    if (doseForm.notes.trim()) body.notes = doseForm.notes.trim();
+    if (doseForm.acquisitionDatetime) body.acquisitionDatetime = new Date(doseForm.acquisitionDatetime).toISOString();
+    setWorking('dose');
+    void apiFetch(`/radiology/orders/${doseOrderId}/doses`, { method: 'POST', body: JSON.stringify(body) })
+      .then(async () => {
+        setDoseForm({
+          bodyPart: '',
+          doseLengthProduct: '',
+          ctdiVol: '',
+          doseAreaProduct: '',
+          entranceSkinDose: '',
+          effectiveDose: '',
+          exposureCount: '1',
+          acquisitionDatetime: '',
+          notes: '',
+        });
+        setNotice({ tone: 'success', label: 'Radiation dose recorded' });
+        await loadDoses();
+      })
+      .catch((e: Error) => setError(e.message))
+      .finally(() => setWorking(null));
+  };
+
+  // ---- DICOM / PACS / MWL configuration ----
+  const saveDicomConfig = () => {
+    setError(null);
+    const port = Number(dicomForm.port);
+    if (!dicomForm.name.trim() || !dicomForm.aeTitle.trim() || !dicomForm.host.trim()) {
+      setError('Name, AE title and host are required.');
+      return;
+    }
+    if (dicomForm.aeTitle.trim().length > 16) {
+      setError('AE title must be 16 characters or fewer.');
+      return;
+    }
+    if (!Number.isInteger(port) || port < 1 || port > 65535) {
+      setError('Port must be between 1 and 65535.');
+      return;
+    }
+    setWorking('dicom');
+    void apiFetch('/radiology/dicom-config', {
+      method: 'POST',
+      body: JSON.stringify({
+        configType: dicomForm.configType,
+        name: dicomForm.name.trim(),
+        aeTitle: dicomForm.aeTitle.trim().toUpperCase(),
+        host: dicomForm.host.trim(),
+        port,
+        tlsEnabled: dicomForm.tlsEnabled,
+        pacsUrl: dicomForm.pacsUrl.trim() || undefined,
+        mwlEnabled: dicomForm.mwlEnabled,
+        notes: dicomForm.notes.trim() || undefined,
+        isActive: dicomForm.isActive,
+      }),
+    })
+      .then(async () => {
+        setDicomForm({
+          configType: dicomForm.configType,
+          name: '',
+          aeTitle: '',
+          host: '',
+          port: '11112',
+          tlsEnabled: false,
+          pacsUrl: '',
+          mwlEnabled: true,
+          notes: '',
+          isActive: true,
+        });
+        setNotice({ tone: 'success', label: 'DICOM configuration saved' });
+        await loadDicomConfigs();
+      })
+      .catch((e: Error) => setError(e.message))
+      .finally(() => setWorking(null));
+  };
+
+  const toggleDicomConfig = (config: DicomConfig) => {
+    setError(null);
+    setWorking(`dicom-${config.id}`);
+    void apiFetch(`/radiology/dicom-config/${config.id}`, {
+      method: 'PUT',
+      body: JSON.stringify({
+        configType: config.configType,
+        name: config.name,
+        aeTitle: config.aeTitle,
+        host: config.host,
+        port: config.port,
+        tlsEnabled: config.tlsEnabled,
+        pacsUrl: config.pacsUrl ?? undefined,
+        mwlEnabled: config.mwlEnabled,
+        notes: config.notes ?? undefined,
+        isActive: !config.isActive,
+      }),
+    })
+      .then(async () => {
+        setNotice({ tone: 'success', label: config.isActive ? 'Configuration deactivated' : 'Configuration activated' });
+        await loadDicomConfigs();
+      })
+      .catch((e: Error) => setError(e.message))
+      .finally(() => setWorking(null));
+  };
+
+  // ---- Teleradiology ----
+  const assignTeleradiology = () => {
+    setError(null);
+    if (!assignOrderId || !assignForm.assignedTo.trim()) {
+      setError('Select an order and enter the assigned radiologist user ID.');
+      return;
+    }
+    setWorking('assign');
+    void apiFetch(`/radiology/orders/${assignOrderId}/teleradiology/assignments`, {
+      method: 'POST',
+      body: JSON.stringify({
+        assignedTo: assignForm.assignedTo.trim(),
+        remoteOrganization: assignForm.remoteOrganization.trim() || undefined,
+        dueAt: assignForm.dueAt ? new Date(assignForm.dueAt).toISOString() : undefined,
+        notes: assignForm.notes.trim() || undefined,
+      }),
+    })
+      .then(async () => {
+        setAssignForm({ assignedTo: '', remoteOrganization: '', dueAt: '', notes: '' });
+        setNotice({ tone: 'success', label: 'Teleradiology case assigned' });
+        await loadAssignments();
+      })
+      .catch((e: Error) => setError(e.message))
+      .finally(() => setWorking(null));
+  };
+
+  const confirmAssignmentTransition = () => {
+    if (!assignmentTarget) return;
+    const { row, next } = assignmentTarget;
+    setError(null);
+    setWorking(`assignment-${row.id}`);
+    void apiFetch(`/radiology/teleradiology/assignments/${row.id}/status`, {
+      method: 'POST',
+      body: JSON.stringify({ status: next, note: assignmentNote.trim() || undefined }),
+    })
+      .then(async () => {
+        setAssignmentTarget(null);
+        setAssignmentNote('');
+        setNotice({ tone: 'success', label: `Case marked ${statusLabel(next)}` });
+        await loadAssignments();
+      })
+      .catch((e: Error) => setError(e.message))
+      .finally(() => setWorking(null));
+  };
+
   const latestSigned = selected?.reports.find((r) => r.status === 'signed') ?? null;
+  const totalEffectiveDose = doses.reduce((sum, row) => sum + (row.effectiveDose ?? 0), 0);
+  const totalDlp = doses.reduce((sum, row) => sum + (row.doseLengthProduct ?? 0), 0);
+  const orderLabel = (orderId: string) => {
+    const match = orders.find((entry) => entry.id === orderId);
+    return match ? `${match.accession} · ${match.modality}` : shortId(orderId);
+  };
 
   return (
     <Stack gap="lg" style={{ padding: 24 }}>
@@ -809,6 +1148,456 @@ export function RadiologyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
         </ContentPanel>
       ) : null}
 
+      {tab === 'Dose tracking' ? (
+        <Stack gap={12}>
+          <Can anyOf="radiology:record:dose">
+            <ContentPanel>
+              <h3 style={{ marginTop: 0 }}>Record radiation dose</h3>
+              <Stack gap={10}>
+                <Stack direction="row" gap={8} wrap align="flex-end">
+                  <div style={{ width: 280 }}>
+                    <Select label="Imaging order" value={doseOrderId} onChange={(e) => setDoseOrderId(e.target.value)}>
+                      <option value="">Select order</option>
+                      {orders.map((order) => (
+                        <option key={order.id} value={order.id}>
+                          {order.accession} · {order.modality} {order.bodyPart}
+                        </option>
+                      ))}
+                    </Select>
+                  </div>
+                  <div style={{ width: 160 }}>
+                    <Input
+                      label="Body part override"
+                      value={doseForm.bodyPart}
+                      onChange={(e) => setDoseForm({ ...doseForm, bodyPart: e.target.value })}
+                    />
+                  </div>
+                  <div style={{ width: 120 }}>
+                    <Input
+                      label="DLP (mGy·cm)"
+                      type="number"
+                      value={doseForm.doseLengthProduct}
+                      onChange={(e) => setDoseForm({ ...doseForm, doseLengthProduct: e.target.value })}
+                    />
+                  </div>
+                  <div style={{ width: 120 }}>
+                    <Input
+                      label="CTDIvol (mGy)"
+                      type="number"
+                      value={doseForm.ctdiVol}
+                      onChange={(e) => setDoseForm({ ...doseForm, ctdiVol: e.target.value })}
+                    />
+                  </div>
+                  <div style={{ width: 130 }}>
+                    <Input
+                      label="DAP (Gy·cm²)"
+                      type="number"
+                      value={doseForm.doseAreaProduct}
+                      onChange={(e) => setDoseForm({ ...doseForm, doseAreaProduct: e.target.value })}
+                    />
+                  </div>
+                </Stack>
+                <Stack direction="row" gap={8} wrap align="flex-end">
+                  <div style={{ width: 140 }}>
+                    <Input
+                      label="Entrance skin dose (mGy)"
+                      type="number"
+                      value={doseForm.entranceSkinDose}
+                      onChange={(e) => setDoseForm({ ...doseForm, entranceSkinDose: e.target.value })}
+                    />
+                  </div>
+                  <div style={{ width: 140 }}>
+                    <Input
+                      label="Effective dose (mSv)"
+                      type="number"
+                      value={doseForm.effectiveDose}
+                      onChange={(e) => setDoseForm({ ...doseForm, effectiveDose: e.target.value })}
+                    />
+                  </div>
+                  <div style={{ width: 110 }}>
+                    <Input
+                      label="Exposures"
+                      type="number"
+                      value={doseForm.exposureCount}
+                      onChange={(e) => setDoseForm({ ...doseForm, exposureCount: e.target.value })}
+                    />
+                  </div>
+                  <div style={{ width: 220 }}>
+                    <Input
+                      label="Acquisition time"
+                      type="datetime-local"
+                      value={doseForm.acquisitionDatetime}
+                      onChange={(e) => setDoseForm({ ...doseForm, acquisitionDatetime: e.target.value })}
+                    />
+                  </div>
+                  <div style={{ flex: 1, minWidth: 180 }}>
+                    <Input label="Notes" value={doseForm.notes} onChange={(e) => setDoseForm({ ...doseForm, notes: e.target.value })} />
+                  </div>
+                  <Button loading={working === 'dose'} onClick={() => void recordDose()}>
+                    Save dose
+                  </Button>
+                </Stack>
+              </Stack>
+            </ContentPanel>
+          </Can>
+
+          <ContentPanel>
+            <Stack direction="row" gap={8} align="flex-end" wrap>
+              <h3 style={{ margin: 0 }}>Radiation dose records</h3>
+              <Button variant="outline" onClick={() => void loadDoses()}>
+                {t('Refresh')}
+              </Button>
+              <span style={{ fontSize: 12, color: 'var(--sq-fg-muted)' }}>
+                Total effective dose {totalEffectiveDose.toFixed(3)} mSv · Total DLP {totalDlp.toFixed(1)} mGy·cm
+              </span>
+            </Stack>
+            <div style={{ height: 12 }} />
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Order</TableHead>
+                  <TableHead>{t('Modality')}</TableHead>
+                  <TableHead>Body part</TableHead>
+                  <TableHead>DLP</TableHead>
+                  <TableHead>CTDIvol</TableHead>
+                  <TableHead>DAP</TableHead>
+                  <TableHead>ESD</TableHead>
+                  <TableHead>Effective dose</TableHead>
+                  <TableHead>Exposures</TableHead>
+                  <TableHead>Acquired</TableHead>
+                  <TableHead>Notes</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {doses.length === 0 ? (
+                  <TableRow>
+                    <TableCell>No radiation dose records yet.</TableCell>
+                  </TableRow>
+                ) : (
+                  doses.map((row) => (
+                    <TableRow key={row.id}>
+                      <TableCell>{orderLabel(row.orderId)}</TableCell>
+                      <TableCell>{row.modality}</TableCell>
+                      <TableCell>{row.bodyPart ?? '-'}</TableCell>
+                      <TableCell>{row.doseLengthProduct ?? '-'}</TableCell>
+                      <TableCell>{row.ctdiVol ?? '-'}</TableCell>
+                      <TableCell>{row.doseAreaProduct ?? '-'}</TableCell>
+                      <TableCell>{row.entranceSkinDose ?? '-'}</TableCell>
+                      <TableCell>{row.effectiveDose ?? '-'}</TableCell>
+                      <TableCell>{row.exposureCount}</TableCell>
+                      <TableCell>{formatDateTime(row.acquisitionDatetime)}</TableCell>
+                      <TableCell>{row.notes ?? '-'}</TableCell>
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
+            </Table>
+          </ContentPanel>
+        </Stack>
+      ) : null}
+
+      {tab === 'PACS / DICOM config' ? (
+        <Stack gap={12}>
+          <Can anyOf="radiology:manage:config">
+            <ContentPanel>
+              <h3 style={{ marginTop: 0 }}>Add DICOM / PACS / MWL configuration</h3>
+              <Stack gap={10}>
+                <Stack direction="row" gap={8} wrap align="flex-end">
+                  <div style={{ width: 120 }}>
+                    <Select
+                      label="Config type"
+                      value={dicomForm.configType}
+                      onChange={(e) => setDicomForm({ ...dicomForm, configType: e.target.value })}
+                    >
+                      {['PACS', 'MWL', 'DICOM'].map((value) => (
+                        <option key={value} value={value}>
+                          {value}
+                        </option>
+                      ))}
+                    </Select>
+                  </div>
+                  <div style={{ width: 180 }}>
+                    <Input label="Name" value={dicomForm.name} onChange={(e) => setDicomForm({ ...dicomForm, name: e.target.value })} />
+                  </div>
+                  <div style={{ width: 130 }}>
+                    <Input
+                      label="AE title"
+                      value={dicomForm.aeTitle}
+                      onChange={(e) => setDicomForm({ ...dicomForm, aeTitle: e.target.value })}
+                    />
+                  </div>
+                  <div style={{ width: 160 }}>
+                    <Input label="Host" value={dicomForm.host} onChange={(e) => setDicomForm({ ...dicomForm, host: e.target.value })} />
+                  </div>
+                  <div style={{ width: 100 }}>
+                    <Input label="Port" type="number" value={dicomForm.port} onChange={(e) => setDicomForm({ ...dicomForm, port: e.target.value })} />
+                  </div>
+                  <label style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 13 }}>
+                    <input type="checkbox" checked={dicomForm.tlsEnabled} onChange={(e) => setDicomForm({ ...dicomForm, tlsEnabled: e.target.checked })} />
+                    TLS
+                  </label>
+                  <label style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 13 }}>
+                    <input type="checkbox" checked={dicomForm.mwlEnabled} onChange={(e) => setDicomForm({ ...dicomForm, mwlEnabled: e.target.checked })} />
+                    MWL enabled
+                  </label>
+                  <label style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 13 }}>
+                    <input type="checkbox" checked={dicomForm.isActive} onChange={(e) => setDicomForm({ ...dicomForm, isActive: e.target.checked })} />
+                    Active
+                  </label>
+                </Stack>
+                <Stack direction="row" gap={8} wrap align="flex-end">
+                  <div style={{ flex: 1, minWidth: 240 }}>
+                    <Input
+                      label="PACS URL"
+                      placeholder="https://pacs.example.org"
+                      value={dicomForm.pacsUrl}
+                      onChange={(e) => setDicomForm({ ...dicomForm, pacsUrl: e.target.value })}
+                    />
+                  </div>
+                  <div style={{ flex: 1, minWidth: 200 }}>
+                    <Input label="Notes" value={dicomForm.notes} onChange={(e) => setDicomForm({ ...dicomForm, notes: e.target.value })} />
+                  </div>
+                  <Button loading={working === 'dicom'} onClick={() => void saveDicomConfig()}>
+                    Save config
+                  </Button>
+                </Stack>
+              </Stack>
+            </ContentPanel>
+          </Can>
+
+          <ContentPanel>
+            <Stack direction="row" gap={8} align="flex-end" wrap>
+              <h3 style={{ margin: 0 }}>Configuration records</h3>
+              <Button variant="outline" onClick={() => void loadDicomConfigs()}>
+                {t('Refresh')}
+              </Button>
+            </Stack>
+            <div style={{ height: 12 }} />
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Type</TableHead>
+                  <TableHead>Name</TableHead>
+                  <TableHead>AE title</TableHead>
+                  <TableHead>Endpoint</TableHead>
+                  <TableHead>TLS</TableHead>
+                  <TableHead>MWL</TableHead>
+                  <TableHead>PACS URL</TableHead>
+                  <TableHead>{t('Status')}</TableHead>
+                  <TableHead>{t('Actions')}</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {dicomConfigs.length === 0 ? (
+                  <TableRow>
+                    <TableCell>No DICOM configuration records.</TableCell>
+                  </TableRow>
+                ) : (
+                  dicomConfigs.map((config) => (
+                    <TableRow key={config.id}>
+                      <TableCell>
+                        <Badge variant="information">{config.configType}</Badge>
+                      </TableCell>
+                      <TableCell>{config.name}</TableCell>
+                      <TableCell>{config.aeTitle}</TableCell>
+                      <TableCell>{`${config.host}:${config.port}`}</TableCell>
+                      <TableCell>{config.tlsEnabled ? 'Yes' : 'No'}</TableCell>
+                      <TableCell>{config.mwlEnabled ? 'Yes' : 'No'}</TableCell>
+                      <TableCell>{config.pacsUrl ?? '-'}</TableCell>
+                      <TableCell>
+                        <Badge variant={config.isActive ? 'success' : 'neutral'}>{statusLabel(config.isActive ? 'ACTIVE' : 'INACTIVE')}</Badge>
+                      </TableCell>
+                      <TableCell>
+                        <Can anyOf="radiology:manage:config">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            loading={working === `dicom-${config.id}`}
+                            onClick={() => void toggleDicomConfig(config)}
+                          >
+                            {config.isActive ? 'Deactivate' : 'Activate'}
+                          </Button>
+                        </Can>
+                      </TableCell>
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
+            </Table>
+          </ContentPanel>
+        </Stack>
+      ) : null}
+
+      {tab === 'Teleradiology' ? (
+        <Stack gap={12}>
+          <Can anyOf="radiology:assign:telerad">
+            <ContentPanel>
+              <h3 style={{ marginTop: 0 }}>Assign teleradiology case</h3>
+              <Stack direction="row" gap={8} wrap align="flex-end">
+                <div style={{ width: 280 }}>
+                  <Select label="Imaging order" value={assignOrderId} onChange={(e) => setAssignOrderId(e.target.value)}>
+                    <option value="">Select order</option>
+                    {orders.map((order) => (
+                      <option key={order.id} value={order.id}>
+                        {order.accession} · {order.modality} {order.bodyPart}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+                <div style={{ width: 260 }}>
+                  <Input
+                    label="Assigned radiologist user ID"
+                    value={assignForm.assignedTo}
+                    onChange={(e) => setAssignForm({ ...assignForm, assignedTo: e.target.value })}
+                  />
+                </div>
+                <div style={{ width: 180 }}>
+                  <Input
+                    label="Remote organization"
+                    value={assignForm.remoteOrganization}
+                    onChange={(e) => setAssignForm({ ...assignForm, remoteOrganization: e.target.value })}
+                  />
+                </div>
+                <div style={{ width: 210 }}>
+                  <Input
+                    label="Due"
+                    type="datetime-local"
+                    value={assignForm.dueAt}
+                    onChange={(e) => setAssignForm({ ...assignForm, dueAt: e.target.value })}
+                  />
+                </div>
+                <div style={{ flex: 1, minWidth: 140 }}>
+                  <Input label="Notes" value={assignForm.notes} onChange={(e) => setAssignForm({ ...assignForm, notes: e.target.value })} />
+                </div>
+                <Button loading={working === 'assign'} onClick={() => void assignTeleradiology()}>
+                  Assign case
+                </Button>
+              </Stack>
+            </ContentPanel>
+          </Can>
+
+          <ContentPanel>
+            <Stack direction="row" gap={8} align="flex-end" wrap>
+              <div style={{ width: 180 }}>
+                <Select label="Assignment status" value={assignmentStatusFilter} onChange={(e) => setAssignmentStatusFilter(e.target.value)}>
+                  {['ALL', 'ASSIGNED', 'ACCEPTED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED'].map((value) => (
+                    <option key={value} value={value}>
+                      {value === 'ALL' ? 'All statuses' : statusLabel(value)}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+              <Button variant="outline" onClick={() => void loadAssignments()}>
+                {t('Refresh')}
+              </Button>
+            </Stack>
+            <div style={{ height: 12 }} />
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Order</TableHead>
+                  <TableHead>Assigned to</TableHead>
+                  <TableHead>Organization</TableHead>
+                  <TableHead>{t('Status')}</TableHead>
+                  <TableHead>Assigned</TableHead>
+                  <TableHead>Due</TableHead>
+                  <TableHead>Completed</TableHead>
+                  <TableHead>Note</TableHead>
+                  <TableHead>{t('Actions')}</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {assignments.length === 0 ? (
+                  <TableRow>
+                    <TableCell>No teleradiology assignments.</TableCell>
+                  </TableRow>
+                ) : (
+                  assignments.map((row) => (
+                    <TableRow key={row.id}>
+                      <TableCell>{row.accession ? `${row.accession} · ${row.modality ?? ''}` : shortId(row.orderId)}</TableCell>
+                      <TableCell>{shortId(row.assignedTo)}</TableCell>
+                      <TableCell>{row.remoteOrganization ?? '-'}</TableCell>
+                      <TableCell>
+                        <Badge
+                          variant={
+                            row.status === 'COMPLETED'
+                              ? 'success'
+                              : row.status === 'CANCELLED'
+                                ? 'neutral'
+                                : row.status === 'ASSIGNED'
+                                  ? 'warning'
+                                  : 'information'
+                          }
+                        >
+                          {statusLabel(row.status)}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>{formatDateTime(row.assignedAt)}</TableCell>
+                      <TableCell>{formatDateTime(row.dueAt)}</TableCell>
+                      <TableCell>{formatDateTime(row.completedAt)}</TableCell>
+                      <TableCell>{row.statusNote ?? row.notes ?? '-'}</TableCell>
+                      <TableCell>
+                        <Can anyOf="radiology:assign:telerad">
+                          <Stack direction="row" gap={6} wrap>
+                            {row.status === 'ASSIGNED' ? (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => {
+                                  setAssignmentNote('');
+                                  setAssignmentTarget({ row, next: 'ACCEPTED' });
+                                }}
+                              >
+                                Accept
+                              </Button>
+                            ) : null}
+                            {row.status === 'ACCEPTED' ? (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => {
+                                  setAssignmentNote('');
+                                  setAssignmentTarget({ row, next: 'IN_PROGRESS' });
+                                }}
+                              >
+                                Start
+                              </Button>
+                            ) : null}
+                            {row.status === 'IN_PROGRESS' ? (
+                              <Button
+                                size="sm"
+                                onClick={() => {
+                                  setAssignmentNote('');
+                                  setAssignmentTarget({ row, next: 'COMPLETED' });
+                                }}
+                              >
+                                Complete
+                              </Button>
+                            ) : null}
+                            {['ASSIGNED', 'ACCEPTED', 'IN_PROGRESS'].includes(row.status) ? (
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => {
+                                  setAssignmentNote('');
+                                  setAssignmentTarget({ row, next: 'CANCELLED' });
+                                }}
+                              >
+                                Cancel
+                              </Button>
+                            ) : null}
+                          </Stack>
+                        </Can>
+                      </TableCell>
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
+            </Table>
+          </ContentPanel>
+        </Stack>
+      ) : null}
+
       <Modal
         open={criticalOpen}
         onClose={() => setCriticalOpen(false)}
@@ -891,6 +1680,27 @@ export function RadiologyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
               </TableBody>
             </Table>
           )}
+        </Stack>
+      </Modal>
+
+      <Modal
+        open={assignmentTarget !== null}
+        onClose={() => setAssignmentTarget(null)}
+        title={assignmentTarget ? `Mark case ${statusLabel(assignmentTarget.next)}` : 'Update teleradiology case'}
+        description={assignmentTarget ? orderLabel(assignmentTarget.row.orderId) : undefined}
+        footer={
+          <>
+            <Button variant="outline" onClick={() => setAssignmentTarget(null)}>
+              {t('Cancel')}
+            </Button>
+            <Button loading={working === `assignment-${assignmentTarget?.row.id}`} onClick={() => void confirmAssignmentTransition()}>
+              Confirm
+            </Button>
+          </>
+        }
+      >
+        <Stack gap={12}>
+          <Input label="Status note (optional)" value={assignmentNote} onChange={(e) => setAssignmentNote(e.target.value)} />
         </Stack>
       </Modal>
 

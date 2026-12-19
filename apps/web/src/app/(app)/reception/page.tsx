@@ -26,6 +26,7 @@ import { useApi } from '@/lib/use-api';
 import { useShellStore } from '@/lib/shell-store';
 import { Can } from '@/components/can';
 import { formatInr, formatIndianDateTime } from '@/lib/format-inr';
+import { FrontOfficeDepth } from './front-office-depth';
 
 interface Visit {
   id: string | null;
@@ -611,6 +612,10 @@ export default function ReceptionPage() {
       {error ? <StatusIndicator tone="critical" label={error} /> : null}
 
       <Stack gap={16}>
+        <Can anyOf={['frontoffice:read:frontoffice', 'abdm:read:abdm', 'qms:read:qms']}>
+          <FrontOfficeDepth apiFetch={apiFetch} />
+        </Can>
+
         {admissionRequests.length > 0 ? (
           <ContentPanel>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>

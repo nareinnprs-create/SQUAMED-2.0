@@ -119,12 +119,36 @@ class NotificationProviderService(
       if (isSecretKey(key) && (value.isEmpty() || value == MASK)) return@forEach
       if (value.isEmpty()) merged.remove(key) else merged[key] = value
     }
+    val failoverProvider =
+      if (dto.failoverProvider != null) {
+        dto.failoverProvider
+          .trim()
+          .lowercase()
+          .ifEmpty { null }
+      } else {
+        existing?.failoverProvider
+      }
+    if (failoverProvider != null && failoverProvider !in supportedProviders(ch)) {
+      throw IllegalArgumentException("NOTIFICATION_PROVIDER_INVALID: $failoverProvider")
+    }
+    val failoverMerged = linkedMapOf<String, String>()
+    existing?.failoverConfig?.fields()?.forEach { (key, value) -> if (!value.isNull) failoverMerged[key] = value.asText() }
+    dto.failoverConfig?.forEach { (rawKey, rawValue) ->
+      val key = rawKey.trim()
+      if (key.isEmpty()) return@forEach
+      val value = rawValue?.trim().orEmpty()
+      if (isSecretKey(key) && (value.isEmpty() || value == MASK)) return@forEach
+      if (value.isEmpty()) failoverMerged.remove(key) else failoverMerged[key] = value
+    }
+    val failoverNode = objectMapper.valueToTree<JsonNode>(failoverMerged)
     val node = objectMapper.valueToTree<JsonNode>(merged)
     val entity =
       existing?.also {
         it.provider = provider
         dto.enabled?.let { enabled -> it.enabled = enabled }
         it.config = node
+        it.failoverProvider = failoverProvider
+        it.failoverConfig = failoverNode
         it.updatedBy = actorId
       } ?: NotificationProviderConfig(
         hospitalId = hospitalId,
@@ -132,6 +156,8 @@ class NotificationProviderService(
         provider = provider,
         enabled = dto.enabled ?: true,
         config = node,
+        failoverProvider = failoverProvider,
+        failoverConfig = failoverNode,
       ).also {
         it.createdBy = actorId
         it.updatedBy = actorId
@@ -151,6 +177,48 @@ class NotificationProviderService(
     if (resolved.mode == "DISABLED") {
       return ProviderSendOutcome("SKIPPED_PROVIDER_DISABLED", resolved.provider, null, "Provider disabled for $ch")
     }
+    val primary = deliver(ch, resolved, to, subject, body)
+    if (primary.status == "SENT") return primary
+    // Failover: when the primary live provider fails, try the configured secondary before FAILED.
+    val row = hospitalId?.let { providerRepository.findByHospitalIdAndChannel(it, ch) }
+    val failoverProvider =
+      row
+        ?.failoverProvider
+        ?.trim()
+        ?.lowercase()
+        ?.takeIf { it.isNotEmpty() && it != resolved.provider }
+    if (failoverProvider != null && failoverProvider in supportedProviders(ch)) {
+      val effective = linkedMapOf<String, String>()
+      effective.putAll(envConfig(ch))
+      row?.failoverConfig?.fields()?.forEach { (key, value) -> if (!value.isNull && value.asText().isNotBlank()) effective[key] = value.asText() }
+      val mode =
+        when {
+          failoverProvider == "sandbox" -> "SANDBOX"
+          isLive(ch, failoverProvider, effective) -> "LIVE"
+          else -> "SANDBOX"
+        }
+      val secondary = deliver(ch, ResolvedProvider(mode, failoverProvider, effective), to, subject, body)
+      if (secondary.status == "SENT") {
+        logger.info("Notification failover succeeded channel={} primary={} failover={}", ch, resolved.provider, failoverProvider)
+        return secondary
+      }
+      return ProviderSendOutcome(
+        "FAILED",
+        secondary.provider,
+        null,
+        "primary(${resolved.provider}): ${primary.error}; failover(${secondary.provider}): ${secondary.error}".take(1000),
+      )
+    }
+    return primary
+  }
+
+  private fun deliver(
+    ch: String,
+    resolved: ResolvedProvider,
+    to: String,
+    subject: String,
+    body: String,
+  ): ProviderSendOutcome {
     if (resolved.mode != "LIVE") {
       val ref = "sandbox:$ch:${UUID.randomUUID().toString().take(8)}"
       logger.info("Notification sandbox send channel={} provider={} to={} subject={}", ch, resolved.provider, maskAddress(to), subject)
@@ -219,6 +287,41 @@ class NotificationProviderService(
         masked[key] = value
       }
     }
+    val failoverStored = linkedMapOf<String, String>()
+    row?.failoverConfig?.fields()?.forEach { (key, value) -> if (!value.isNull) failoverStored[key] = value.asText() }
+    val failoverMasked = linkedMapOf<String, String?>()
+    val failoverSecrets = mutableListOf<String>()
+    failoverStored.forEach { (key, value) ->
+      if (isSecretKey(key)) {
+        if (value.isNotBlank()) {
+          failoverMasked[key] = MASK
+          failoverSecrets += key
+        } else {
+          failoverMasked[key] = ""
+        }
+      } else {
+        failoverMasked[key] = value
+      }
+    }
+    val failoverProvider =
+      row
+        ?.failoverProvider
+        ?.trim()
+        ?.lowercase()
+        ?.ifEmpty { null }
+    val failoverMode =
+      if (failoverProvider == null) {
+        null
+      } else {
+        val effective = linkedMapOf<String, String>()
+        effective.putAll(envConfig(channel))
+        failoverStored.forEach { (key, value) -> if (value.isNotBlank()) effective[key] = value }
+        when {
+          failoverProvider == "sandbox" -> "SANDBOX"
+          isLive(channel, failoverProvider, effective) -> "LIVE"
+          else -> "SANDBOX"
+        }
+      }
     return ProviderConfigView(
       channel = channel,
       provider = resolved.provider,
@@ -228,6 +331,10 @@ class NotificationProviderService(
       config = masked,
       secretsConfigured = secrets,
       supportedProviders = supportedProviders(channel),
+      failoverProvider = failoverProvider,
+      failoverMode = failoverMode,
+      failoverConfig = failoverMasked,
+      failoverSecretsConfigured = failoverSecrets,
       updatedAt = row?.updatedAt,
     )
   }
@@ -246,41 +353,46 @@ class NotificationProviderService(
     val provider = (row?.provider ?: envDefaultProvider(channel)).lowercase()
     if (row != null && !row.enabled) return ResolvedProvider("DISABLED", provider, effective)
     if (provider == "sandbox") return ResolvedProvider("SANDBOX", provider, effective)
-    val live =
-      when (channel) {
-        "sms" -> {
-          when (provider) {
-            "twilio" -> listOf("accountSid", "authToken", "fromNumber").all { !effective[it].isNullOrBlank() }
-            "generic_http" -> !effective["url"].isNullOrBlank()
-            else -> false
-          }
-        }
+    return ResolvedProvider(if (isLive(channel, provider, effective)) "LIVE" else "SANDBOX", provider, effective)
+  }
 
-        "whatsapp" -> {
-          when (provider) {
-            "whatsapp_cloud" -> listOf("accessToken", "phoneNumberId").all { !effective[it].isNullOrBlank() }
-            "generic_http" -> !effective["url"].isNullOrBlank()
-            else -> false
-          }
-        }
-
-        "email" -> {
-          when (provider) {
-            "smtp" -> !effective["host"].isNullOrBlank() || mailHost.isNotBlank() || mailSender != null
-            else -> false
-          }
-        }
-
-        "push" -> {
-          provider == "generic_http" && !effective["url"].isNullOrBlank()
-        }
-
-        else -> {
-          false
+  private fun isLive(
+    channel: String,
+    provider: String,
+    effective: Map<String, String>,
+  ): Boolean =
+    when (channel) {
+      "sms" -> {
+        when (provider) {
+          "twilio" -> listOf("accountSid", "authToken", "fromNumber").all { !effective[it].isNullOrBlank() }
+          "generic_http" -> !effective["url"].isNullOrBlank()
+          else -> false
         }
       }
-    return ResolvedProvider(if (live) "LIVE" else "SANDBOX", provider, effective)
-  }
+
+      "whatsapp" -> {
+        when (provider) {
+          "whatsapp_cloud" -> listOf("accessToken", "phoneNumberId").all { !effective[it].isNullOrBlank() }
+          "generic_http" -> !effective["url"].isNullOrBlank()
+          else -> false
+        }
+      }
+
+      "email" -> {
+        when (provider) {
+          "smtp" -> !effective["host"].isNullOrBlank() || mailHost.isNotBlank() || mailSender != null
+          else -> false
+        }
+      }
+
+      "push" -> {
+        provider == "generic_http" && !effective["url"].isNullOrBlank()
+      }
+
+      else -> {
+        false
+      }
+    }
 
   private fun envDefaultProvider(channel: String): String =
     when (channel) {

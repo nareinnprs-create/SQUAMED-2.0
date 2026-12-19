@@ -5,6 +5,7 @@ import { ContentPanel, PageHeader, StatusIndicator,
 } from '@squamed/ui';
 import { useApi } from '../../../lib/use-api';
 import { TelemedicineWorkspace } from './workspace';
+import { ConsultRequestsPanel } from './consult-requests';
 
 export default function Page() {
   const { apiFetch, isReady } = useApi();
@@ -20,5 +21,12 @@ export default function Page() {
     );
   }
 
-  return <TelemedicineWorkspace apiFetch={apiFetch} />;
+  return (
+    <div>
+      <TelemedicineWorkspace apiFetch={apiFetch} />
+      <div style={{ padding: '0 24px 24px' }}>
+        <ConsultRequestsPanel apiFetch={apiFetch} />
+      </div>
+    </div>
+  );
 }

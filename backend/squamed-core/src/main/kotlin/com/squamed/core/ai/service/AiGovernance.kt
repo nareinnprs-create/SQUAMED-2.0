@@ -149,6 +149,8 @@ class AiGovernanceService(
   private val evalRepository: EvalRunRepository,
   private val incidentRepository: AiIncidentRepository,
   private val eventPublisher: DomainEventPublisher,
+  private val killSwitchRepository: com.squamed.core.ai.repository.AiKillSwitchRepository,
+  private val costBudgetRepository: com.squamed.core.ai.repository.AiCostBudgetRepository,
   @Value("\${squamed.ai.daily-token-cap:200000}") private val defaultDailyTokenCap: Int = 200_000,
 ) {
   companion object {
@@ -172,10 +174,23 @@ class AiGovernanceService(
     hospitalId: UUID,
     capability: String,
   ) {
-    val policy = policy(hospitalId, capability)
+    val cap = capability.lowercase()
+    if (killSwitchRepository.findByHospitalId(hospitalId)?.engaged == true) {
+      throw IllegalStateException("AI_KILL_SWITCH_ENGAGED")
+    }
+    val policy = policy(hospitalId, cap)
     if (!policy.enabled) throw IllegalStateException("AI_CAPABILITY_DISABLED")
-    if (policy.dailyTokenCap <= 0 || logRepository.sumTokensSince(hospitalId, capability, todayStart()) >= policy.dailyTokenCap) {
+    if (policy.dailyTokenCap <= 0 || logRepository.sumTokensSince(hospitalId, cap, todayStart()) >= policy.dailyTokenCap) {
       throw IllegalStateException("AI_DAILY_TOKEN_CAP_REACHED")
+    }
+    val budget = costBudgetRepository.findByHospitalIdAndCapability(hospitalId, cap)
+    val dailyCap = budget?.dailyCostCapUsd
+    if (dailyCap != null && dailyCap > BigDecimal.ZERO && logRepository.sumCostSince(hospitalId, cap, todayStart()) >= dailyCap) {
+      throw IllegalStateException("AI_DAILY_COST_CAP_REACHED")
+    }
+    val monthlyCap = budget?.monthlyCostCapUsd
+    if (monthlyCap != null && monthlyCap > BigDecimal.ZERO && logRepository.sumCostSince(hospitalId, cap, monthStart()) >= monthlyCap) {
+      throw IllegalStateException("AI_MONTHLY_COST_CAP_REACHED")
     }
   }
 
@@ -366,4 +381,11 @@ class AiGovernanceService(
     }
 
   private fun todayStart() = LocalDate.now(ZoneOffset.UTC).atStartOfDay(ZoneOffset.UTC).toInstant()
+
+  private fun monthStart() =
+    LocalDate
+      .now(ZoneOffset.UTC)
+      .withDayOfMonth(1)
+      .atStartOfDay(ZoneOffset.UTC)
+      .toInstant()
 }

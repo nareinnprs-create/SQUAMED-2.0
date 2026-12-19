@@ -20,6 +20,13 @@ class ContactInteraction(
   @Column(name = "resolution", length = 600) var resolution: String? = null,
   @Column(name = "ai_suggested_reply", length = 600) var aiSuggestedReply: String? = null,
   @Column(name = "closed_at") var closedAt: Instant? = null,
+  @Column(name = "caller_number", length = 40) var callerNumber: String? = null,
+  @Column(name = "queue_name", length = 80) var queueName: String? = null,
+  @Column(name = "wait_seconds") var waitSeconds: Int? = null,
+  @Column(name = "talk_seconds") var talkSeconds: Int? = null,
+  @Column(name = "disposition", length = 60) var disposition: String? = null,
+  @Column(name = "follow_up_at") var followUpAt: Instant? = null,
+  @Column(name = "recording_ref", length = 200) var recordingRef: String? = null,
 ) : BaseEntity()
 
 @Entity

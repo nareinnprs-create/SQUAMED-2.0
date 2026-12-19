@@ -469,6 +469,76 @@ class FinanceService(
       statementLineRepository.findByHospitalIdAndBankAccountIdOrderByStatementDateAsc(hospitalId, bankAccountId)
     }
 
+  @Transactional
+  fun matchStatementLine(
+    hospitalId: UUID,
+    lineId: UUID,
+    entryId: UUID,
+    actorId: UUID?,
+  ): BankStatementLine {
+    val line =
+      statementLineRepository.findByIdAndHospitalId(lineId, hospitalId)
+        ?: throw IllegalArgumentException("BANK_STATEMENT_LINE_NOT_FOUND")
+    val entry = entryRepository.findById(entryId).orElseThrow { IllegalArgumentException("JOURNAL_ENTRY_NOT_FOUND") }
+    if (entry.hospitalId != hospitalId) throw IllegalArgumentException("JOURNAL_ENTRY_NOT_FOUND")
+    line.matchedEntryId = entry.id
+    line.status = "MATCHED"
+    line.matchedAt = Instant.now()
+    line.matchedBy = actorId
+    line.updatedBy = actorId
+    return statementLineRepository.save(line)
+  }
+
+  @Transactional
+  fun unmatchStatementLine(
+    hospitalId: UUID,
+    lineId: UUID,
+    actorId: UUID?,
+  ): BankStatementLine {
+    val line =
+      statementLineRepository.findByIdAndHospitalId(lineId, hospitalId)
+        ?: throw IllegalArgumentException("BANK_STATEMENT_LINE_NOT_FOUND")
+    line.matchedEntryId = null
+    line.status = "UNMATCHED"
+    line.matchedAt = null
+    line.matchedBy = null
+    line.updatedBy = actorId
+    return statementLineRepository.save(line)
+  }
+
+  @Transactional(readOnly = true)
+  fun bankReconciliationSummary(
+    hospitalId: UUID,
+    bankAccountId: UUID?,
+  ): Map<String, Any?> {
+    val accounts =
+      bankAccountRepository
+        .findByHospitalIdOrderByCodeAsc(hospitalId)
+        .filter { bankAccountId == null || it.id == bankAccountId }
+    val rows =
+      accounts.map { account ->
+        val lines = statementLineRepository.findByHospitalIdAndBankAccountIdOrderByStatementDateAsc(hospitalId, account.id!!)
+        val matched = lines.filter { it.status == "MATCHED" }
+        val unmatched = lines.filter { it.status != "MATCHED" }
+        mapOf(
+          "bankAccountId" to account.id,
+          "code" to account.code,
+          "name" to account.name,
+          "openingBalanceInr" to account.openingBalance.setScale(2, RoundingMode.HALF_UP),
+          "statementBalanceInr" to
+            lines.fold(account.openingBalance) { acc, line -> acc + line.amountInr }.setScale(2, RoundingMode.HALF_UP),
+          "matchedCount" to matched.size,
+          "unmatchedCount" to unmatched.size,
+          "matchedTotalInr" to matched.fold(BigDecimal.ZERO) { acc, line -> acc + line.amountInr }.setScale(2, RoundingMode.HALF_UP),
+          "unmatchedTotalInr" to unmatched.fold(BigDecimal.ZERO) { acc, line -> acc + line.amountInr }.setScale(2, RoundingMode.HALF_UP),
+        )
+      }
+    return mapOf(
+      "accounts" to rows,
+      "totalUnmatched" to rows.sumOf { (it["unmatchedCount"] as Int) },
+    )
+  }
+
   // -- budgets --------------------------------------------------------------
 
   @Transactional

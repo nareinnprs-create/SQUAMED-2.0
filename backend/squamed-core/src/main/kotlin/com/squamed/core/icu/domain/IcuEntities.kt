@@ -108,3 +108,53 @@ class IcuSeverityScore(
   @Column(name = "recorded_by") var recordedBy: UUID? = null,
   @Column(name = "recorded_at", nullable = false) var recordedAt: Instant = Instant.now(),
 ) : BaseEntity()
+
+// M5: APACHE II score for severity trend.
+@Entity
+@Table(name = "apache_score", schema = "icu")
+class IcuApacheScore(
+  @Column(name = "hospital_id", nullable = false) var hospitalId: UUID,
+  @Column(name = "patient_id", nullable = false) var patientId: UUID,
+  @Column(name = "admission_id") var admissionId: UUID? = null,
+  @Column(name = "age_years") var ageYears: Int? = null,
+  @Column(name = "temperature") var temperature: Double? = null,
+  @Column(name = "mean_arterial_pressure") var meanArterialPressure: Double? = null,
+  @Column(name = "heart_rate") var heartRate: Int? = null,
+  @Column(name = "respiratory_rate") var respiratoryRate: Int? = null,
+  @Column(name = "fio2") var fio2: Double? = null,
+  @Column(name = "pao2") var pao2: Double? = null,
+  @Column(name = "ph") var ph: Double? = null,
+  @Column(name = "sodium") var sodium: Double? = null,
+  @Column(name = "potassium") var potassium: Double? = null,
+  @Column(name = "creatinine") var creatinine: Double? = null,
+  @Column(name = "hematocrit") var hematocrit: Double? = null,
+  @Column(name = "wbc") var wbc: Double? = null,
+  @Column(name = "gcs") var gcs: Int? = null,
+  @Column(name = "chronic_health_points", nullable = false) var chronicHealthPoints: Int = 0,
+  @Column(name = "acute_physiology_score", nullable = false) var acutePhysiologyScore: Int = 0,
+  @Column(name = "age_points", nullable = false) var agePoints: Int = 0,
+  @Column(name = "chronic_points", nullable = false) var chronicPoints: Int = 0,
+  @Column(name = "total", nullable = false) var total: Int = 0,
+  @Column(name = "risk_of_death_percent") var riskOfDeathPercent: Double? = null,
+  @Column(name = "inputs_json", columnDefinition = "TEXT") var inputsJson: String? = null,
+  @Column(name = "recorded_by") var recordedBy: UUID? = null,
+  @Column(name = "recorded_at", nullable = false) var recordedAt: Instant = Instant.now(),
+) : BaseEntity()
+
+// M5: code-blue / rapid-response event log.
+@Entity
+@Table(name = "code_team_event", schema = "icu")
+class IcuCodeTeamEvent(
+  @Column(name = "hospital_id", nullable = false) var hospitalId: UUID,
+  @Column(name = "patient_id") var patientId: UUID? = null,
+  @Column(name = "admission_id") var admissionId: UUID? = null,
+  @Column(name = "event_type", nullable = false, length = 30) var eventType: String,
+  @Column(name = "location", length = 200) var location: String? = null,
+  @Column(name = "called_at", nullable = false) var calledAt: Instant = Instant.now(),
+  @Column(name = "responded_at") var respondedAt: Instant? = null,
+  @Column(name = "team_lead", length = 200) var teamLead: String? = null,
+  @Column(name = "outcome", length = 80) var outcome: String? = null,
+  @Column(name = "notes") var notes: String? = null,
+  @Column(name = "status", nullable = false, length = 20) var status: String = "active",
+  @Column(name = "recorded_by") var recordedBy: UUID? = null,
+) : BaseEntity()

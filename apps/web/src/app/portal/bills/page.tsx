@@ -25,6 +25,15 @@ interface Bill {
   status: string;
   issuedAt?: string | null;
 }
+interface PaymentRow {
+  id: string;
+  invoiceNumber: string;
+  amountInr: number;
+  method: string;
+  reference: string | null;
+  status: string;
+  receivedAt: string | null;
+}
 
 const money = formatInr;
 
@@ -32,13 +41,19 @@ export default function PortalBills() {
   const { t } = useI18n();
   const { apiFetch, isReady } = useApi();
   const [bills, setBills] = useState<Bill[]>([]);
+  const [payments, setPayments] = useState<PaymentRow[]>([]);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
-      setBills((await apiFetch<Bill[]>('/portal/bills')) ?? []);
+      const [billRows, paymentRows] = await Promise.all([
+        apiFetch<Bill[]>('/portal/bills'),
+        apiFetch<PaymentRow[]>('/portal/payments').catch(() => []),
+      ]);
+      setBills(billRows ?? []);
+      setPayments(paymentRows ?? []);
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : t('Could not load bills'));
@@ -101,6 +116,38 @@ export default function PortalBills() {
                     </Button>
                   )}
                 </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </ContentPanel>
+      <ContentPanel bordered>
+        <h2 style={{ margin: '0 0 12px', fontSize: 17 }}>{t('Payment history')}</h2>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>{t('Invoice')}</TableHead>
+              <TableHead>{t('Received')}</TableHead>
+              <TableHead>{t('Amount')}</TableHead>
+              <TableHead>{t('Method')}</TableHead>
+              <TableHead>{t('Reference')}</TableHead>
+              <TableHead>{t('Status')}</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {payments.length === 0 && (
+              <TableRow>
+                <TableCell colSpan={6}>{t('No payments yet.')}</TableCell>
+              </TableRow>
+            )}
+            {payments.map((p) => (
+              <TableRow key={p.id}>
+                <TableCell>{p.invoiceNumber}</TableCell>
+                <TableCell>{p.receivedAt ? new Date(p.receivedAt).toLocaleString() : '-'}</TableCell>
+                <TableCell>{money(p.amountInr)}</TableCell>
+                <TableCell>{p.method}</TableCell>
+                <TableCell>{p.reference ?? '-'}</TableCell>
+                <TableCell>{p.status}</TableCell>
               </TableRow>
             ))}
           </TableBody>

@@ -1,15 +1,17 @@
 import { createContext, useCallback, useContext, useEffect, useSyncExternalStore } from 'react';
 import type { ReactNode } from 'react';
+import { extraCatalogs, extraPhrases } from './extra-locales';
+import type { ExtraLocale } from './extra-locales';
 
 /**
- * i18n v2: en, hi, ta + RTL-ready.
+ * i18n v2: en, hi, ta, mr, bn, te, kn, ml, gu + RTL-ready.
  *
  * Two lookup paths: keyed design-system strings (`shell.user.signOut`) and
  * English source phrases used directly as keys (`t('Dashboard')`). A key that
  * has no entry in the active locale falls back to English, then to the key.
  */
 
-export type Locale = 'en' | 'hi' | 'ta';
+export type Locale = 'en' | 'hi' | 'ta' | ExtraLocale;
 
 export type Direction = 'ltr' | 'rtl';
 
@@ -189,10 +191,11 @@ const catalogs: Record<Locale, Record<string, string>> = {
     'appointments.slot.empty': 'இந்த தேதிக்கு திறந்த இடங்கள் இல்லை',
     'appointments.slot.full': 'நிரம்பியது',
   },
+  ...extraCatalogs,
 };
 
 /** English source phrase -> translations. Missing keys fall back to the English phrase. */
-const phrases: Record<'hi' | 'ta', Record<string, string>> = {
+const phrases: Record<Exclude<Locale, 'en'>, Record<string, string>> = {
   hi: {
     // Navigation
     Dashboard: 'डैशबोर्ड',
@@ -918,6 +921,7 @@ const phrases: Record<'hi' | 'ta', Record<string, string>> = {
     Saved: 'சேமிக்கப்பட்டது',
     'Unable to save language preference.': 'மொழி விருப்பத்தைச் சேமிக்க முடியவில்லை.',
   },
+  ...extraPhrases,
 };
 
 Object.assign(phrases.hi, {

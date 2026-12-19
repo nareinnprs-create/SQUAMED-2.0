@@ -12,6 +12,11 @@ export default function AiPage() {
   const { user } = useAuth();
   const canGovern = user?.permissions?.includes('ai:governance:read') ?? false;
   const canReadExternalAgents = usePermission('agent-sdk:read:agent');
+  const canReadRegistry = usePermission('ai:read:registry');
+  const canManageRegistry = usePermission('ai:manage:registry');
+  const canApprove = usePermission('ai:approve:agent');
+  const canReadAgent = usePermission('ai:read:agent');
+  const canManageAgent = usePermission('ai:manage:agent');
 
   if (!isReady) {
     return (
@@ -24,5 +29,16 @@ export default function AiPage() {
     );
   }
 
-  return <AiWorkspace apiFetch={apiFetch} canGovern={canGovern} canReadExternalAgents={canReadExternalAgents} />;
+  return (
+    <AiWorkspace
+      apiFetch={apiFetch}
+      canGovern={canGovern}
+      canReadExternalAgents={canReadExternalAgents}
+      canReadRegistry={canReadRegistry}
+      canManageRegistry={canManageRegistry}
+      canApprove={canApprove}
+      canReadAgent={canReadAgent}
+      canManageAgent={canManageAgent}
+    />
+  );
 }

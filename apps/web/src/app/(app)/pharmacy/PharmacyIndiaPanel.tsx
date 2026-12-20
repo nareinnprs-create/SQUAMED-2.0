@@ -19,6 +19,7 @@ import {
 import { Can } from '@/components/can';
 import { formatInr } from '@/lib/format-inr';
 import { PatientField, SearchableDrugSelect, SearchableStockSelect, useDrugOptions, useStockOptions } from './Pickers';
+import { SatelliteStockPanel } from './SatelliteStockPanel';
 
 type ApiFetch = <T>(path: string, options?: RequestInit) => Promise<T>;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -189,6 +190,10 @@ export function PharmacyIndiaPanel({ apiFetch, tab }: { apiFetch: ApiFetch; tab:
     } finally {
       setBusy(false);
     }
+  }
+
+  if (tab === 'Satellite stock') {
+    return <SatelliteStockPanel apiFetch={apiFetch} />;
   }
 
   return (

@@ -31,6 +31,7 @@ class EmergencyService(
   // India: the ED dispositions a patient straight into a bed; the admission is created here.
   private val admissionService: com.squamed.core.ipd.service.AdmissionService,
   private val edService: com.squamed.core.ops.service.EdService,
+  private val handoffService: com.squamed.core.handoff.service.HandoffService,
 ) {
   @Transactional
   fun register(
@@ -68,7 +69,7 @@ class EmergencyService(
         entityType = "emergency_registration",
         entityId = registrationId,
         hospitalId = hospitalId,
-        payload = mapOf("patientId" to patientId, "arrivalMode" to arrivalMode),
+        payload = mapOf("patientId" to patientId, "arrivalMode" to arrivalMode, "location" to "EMERGENCY"),
       ),
     )
     return EmergencyRegistrationView.from(registration)
@@ -251,6 +252,23 @@ class EmergencyService(
                 actorId,
               ).id
         registration.admittedAdmissionId = admissionId
+        // ED -> IPD handoff task carries the encounter context and admission reference.
+        handoffService.create(
+          com.squamed.core.handoff.api.HandoffCreateDto(
+            patientId = registration.patientId,
+            encounterId = registrationId,
+            sourceDepartment = "EMERGENCY",
+            targetDepartment = "IPD",
+            sourceType = "ED",
+            targetType = "IPD",
+            title = "ED admission handoff",
+            summary = registration.presentingComplaint,
+            priority = if (registration.triageEsi != null && registration.triageEsi!! <= 2) "URGENT" else "ROUTINE",
+            payload = mapOf("emergencyRegistrationId" to registrationId, "admissionId" to admissionId, "bedId" to dto.bedId),
+          ),
+          registration.hospitalId,
+          actorId,
+        )
       }
 
       "discharged" -> {
@@ -275,7 +293,7 @@ class EmergencyService(
         entityType = "emergency_registration",
         entityId = registrationId,
         hospitalId = registration.hospitalId,
-        payload = mapOf("patientId" to registration.patientId, "status" to status),
+        payload = mapOf("patientId" to registration.patientId, "status" to status, "location" to "EMERGENCY"),
       ),
     )
     return EmergencyRegistrationView.from(registration)

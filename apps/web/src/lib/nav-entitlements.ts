@@ -1,4 +1,5 @@
 import { navItems } from './nav-items';
+import { allowedNavIdsForRoles } from './role-cockpits';
 
 // 01.10: a plan hides the modules it does not include. The API already refuses a gated module with
 // 403 ENTITLEMENT_REQUIRED, so the shell must not offer a link that can only fail.
@@ -18,6 +19,7 @@ const NAV_FEATURE: Record<string, string> = {
 const NAV_PERMISSION: Record<string, string | string[]> = {
   dashboard: 'report:read:report',
   worklists: 'worklist:read:worklist',
+  handoffs: 'workflow:read:handoff',
   // A wallboard is a read of the floor: any clinical or bed-management seat may open it.
   wallboard: ['emergency:read:emergency', 'ipd:read:admission', 'surgery:read:surgery'],
   patients: 'patient:read:patient',
@@ -87,8 +89,11 @@ export function visibleNavItems<T extends EntitledNavItem>(
   items: T[],
   features: readonly string[] | null,
   permissions?: readonly string[] | null,
+  roles?: readonly string[] | null,
 ): T[] {
+  const allowed = roles != null ? allowedNavIdsForRoles(roles) : null;
   return items.filter((item) => {
+    if (allowed !== null && !allowed.has(item.id)) return false;
     const feature = NAV_FEATURE[item.id];
     if (features !== null && feature !== undefined && !features.includes(feature)) return false;
     const required = NAV_PERMISSION[item.id];
@@ -112,7 +117,7 @@ export function landingPath<T extends EntitledNavItem & { href?: string }>(
   // A patient has no staff seat: their first screen is the portal, not a refused dashboard. Staff
   // roles may also hold portal permissions (to link an account), so the role decides it.
   if (roles?.includes('PATIENT')) return '/portal';
-  const visible = visibleNavItems(items, null, permissions);
+  const visible = visibleNavItems(items, null, permissions, roles);
   return visible.find((item) => item.href)?.href ?? '/dashboard';
 }
 
@@ -132,4 +137,27 @@ export function permissionForPath(pathname: string): readonly string[] | null {
   const required = NAV_PERMISSION[item.id];
   if (required === undefined) return null;
   return Array.isArray(required) ? required : [required];
+}
+
+/**
+ * Route guard shared by the sidebar and RequireModule: public/unknown paths pass, a known module
+ * must be in the role allowlist (when the role is known) and satisfy the module's permission.
+ * Empty permissions still fail open, matching visibleNavItems.
+ */
+export function canAccessPath(
+  pathname: string,
+  permissions?: readonly string[] | null,
+  roles?: readonly string[] | null,
+): boolean {
+  if (PUBLIC_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`))) return true;
+  const item = navItems.find(
+    (candidate) => candidate.href && (pathname === candidate.href || pathname.startsWith(`${candidate.href}/`)),
+  );
+  if (!item) return true;
+  const allowed = roles != null ? allowedNavIdsForRoles(roles) : null;
+  if (allowed !== null && !allowed.has(item.id)) return false;
+  const required = NAV_PERMISSION[item.id];
+  if (required === undefined || permissions == null || permissions.length === 0) return true;
+  const list = Array.isArray(required) ? required : [required];
+  return list.some((permission) => permissions.includes(permission));
 }

@@ -73,7 +73,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   }
 
   const activeNavId = pathname.split('/')[1] || 'dashboard';
-  const navWithSpaNav = visibleNavItems(navItems, features, user?.permissions ?? null).map((item) => ({
+  const navWithSpaNav = visibleNavItems(navItems, features, user?.permissions ?? null, user?.roles ?? null).map((item) => ({
     ...item,
     label: t(item.label),
     onClick: () => router.push(`/${item.id}`),

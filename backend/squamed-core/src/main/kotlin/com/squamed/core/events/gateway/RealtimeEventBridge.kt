@@ -39,9 +39,11 @@ class RealtimeEventBridge(
       span.setAttribute("squamed.event.type", event.eventType)
       val frame = eventFrame(event)
       if (event.recipientIds.isNotEmpty()) {
-        event.recipientIds.forEach { realtimeGateway.sendToUser(it, frame, event.hospitalId) }
+        event.recipientIds.forEach {
+          realtimeGateway.sendToUser(it, frame, event.hospitalId, event.eventType, event.payload)
+        }
       } else {
-        realtimeGateway.broadcast(event.hospitalId, frame)
+        realtimeGateway.broadcast(event.hospitalId, frame, event.eventType, event.payload)
       }
       meterRegistry
         .counter("squamed.ws.relayed", "type", event.eventType)

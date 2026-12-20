@@ -12,6 +12,8 @@ class RealtimeSessionRegistry(
   private val meterRegistry: MeterRegistry,
 ) {
   private val sessionsByUser = ConcurrentHashMap<UUID, CopyOnWriteArrayList<WebSocketSession>>()
+  private val subscriptions = ConcurrentHashMap<String, RealtimeSubscription>()
+  private val permissionsBySession = ConcurrentHashMap<String, Set<String>>()
 
   init {
     meterRegistry.gauge("squamed.ws.sessions", this) { it.connectedCount().toDouble() }
@@ -20,15 +22,39 @@ class RealtimeSessionRegistry(
   fun add(
     userId: UUID,
     session: WebSocketSession,
+    permissions: Set<String> = emptySet(),
   ) {
+    if (permissions.isNotEmpty()) permissionsBySession[session.id] = permissions
     sessionsByUser.computeIfAbsent(userId) { CopyOnWriteArrayList() }.add(session)
   }
 
   fun remove(session: WebSocketSession) {
+    subscriptions.remove(session.id)
+    permissionsBySession.remove(session.id)
     val owner = sessionsByUser.entries.firstOrNull { it.value.contains(session) }?.key ?: return
     sessionsByUser[owner]?.remove(session)
     sessionsByUser[owner]?.takeIf { it.isEmpty() }?.let { sessionsByUser.remove(owner) }
   }
+
+  fun subscribe(
+    session: WebSocketSession,
+    topics: Collection<String>,
+    locations: Collection<String>,
+  ) {
+    subscriptions[session.id] =
+      RealtimeSubscription(
+        topics = topics.map { it.trim().lowercase() }.filter { it.isNotEmpty() }.toSet(),
+        locations = locations.map { it.trim().uppercase() }.filter { it.isNotEmpty() }.toSet(),
+        permissions = permissionsFor(session),
+      )
+  }
+
+  fun subscriptionFor(session: WebSocketSession): RealtimeSubscription? = subscriptions[session.id]
+
+  fun permissionsFor(session: WebSocketSession): Set<String> =
+    permissionsBySession[session.id]
+      ?: (session.attributes[PERMISSIONS_ATTR] as? Set<*>)?.mapNotNull { it as? String }?.toSet()
+      ?: emptySet()
 
   /**
    * `hospitalId` narrows to the sessions opened with that hospital's token (session attribute set
@@ -53,5 +79,6 @@ class RealtimeSessionRegistry(
 
   companion object {
     const val HOSPITAL_ATTR = "hospitalId"
+    const val PERMISSIONS_ATTR = "permissions"
   }
 }

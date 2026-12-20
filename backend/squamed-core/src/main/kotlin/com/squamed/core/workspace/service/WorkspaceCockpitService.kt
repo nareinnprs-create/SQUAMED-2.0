@@ -1,0 +1,758 @@
+package com.squamed.core.workspace.service
+
+import com.squamed.core.identity.service.UserAccessService
+import com.squamed.core.workspace.api.CockpitActionView
+import com.squamed.core.workspace.api.CockpitModuleView
+import com.squamed.core.workspace.api.CockpitScopeView
+import com.squamed.core.workspace.api.CockpitView
+import org.springframework.stereotype.Service
+import java.util.UUID
+
+/**
+ * Role/department cockpit for the web shell. The module catalog and permission map mirror
+ * apps/web/src/lib/nav-items.ts and nav-entitlements.ts; a role allowlist narrows further.
+ */
+@Service
+class WorkspaceCockpitService(
+  private val userAccessService: UserAccessService,
+) {
+  private data class ModuleDef(
+    val id: String,
+    val label: String,
+    val path: String,
+    val permissions: List<String> = emptyList(),
+  )
+
+  fun cockpit(
+    userId: UUID,
+    hospitalId: UUID?,
+  ): CockpitView {
+    val access = userAccessService.accessFor(userId)
+    val roleCodes = access.roles.sorted()
+    val permissions = access.permissions
+    val roleAllowed = allowedModuleIds(roleCodes)
+
+    val modules =
+      MODULES
+        .filter { module ->
+          module.id in roleAllowed &&
+            (module.permissions.isEmpty() || module.permissions.any { RealtimePermissionMatcher.has(permissions, it) })
+        }.map { module ->
+          CockpitModuleView(
+            id = module.id,
+            label = module.label,
+            path = module.path,
+            permission = module.permissions.firstOrNull(),
+          )
+        }
+
+    val actions =
+      ACTIONS
+        .filter { action ->
+          action.moduleId in roleAllowed &&
+            action.permissions.any { RealtimePermissionMatcher.has(permissions, it) }
+        }.map { action ->
+          CockpitActionView(
+            id = action.id,
+            label = action.label,
+            path = action.path,
+            permission = action.permissions.first(),
+          )
+        }
+
+    val department = departmentFor(roleCodes)
+    val locations = locationsFor(roleCodes)
+    return CockpitView(
+      roleCodes = roleCodes,
+      hospitalId = hospitalId,
+      department = department,
+      landingPath = modules.firstOrNull()?.path ?: "/dashboard",
+      modules = modules,
+      actions = actions,
+      scope = CockpitScopeView(hospitalId = hospitalId, department = department, locations = locations),
+    )
+  }
+
+  private data class ActionDef(
+    val id: String,
+    val label: String,
+    val path: String,
+    val moduleId: String,
+    val permissions: List<String>,
+  )
+
+  private fun allowedModuleIds(roles: Collection<String>): Set<String> {
+    if (roles.isEmpty()) return emptySet()
+    // An unknown role falls back to permission filtering only.
+    if (roles.any { it !in ROLE_MODULES }) return ALL_MODULE_IDS
+    return roles.flatMap { ROLE_MODULES[it].orEmpty() }.toSet()
+  }
+
+  private fun departmentFor(roles: List<String>): String {
+    val first = roles.firstOrNull() ?: return "General"
+    return DEPARTMENT_BY_ROLE[first] ?: first.replace('_', ' ').lowercase().replaceFirstChar { it.uppercase() }
+  }
+
+  private fun locationsFor(roles: List<String>): List<String> {
+    val locations = linkedSetOf<String>()
+    roles.forEach { role ->
+      when {
+        role in PHARMACY_ROLES -> {
+          locations.addAll(
+            listOf(
+              "MAIN",
+              "EMERGENCY",
+              "OT",
+              "ICU",
+              "DIALYSIS",
+              "ONCOLOGY_DAYCARE",
+              "CATH_LAB",
+              "LABOUR_ROOM",
+              "NICU",
+              "WARD",
+              "CSSD",
+            ),
+          )
+        }
+
+        role == "ANAESTHESIOLOGIST" -> {
+          locations.addAll(listOf("OT", "ICU"))
+        }
+
+        role in setOf("SURGEON", "OT_TECHNICIAN", "CSSD_TECHNICIAN") -> {
+          locations.add("OT")
+        }
+
+        role in setOf("ICU_NURSE", "INTENSIVIST") || role.contains("ICU") -> {
+          locations.add("ICU")
+        }
+
+        role in setOf("RMO", "RESIDENT_DOCTOR", "EMERGENCY_PHYSICIAN", "AMBULANCE_EMT") || role.contains("EMERGENCY") -> {
+          locations.add("EMERGENCY")
+        }
+
+        role == "SECURITY_OFFICER" -> {
+          locations.addAll(listOf("MAIN", "EMERGENCY"))
+        }
+
+        role.contains("OT_") -> {
+          locations.add("OT")
+        }
+
+        else -> {
+          Unit
+        }
+      }
+    }
+    if (locations.isEmpty()) locations.add("MAIN")
+    return locations.toList()
+  }
+
+  private object RealtimePermissionMatcher {
+    fun has(
+      granted: Set<String>,
+      required: String,
+    ): Boolean =
+      granted.any { permission ->
+        if (permission == required) {
+          true
+        } else {
+          val grantedParts = permission.split(":")
+          val requiredParts = required.split(":")
+          grantedParts.size >= 2 &&
+            requiredParts.size >= 2 &&
+            (grantedParts[0] == "*" || grantedParts[0] == requiredParts[0]) &&
+            (grantedParts[1] == "*" || grantedParts[1] == requiredParts[1]) &&
+            !(grantedParts.size > 2 && requiredParts.size > 2 && grantedParts[2] != "*" && grantedParts[2] != requiredParts[2])
+        }
+      }
+  }
+
+  companion object {
+    private val MODULES =
+      listOf(
+        ModuleDef("dashboard", "Dashboard", "/dashboard", listOf("report:read:report")),
+        ModuleDef("worklists", "Worklists", "/worklists", listOf("worklist:read:worklist")),
+        ModuleDef("handoffs", "Handoffs", "/handoffs", listOf("workflow:read:handoff")),
+        ModuleDef("patients", "Patients", "/patients", listOf("patient:read:patient")),
+        ModuleDef("ward", "Ward", "/ward", listOf("ipd:read:admission", "ipd:write:admission")),
+        ModuleDef("nursing", "Nursing", "/nursing", listOf("nursing:read:nursing")),
+        ModuleDef("surgery", "Theatre", "/surgery", listOf("surgery:read:surgery")),
+        ModuleDef("icu", "ICU", "/icu", listOf("icu:read:icu")),
+        ModuleDef("maternity", "Maternity", "/maternity", listOf("maternity:read:maternity")),
+        ModuleDef("paediatrics", "Paediatrics", "/paediatrics", listOf("paediatrics:read:paediatrics")),
+        ModuleDef("dialysis", "Dialysis", "/dialysis", listOf("dialysis:read:dialysis")),
+        ModuleDef("oncology", "Oncology & Day Care", "/oncology", listOf("oncology:read:oncology")),
+        ModuleDef("blood-bank", "Blood Bank", "/blood-bank", listOf("bloodbank:read:bloodbank")),
+        ModuleDef("cssd", "CSSD", "/cssd", listOf("ops:read:ops")),
+        ModuleDef("kitchen", "Kitchen", "/kitchen", listOf("kitchen:read:kitchen")),
+        ModuleDef("therapy", "Therapy", "/therapy", listOf("allied:read:therapy")),
+        ModuleDef("insurance", "Insurance", "/insurance", listOf("insurance:read:claim")),
+        ModuleDef("finance", "Finance", "/finance", listOf("finance:read:finance")),
+        ModuleDef("group", "Group", "/group", listOf("group:read:group")),
+        ModuleDef("bi", "Executive View", "/bi", listOf("bi:read:bi")),
+        ModuleDef("coding", "Coding", "/coding", listOf("him:read:coding")),
+        ModuleDef("cx", "Patient Experience", "/cx", listOf("cx:read:cx")),
+        ModuleDef("telemedicine", "Telemedicine", "/telemedicine", listOf("telemedicine:read:consult")),
+        ModuleDef("imaging-ai", "Imaging AI", "/imaging-ai", listOf("imaging:read:ai")),
+        ModuleDef("empi", "EMPI Review", "/empi", listOf("patient:merge:patient", "patient:merge:cosign")),
+        ModuleDef("tasks", "Task Inbox", "/tasks", listOf("task:manage:task")),
+        ModuleDef("quality", "Quality & Registers", "/quality", listOf("qms:read:qms")),
+        ModuleDef("infection-control", "Infection Control", "/infection-control", listOf("ipc:read:ipc")),
+        ModuleDef("audit", "Audit Viewer", "/audit", listOf("audit:read:audit")),
+        ModuleDef("appointments", "Appointments", "/appointments", listOf("scheduling:read:appointment")),
+        ModuleDef("reception", "Reception & Triage", "/reception", listOf("reception:read:visit")),
+        ModuleDef("queue", "Queue", "/queue", listOf("queue:read:queue")),
+        ModuleDef("emergency", "Emergency", "/emergency", listOf("emergency:read:emergency")),
+        ModuleDef(
+          "wallboard",
+          "Wallboard",
+          "/wallboard",
+          listOf("emergency:read:emergency", "ipd:read:admission", "surgery:read:surgery"),
+        ),
+        ModuleDef("downtime", "Downtime Pack", "/downtime", listOf("queue:read:queue")),
+        ModuleDef("consult", "Consultation", "/consult", listOf("encounter:read:encounter")),
+        ModuleDef("orders", "Orders", "/orders", listOf("orders:read:order")),
+        ModuleDef("laboratory", "Laboratory", "/laboratory", listOf("laboratory:read:lab")),
+        ModuleDef("radiology", "Radiology", "/radiology", listOf("radiology:read:worklist")),
+        ModuleDef("pharmacy", "Pharmacy", "/pharmacy", listOf("pharmacy:read:stock")),
+        ModuleDef("billing", "Billing", "/billing", listOf("billing:read:invoice")),
+        ModuleDef("communication", "Communication", "/communication", listOf("communication:read:message")),
+        ModuleDef("workflow", "Workflow", "/workflow", listOf("workflow:read:workflow")),
+        ModuleDef("integrations", "Integrations", "/integrations", listOf("integration:read:integration")),
+        ModuleDef("developer", "Developer", "/developer", listOf("developer:read:app")),
+        ModuleDef("marketplace", "Marketplace", "/marketplace", listOf("marketplace:read:listing")),
+        ModuleDef("ai", "AI Assistant", "/ai", listOf("ai:chat:agent")),
+        ModuleDef("scribe", "AI Scribe", "/scribe", listOf("ai:read:agent")),
+        ModuleDef("procurement", "Procurement", "/procurement", listOf("ops:read:ops")),
+        ModuleDef("hr", "HR & Workforce", "/hr", listOf("hr:read:hr")),
+        ModuleDef("master-data", "Master Data", "/master-data", listOf("master-data:read:catalog")),
+        ModuleDef("hospital-config", "Hospital Config", "/hospital-config", listOf("hospital-config:read:hospital")),
+        ModuleDef("onboarding", "Go-Live & Onboarding", "/onboarding", listOf("onboarding:read:onboarding")),
+        ModuleDef("platform-ops", "Platform Ops", "/platform-ops", listOf("platform-ops:read:observability")),
+        ModuleDef("settings", "Settings", "/settings"),
+      )
+
+    private val ALL_MODULE_IDS = MODULES.map { it.id }.toSet()
+
+    private val READ_ONLY_MODULES =
+      ALL_MODULE_IDS -
+        setOf(
+          "workflow",
+          "integrations",
+          "developer",
+          "marketplace",
+          "ai",
+          "scribe",
+          "procurement",
+          "hospital-config",
+          "onboarding",
+          "platform-ops",
+          "settings",
+        )
+
+    private val ADMIN_MODULES = ALL_MODULE_IDS
+
+    private val CLINICAL_MODULES =
+      setOf(
+        "dashboard",
+        "worklists",
+        "handoffs",
+        "patients",
+        "ward",
+        "nursing",
+        "surgery",
+        "icu",
+        "maternity",
+        "paediatrics",
+        "dialysis",
+        "oncology",
+        "blood-bank",
+        "therapy",
+        "emergency",
+        "consult",
+        "orders",
+        "laboratory",
+        "radiology",
+        "pharmacy",
+        "appointments",
+        "queue",
+        "wallboard",
+        "telemedicine",
+        "imaging-ai",
+        "tasks",
+        "communication",
+        "ai",
+        "scribe",
+        "settings",
+        "announcements",
+      )
+
+    private val DOCTOR_MODULES =
+      CLINICAL_MODULES + setOf("blood-bank", "downtime")
+
+    private val NURSE_MODULES =
+      setOf(
+        "dashboard",
+        "worklists",
+        "patients",
+        "ward",
+        "nursing",
+        "emergency",
+        "laboratory",
+        "radiology",
+        "pharmacy",
+        "queue",
+        "consult",
+        "orders",
+        "appointments",
+        "wallboard",
+        "maternity",
+        "paediatrics",
+        "icu",
+        "blood-bank",
+        "therapy",
+        "tasks",
+        "communication",
+        "ai",
+        "scribe",
+        "settings",
+        "announcements",
+      )
+
+    private val PHARMACY_MODULES =
+      setOf(
+        "dashboard",
+        "worklists",
+        "handoffs",
+        "patients",
+        "pharmacy",
+        "procurement",
+        "master-data",
+        "billing",
+        "orders",
+        "ward",
+        "laboratory",
+        "radiology",
+        "emergency",
+        "oncology",
+        "tasks",
+        "communication",
+        "ai",
+        "scribe",
+        "settings",
+        "announcements",
+      )
+
+    private val BILLING_MODULES =
+      setOf(
+        "dashboard",
+        "worklists",
+        "handoffs",
+        "patients",
+        "billing",
+        "reception",
+        "pharmacy",
+        "insurance",
+        "appointments",
+        "queue",
+        "tasks",
+        "communication",
+        "settings",
+        "announcements",
+      )
+
+    private val TPA_MODULES =
+      setOf(
+        "dashboard",
+        "worklists",
+        "handoffs",
+        "insurance",
+        "billing",
+        "patients",
+        "appointments",
+        "tasks",
+        "communication",
+        "settings",
+        "announcements",
+      )
+
+    private val RECEPTION_MODULES =
+      setOf(
+        "dashboard",
+        "worklists",
+        "handoffs",
+        "patients",
+        "reception",
+        "queue",
+        "appointments",
+        "emergency",
+        "billing",
+        "pharmacy",
+        "wallboard",
+        "insurance",
+        "tasks",
+        "communication",
+        "settings",
+        "announcements",
+      )
+
+    private val ROLE_MODULES: Map<String, Set<String>> =
+      mapOf(
+        "SYSTEM_ADMIN" to ADMIN_MODULES,
+        "HOSPITAL_ADMIN" to ADMIN_MODULES,
+        "DEPARTMENT_ADMIN" to ADMIN_MODULES,
+        "CEO" to ADMIN_MODULES,
+        "CFO" to ADMIN_MODULES,
+        "CMO" to ADMIN_MODULES,
+        "COO" to ADMIN_MODULES,
+        "GROUP_ADMIN" to ADMIN_MODULES,
+        "GROUP_AUDITOR" to ADMIN_MODULES,
+        "READ_ONLY_VIEWER" to READ_ONLY_MODULES,
+        "NURSE" to NURSE_MODULES,
+        "INFECTION_CONTROL_NURSE" to (NURSE_MODULES + setOf("infection-control", "quality")),
+        "DOCTOR" to DOCTOR_MODULES,
+        "SURGEON" to (DOCTOR_MODULES + setOf("surgery")),
+        "ANAESTHESIOLOGIST" to (DOCTOR_MODULES + setOf("surgery", "icu")),
+        "RMO" to DOCTOR_MODULES,
+        "RESIDENT_DOCTOR" to DOCTOR_MODULES,
+        "VISITING_CONSULTANT" to DOCTOR_MODULES,
+        "PHARMACIST" to PHARMACY_MODULES,
+        "PHARMACY_ASSISTANT" to PHARMACY_MODULES,
+        "CASHIER" to BILLING_MODULES,
+        "BILLING_STAFF" to BILLING_MODULES,
+        "BILLING_SUPERVISOR" to (BILLING_MODULES + setOf("finance")),
+        "FINANCE_MANAGER" to
+          setOf(
+            "dashboard",
+            "worklists",
+            "billing",
+            "finance",
+            "insurance",
+            "group",
+            "bi",
+            "audit",
+            "procurement",
+            "patients",
+            "tasks",
+            "communication",
+            "settings",
+            "announcements",
+          ),
+        "TPA_INSURANCE_DESK" to TPA_MODULES,
+        "RECEPTIONIST" to RECEPTION_MODULES,
+        "FRONT_DESK" to RECEPTION_MODULES,
+        "CONTACT_CENTRE_AGENT" to
+          setOf(
+            "dashboard",
+            "appointments",
+            "reception",
+            "patients",
+            "queue",
+            "communication",
+            "tasks",
+            "settings",
+            "announcements",
+          ),
+        "PATIENT_EXPERIENCE_OFFICER" to
+          setOf(
+            "dashboard",
+            "cx",
+            "patients",
+            "communication",
+            "appointments",
+            "tasks",
+            "settings",
+            "announcements",
+          ),
+        "LAB_TECHNICIAN" to
+          setOf(
+            "dashboard",
+            "worklists",
+            "patients",
+            "laboratory",
+            "ward",
+            "consult",
+            "orders",
+            "tasks",
+            "communication",
+            "settings",
+            "announcements",
+          ),
+        "PHLEBOTOMIST" to
+          setOf(
+            "dashboard",
+            "worklists",
+            "patients",
+            "laboratory",
+            "ward",
+            "tasks",
+            "communication",
+            "settings",
+            "announcements",
+          ),
+        "PATHOLOGIST" to
+          setOf(
+            "dashboard",
+            "worklists",
+            "patients",
+            "laboratory",
+            "ward",
+            "consult",
+            "orders",
+            "tasks",
+            "communication",
+            "settings",
+            "announcements",
+          ),
+        "RADIOLOGIST" to
+          setOf(
+            "dashboard",
+            "worklists",
+            "patients",
+            "radiology",
+            "imaging-ai",
+            "consult",
+            "orders",
+            "tasks",
+            "communication",
+            "settings",
+            "announcements",
+          ),
+        "RADIOLOGY_TECHNICIAN" to
+          setOf(
+            "dashboard",
+            "worklists",
+            "patients",
+            "radiology",
+            "imaging-ai",
+            "consult",
+            "orders",
+            "tasks",
+            "communication",
+            "settings",
+            "announcements",
+          ),
+        "THERAPIST" to
+          setOf(
+            "dashboard",
+            "worklists",
+            "patients",
+            "therapy",
+            "appointments",
+            "consult",
+            "orders",
+            "tasks",
+            "communication",
+            "ai",
+            "scribe",
+            "settings",
+            "announcements",
+          ),
+        "MEDICAL_CODER" to
+          setOf(
+            "dashboard",
+            "worklists",
+            "patients",
+            "coding",
+            "consult",
+            "orders",
+            "tasks",
+            "communication",
+            "settings",
+            "announcements",
+          ),
+        "MRD_OFFICER" to
+          setOf(
+            "dashboard",
+            "worklists",
+            "patients",
+            "coding",
+            "audit",
+            "quality",
+            "tasks",
+            "communication",
+            "settings",
+            "announcements",
+          ),
+        "HR_ADMIN" to
+          setOf(
+            "dashboard",
+            "hr",
+            "worklists",
+            "master-data",
+            "tasks",
+            "communication",
+            "settings",
+            "announcements",
+          ),
+        "PROCUREMENT_OFFICER" to
+          setOf(
+            "dashboard",
+            "procurement",
+            "master-data",
+            "finance",
+            "pharmacy",
+            "tasks",
+            "communication",
+            "settings",
+            "announcements",
+          ),
+        "CSSD_TECHNICIAN" to
+          setOf(
+            "dashboard",
+            "cssd",
+            "surgery",
+            "worklists",
+            "tasks",
+            "communication",
+            "settings",
+            "announcements",
+          ),
+        "KITCHEN_STAFF" to
+          setOf(
+            "dashboard",
+            "kitchen",
+            "ward",
+            "patients",
+            "worklists",
+            "tasks",
+            "communication",
+            "settings",
+            "announcements",
+          ),
+        "QMS_OFFICER" to
+          setOf(
+            "dashboard",
+            "quality",
+            "audit",
+            "infection-control",
+            "worklists",
+            "tasks",
+            "communication",
+            "settings",
+            "announcements",
+          ),
+        "FACILITIES_OFFICER" to
+          setOf(
+            "dashboard",
+            "hospital-config",
+            "platform-ops",
+            "downtime",
+            "tasks",
+            "communication",
+            "settings",
+            "announcements",
+          ),
+        "OT_TECHNICIAN" to
+          setOf(
+            "dashboard",
+            "surgery",
+            "cssd",
+            "worklists",
+            "tasks",
+            "communication",
+            "settings",
+            "announcements",
+          ),
+        "BLOOD_BANK_TECHNICIAN" to
+          setOf(
+            "dashboard",
+            "blood-bank",
+            "worklists",
+            "patients",
+            "laboratory",
+            "tasks",
+            "communication",
+            "settings",
+            "announcements",
+          ),
+        "ADMISSION_DISCHARGE_DESK" to
+          setOf(
+            "dashboard",
+            "worklists",
+            "patients",
+            "ward",
+            "reception",
+            "queue",
+            "appointments",
+            "billing",
+            "tasks",
+            "communication",
+            "settings",
+            "announcements",
+          ),
+      )
+
+    private val PHARMACY_ROLES = setOf("PHARMACIST", "PHARMACY_ASSISTANT")
+
+    private val DEPARTMENT_BY_ROLE: Map<String, String> =
+      mapOf(
+        "SYSTEM_ADMIN" to "Platform Administration",
+        "HOSPITAL_ADMIN" to "Hospital Administration",
+        "DEPARTMENT_ADMIN" to "Department Administration",
+        "GROUP_ADMIN" to "Group Administration",
+        "GROUP_AUDITOR" to "Group Audit",
+        "CEO" to "Executive",
+        "CFO" to "Finance",
+        "CMO" to "Medical Administration",
+        "COO" to "Operations",
+        "DOCTOR" to "Clinical",
+        "SURGEON" to "Surgery",
+        "ANAESTHESIOLOGIST" to "Anaesthesia",
+        "RMO" to "Emergency",
+        "RESIDENT_DOCTOR" to "Clinical",
+        "VISITING_CONSULTANT" to "Clinical",
+        "NURSE" to "Nursing",
+        "INFECTION_CONTROL_NURSE" to "Infection Control",
+        "PHARMACIST" to "Pharmacy",
+        "PHARMACY_ASSISTANT" to "Pharmacy",
+        "LAB_TECHNICIAN" to "Laboratory",
+        "PATHOLOGIST" to "Laboratory",
+        "PHLEBOTOMIST" to "Laboratory",
+        "RADIOLOGIST" to "Radiology",
+        "RADIOLOGY_TECHNICIAN" to "Radiology",
+        "RECEPTIONIST" to "Reception",
+        "FRONT_DESK" to "Reception",
+        "CONTACT_CENTRE_AGENT" to "Contact Centre",
+        "PATIENT_EXPERIENCE_OFFICER" to "Patient Experience",
+        "BILLING_STAFF" to "Billing",
+        "BILLING_SUPERVISOR" to "Billing",
+        "CASHIER" to "Billing",
+        "FINANCE_MANAGER" to "Finance",
+        "TPA_INSURANCE_DESK" to "Insurance",
+        "MEDICAL_CODER" to "Health Information Management",
+        "MRD_OFFICER" to "Health Information Management",
+        "HR_ADMIN" to "Human Resources",
+        "PROCUREMENT_OFFICER" to "Procurement",
+        "CSSD_TECHNICIAN" to "CSSD",
+        "KITCHEN_STAFF" to "Kitchen",
+        "QMS_OFFICER" to "Quality",
+        "FACILITIES_OFFICER" to "Facilities",
+        "OT_TECHNICIAN" to "Surgery",
+        "BLOOD_BANK_TECHNICIAN" to "Blood Bank",
+        "THERAPIST" to "Therapy",
+        "READ_ONLY_VIEWER" to "Read-only Access",
+      )
+
+    private val ACTIONS =
+      listOf(
+        ActionDef("new-patient", "Register patient", "/patients/new", "patients", listOf("patient:write:patient")),
+        ActionDef(
+          "new-appointment",
+          "Book appointment",
+          "/appointments/new",
+          "appointments",
+          listOf("scheduling:write:appointment", "scheduling:write:schedule"),
+        ),
+        ActionDef("triage", "Triage walk-in", "/reception", "reception", listOf("queue:triage:queue")),
+        ActionDef("new-encounter", "Start consultation", "/consult", "consult", listOf("encounter:write:encounter")),
+        ActionDef("new-order", "Place order", "/orders", "orders", listOf("orders:write:order")),
+        ActionDef("dispense", "Dispense prescription", "/pharmacy", "pharmacy", listOf("pharmacy:write:dispense", "pharmacy:write:opd_sale")),
+        ActionDef("collect-payment", "Collect payment", "/billing", "billing", listOf("billing:collect:payment")),
+        ActionDef("request-admission", "Request admission", "/ward", "ward", listOf("ipd:request:admission")),
+        ActionDef("admit-patient", "Admit patient", "/ward", "ward", listOf("ipd:write:admission")),
+        ActionDef("submit-claim", "Submit insurance claim", "/insurance", "insurance", listOf("insurance:manage:claim")),
+      )
+  }
+}

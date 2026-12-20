@@ -3,8 +3,41 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useAuth } from '@squamed/auth';
+import { PHARMACY_SATELLITE_LOCATIONS, roleLocations } from '@/lib/role-cockpits';
 
 export const REALTIME_EVENT = 'squamed:realtime';
+
+function subscribeFrame(roles: readonly string[] | undefined, permissions: readonly string[] | undefined) {
+  const perms = permissions ?? [];
+  const topics = new Set<string>(['notification', 'message', 'handoff', 'admission', 'encounter']);
+  const has = (prefix: string) => perms.some((permission) => permission.startsWith(prefix));
+  if (has('emergency:')) topics.add('emergency');
+  if (has('pharmacy:')) topics.add('pharmacy');
+  if (has('billing:')) topics.add('billing');
+  if (has('laboratory:')) {
+    topics.add('laboratory');
+    topics.add('lab');
+  }
+  if (has('radiology:')) topics.add('radiology');
+  if (has('ipd:')) topics.add('ipd');
+  if (has('surgery:')) topics.add('surgery');
+  if (has('workflow:')) topics.add('workflow');
+  const codes = (roles ?? []).map((role) => role.toUpperCase());
+  const frame: { type: 'subscribe'; topics: string[]; locations?: string[] } = {
+    type: 'subscribe',
+    topics: [...topics],
+  };
+  if (codes.some((code) => code === 'PHARMACIST' || code === 'PHARMACY_ASSISTANT')) {
+    frame.locations = ['MAIN', 'PHARMACY', ...PHARMACY_SATELLITE_LOCATIONS];
+  } else if (codes.some((code) => code === 'AMBULANCE_EMT' || code.includes('EMERGENCY'))) {
+    frame.locations = ['EMERGENCY', 'IPD', 'OT', 'ICU', 'LABORATORY', 'RADIOLOGY', 'PHARMACY', 'BILLING'];
+  } else {
+    // General clinical seats receive every hospital event their topic permissions allow.
+    const scoped = roleLocations(roles);
+    if (scoped.length > 1) frame.locations = scoped;
+  }
+  return frame;
+}
 
 function resolveWsBase(): string {
   const explicit = process.env.NEXT_PUBLIC_WS_URL;
@@ -34,13 +67,18 @@ const RealtimeContext = createContext<RealtimeContextValue>({
 });
 
 export function RealtimeProvider({ children }: { children: ReactNode }) {
-  const { accessToken } = useAuth();
+  const { accessToken, user } = useAuth();
+  const tokenRef = useRef(accessToken);
+  tokenRef.current = accessToken;
+  const userRef = useRef(user);
+  userRef.current = user;
+  const hasSession = Boolean(accessToken);
   const [connected, setConnected] = useState(false);
   const [lastEvent, setLastEvent] = useState<RealtimeFrame | null>(null);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    if (!accessToken) {
+    if (!hasSession) {
       setConnected(false);
       return;
     }
@@ -64,7 +102,7 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
     const connect = () => {
       if (disposed) return;
       try {
-        socket = new WebSocket(`${WS_BASE}?token=${accessToken}`);
+        socket = new WebSocket(`${WS_BASE}?token=${tokenRef.current ?? ''}`);
       } catch {
         setConnected(false);
         scheduleReconnect();
@@ -75,6 +113,8 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
         if (disposed) return;
         retry = 0;
         setConnected(true);
+        // Role/location-scoped subscription: the server filters event frames per seat.
+        socket?.send(JSON.stringify(subscribeFrame(userRef.current?.roles, userRef.current?.permissions)));
       };
 
       socket.onmessage = (event: MessageEvent) => {
@@ -115,7 +155,7 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
       if (heartbeat) clearInterval(heartbeat);
       if (socket) socket.close();
     };
-  }, [accessToken]);
+  }, [hasSession]);
 
   return (
     <RealtimeContext.Provider value={{ connected, lastEvent }}>

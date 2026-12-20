@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { landingPath, visibleNavItems } from './nav-entitlements';
+import { canAccessPath, landingPath, visibleNavItems } from './nav-entitlements';
+import { navItems } from './nav-items';
+import { roleDepartment, roleLocations } from './role-cockpits';
 
 const items = [{ id: 'dashboard' }, { id: 'ai' }, { id: 'scribe' }, { id: 'patients' }];
 
@@ -79,5 +81,113 @@ describe('landingPath', () => {
 
   it('falls back to the dashboard when nothing is readable', () => {
     expect(landingPath(nav, ['unrelated:read:thing'])).toBe('/dashboard');
+  });
+
+  it('lands a role on its first allowed module, not a hidden one', () => {
+    expect(landingPath(nav, ['task:manage:task', 'report:read:report'], ['NURSE'])).toBe('/tasks');
+    expect(landingPath(nav, ['report:read:report'], ['READ_ONLY_VIEWER'])).toBe('/dashboard');
+    expect(landingPath(nav, ['report:read:report'], ['UNKNOWN_ROLE'])).toBe('/dashboard');
+  });
+});
+
+describe('role-scoped navigation', () => {
+  const ids = (roles: string[], permissions: string[] | null = null) =>
+    visibleNavItems(navItems, null, permissions, roles).map((item) => item.id);
+
+  it('hides admin-only modules from a read-only viewer', () => {
+    const viewer = ids(['READ_ONLY_VIEWER']);
+    expect(viewer).toContain('dashboard');
+    expect(viewer).toContain('patients');
+    expect(viewer).toContain('pharmacy');
+    expect(viewer).toContain('audit');
+    expect(viewer).not.toContain('settings');
+    expect(viewer).not.toContain('platform-ops');
+    expect(viewer).not.toContain('master-data');
+    expect(viewer).not.toContain('developer');
+    expect(viewer).not.toContain('marketplace');
+    expect(viewer).not.toContain('hr');
+  });
+
+  it('gives a pharmacist pharmacy modules but not HR or settings', () => {
+    const pharmacist = ids(['PHARMACIST']);
+    expect(pharmacist).toContain('pharmacy');
+    expect(pharmacist).toContain('procurement');
+    expect(pharmacist).toContain('patients');
+    expect(pharmacist).not.toContain('hr');
+    expect(pharmacist).not.toContain('settings');
+    expect(pharmacist).not.toContain('platform-ops');
+    expect(pharmacist).not.toContain('surgery');
+  });
+
+  it('gives a doctor clinical modules but not platform ops', () => {
+    const doctor = ids(['DOCTOR']);
+    expect(doctor).toContain('consult');
+    expect(doctor).toContain('orders');
+    expect(doctor).toContain('patients');
+    expect(doctor).toContain('ward');
+    expect(doctor).toContain('telemedicine');
+    expect(doctor).not.toContain('platform-ops');
+    expect(doctor).not.toContain('settings');
+    expect(doctor).not.toContain('master-data');
+    expect(doctor).not.toContain('hr');
+  });
+
+  it('gives admins the admin modules within their scope', () => {
+    expect(ids(['SYSTEM_ADMIN'])).toEqual(navItems.map((item) => item.id));
+    const hospitalAdmin = ids(['HOSPITAL_ADMIN']);
+    expect(hospitalAdmin).toContain('settings');
+    expect(hospitalAdmin).toContain('master-data');
+    expect(hospitalAdmin).toContain('hospital-config');
+    expect(hospitalAdmin).toContain('hr');
+    expect(hospitalAdmin).toContain('audit');
+    expect(hospitalAdmin).not.toContain('platform-ops');
+    expect(hospitalAdmin).not.toContain('developer');
+    expect(hospitalAdmin).not.toContain('marketplace');
+  });
+
+  it('falls back to permissions for unknown roles', () => {
+    const permissions = ['report:read:report'];
+    expect(ids(['SOME_NEW_ROLE'], permissions)).toEqual(ids([], permissions));
+    expect(ids(['SOME_NEW_ROLE'], permissions)).toEqual(['dashboard', 'settings']);
+  });
+
+  it('lets TPA and front desk see only their desks', () => {
+    const tpa = ids(['TPA_INSURANCE_DESK']);
+    expect(tpa).toEqual(['worklists', 'patients', 'insurance', 'billing', 'communication']);
+    const reception = ids(['RECEPTIONIST']);
+    expect(reception).toContain('appointments');
+    expect(reception).toContain('queue');
+    expect(reception).not.toContain('settings');
+    expect(reception).not.toContain('laboratory');
+  });
+});
+
+describe('canAccessPath', () => {
+  it('refuses a module outside the role allowlist even when no permission is mapped', () => {
+    expect(canAccessPath('/settings', [], ['READ_ONLY_VIEWER'])).toBe(false);
+    expect(canAccessPath('/settings', [], ['SYSTEM_ADMIN'])).toBe(true);
+    expect(canAccessPath('/hr', ['hr:read:hr'], ['PHARMACIST'])).toBe(false);
+  });
+
+  it('still checks permissions for allowed modules', () => {
+    expect(canAccessPath('/pharmacy', ['pharmacy:read:stock'], ['PHARMACIST'])).toBe(true);
+    expect(canAccessPath('/pharmacy', ['patient:read:patient'], ['PHARMACIST'])).toBe(false);
+    expect(canAccessPath('/platform-ops', [], ['UNKNOWN_ROLE'])).toBe(true);
+  });
+
+  it('keeps public paths open for every role', () => {
+    expect(canAccessPath('/portal/records', [], ['READ_ONLY_VIEWER'])).toBe(true);
+  });
+});
+
+describe('role cockpit metadata', () => {
+  it('maps roles to departments and satellite locations', () => {
+    expect(roleDepartment(['PHARMACIST'])).toBe('PHARMACY');
+    expect(roleDepartment(['NURSE'])).toBe('NURSING');
+    expect(roleDepartment(['UNKNOWN_ROLE'])).toBe('GENERAL');
+    expect(roleLocations(['PHARMACIST'])).toContain('MAIN');
+    expect(roleLocations(['PHARMACIST'])).toContain('EMERGENCY');
+    expect(roleLocations(['SURGEON'])).toEqual(['OT']);
+    expect(roleLocations(['AMBULANCE_EMT'])).toEqual(['EMERGENCY']);
   });
 });

@@ -29,9 +29,9 @@ import { PharmacyIndiaPanel } from './PharmacyIndiaPanel';
 
 type ApiFetch = <T>(path: string, options?: RequestInit) => Promise<T>;
 
-const TABS = ['Stock', 'Expiry alerts', 'Dispensing', 'Indents', 'GRN', 'Registers', 'OPD counter', 'Regulatory', 'Ward bins', 'Substitution approvals', 'IPD orders', 'IV admixtures', 'NDPS register', 'Cold chain', 'Auto-reorder', 'Substitution', 'Rx audit', 'Analytics'];
+const TABS = ['Stock', 'Expiry alerts', 'Dispensing', 'Indents', 'GRN', 'Registers', 'OPD counter', 'Regulatory', 'Ward bins', 'Substitution approvals', 'Satellite stock', 'IPD orders', 'IV admixtures', 'NDPS register', 'Cold chain', 'Auto-reorder', 'Substitution', 'Rx audit', 'Analytics'];
 const DEPTH_TABS = new Set(['IPD orders', 'IV admixtures', 'NDPS register', 'Cold chain', 'Auto-reorder', 'Substitution', 'Rx audit', 'Analytics']);
-const INDIA_TABS = new Set(['OPD counter', 'Regulatory', 'Ward bins', 'Substitution approvals']);
+const INDIA_TABS = new Set(['OPD counter', 'Regulatory', 'Ward bins', 'Substitution approvals', 'Satellite stock']);
 
 const dispenseStatusVariants: Record<string, BadgeVariant> = {
   dispensed: 'information',

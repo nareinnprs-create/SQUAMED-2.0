@@ -3,7 +3,7 @@
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { useAuth } from '@squamed/auth';
-import { permissionForPath } from '@/lib/nav-entitlements';
+import { canAccessPath } from '@/lib/nav-entitlements';
 
 /**
  * The sidebar hid modules a role cannot read, but a typed URL still rendered the page. This guard
@@ -13,13 +13,9 @@ import { permissionForPath } from '@/lib/nav-entitlements';
 export function RequireModule({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const { user, isLoading } = useAuth();
-  const required = permissionForPath(pathname ?? '');
 
-  if (isLoading || !required || !user) return <>{children}</>;
-  const permissions = user.permissions ?? [];
-  // An empty permission list means "not known yet", not "no rights" (same rule as the menu).
-  if (permissions.length === 0) return <>{children}</>;
-  if (required.some((permission) => permissions.includes(permission))) return <>{children}</>;
+  if (isLoading || !user) return <>{children}</>;
+  if (canAccessPath(pathname ?? '', user.permissions, user.roles)) return <>{children}</>;
 
   return (
     <div role="alert" style={{ padding: 32, maxWidth: 560 }}>

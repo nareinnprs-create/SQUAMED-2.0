@@ -24,6 +24,7 @@ import { Can } from '@/components/can';
 import { humanizeLabel } from '@/lib/labels';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 import { EmergencyDepthPanel } from './emergency-depth-panel';
+import { SatelliteStockPanel } from '../pharmacy/SatelliteStockPanel';
 
 interface Registration {
   id: string;
@@ -122,6 +123,7 @@ const fullName = (p: PatientSummary | null | undefined) =>
  * bays work on; admission leaves the department as a request reception completes.
  */
 export function EmergencyWorkspace({ apiFetch, apiFetchRaw }: { apiFetch: ApiFetch; apiFetchRaw?: ApiFetchRaw }) {
+  const [tab, setTab] = useState<'board' | 'pharmacy'>('board');
   const [dashboard, setDashboard] = useState<EdDashboard | null>(null);
   const [registrations, setRegistrations] = useState<Registration[]>([]);
   const [encounters, setEncounters] = useState<EdEncounter[]>([]);
@@ -531,6 +533,35 @@ export function EmergencyWorkspace({ apiFetch, apiFetchRaw }: { apiFetch: ApiFet
         <StatusIndicator tone="critical" label={`Mass casualty active since ${activeMassCasualty.declaredAt ?? 'now'}`} />
       ) : null}
 
+      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 16 }}>
+        {([
+          ['board', 'ED board'],
+          ['pharmacy', 'ED pharmacy'],
+        ] as const).map(([value, label]) => (
+          <button
+            key={value}
+            type="button"
+            onClick={() => setTab(value)}
+            style={{
+              padding: '7px 14px',
+              border: '1px solid var(--sq-border)',
+              borderRadius: 8,
+              background: tab === value ? 'var(--sq-primary-soft)' : 'var(--sq-surface)',
+              color: 'var(--sq-fg)',
+              fontWeight: 600,
+              fontSize: 13,
+              fontFamily: 'inherit',
+              cursor: 'pointer',
+            }}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {tab === 'pharmacy' ? <SatelliteStockPanel apiFetch={apiFetch} defaultLocation="EMERGENCY" /> : null}
+
+      {tab === 'board' ? (
       <Stack gap={16}>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 12 }}>
           {[
@@ -750,6 +781,7 @@ export function EmergencyWorkspace({ apiFetch, apiFetchRaw }: { apiFetch: ApiFet
 
         <EmergencyDepthPanel apiFetch={apiFetch} apiFetchRaw={apiFetchRaw} />
       </Stack>
+      ) : null}
 
       <Modal
         open={arrivalOpen}

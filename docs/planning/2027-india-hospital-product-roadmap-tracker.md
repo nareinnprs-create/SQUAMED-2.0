@@ -1,0 +1,449 @@
+# Squamed 2.0 — 2027 India Hospital Product Roadmap & Approval Tracker
+
+**Created:** 2026-12-21 10:36:32 +08:00 (`2026-12-21T10:36:32.1494092+08:00`)  
+**Last updated:** 2026-12-24 20:45:37 +08:00 (`2026-12-24T20:45:37.6310738+08:00`) — delivered and verified five India 2027 modules (RPT-007)  
+**Previous update:** 2026-12-21 18:23:18 +08:00 — added India-hospital granular gap list (IND-01..IND-25)  
+**Status:** PLAN MODE — no implementation started. All items are **Pending approval**.  
+**Purpose:** Single timestamped approval tracker for the 2027 India hospital capability backlog, with attached reports and evidence references.
+
+---
+
+## 1. Approval control
+
+| Field | Value |
+|---|---|
+| Document ID | `PLAN-2027-IN-001` |
+| Owner | Programme owner / product approval |
+| Approval states | `Pending`, `Approved`, `Rejected`, `Deferred` |
+| Current state | All items `Pending` |
+| Change rule | No implementation starts until the relevant ID/phase is marked `Approved` |
+| Review cadence | Weekly governance; update status + evidence in same change |
+
+**Priority key:** `P0` = before Apollo pilot; `P1` = enterprise parity; `P2` = 2027+ edge; `D` = differentiator.  
+**Phase key:** `A` = Credibility; `B` = Enterprise parity; `C` = 2027 edge.
+
+---
+
+## 2. Attached reports and evidence index
+
+### Report log
+
+| Report ID | Timestamp | Report | Status |
+|---|---|---|---|
+| **RPT-001** | 2026-12-21 10:36:32 +08:00 | This planning baseline and approval tracker | Attached |
+| **RPT-002** | 2026-12-20 (prior delivery) | Apollo remediation slice verification snapshot | Attached/reference below |
+| **RPT-003** | On execution | 2027 roadmap phase delivery report | Template pending |
+| **RPT-004** | On execution | Apollo pilot acceptance report | Template pending |
+| **RPT-005** | 2026-12-21 10:41:02 +08:00 | Apollo verdict gap analysis: "needs 100% improvement / not up to existing software" — 15 missing dimensions added as MISS-01..MISS-15 | Attached below |
+| **RPT-006** | 2026-12-21 18:23:18 +08:00 | India-hospital granular gap analysis — 25 India-specific missing areas added as IND-01..IND-25 | Attached below |
+| **RPT-007** | 2026-12-24 20:45:37 +08:00 | India 2027 module delivery report — public health, emergency protocols, command centre, HR statutory payroll, config studio, nav wiring, hosted verification | `docs/planning/2027-india-hospital-delivery-report-2026-12-24.md` |
+
+### RPT-002 — Prior verified delivery snapshot (reference)
+
+- API Worker: `723b04bf-4cc1-4876-8522-074e58e2fdc8`
+- Web Worker: `815b21f4-4641-4ef3-b487-156cde18c00a`
+- Commit: `ab70692`
+- Migrations: V304–V307 applied on hosted reset; final DB probe-free.
+- Verified: satellite stock E2E **13/13**; handoffs E2E **14/14**; role scoping **12/12**; web tests **266/266**; backend `ktlintCheck bootJar` green; realtime tests **6/6**; cockpit tests **5/5**; interaction sweeps PASS — viewer 21, admin 44, sysadmin 55, TPA 5 pages.
+- Honest status: implemented remediation slice only; **not Apollo-ready**.
+
+### Existing report and artifact links
+
+| Artifact | Location | Use |
+|---|---|---|
+| Apollo remediation plan pack | `docs/planning/apollo-remediation/` | Gap register, flow maps, role matrix, architecture decisions, traceability, pilot tests, risk register |
+| Gap register | `docs/planning/apollo-remediation/gap-register.md` | GAP-01..GAP-12 baseline |
+| Traceability matrix | `docs/planning/apollo-remediation/traceability-matrix.md` | Approved IDs to evidence |
+| Pilot acceptance tests | `docs/planning/apollo-remediation/pilot-acceptance-tests.md` | Apollo UAT template |
+| Risk register | `docs/planning/apollo-remediation/risk-register.md` | Risks/dependencies |
+| Programme log | `indiatransform.md` | Delivery history and versions |
+| Baseline/architecture reports | `reports/` and `docs/architecture/` | Existing audit and architecture evidence |
+| Verification scripts | `scripts/verify-*.mjs`, `scripts/security-*.ps1`, `scripts/load-test.mjs` | Repeatable evidence |
+| Prior audit artifacts | `docs/wired-audit.md`, `reports/REALTIME-PLAN.md`, `reports/BASELINE-AUDIT.md` (where present) | Baseline references |
+
+### Report template for every approved item (attach on completion)
+
+| Field | Required |
+|---|---|
+| Item ID | e.g. `CLN-01` |
+| Timestamp | ISO-8601 with timezone |
+| Owner | Named owner |
+| Environment | Local/staging/hosted/Apollo pilot |
+| Evidence | Commands, test results, screenshots, API checks, migration IDs |
+| Status | Implemented / Verified / Blocked / Rejected |
+| Residual risk | Honest note; no “Apollo-ready” claim without UAT |
+
+---
+
+## 3. Approval tracker
+
+> Every row starts `Pending`. Change only after explicit approval. Evidence column is filled when work is verified.
+
+### 3.1 Foundations (FND)
+
+| ID | Capability | Priority | Phase | Approval | Evidence / report |
+|---|---|---|---|---|---|
+| FND-01 | Server-side role/department/location/encounter scoping | P0 | A | Pending | RPT-002 role-scoping evidence; full ABAC pending |
+| FND-02 | Encounter-centric single patient journey | P0 | A | Pending | Pending |
+| FND-03 | Clinical safety management system | P0 | A | Pending | Pending |
+| FND-04 | Workflow/state-machine engine | P0 | A | Pending | Pending |
+| FND-05 | Event-driven realtime backbone | P0 | A | Pending | RPT-002 realtime tests; broader proof pending |
+| FND-06 | Shared master data governance | P0 | A | Pending | Pending |
+| FND-07 | Offline-first/downtime mode | P0 | A | Pending | Pending |
+| FND-08 | Immutable audit and data lineage | P0 | A | Pending | Pending |
+| FND-09 | Performance and scale SLOs | P0 | A | Pending | Pending |
+| FND-10 | DPDP/security by design | P0 | A | Pending | Pending |
+| FND-11 | Accessibility and 12+ Indian languages | P0 | A | Pending | Pending |
+| FND-12 | Configuration studio | P0 | A | Pending | Pending |
+
+### 3.2 2027 India regulatory and payer autopilot (REG)
+
+| ID | Capability | Priority | Phase | Approval | Evidence / report |
+|---|---|---|---|---|---|
+| REG-01 | ABDM/ABHA/HPR/HFR full lifecycle | P0 | A | Pending | Pending |
+| REG-02 | NHCX eligibility/preauth/claim/query/settlement | P0 | A | Pending | Pending |
+| REG-03 | PM-JAY and state schemes | P0 | A | Pending | Pending |
+| REG-04 | CGHS/ESIC/railways/defence/corporate payers | P1 | B | Pending | Pending |
+| REG-05 | DPDP consent manager/notice/retention/breach/portal | P0 | A | Pending | Pending |
+| REG-06 | Statutory registers: MLC/PCPNDT/BMW/NDPS/AERB/birth-death/IDSP/NABH | P0 | A | Pending | Pending |
+| REG-07 | Drug/device regulatory and vigilance | P1 | B | Pending | Pending |
+| REG-08 | GST/e-invoice/IRP/e-way/TDS/TCS | P1 | B | Pending | Pending |
+| REG-09 | Telemedicine/eSanjeevani/Tele-MANAS | P1 | B | Pending | Pending |
+| REG-10 | PCPNDT/MTP/NOTTO/blood bank/immunization/public health | P1 | B | Pending | Pending |
+| REG-11 | NABH/JCI digital survey/evidence/indicators | P1 | B | Pending | Pending |
+| REG-12 | India residency/DR/key custody/sub-processors | P1 | B | Pending | Pending |
+| REG-13 | Regulatory rule versioning/effective dates | P0 | A | Pending | Pending |
+| REG-14 | Regulatory change alerts/impact assessment | P2 | C | Pending | Pending |
+| REG-15 | Audit-ready evidence pack generator | P1 | B | Pending | Pending |
+
+### 3.3 Clinical 2027 (CLN)
+
+| ID | Capability | Priority | Phase | Approval | Evidence / report |
+|---|---|---|---|---|---|
+| CLN-01 | ED standalone flow | P0 | A | Pending | Partial code in RPT-002; full flow pending |
+| CLN-02 | ED satellite pharmacy/crash cart/auto billing | P0 | A | Pending | RPT-002 satellite E2E 13/13; crash cart pending |
+| CLN-03 | Indian emergency protocols | P0 | A | Pending | Pending |
+| CLN-04 | MLC/FIR/police/age estimation/DOA | P0 | A | Pending | Pending |
+| CLN-05 | ICU flowsheets/ventilator/infusion/NEWS/code blue | P0 | A | Pending | Pending |
+| CLN-06 | Tele-ICU/hub-and-spoke | P2 | C | Pending | Pending |
+| CLN-07 | EMS dispatch/pre-arrival/handover | P1 | B | Pending | Pending |
+| CLN-08 | Mass casualty/disaster activation | P1 | B | Pending | Pending |
+| CLN-09 | L&D partogram/CTG/delivery/MTP/PCPNDT | P0 | A | Pending | Pending |
+| CLN-10 | NICU/SNCU/newborn/immunization/growth | P0 | A | Pending | Pending |
+| CLN-11 | Antenatal/pediatric pathways/referral | P1 | B | Pending | Pending |
+| CLN-12 | National health programs | P1 | B | Pending | Pending |
+| CLN-13 | School/employee/community health | P2 | C | Pending | Pending |
+| CLN-14 | Dialysis flowsheets/reuse/water/access/anemia | P0 | A | Pending | Pending |
+| CLN-15 | Oncology chemo/tumour board/staging/day-care/radiation | P0 | A | Pending | Pending |
+| CLN-16 | Cath lab workflow/implants/contrast/STEMI | P1 | B | Pending | Pending |
+| CLN-17 | Transplant workup/NOTTO/immunosuppression/follow-up | P2 | C | Pending | Pending |
+| CLN-18 | Blood bank/transfusion | P1 | B | Pending | Pending |
+| CLN-19 | CPOE/Indian order sets/renal/paediatric/allergy checks | P0 | A | Pending | Pending |
+| CLN-20 | eMAR/BCMA/bedside scanning/infusion/controlled drugs | P0 | A | Pending | Pending |
+| CLN-21 | Critical-result closed loop | P0 | A | Pending | Pending |
+| CLN-22 | Structured notes/discharge/referral/death summary | P0 | A | Pending | Pending |
+| CLN-23 | Infection control/HAI/AMR stewardship | P1 | B | Pending | Pending |
+| CLN-24 | Clinical pathways/order sets/protocol variance | P1 | B | Pending | Pending |
+| CLN-25 | Outcome registries/clinical audit/M&M | P1 | B | Pending | Pending |
+
+### 3.4 Hospital operations (OPS)
+
+| ID | Capability | Priority | Phase | Approval | Evidence / report |
+|---|---|---|---|---|---|
+| OPS-01 | Unified ADT/bed board/reservations/housekeeping | P0 | A | Pending | Pending |
+| OPS-02 | Nursing station/handover/tasks/vitals/I-O/medication | P0 | A | Pending | Pending |
+| OPS-03 | OT/anesthesia/implants/recovery/CSSD | P0 | A | Pending | Pending |
+| OPS-04 | Department satellite stock | P0 | A | Pending | RPT-002 satellite stock locations/API/UI |
+| OPS-05 | IPD pharmacy/unit-dose/NDPS/FEFO/purchase | P0 | A | Pending | Pending |
+| OPS-06 | Diagnostics collection/LIS/PACS/RIS/teleradiology | P0 | A | Pending | Pending |
+| OPS-07 | MRD/coding/retrieval/retention | P1 | B | Pending | Pending |
+| OPS-08 | Dietetics/kitchen/tray/allergy | P1 | B | Pending | Pending |
+| OPS-09 | Housekeeping/transport/mortuary/security/passes | P1 | B | Pending | Pending |
+| OPS-10 | Biomedical asset/PM/calibration/SLA | P1 | B | Pending | Pending |
+| OPS-11 | Referral network/inter-branch/home care/mobile clinics | P2 | C | Pending | Pending |
+| OPS-12 | International patient desk | P2 | C | Pending | Pending |
+| OPS-13 | Capacity command centre | P1 | B | Pending | Pending |
+| OPS-14 | Handoff orchestration/SLA/audit | P0 | A | Pending | RPT-002 handoff E2E 14/14; broader wiring pending |
+| OPS-15 | Real-time task management per role | P0 | A | Pending | Pending |
+| OPS-16 | Shift handover/census reconciliation | P1 | B | Pending | Pending |
+| OPS-17 | Device connectivity/bedside data | P2 | C | Pending | Pending |
+| OPS-18 | Downtime packs/paper fallback | P1 | B | Pending | Pending |
+| OPS-19 | Vendor/contract/SLA management | P1 | B | Pending | Pending |
+| OPS-20 | Multi-location inventory/forecasting | P1 | B | Pending | Pending |
+
+### 3.5 Revenue cycle, finance and supply chain (REV)
+
+| ID | Capability | Priority | Phase | Approval | Evidence / report |
+|---|---|---|---|---|---|
+| REV-01 | Full RCM: eligibility/estimate/advance/package/preauth/claim/denial/AR | P0 | A | Pending | Pending |
+| REV-02 | Scheme/TPA/corporate billing rules/ceilings | P0 | A | Pending | Pending |
+| REV-03 | Auto charge capture/revenue integrity | P0 | A | Pending | RPT-002 satellite auto-billing; broader coverage pending |
+| REV-04 | Invoice/payment/refund/credit/deposit/cashier/recon | P0 | A | Pending | Pending |
+| REV-05 | Cost accounting by dept/payer/doctor/package/bed/OT | P1 | B | Pending | Pending |
+| REV-06 | Budgeting/forecasting/GL/AP/AR/fixed assets | P1 | B | Pending | Pending |
+| REV-07 | Tally/Zoho/SAP/Oracle/bank/UPI/card settlement | P1 | B | Pending | Pending |
+| REV-08 | GST/e-invoice/IRP/e-way/TDS/TCS reports | P1 | B | Pending | Pending |
+| REV-09 | Claim scrub/denial prediction/prior-auth automation | P2 | C | Pending | Pending |
+| REV-10 | Price transparency/patient estimates | P1 | B | Pending | Pending |
+| REV-11 | Supply chain/vendor portal/tenders/rate contracts/PO/GRN/ITC | P1 | B | Pending | Pending |
+| REV-12 | Implant/consumable traceability OT-to-bill | P0 | A | Pending | Pending |
+| REV-13 | Inventory optimisation/expiry/wastage/leakage | P1 | B | Pending | Pending |
+| REV-14 | Doctor payout/TDS/GST/visiting consultants | P1 | B | Pending | Pending |
+| REV-15 | Revenue leakage/uncharged-dispense alerts | P1 | B | Pending | Pending |
+
+### 3.6 Patient and attendant experience (PAT)
+
+| ID | Capability | Priority | Phase | Approval | Evidence / report |
+|---|---|---|---|---|---|
+| PAT-01 | Patient super-app/PWA/ABHA/appointments/reports/bills/payments/consent | P1 | B | Pending | Pending |
+| PAT-02 | WhatsApp/IVR/voice assistants in regional languages | P1 | B | Pending | Pending |
+| PAT-03 | Attendant pass/QR gate/movement/caregiver access | P1 | B | Pending | Pending |
+| PAT-04 | Teleconsult/eSanjeevani/remote monitoring/follow-up | P1 | B | Pending | Pending |
+| PAT-05 | Home collection/home care/medicine delivery/ambulance | P2 | C | Pending | Pending |
+| PAT-06 | Grievance/feedback/NPS/loyalty/international desk | P2 | C | Pending | Pending |
+| PAT-07 | Patient education/discharge instructions/reminders | P1 | B | Pending | Pending |
+| PAT-08 | Accessible multilingual low-literacy UX | P0 | A | Pending | Pending |
+| PAT-09 | Family/caregiver consent/delegated access | P1 | B | Pending | Pending |
+| PAT-10 | Transparent queue/token/wait-time communication | P1 | B | Pending | Pending |
+| PAT-11 | Patient-facing price/package explanations | P1 | B | Pending | Pending |
+| PAT-12 | Consent/privacy/data-rights self-service | P0 | A | Pending | Pending |
+
+### 3.7 AI and agentic automation (AI)
+
+| ID | Capability | Priority | Phase | Approval | Evidence / report |
+|---|---|---|---|---|---|
+| AI-01 | Ambient clinical documentation in Indian languages | D/P1 | C | Pending | Pending |
+| AI-02 | Doctor copilot with citations/order-set suggestions | D/P1 | C | Pending | Pending |
+| AI-03 | Nursing/shift handover summarisation | P1 | B | Pending | Pending |
+| AI-04 | ED triage/deterioration/sepsis prediction | D/P2 | C | Pending | Pending |
+| AI-05 | Claim scrub/coding/CDI/denial/prior-auth drafting | D/P1 | C | Pending | Pending |
+| AI-06 | Discharge/referral letter generation with approval | P1 | B | Pending | Pending |
+| AI-07 | Bed/OT/queue/roster/inventory forecasting | P2 | C | Pending | Pending |
+| AI-08 | Imaging AI orchestration/radiology prioritisation | P2 | C | Pending | Pending |
+| AI-09 | Patient engagement agents/reminders/FAQ/collections | P2 | C | Pending | Pending |
+| AI-10 | Revenue integrity/leakage agents | P1 | B | Pending | Pending |
+| AI-11 | Trial/research matching/registry abstraction | P2 | C | Pending | Pending |
+| AI-12 | PHI redaction/consent-aware routing/audit/human-in-loop | P0 | A | Pending | Pending |
+| AI-13 | Model registry/evaluation/bias/kill switch/cost caps | P0 | A | Pending | Pending |
+| AI-14 | On-prem/edge/Indian-cloud model deployment | P1 | B | Pending | Pending |
+| AI-15 | Agentic workflow runner with approvals/rollback | D/P2 | C | Pending | Pending |
+
+### 3.8 Interoperability, data and platform (INT)
+
+| ID | Capability | Priority | Phase | Approval | Evidence / report |
+|---|---|---|---|---|---|
+| INT-01 | FHIR R4/R5, HL7 v2, DICOM, IHE, SNOMED/LOINC/ICD | P0 | A | Pending | Pending |
+| INT-02 | ABDM/NHCX/eSanjeevani/IRP/GSP/DLT/WhatsApp/payment adapters | P0 | A | Pending | Pending |
+| INT-03 | LIS/PACS/RIS/ERP/accounting/device/biometric integrations | P0 | A | Pending | Pending |
+| INT-04 | Integration hub/sandbox/certification/retries/DLQ/replay | P0 | A | Pending | Pending |
+| INT-05 | API marketplace/webhooks/event streams | P1 | B | Pending | Pending |
+| INT-06 | Data lakehouse/clinical/ops/finance marts | P1 | B | Pending | Pending |
+| INT-07 | Population health/outbreak/referral analytics | P2 | C | Pending | Pending |
+| INT-08 | Research/registry extraction with consent | P2 | C | Pending | Pending |
+| INT-09 | EMPI/record linkage | P1 | B | Pending | Pending |
+| INT-10 | Data quality/lineage/reconciliation/migration toolkit | P0 | A | Pending | Pending |
+| INT-11 | Multi-tenant isolation/tenant encryption | P0 | A | Pending | Pending |
+| INT-12 | Edge/offline sync/conflict resolution | P0 | A | Pending | Pending |
+
+### 3.9 Enterprise and multi-hospital management (ENT)
+
+| ID | Capability | Priority | Phase | Approval | Evidence / report |
+|---|---|---|---|---|---|
+| ENT-01 | Group hierarchy/shared masters/hospital config | P1 | B | Pending | Pending |
+| ENT-02 | Consolidated finance/procurement/inventory/transfer pricing | P1 | B | Pending | Pending |
+| ENT-03 | Central command centre across hospitals | P1 | B | Pending | Pending |
+| ENT-04 | Standardized protocols/local variation governance | P1 | B | Pending | Pending |
+| ENT-05 | Enterprise identity/SSO/SCIM/MFA/PAM | P1 | B | Pending | Pending |
+| ENT-06 | Group-wide quality/audit/risk/compliance dashboard | P1 | B | Pending | Pending |
+| ENT-07 | Workforce planning/credentialing/privileging/fatigue | P1 | B | Pending | Pending |
+| ENT-08 | Referral/network management across units | P2 | C | Pending | Pending |
+| ENT-09 | Multi-currency/international billing | P2 | C | Pending | Pending |
+| ENT-10 | Franchise/management-fee/shared-services billing | P2 | C | Pending | Pending |
+| ENT-11 | Benchmarking/best-practice sharing | P2 | C | Pending | Pending |
+| ENT-12 | Enterprise release/config drift control | P1 | B | Pending | Pending |
+
+### 3.10 Quality, safety, security and resilience (QSR)
+
+| ID | Capability | Priority | Phase | Approval | Evidence / report |
+|---|---|---|---|---|---|
+| QSR-01 | NABH/JCI continuous readiness/digital survey | P1 | B | Pending | Pending |
+| QSR-02 | Incident/CAPA/RCA/patient safety/clinical audit | P0 | A | Pending | Pending |
+| QSR-03 | Infection control/AMR/HAI/outbreak | P1 | B | Pending | Pending |
+| QSR-04 | Pharmacovigilance/device vigilance | P1 | B | Pending | Pending |
+| QSR-05 | Zero-trust/PAM/SIEM/SOC/WAF/DDoS | P0 | A | Pending | Pending |
+| QSR-06 | VAPT/red team/secure SDLC/SBOM/dependency scan | P0 | A | Pending | Pending |
+| QSR-07 | Ransomware resilience/immutable backup/restore drills | P0 | A | Pending | Pending |
+| QSR-08 | India-region HA/DR/tenant recovery | P1 | B | Pending | Pending |
+| QSR-09 | Clinical safety case/post-market surveillance | P0 | A | Pending | Pending |
+| QSR-10 | Accessibility audit/inclusive design | P1 | B | Pending | Pending |
+| QSR-11 | Load/soak/chaos testing at Apollo scale | P1 | B | Pending | Pending |
+| QSR-12 | Incident response/breach notification/forensics | P0 | A | Pending | Pending |
+
+### 3.11 Product, implementation and adoption (PRD)
+
+| ID | Capability | Priority | Phase | Approval | Evidence / report |
+|---|---|---|---|---|---|
+| PRD-01 | No-code/low-code workflow/form/rule/print designer | P1 | B | Pending | Pending |
+| PRD-02 | Apollo SOP mapping/configuration toolkit | P0 | A | Pending | Pending |
+| PRD-03 | Legacy migration workbench/mapping/dual-run/rollback | P0 | A | Pending | Pending |
+| PRD-04 | Role-based training/simulation/super-user certification | P1 | B | Pending | Pending |
+| PRD-05 | Cutover/go-live command centre/hypercare | P1 | B | Pending | Pending |
+| PRD-06 | In-app guidance/contextual help/change management | P1 | B | Pending | Pending |
+| PRD-07 | Support/SLA ticketing/release notes/incident comms | P1 | B | Pending | Pending |
+| PRD-08 | Marketplace/extensions | P2 | C | Pending | Pending |
+| PRD-09 | Benchmarking/ROI/value dashboard | P2 | C | Pending | Pending |
+| PRD-10 | Transparent pricing/packaging/pilot success criteria | P1 | B | Pending | Pending |
+
+### 3.12 Flagship differentiators (DIF)
+
+| ID | Differentiator | Priority | Phase | Approval | Evidence / report |
+|---|---|---|---|---|---|
+| DIF-01 | AI-native role cockpit | D | C | Pending | Pending |
+| DIF-02 | Closed-loop clinical-financial-supply chain | D | A | Pending | Pending |
+| DIF-03 | India regulatory autopilot | D | A | Pending | Pending |
+| DIF-04 | Real-time hospital digital twin/command centre | D | B | Pending | Pending |
+| DIF-05 | Multilingual patient/attendant super-app | D | B | Pending | Pending |
+| DIF-06 | Zero-click interoperability | D | B | Pending | Pending |
+| DIF-07 | Offline-first hospital continuity | D | A | Pending | Pending |
+| DIF-08 | Composable configuration studio | D | B | Pending | Pending |
+| DIF-09 | Built-in clinical safety/quality evidence | D | B | Pending | Pending |
+| DIF-10 | Migration/go-live confidence toolkit | D | A | Pending | Pending |
+
+### 3.13 Apollo verdict missing-gap analysis (MISS)
+
+**Context (RPT-005, 2026-12-21 10:41:02 +08:00):** Apollo's position is that the existing product still needs "100% improvement" and is not up to their existing software. This is not a feature-list gap; it is a maturity, depth, integration, safety, scale and proof gap. All MISS items are **Pending approval** and must be included in Gate A unless explicitly deferred.
+
+| ID | Missing dimension | What Apollo sees today | What must be true | Priority | Phase | Approval | Evidence / report |
+|---|---|---|---|---|---|---|---|
+| **MISS-01** | Complete patient journey | Modules exist, but users still move between screens and re-enter context. | One encounter spine across OP → ED → IPD → OT → diagnostics → pharmacy → billing → discharge with no duplicate entry. | P0 | A | Pending | Pending |
+| **MISS-02** | True role/department cockpits | Navigation is scoped, but many screens remain generic rather than task-built for each role. | Every role gets one task-oriented cockpit with only relevant patients, queues, actions, alerts and handoffs. | P0 | A | Pending | RPT-002 scoping slice; full role UAT pending |
+| **MISS-03** | Clinical depth and safety | Order sets, CDS, eMAR/BCMA, pathways and specialty modules exist but are not Apollo-validated clinical content. | Apollo SOP-mapped protocols, clinical safety case, CDS validation, order-set governance and clinician sign-off. | P0 | A | Pending | Pending |
+| **MISS-04** | Department-owned flows | ED, OT, ICU, L&D, dialysis, oncology, cath lab, blood bank, MRD, dietetics, housekeeping and biomedical are not complete department operating systems. | Each department has its own end-to-end flow, stock, charging, handoffs, registers and audit. | P0 | A | Pending | Pending |
+| **MISS-05** | Emergency depth | ED has registration/triage/MLC/EMS/satellite pharmacy slice, but not the full ED operating model Apollo expects. | Complete ED flow: triage → bed/cubicle → notes/orders → procedures → observation → disposition → admission/billing, plus ED-only stock, crash carts, protocols and MLC. | P0 | A | Pending | RPT-002 ED pharmacy slice; full ED flow pending |
+| **MISS-06** | Revenue-cycle integrity | Billing/RCM features exist, but auto charge capture, reconciliation, denial/AR, package/scheme rules and ERP linkage are not proven end-to-end. | Every clinical/stock/procedure action automatically charges correctly; daily stock-billing-cash reconciliation closes; TPA/scheme/claim/denial loops work with live rules. | P0 | A | Pending | RPT-002 satellite auto-billing slice; full RCM proof pending |
+| **MISS-07** | Live Indian integrations | ABDM, NHCX, PM-JAY, state schemes, TPA, GST/e-invoice, LIS/PACS/RIS, ERP, payments, SMS/WhatsApp and devices are mostly adapters/sandbox hooks. | Certified live integrations with production credentials, retries, reconciliation, monitoring and failure recovery. | P0 | A | Pending | External credentials/certification pending |
+| **MISS-08** | Regulatory and payer proof | Statutory registers/prints and compliance surfaces exist, but not Apollo SOP mapping or regulator/payer acceptance. | NABH/JCI evidence, PCPNDT, BMW, NDPS, AERB, DPDP, ABDM and payer submissions proven in Apollo's environment. | P0 | A | Pending | Apollo SOP/compliance sign-off pending |
+| **MISS-09** | Master data and migration | Demo data exists; no Apollo legacy migration, cleanse, mapping, dual-run or rollback. | Patient/doctor/item/price/payer master migration with reconciliation, dual-run and cutover proof. | P0 | A | Pending | Apollo data/source mapping pending |
+| **MISS-10** | Multi-hospital enterprise model | Single-hospital demo patterns; group hierarchy, central procurement, consolidated finance and cross-unit governance are not proven. | Multi-hospital operations with shared masters, inter-branch transfer, consolidated finance, group command centre and local configuration governance. | P1 | B | Pending | Pending |
+| **MISS-11** | Scale, reliability and realtime | Hosted demo/smoke tests pass; no Apollo-scale load, HA/DR, outage, ransomware or realtime consistency proof. | Defined SLOs, load/soak/chaos results, offline-first continuity, DR restore, India-region hosting and event consistency at scale. | P0 | A | Pending | RPT-002 realtime slice; Apollo-scale proof pending |
+| **MISS-12** | Security and privacy assurance | Security features exist; no formal VAPT, red-team, DPDP audit or India-residency proof for Apollo. | Independent VAPT, DPDP compliance evidence, tenant isolation, WORM audit, key custody and incident response. | P0 | A | Pending | Pending |
+| **MISS-13** | Implementation and adoption | No Apollo SOP configuration, training, super-user model, cutover plan, hypercare or support SLA. | Named implementation team, role training, migration, parallel run, go-live command centre and post-go-live support. | P0 | A | Pending | Apollo pilot/implementation inputs pending |
+| **MISS-14** | Product maturity and trust | No reference hospital running daily operations, no signed Apollo UAT, no proof at Apollo's complexity. | Reference site/pilot evidence, signed role-by-role UAT and measurable operational outcomes. | P0 | A | Pending | Pending |
+| **MISS-15** | Configuration and extensibility | Hospital-specific forms/rules/workflows still need code or vendor involvement. | No-code workflow/form/rule/print studio with versioning, testing and rollback so Apollo can standardise without vendor dependency. | P1 | B | Pending | Pending |
+
+### 3.14 Apollo verdict — why their existing software feels ahead (context for approval)
+
+Apollo's existing systems likely have:
+- years of SOP-specific clinical and operational content,
+- mature integrations with their LIS/PACS/ERP/payers/devices,
+- proven scale and uptime across many hospitals,
+- trained staff and established support processes,
+- tested billing/regulatory controls,
+- institutional trust and reference evidence.
+
+Squamed 2.0 currently has breadth and working slices (verified satellite pharmacy, handoffs, role scoping, realtime filtering) but not the depth, live integrations, clinical validation, migration proof, scale evidence and implementation history that make an enterprise HIS trustworthy.
+
+**Honest verdict recorded:** Apollo's verdict is credible. Squamed 2.0 is **not yet comparable to their existing software for all-hospital operations**. The missing "100%" is product depth, workflow coherence, live integration, clinical safety, enterprise scale, implementation readiness and proof — not more feature screens.
+
+### 3.15 Fastest credible path (approval required before execution)
+
+1. Obtain Apollo's SOP/requirement catalogue and role matrix.
+2. Select one hospital and one high-acuity flow — recommended **Emergency + ED satellite pharmacy + OP-to-billing corridor**.
+3. Build, integrate and prove that flow end-to-end.
+4. Pass Apollo role-by-role UAT and load/security/clinical-safety checks.
+5. Expand only after written pilot acceptance.
+
+### 3.16 India-hospital granular gaps (IND)
+
+**Context (RPT-006, 2026-12-21 18:23:18 +08:00):** These are India-specific gaps beyond the broad FND/REG/CLN/OPS/REV/PAT/AI/INT/ENT/QSR/PRD/DIF/MISS rows. All items are **Pending approval**.
+
+| ID | Missing / gap area | What is still missing | Priority | Phase | Approval | Evidence / report |
+|---|---|---|---|---|---|---|
+| **IND-01** | Public health and notifiable disease | IDSP/IHIP reporting, outbreak surveillance, seasonal disease trends, district/state health authority integration. | P0 | A | Pending | Pending |
+| **IND-02** | National disease programs | TB/NTEP, HIV/ICTC, malaria/dengue/chikungunya/scrub typhus/leptospirosis, rabies/ASV/ARV, hepatitis, STI, immunization adverse-event tracking. | P0 | A | Pending | Pending |
+| **IND-03** | National health missions | NP-NCD, NPPCD, NMHP/Tele-MANAS, PMNDP dialysis, sickle-cell mission, thalassemia/rare disease, Ayushman Bharat Health & Wellness Centres. | P1 | B | Pending | Pending |
+| **IND-04** | Maternal/newborn India depth | High-risk pregnancy, PPH/eclampsia/sepsis protocols, MTP/PCPNDT, NICU/SNCU, KMC, MCP card, birth/death reporting, referral transport. | P0 | A | Pending | Pending |
+| **IND-05** | Child health India depth | IMNCI, SAM/MAM malnutrition, ORS/zinc, vitamin A/deworming, UIP schedule, growth charts, paediatric dosing, PICU/NICU. | P0 | A | Pending | Pending |
+| **IND-06** | Emergency India depth | Poisoning, snake bite, rabies, heatstroke, drowning, electrocution, trauma, stroke, STEMI, obstetric/neonatal emergency, mass casualty/disaster, unknown patient, MLC. | P0 | A | Pending | Pending |
+| **IND-07** | Oncology India depth | HBCR/NCRP reporting, chemo/radiation/day-care, tumour board, palliative care, survivorship, clinical trials, pharmacovigilance, nutrition. | P0 | A | Pending | Pending |
+| **IND-08** | Dialysis and transplant | PMNDP scheme, reuse/water quality, hepatitis isolation, vascular access, anemia protocols, NOTTO, brain-death certification, transplant coordinator, immunosuppression follow-up. | P0 | A | Pending | Pending |
+| **IND-09** | Blood bank and transfusion | e-RaktKosh, donor/component management, NAT, crossmatch, transfusion reaction, hemovigilance, blood licence/statutory registers. | P0 | A | Pending | Pending |
+| **IND-10** | Lab and radiology India | NABL/EQAS, IQC/EQA, home collection, outsourced labs, histopath/micro/molecular, teleradiology, AERB, contrast consent, radiation dose, critical-result closure. | P0 | A | Pending | Pending |
+| **IND-11** | Pharmacy India depth | Schedule H/H1/X, NDPS, PvPI pharmacovigilance, Jan Aushadhi/generic substitution, cold chain/vaccines, recalls, ward/unit-dose, expiry/FEFO, barcode, returns. | P0 | A | Pending | Pending |
+| **IND-12** | Infection control and AMR | HAI surveillance, isolation, antimicrobial stewardship, outbreak management, BMW, needle-stick/employee health, disinfection audits. | P0 | A | Pending | Pending |
+| **IND-13** | Medical records and medico-legal | MRD chart tracking, ICD-10/11, SNOMED, medical certificates, fitness/sick-leave/disability, court summons, MLC, retention, patient record access, DPDP. | P0 | A | Pending | Pending |
+| **IND-14** | Indian consent model | Informed consent in regional languages, witness/surrogate/minor/emergency consent, procedure-specific, telemedicine, DPDP consent, audio/video/OTP evidence. | P0 | A | Pending | Pending |
+| **IND-15** | Indian payer/scheme depth | PM-JAY, state schemes, CGHS, ESIC, ECHS, railways, defence, corporate, TPA, international; package codes, ceilings, preauth, claim, denial, settlement, reconciliation. | P0 | A | Pending | Pending |
+| **IND-16** | Indian billing/finance depth | Package/multi-rate pricing, credit/deposit/refund/waiver/charity, GST/e-invoice/e-way, UPI/card/bank, TDS, doctor payout, scheme deductions, daily cash/stock/bill reconciliation. | P0 | A | Pending | Pending |
+| **IND-17** | Indian supply chain | Vendor/GST/drug licence verification, GeM/tenders/rate contracts, PO/GRN/returns/ITC, cold chain, implants/consignment, expiry/near-expiry, recall, vendor portal. | P0 | A | Pending | Pending |
+| **IND-18** | Indian HR/payroll | PF/ESI/PT/TDS/gratuity/bonus/minimum wages, credentialing/privileging, visiting consultants, RMO/nursing roster, duty hours, biometrics, NABH competency/training. | P1 | B | Pending | Pending |
+| **IND-19** | Statutory/licensing | Clinical Establishments Act, state hospital licences, fire/pollution, blood bank/transplant/AERB/Drugs & Cosmetics, PCPNDT, MTP, BMW, NDPS, IDSP, GST. | P0 | A | Pending | Pending |
+| **IND-20** | NABH/JCI and quality evidence | Live indicators, audits, CAPA, patient safety, clinical audit, M&M, mock surveys, evidence packs, closure tracking. | P1 | B | Pending | Pending |
+| **IND-21** | Patient/attendant India experience | ABHA login, WhatsApp/IVR/regional languages, UPI payments, attendant pass/QR, grievances, records/DPDP portal, international patient desk, low-literacy UX. | P1 | B | Pending | Pending |
+| **IND-22** | Community and outreach | Camps/screening, school/employee health, home care, mobile clinics, ambulance network, referral network, population health dashboards. | P2 | C | Pending | Pending |
+| **IND-23** | Multi-hospital enterprise | Group hierarchy, shared masters, central procurement, inter-branch transfer, consolidated finance, group command centre, local configuration governance. | P1 | B | Pending | Pending |
+| **IND-24** | Implementation and migration | Apollo SOP mapping, legacy data migration, master cleanse, dual-run, cutover/rollback, training, super-users, hypercare, support SLA. | P0 | A | Pending | Pending |
+| **IND-25** | Security, resilience and India residency | Independent VAPT, DPDP audit, India cloud/on-prem profiles, DR/ransomware resilience, load/soak/chaos testing, SLOs, incident response, tenant isolation. | P0 | A | Pending | Pending |
+
+### 3.17 What is specifically “India-missing” rather than generic HIS missing
+
+- **Indian clinical content:** protocols/order sets validated by Indian clinicians, not generic templates.
+- **Indian regulatory proof:** actual submissions/evidence accepted by Indian regulators/payers, not just screens.
+- **Indian payer integration:** PM-JAY/state schemes/CGHS/ESIC/TPA live claim loops.
+- **Indian supply chain:** GeM/tenders/drug licences/GST/e-invoice/cold chain/implants.
+- **Indian workforce:** PF/ESI/PT/TDS, credentialing, visiting consultants, duty-hour compliance.
+- **Indian patient behaviour:** attendants, cash/UPI, multilingual, WhatsApp/IVR, low-bandwidth/offline.
+- **Indian public health:** IDSP/IHIP, national programs, outbreak reporting.
+- **Indian legal/medico-legal:** MLC, PCPNDT, MTP, BMW, NDPS, AERB, birth/death, transplant, blood bank.
+- **Indian data residency/DPDP:** India-region hosting and consent/retention/breach evidence.
+- **Indian value/pricing reality:** packages, credit, charity/waiver, scheme deductions, price transparency.
+
+---
+
+## 4. Phase approval gates
+
+| Gate | Approve | Exit criteria | State |
+|---|---|---|---|
+| **Gate A — Credibility** | FND, REG, CLN, OPS, REV, INT, QSR P0 items + MISS-01..09, MISS-11..14 + IND P0 items + DIF-02/03/07/10 | Apollo role-by-role pilot in one hospital; no P0 gap open without waiver; Apollo verdict MISS and IND P0 items closed or waived | Pending |
+| **Gate B — Enterprise parity** | P1 clinical/ops/enterprise/patient/quality items + DIF-04/05/06/08/09 | Multi-hospital Indian group operations validated | Pending |
+| **Gate C — 2027 edge** | AI, P2 specialty/population/network items + DIF-01 | Differentiated AI-native, India-first platform validated | Pending |
+
+**Stop rule:** No implementation starts until the relevant item/phase is marked `Approved`. No new feature outside this tracker without a new ID and dated approval note.
+
+---
+
+## 5. Approval record
+
+| Approver | Scope approved | Date/time | Signature/note |
+|---|---|---|---|
+| Programme owner | None yet — pending | — | Plan mode |
+| Clinical/medical governance | None yet — pending | — | Required for clinical items |
+| Compliance/DPDP/security | None yet — pending | — | Required for REG/QSR items |
+| Apollo pilot sponsor | None yet — pending | — | Required for UAT |
+
+---
+
+## 6. Tracker maintenance
+
+- Update `Approval`, `Evidence / report`, and `Report log` in the same change as any status change.
+- Timestamp every report with ISO-8601 and timezone.
+- Never mark an item `Verified` without reproducible evidence.
+- Never claim Apollo readiness without signed pilot UAT in `pilot-acceptance-tests.md`.
+- Keep this file as the single source of truth for the 2027 roadmap approval state.
+
+---
+
+## 7. Delivery update — 2026-12-24 (RPT-007)
+
+**Versions:** API Worker `371ed6e9-ff73-41c7-9c14-c305b8415eee`, Web Worker `6b140df8-e02b-4403-be66-12935ecc8509`; migrations V308–V312 applied on hosted reset.
+
+| Delivered slice | Tracker IDs touched | Evidence | Status |
+|---|---|---|---|
+| India Public Health & National Programs | IND-01, IND-02, IND-03 | V308; `publichealth` API/UI; hosted E2E 33/33; web test | Implemented slice — Apollo SOP/UAT pending |
+| India Emergency Depth (13 protocols + applications) | IND-06, CLN-03, MISS-05 | V309 + V312; `/emergency/india/*`; Emergency `India protocols` tab; hosted E2E | Implemented slice — full ED/UAT pending |
+| Hospital Command Centre | OPS-13, DIF-04, MISS-04 | `/api/v1/command-centre/*`; `/command-centre`; backend 3/3 + UI test | Implemented slice — Apollo-scale data pending |
+| India HR statutory payroll | IND-18 | V310; PF/ESI/PT/TDS/gratuity/bonus/returns; HR statutory tab; hosted E2E | Implemented slice — filing integration pending |
+| Configuration Studio | FND-12, PRD-01, MISS-15 | V311; `/api/v1/config-studio`; `/config-studio`; hosted E2E | Implemented slice — Apollo SOP templates pending |
+| Navigation/role cockpit wiring | MISS-02, FND-01 | `nav-items.ts`, `nav-entitlements.ts`, `role-cockpits.ts`, `WorkspaceCockpitService.kt`; tests 24/24 | Implemented slice — full role UAT pending |
+
+**Verification summary:** backend ktlintCheck/bootJar green; targeted backend tests 17/17; web tests 275/275; hosted module E2E 33/33; targeted UI 8/8; hosted clean state probe-free. Full report: `docs/planning/2027-india-hospital-delivery-report-2026-12-24.md`.

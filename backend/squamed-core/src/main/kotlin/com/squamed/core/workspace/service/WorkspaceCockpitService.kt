@@ -174,6 +174,9 @@ class WorkspaceCockpitService(
         ModuleDef("dashboard", "Dashboard", "/dashboard", listOf("report:read:report")),
         ModuleDef("worklists", "Worklists", "/worklists", listOf("worklist:read:worklist")),
         ModuleDef("handoffs", "Handoffs", "/handoffs", listOf("workflow:read:handoff")),
+        ModuleDef("command-centre", "Command Centre", "/command-centre", listOf("report:read:report")),
+        ModuleDef("public-health", "Public Health", "/public-health", listOf("publichealth:read:case")),
+        ModuleDef("config-studio", "Config Studio", "/config-studio", listOf("config:read:studio")),
         ModuleDef("patients", "Patients", "/patients", listOf("patient:read:patient")),
         ModuleDef("ward", "Ward", "/ward", listOf("ipd:read:admission", "ipd:write:admission")),
         ModuleDef("nursing", "Nursing", "/nursing", listOf("nursing:read:nursing")),
@@ -249,6 +252,7 @@ class WorkspaceCockpitService(
           "onboarding",
           "platform-ops",
           "settings",
+          "config-studio",
         )
 
     private val ADMIN_MODULES = ALL_MODULE_IDS
@@ -258,6 +262,7 @@ class WorkspaceCockpitService(
         "dashboard",
         "worklists",
         "handoffs",
+        "public-health",
         "patients",
         "ward",
         "nursing",
@@ -295,6 +300,7 @@ class WorkspaceCockpitService(
       setOf(
         "dashboard",
         "worklists",
+        "public-health",
         "patients",
         "ward",
         "nursing",

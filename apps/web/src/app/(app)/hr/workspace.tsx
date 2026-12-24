@@ -26,10 +26,11 @@ type Tab =
   | 'consultants'
   | 'credentialing'
   | 'statutory'
+  | 'statutory-payroll'
   | 'coverage'
   | 'wellness';
 const DEPTH_TABS = new Set<Tab>(['payroll', 'biometric', 'privileges', 'training', 'appraisals', 'self']);
-const INDIA_TABS = new Set<Tab>(['organogram', 'consultants', 'credentialing', 'statutory', 'coverage', 'wellness']);
+const INDIA_TABS = new Set<Tab>(['organogram', 'consultants', 'credentialing', 'statutory', 'statutory-payroll', 'coverage', 'wellness']);
 
 const TABS: Array<{ id: Tab; label: string }> = [
   { id: 'roster', label: 'Roster & shifts' },
@@ -42,6 +43,7 @@ const TABS: Array<{ id: Tab; label: string }> = [
   { id: 'consultants', label: 'Visiting consultants' },
   { id: 'payroll', label: 'Payroll & statutory' },
   { id: 'statutory', label: 'Statutory outputs, bank file & payslips' },
+  { id: 'statutory-payroll', label: 'India statutory payroll (PF/ESI/PT/TDS)' },
   { id: 'credentialing', label: 'Credentialing enforcement' },
   { id: 'biometric', label: 'Biometric attendance' },
   { id: 'coverage', label: 'Biometric devices & ward coverage' },

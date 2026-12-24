@@ -148,12 +148,12 @@ describe('role-scoped navigation', () => {
   it('falls back to permissions for unknown roles', () => {
     const permissions = ['report:read:report'];
     expect(ids(['SOME_NEW_ROLE'], permissions)).toEqual(ids([], permissions));
-    expect(ids(['SOME_NEW_ROLE'], permissions)).toEqual(['dashboard', 'settings']);
+    expect(ids(['SOME_NEW_ROLE'], permissions)).toEqual(['dashboard', 'command-centre', 'settings']);
   });
 
   it('lets TPA and front desk see only their desks', () => {
     const tpa = ids(['TPA_INSURANCE_DESK']);
-    expect(tpa).toEqual(['worklists', 'patients', 'insurance', 'billing', 'communication']);
+    expect(tpa).toEqual(['worklists', 'handoffs', 'patients', 'insurance', 'billing', 'communication']);
     const reception = ids(['RECEPTIONIST']);
     expect(reception).toContain('appointments');
     expect(reception).toContain('queue');

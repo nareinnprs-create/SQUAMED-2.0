@@ -1,0 +1,161 @@
+// Targeted hosted UI verification for the 2026-12-24 India 2027 modules.
+// Read-only: blocks all non-GET API mutations (except auth refresh).
+import { existsSync, readdirSync } from 'node:fs';
+import { chromium } from '@playwright/test';
+
+const WEB = 'https://squamed-2.opraiz.com';
+const API = 'https://api.squamed-2.opraiz.com/api/v1';
+const PASSWORD = 'Demo@12345';
+const USER = process.env.SQUAMED_UI_USER ?? 'hospital.admin@demo.squamed.local';
+
+function localChromium() {
+  if (process.env.PLAYWRIGHT_CHROMIUM_PATH) return process.env.PLAYWRIGHT_CHROMIUM_PATH;
+  try {
+    const root = `${process.env.LOCALAPPDATA}\\ms-playwright`;
+    for (const dir of readdirSync(root)) {
+      if (!dir.startsWith('chromium_headless_shell-')) continue;
+      const candidate = `${root}\\${dir}\\chrome-headless-shell-win64\\chrome-headless-shell.exe`;
+      if (existsSync(candidate)) return candidate;
+    }
+  } catch {
+    /* default */
+  }
+  return undefined;
+}
+
+async function login(username) {
+  const r = await fetch(`${API}/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username, password: PASSWORD }),
+    signal: AbortSignal.timeout(120000),
+  });
+  const j = await r.json().catch(() => null);
+  if (!r.ok || !j?.data) throw new Error(`login ${username} -> ${j?.error?.message ?? r.status}`);
+  return j.data;
+}
+
+const session = await login(USER);
+let browser;
+try {
+  browser = await chromium.launch({ headless: true });
+} catch {
+  browser = await chromium.launch({ headless: true, executablePath: localChromium() });
+}
+const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+const page = await context.newPage();
+page.setDefaultTimeout(15000);
+page.setDefaultNavigationTimeout(45000);
+await page.route('**/api/v1/**', (route) => {
+  const request = route.request();
+  const method = request.method();
+  const path = new URL(request.url()).pathname;
+  if (method === 'GET' || method === 'HEAD' || method === 'OPTIONS' || path.endsWith('/auth/refresh')) return route.continue();
+  return route.abort();
+});
+let current = { api: [], console: [], pageErrors: [] };
+page.on('response', (r) => {
+  if (!r.url().includes('/api/v1/')) return;
+  if (r.status() >= 400) current.api.push(`${r.status()} ${r.request().method()} ${r.url().split('/api/v1')[1]}`);
+});
+page.on('pageerror', (e) => current.pageErrors.push(e.message));
+page.on('console', (m) => {
+  if (m.type() !== 'error') return;
+  const text = m.text();
+  if (text.startsWith('Failed to load resource')) return;
+  if (current.console.length < 10) current.console.push(text.slice(0, 220));
+});
+await page.addInitScript(({ token, refresh, user }) => {
+  if (window.localStorage.getItem('squamed.auth.access-token')) return;
+  window.localStorage.setItem('squamed.auth.access-token', token);
+  window.localStorage.setItem('squamed.auth.refresh-token', refresh);
+  window.localStorage.setItem('squamed.auth.user', JSON.stringify(user));
+}, { token: session.accessToken, refresh: session.refreshToken, user: session.user });
+
+const findings = [];
+function record(route, action) {
+  for (const api of new Set(current.api)) findings.push(`API ${api} @ ${action} - ${route}`);
+  for (const err of new Set(current.pageErrors)) findings.push(`PAGEERROR ${err.slice(0, 160)} @ ${action} - ${route}`);
+  for (const err of new Set(current.console)) findings.push(`CONSOLE ${err} @ ${action} - ${route}`);
+  current = { api: [], console: [], pageErrors: [] };
+}
+async function goto(route) {
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      const resp = await page.goto(`${WEB}${route}`, { waitUntil: 'domcontentloaded', timeout: 45000 });
+      await page.waitForTimeout(700);
+      await page.waitForLoadState('networkidle', { timeout: 3000 }).catch(() => {});
+      await page.waitForTimeout(200);
+      return resp?.status() ?? 0;
+    } catch {
+      await page.waitForTimeout(1500);
+    }
+  }
+  return 0;
+}
+
+const checks = [];
+async function visit(route, expectedText) {
+  const status = await goto(route);
+  const text = await page.locator('body').innerText().catch(() => '');
+  const ok = status === 200 && (!expectedText || text.includes(expectedText));
+  checks.push({ name: `page ${route}`, ok, detail: `HTTP ${status}${expectedText ? `, text=${text.includes(expectedText)}` : ''}` });
+  record(route, 'page load');
+}
+async function clickText(route, label, expectedText) {
+  const target = page.getByRole('button', { name: label }).first();
+  if ((await target.count()) > 0) {
+    await target.click().catch(() => {});
+    await page.waitForTimeout(900);
+    await page.waitForLoadState('networkidle', { timeout: 2500 }).catch(() => {});
+    const text = await page.locator('body').innerText().catch(() => '');
+    checks.push({ name: `tab ${label} @ ${route}`, ok: !expectedText || text.includes(expectedText), detail: expectedText ? `text=${text.includes(expectedText)}` : '' });
+  } else {
+    checks.push({ name: `tab ${label} @ ${route}`, ok: false, detail: 'button not found' });
+  }
+  record(route, `button ${label}`);
+}
+
+await visit('/command-centre', 'Command');
+await visit('/public-health', 'Public');
+await visit('/config-studio', 'Config');
+await visit('/emergency', 'Emergency');
+await clickText('/emergency', 'India protocols', 'Snake');
+await visit('/hr', 'HR');
+{
+  const select = page.locator('select').first();
+  if ((await select.count()) > 0) {
+    await select.selectOption('statutory-payroll').catch(() => {});
+    await page.waitForTimeout(900);
+    await page.waitForLoadState('networkidle', { timeout: 2500 }).catch(() => {});
+    const text = await page.locator('body').innerText().catch(() => '');
+    checks.push({ name: 'tab India statutory payroll @ /hr', ok: text.includes('PF') || text.includes('Statutory'), detail: `text=${text.includes('PF')}` });
+  } else {
+    checks.push({ name: 'tab India statutory payroll @ /hr', ok: false, detail: 'workforce select not found' });
+  }
+  record('/hr', 'select statutory-payroll');
+}
+
+await browser.close();
+let passed = 0;
+let failed = 0;
+for (const check of checks) {
+  if (check.ok) {
+    passed += 1;
+    console.log(`PASS ${check.name}${check.detail ? ` :: ${check.detail}` : ''}`);
+  } else {
+    failed += 1;
+    console.log(`FAIL ${check.name}${check.detail ? ` :: ${check.detail}` : ''}`);
+  }
+}
+const distinct = [...new Set(findings)];
+if (distinct.length > 0) {
+  failed += distinct.length;
+  console.log(`\n${distinct.length} finding(s):`);
+  for (const finding of distinct) console.log(`  ${finding}`);
+} else {
+  passed += 1;
+  console.log('PASS no failed API calls, page errors or console errors');
+}
+console.log(`\n${passed} passed, ${failed} failed`);
+process.exit(failed === 0 ? 0 : 1);

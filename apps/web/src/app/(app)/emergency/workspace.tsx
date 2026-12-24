@@ -24,6 +24,7 @@ import { Can } from '@/components/can';
 import { humanizeLabel } from '@/lib/labels';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 import { EmergencyDepthPanel } from './emergency-depth-panel';
+import { IndiaEmergencyProtocolsPanel } from './IndiaEmergencyProtocolsPanel';
 import { SatelliteStockPanel } from '../pharmacy/SatelliteStockPanel';
 
 interface Registration {
@@ -123,7 +124,7 @@ const fullName = (p: PatientSummary | null | undefined) =>
  * bays work on; admission leaves the department as a request reception completes.
  */
 export function EmergencyWorkspace({ apiFetch, apiFetchRaw }: { apiFetch: ApiFetch; apiFetchRaw?: ApiFetchRaw }) {
-  const [tab, setTab] = useState<'board' | 'pharmacy'>('board');
+  const [tab, setTab] = useState<'board' | 'pharmacy' | 'india'>('board');
   const [dashboard, setDashboard] = useState<EdDashboard | null>(null);
   const [registrations, setRegistrations] = useState<Registration[]>([]);
   const [encounters, setEncounters] = useState<EdEncounter[]>([]);
@@ -537,6 +538,7 @@ export function EmergencyWorkspace({ apiFetch, apiFetchRaw }: { apiFetch: ApiFet
         {([
           ['board', 'ED board'],
           ['pharmacy', 'ED pharmacy'],
+          ['india', 'India protocols'],
         ] as const).map(([value, label]) => (
           <button
             key={value}
@@ -560,6 +562,8 @@ export function EmergencyWorkspace({ apiFetch, apiFetchRaw }: { apiFetch: ApiFet
       </div>
 
       {tab === 'pharmacy' ? <SatelliteStockPanel apiFetch={apiFetch} defaultLocation="EMERGENCY" /> : null}
+
+      {tab === 'india' ? <IndiaEmergencyProtocolsPanel apiFetch={apiFetch} /> : null}
 
       {tab === 'board' ? (
       <Stack gap={16}>

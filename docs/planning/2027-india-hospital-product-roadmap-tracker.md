@@ -1,8 +1,8 @@
 # Squamed 2.0 — 2027 India Hospital Product Roadmap & Approval Tracker
 
 **Created:** 2026-12-21 10:36:32 +08:00 (`2026-12-21T10:36:32.1494092+08:00`)  
-**Last updated:** 2026-12-24 20:45:37 +08:00 (`2026-12-24T20:45:37.6310738+08:00`) — delivered and verified five India 2027 modules (RPT-007)  
-**Previous update:** 2026-12-21 18:23:18 +08:00 — added India-hospital granular gap list (IND-01..IND-25)  
+**Last updated:** 2026-12-25 05:51:36 +08:00 (`2026-12-25T05:51:36.6417291+08:00`) — delivered and verified India 2027 wave 2 modules (RPT-008)  
+**Previous update:** 2026-12-24 20:45:37 +08:00 — delivered wave 1 modules (RPT-007)  
 **Status:** PLAN MODE — no implementation started. All items are **Pending approval**.  
 **Purpose:** Single timestamped approval tracker for the 2027 India hospital capability backlog, with attached reports and evidence references.
 
@@ -37,6 +37,7 @@
 | **RPT-005** | 2026-12-21 10:41:02 +08:00 | Apollo verdict gap analysis: "needs 100% improvement / not up to existing software" — 15 missing dimensions added as MISS-01..MISS-15 | Attached below |
 | **RPT-006** | 2026-12-21 18:23:18 +08:00 | India-hospital granular gap analysis — 25 India-specific missing areas added as IND-01..IND-25 | Attached below |
 | **RPT-007** | 2026-12-24 20:45:37 +08:00 | India 2027 module delivery report — public health, emergency protocols, command centre, HR statutory payroll, config studio, nav wiring, hosted verification | `docs/planning/2027-india-hospital-delivery-report-2026-12-24.md` |
+| **RPT-008** | 2026-12-25 05:51:36 +08:00 | India 2027 wave 2 delivery report — cath lab, transplant, revenue integrity, patient engagement, supply compliance, nav wiring, hosted verification | `docs/planning/2027-india-hospital-delivery-report-2026-12-25.md` |
 
 ### RPT-002 — Prior verified delivery snapshot (reference)
 
@@ -447,3 +448,20 @@ Squamed 2.0 currently has breadth and working slices (verified satellite pharmac
 | Navigation/role cockpit wiring | MISS-02, FND-01 | `nav-items.ts`, `nav-entitlements.ts`, `role-cockpits.ts`, `WorkspaceCockpitService.kt`; tests 24/24 | Implemented slice — full role UAT pending |
 
 **Verification summary:** backend ktlintCheck/bootJar green; targeted backend tests 17/17; web tests 275/275; hosted module E2E 33/33; targeted UI 8/8; hosted clean state probe-free. Full report: `docs/planning/2027-india-hospital-delivery-report-2026-12-24.md`.
+
+---
+
+## 8. Delivery update — 2026-12-25 wave 2 (RPT-008)
+
+**Versions:** API Worker `a30c8f06-0f0d-4e21-a73d-68d59cb351bf`, Web Worker `e48d730f-3e25-47b2-a785-a16135bf1418`; migrations V313–V317 applied on hosted reset.
+
+| Delivered slice | Tracker IDs touched | Evidence | Status |
+|---|---|---|---|
+| Cath Lab & Interventional Cardiology | CLN-16, GAP-01 | V313; `/api/v1/cath-lab`; `/cath-lab`; hosted E2E 54/54; frontend 3/3 | Implemented slice — Apollo UAT pending |
+| Transplant & Organ Donation | CLN-17, IND-08 | V314; `/api/v1/transplant`; `/transplant`; hosted E2E; frontend 2/2 | Implemented slice — Apollo UAT pending |
+| Revenue Integrity & Daily Reconciliation | IND-16, REV-03, REV-04, REV-15, MISS-06 | V315; `/api/v1/revenue-integrity`; `/revenue-integrity`; hosted E2E; web tests 285/285 | Implemented slice — live reconciliation data/UAT pending |
+| India Patient Engagement Hub | IND-21, PAT-02, PAT-07, PAT-10 | V316; `/api/v1/patient-engage`; `/patient-engage`; hosted E2E; frontend 3/3 | Implemented slice — live WhatsApp/DLT/IVR provider credentials pending |
+| India Supply Chain Compliance | IND-17, REV-11, REV-13 | V317; `/api/v1/supply-compliance`; `/supply-compliance`; hosted E2E; frontend 1/1 | Implemented slice — live GeM/e-invoice vendor certification pending |
+| Navigation/role cockpit wiring | MISS-02, FND-01 | nav-items, nav-entitlements, role-cockpits, WorkspaceCockpitService; nav tests 24/24 | Implemented slice — full role UAT pending |
+
+**Verification summary:** backend ktlintCheck/bootJar green; web tests 285/285; tsc green; hosted wave 2 E2E 54/54; targeted UI 13/13; hosted reset V001–V317 clean/probe-free. Full report: `docs/planning/2027-india-hospital-delivery-report-2026-12-25.md`.

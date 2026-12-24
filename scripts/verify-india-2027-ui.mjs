@@ -119,6 +119,11 @@ async function clickText(route, label, expectedText) {
 await visit('/command-centre', 'Command');
 await visit('/public-health', 'Public');
 await visit('/config-studio', 'Config');
+await visit('/cath-lab', 'Cath');
+await visit('/transplant', 'Transplant');
+await visit('/revenue-integrity', 'Revenue');
+await visit('/patient-engage', 'Engagement');
+await visit('/supply-compliance', 'Supply');
 await visit('/emergency', 'Emergency');
 await clickText('/emergency', 'India protocols', 'Snake');
 await visit('/hr', 'HR');

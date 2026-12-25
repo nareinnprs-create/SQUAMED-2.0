@@ -1,8 +1,8 @@
 # Squamed 2.0 — 2027 India Hospital Product Roadmap & Approval Tracker
 
 **Created:** 2026-12-21 10:36:32 +08:00 (`2026-12-21T10:36:32.1494092+08:00`)  
-**Last updated:** 2026-12-25 20:03:45 +08:00 (`2026-12-25T20:03:45.8473608+08:00`) — delivered and verified India 2027 wave 4 modules (RPT-010)  
-**Previous update:** 2026-12-25 13:05:34 +08:00 — delivered wave 3 modules + handoff automation (RPT-009)  
+**Last updated:** 2026-12-25 23:45:47 +08:00 (`2026-12-25T23:45:47.8572616+08:00`) — delivered and verified India 2027 wave 5 modules (RPT-011)  
+**Previous update:** 2026-12-25 20:03:45 +08:00 — delivered wave 4 modules (RPT-010)  
 **Status:** PLAN MODE — no implementation started. All items are **Pending approval**.  
 **Purpose:** Single timestamped approval tracker for the 2027 India hospital capability backlog, with attached reports and evidence references.
 
@@ -40,6 +40,7 @@
 | **RPT-008** | 2026-12-25 05:51:36 +08:00 | India 2027 wave 2 delivery report — cath lab, transplant, revenue integrity, patient engagement, supply compliance, nav wiring, hosted verification | `docs/planning/2027-india-hospital-delivery-report-2026-12-25.md` |
 | **RPT-009** | 2026-12-25 13:05:34 +08:00 | India 2027 wave 3 delivery report — RCM/denial/AR, maternity/L&D/NICU, transfusion, critical care, group operations, handoff automation | `docs/planning/2027-india-hospital-delivery-report-2026-12-25-wave3.md` |
 | **RPT-010** | 2026-12-25 20:03:45 +08:00 | India 2027 wave 4 delivery report — OT/anesthesia/CSSD, dialysis, oncology, AI clinical copilot, MRD/consent, licensing/inspection | `docs/planning/2027-india-hospital-delivery-report-2026-12-25-wave4.md` |
+| **RPT-011** | 2026-12-25 23:45:47 +08:00 | India 2027 wave 5 delivery report — community/outreach, infection/AMR/BMW, diagnostics, pharmacy compliance, migration/dual-run, AI operations | `docs/planning/2027-india-hospital-delivery-report-2026-12-25-wave5.md` |
 
 ### RPT-002 — Prior verified delivery snapshot (reference)
 
@@ -501,3 +502,20 @@ Squamed 2.0 currently has breadth and working slices (verified satellite pharmac
 | Licensing & Inspection Readiness | IND-19, QSR-01, REG-15 | V328; `/api/v1/licence-ops`; `/licence-ops`; hosted E2E | Implemented slice — Apollo/regulator evidence pending |
 
 **Verification summary:** backend ktlintCheck/bootJar green; web tests 307/307; tsc green; hosted wave 4 E2E 63/63; targeted UI 24/24; hosted reset V001–V328 clean/probe-free. Full report: `docs/planning/2027-india-hospital-delivery-report-2026-12-25-wave4.md`.
+
+---
+
+## 11. Delivery update — 2026-12-25 wave 5 (RPT-011)
+
+**Versions:** API Worker `ed9be91c-ef85-4853-b4ce-523e87dd476f`, Web Worker `36360adf-2084-4328-880f-0668ca29c403`; migrations V329–V335 applied on hosted reset.
+
+| Delivered slice | Tracker IDs touched | Evidence | Status |
+|---|---|---|---|
+| Community & Outreach / Referral Network | IND-22 | V329; `/api/v1/community-ops`; `/community-ops`; hosted E2E 69/69 | Implemented slice — Apollo UAT pending |
+| Infection Control & AMR / BMW | IND-12, CLN-23, QSR-03 | V330; `/api/v1/infection-ops`; `/infection-ops`; hosted E2E | Implemented slice — Apollo UAT pending |
+| Diagnostics India Depth | IND-10, CLN-01, CLN-21 | V331; `/api/v1/diagnostics-ops`; `/diagnostics-ops`; hosted E2E | Implemented slice — NABL/EQAS/Apollo certification pending |
+| Pharmacy Compliance Depth | IND-11 | V332; `/api/v1/pharmacy-ops`; `/pharmacy-ops`; hosted E2E | Implemented slice — PvPI/NDPS live filing/UAT pending |
+| Legacy Migration & Dual-Run Workbench | PRD-03, IND-24, MISS-09 | V333; `/api/v1/migration-ops`; `/migration-ops`; hosted E2E | Implemented slice — Apollo data migration execution pending |
+| AI Operations & Revenue Agents | AI-07, AI-09, AI-10, AI-15 | V334 + V335; `/api/v1/ai-ops`; `/ai-ops`; hosted E2E | Implemented slice — deterministic agents, human review/audit; Apollo validation pending |
+
+**Verification summary:** backend bootJar green; web tests 318/318; tsc green; hosted wave 5 E2E 69/69; targeted UI 30/30; hosted reset V001–V335 clean/probe-free. Full report: `docs/planning/2027-india-hospital-delivery-report-2026-12-25-wave5.md`.

@@ -39,6 +39,12 @@ const NAV_PERMISSION: Record<string, string | string[]> = {
   'ai-clinical': 'aiclinical:read:draft',
   'mrd-ops': 'mrdops:read:case',
   'licence-ops': 'licenceops:read:licence',
+  'community-ops': 'communityops:read:case',
+  'infection-ops': 'infectionops:read:case',
+  'diagnostics-ops': 'diagnosticsops:read:case',
+  'pharmacy-ops': 'pharmacyops:read:case',
+  'migration-ops': 'migrationops:read:batch',
+  'ai-ops': 'aiops:read:insight',
   // A wallboard is a read of the floor: any clinical or bed-management seat may open it.
   wallboard: ['emergency:read:emergency', 'ipd:read:admission', 'surgery:read:surgery'],
   patients: 'patient:read:patient',

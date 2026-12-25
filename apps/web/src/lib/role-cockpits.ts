@@ -24,6 +24,11 @@ const DOCTOR_MODULES = [
   'ai-clinical',
   'mrd-ops',
   'licence-ops',
+  'community-ops',
+  'infection-ops',
+  'diagnostics-ops',
+  'pharmacy-ops',
+  'ai-ops',
   'patients',
   'appointments',
   'consult',
@@ -61,6 +66,11 @@ const NURSE_MODULES = [
   'ai-clinical',
   'mrd-ops',
   'licence-ops',
+  'community-ops',
+  'infection-ops',
+  'diagnostics-ops',
+  'pharmacy-ops',
+  'ai-ops',
   'patients',
   'ward',
   'nursing',
@@ -84,6 +94,7 @@ const PHARMACIST_MODULES = [
   'handoffs',
   'pharmacy',
   'supply-compliance',
+  'pharmacy-ops',
   'procurement',
   'master-data',
   'patients',
@@ -119,8 +130,8 @@ const FRONT_OFFICE_MODULES = [
   'communication',
 ] as const;
 
-const LAB_MODULES = ['worklists', 'handoffs', 'patients', 'laboratory', 'transfusion', 'orders', 'communication', 'tasks'] as const;
-const RADIOLOGY_MODULES = ['worklists', 'handoffs', 'patients', 'radiology', 'orders', 'communication', 'tasks'] as const;
+const LAB_MODULES = ['worklists', 'handoffs', 'patients', 'laboratory', 'transfusion', 'diagnostics-ops', 'orders', 'communication', 'tasks'] as const;
+const RADIOLOGY_MODULES = ['worklists', 'handoffs', 'patients', 'radiology', 'diagnostics-ops', 'orders', 'communication', 'tasks'] as const;
 const QUALITY_MODULES = [
   'worklists',
   'patients',
@@ -129,6 +140,8 @@ const QUALITY_MODULES = [
   'licence-ops',
   'mrd-ops',
   'infection-control',
+  'infection-ops',
+  'diagnostics-ops',
   'audit',
   'communication',
   'tasks',

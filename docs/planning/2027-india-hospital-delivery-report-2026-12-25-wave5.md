@@ -5,6 +5,7 @@
 **Hosted:** https://squamed-2.opraiz.com  
 **API Worker:** `ed9be91c-ef85-4853-b4ce-523e87dd476f`  
 **Web Worker:** `36360adf-2084-4328-880f-0668ca29c403`  
+**Commit:** `c820738` (pushed to `main`)  
 **Migrations applied:** V329, V330, V331, V332, V333, V334, V335 (hosted reset V001–V335 clean)
 
 ## 1. Executive summary

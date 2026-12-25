@@ -1,8 +1,8 @@
 # Squamed 2.0 — 2027 India Hospital Product Roadmap & Approval Tracker
 
 **Created:** 2026-12-21 10:36:32 +08:00 (`2026-12-21T10:36:32.1494092+08:00`)  
-**Last updated:** 2026-12-25 13:05:34 +08:00 (`2026-12-25T13:05:34.3501315+08:00`) — delivered and verified India 2027 wave 3 modules + handoff automation (RPT-009)  
-**Previous update:** 2026-12-25 05:51:36 +08:00 — delivered wave 2 modules (RPT-008)  
+**Last updated:** 2026-12-25 20:03:45 +08:00 (`2026-12-25T20:03:45.8473608+08:00`) — delivered and verified India 2027 wave 4 modules (RPT-010)  
+**Previous update:** 2026-12-25 13:05:34 +08:00 — delivered wave 3 modules + handoff automation (RPT-009)  
 **Status:** PLAN MODE — no implementation started. All items are **Pending approval**.  
 **Purpose:** Single timestamped approval tracker for the 2027 India hospital capability backlog, with attached reports and evidence references.
 
@@ -39,6 +39,7 @@
 | **RPT-007** | 2026-12-24 20:45:37 +08:00 | India 2027 module delivery report — public health, emergency protocols, command centre, HR statutory payroll, config studio, nav wiring, hosted verification | `docs/planning/2027-india-hospital-delivery-report-2026-12-24.md` |
 | **RPT-008** | 2026-12-25 05:51:36 +08:00 | India 2027 wave 2 delivery report — cath lab, transplant, revenue integrity, patient engagement, supply compliance, nav wiring, hosted verification | `docs/planning/2027-india-hospital-delivery-report-2026-12-25.md` |
 | **RPT-009** | 2026-12-25 13:05:34 +08:00 | India 2027 wave 3 delivery report — RCM/denial/AR, maternity/L&D/NICU, transfusion, critical care, group operations, handoff automation | `docs/planning/2027-india-hospital-delivery-report-2026-12-25-wave3.md` |
+| **RPT-010** | 2026-12-25 20:03:45 +08:00 | India 2027 wave 4 delivery report — OT/anesthesia/CSSD, dialysis, oncology, AI clinical copilot, MRD/consent, licensing/inspection | `docs/planning/2027-india-hospital-delivery-report-2026-12-25-wave4.md` |
 
 ### RPT-002 — Prior verified delivery snapshot (reference)
 
@@ -483,3 +484,20 @@ Squamed 2.0 currently has breadth and working slices (verified satellite pharmac
 | H2–H4 handoff automation | H2, H3, H4 | `HandoffService` dedupe + Lab/Radiology/Encounter/Admission/Surgery triggers; verify-handoff-automation 12/12 | Implemented slice — Apollo workflow UAT pending |
 
 **Verification summary:** backend ktlintCheck/bootJar green; web tests 295/295; tsc green; hosted wave 3 E2E 54/54; targeted UI 18/18; handoff automation 12/12; hosted reset V001–V322 clean/probe-free. Full report: `docs/planning/2027-india-hospital-delivery-report-2026-12-25-wave3.md`.
+
+---
+
+## 10. Delivery update — 2026-12-25 wave 4 (RPT-010)
+
+**Versions:** API Worker `bae75d64-b0fe-4a77-9f61-4a1ff37a3c64`, Web Worker `d74c855e-b73b-4edd-ad0f-a83afbcda038`; migrations V323–V328 applied on hosted reset.
+
+| Delivered slice | Tracker IDs touched | Evidence | Status |
+|---|---|---|---|
+| OT/Anesthesia/CSSD | OPS-03 | V323; `/api/v1/ot-ops`; `/ot-ops`; hosted E2E 63/63 | Implemented slice — Apollo UAT pending |
+| Dialysis India depth | CLN-14, IND-08 | V324; `/api/v1/dialysis-ops`; `/dialysis-ops`; hosted E2E | Implemented slice — Apollo UAT/PMNDP integration pending |
+| Oncology India depth | CLN-15, IND-07 | V325; `/api/v1/oncology-ops`; `/oncology-ops`; hosted E2E | Implemented slice — HBCR/NCRP certification/UAT pending |
+| AI Clinical Copilot & Governance | AI-01, AI-02, AI-05, AI-12, AI-13 | V326; `/api/v1/ai-clinical`; `/ai-clinical`; hosted E2E | Implemented slice — deterministic engine, human approval/audit; Apollo validation pending |
+| Consent & MRD / Medico-Legal | IND-13, IND-14, CLN-22 | V327; `/api/v1/mrd-ops`; `/mrd-ops`; hosted E2E | Implemented slice — Apollo legal/UAT pending |
+| Licensing & Inspection Readiness | IND-19, QSR-01, REG-15 | V328; `/api/v1/licence-ops`; `/licence-ops`; hosted E2E | Implemented slice — Apollo/regulator evidence pending |
+
+**Verification summary:** backend ktlintCheck/bootJar green; web tests 307/307; tsc green; hosted wave 4 E2E 63/63; targeted UI 24/24; hosted reset V001–V328 clean/probe-free. Full report: `docs/planning/2027-india-hospital-delivery-report-2026-12-25-wave4.md`.

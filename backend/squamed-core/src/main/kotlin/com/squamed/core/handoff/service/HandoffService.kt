@@ -73,6 +73,14 @@ class HandoffService(
         .uppercase()
         .ifEmpty { "ROUTINE" }
     require(priority in priorities) { "INVALID_PRIORITY" }
+    // Automatic triggers pass a dedupeKey so a retried request returns the open task instead of duplicating it.
+    val dedupeKey = dto.payload["dedupeKey"] as? String
+    if (!dedupeKey.isNullOrBlank()) {
+      repository
+        .search(hospitalId, null, target, source, dto.patientId, null)
+        .firstOrNull { it.title == dto.title.trim() && it.status != "CANCELLED" && it.payload["dedupeKey"] == dedupeKey }
+        ?.let { return HandoffView.from(it) }
+    }
     val entity =
       HandoffTask(
         hospitalId = hospitalId,

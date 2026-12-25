@@ -66,6 +66,7 @@ class RadiologyService(
   private val criticalFindingCommunicationRepository: CriticalFindingCommunicationRepository,
   private val notificationEventService: com.squamed.core.notification.service.NotificationEventService,
   @Value("\${squamed.radiology.ohif-url:}") private val ohifUrl: String,
+  private val handoffService: com.squamed.core.handoff.service.HandoffService,
 ) {
   private val accessionDate = DateTimeFormatter.ofPattern("yyyyMMdd")
 
@@ -103,6 +104,39 @@ class RadiologyService(
               ?.ifEmpty { null },
         ),
       )
+    // OP radiology orders hand off to the radiology worklist.
+    val orderId = saved.id ?: throw IllegalStateException("RAD_ORDER_SAVE_FAILED")
+    handoffService.create(
+      com.squamed.core.handoff.api.HandoffCreateDto(
+        patientId = saved.patientId,
+        encounterId = saved.encounterId,
+        sourceDepartment = "OPD",
+        targetDepartment = "RADIOLOGY",
+        sourceType = "OP",
+        targetType = "DIAGNOSTICS",
+        title = "Radiology order handoff",
+        summary = "${saved.modality} ${saved.bodyPart}".trim(),
+        priority =
+          when (saved.priority.lowercase()) {
+            "emergency", "stat" -> "STAT"
+            "urgent" -> "URGENT"
+            else -> "ROUTINE"
+          },
+        payload =
+          mapOf(
+            "orderId" to orderId,
+            "orderType" to "RADIOLOGY",
+            "priority" to saved.priority,
+            "patientId" to saved.patientId,
+            "encounterId" to saved.encounterId,
+            "accession" to saved.accession,
+            "modality" to saved.modality,
+            "dedupeKey" to "radiology-order:$orderId",
+          ),
+      ),
+      saved.hospitalId,
+      principal.userId,
+    )
     return RadOrderView.from(saved)
   }
 

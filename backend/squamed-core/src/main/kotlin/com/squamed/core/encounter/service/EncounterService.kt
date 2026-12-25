@@ -101,6 +101,7 @@ class EncounterService(
   private val emergencyRegistrationRepository: com.squamed.core.emergency.repository.EmergencyRegistrationRepository,
   private val triageAssessmentRepository: com.squamed.core.emergency.repository.TriageAssessmentRepository,
   private val hospitalRepository: HospitalRepository,
+  private val handoffService: com.squamed.core.handoff.service.HandoffService,
 ) {
   @Transactional
   fun startEncounter(
@@ -718,6 +719,39 @@ class EncounterService(
       encounter.followUpAdvice = dto.followUpAdvice?.trim()?.takeIf { it.isNotEmpty() } ?: encounter.followUpAdvice
       encounter.updatedBy = principal.userId
       encounterRepository.save(encounter)
+    }
+    // OP prescriptions hand off to pharmacy for dispensing.
+    val prescriptionId = prescription.id
+    val handoffHospitalId = encounter.hospitalId ?: hospitalId
+    if (
+      prescriptionId != null &&
+      handoffHospitalId != null &&
+      encounter.encounterType.lowercase() in setOf("outpatient", "opd", "telemedicine")
+    ) {
+      handoffService.create(
+        com.squamed.core.handoff.api.HandoffCreateDto(
+          patientId = encounter.patientId,
+          encounterId = encounterId,
+          sourceDepartment = "OPD",
+          targetDepartment = "PHARMACY",
+          sourceType = "OP",
+          targetType = "PHARMACY",
+          title = "Pharmacy prescription handoff",
+          summary = dto.drugName.trim(),
+          priority = "ROUTINE",
+          payload =
+            mapOf(
+              "prescriptionId" to prescriptionId,
+              "orderId" to prescriptionId,
+              "patientId" to encounter.patientId,
+              "encounterId" to encounterId,
+              "drugName" to dto.drugName.trim(),
+              "dedupeKey" to "prescription:$prescriptionId",
+            ),
+        ),
+        handoffHospitalId,
+        principal.userId,
+      )
     }
     return PrescriptionView.from(prescription)
   }

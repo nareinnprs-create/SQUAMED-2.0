@@ -83,6 +83,8 @@ class AdmissionService(
   private val admissionBillingLinkRepository: AdmissionBillingLinkRepository,
   private val dischargeExceptionRepository: DischargeExceptionRepository,
   private val finalBillReconciliationRepository: FinalBillReconciliationRepository,
+  private val wardRepository: com.squamed.core.hospitalconfig.repository.WardRepository,
+  private val handoffService: com.squamed.core.handoff.service.HandoffService,
 ) {
   @Transactional
   fun admit(
@@ -241,16 +243,17 @@ class AdmissionService(
 
     val oldBed = currentBedId?.let { bedRepository.findById(it).orElseThrow { IllegalArgumentException("ADMISSION_BED_NOT_FOUND") } }
     val now = Instant.now()
-    transferRepository.save(
-      AdmissionTransfer(
-        admissionId = admissionId,
-        fromBedId = currentBedId,
-        toBedId = toBedId,
-        reason = dto.reason,
-        transferredAt = now,
-        transferredBy = actorId,
-      ),
-    )
+    val transfer =
+      transferRepository.save(
+        AdmissionTransfer(
+          admissionId = admissionId,
+          fromBedId = currentBedId,
+          toBedId = toBedId,
+          reason = dto.reason,
+          transferredAt = now,
+          transferredBy = actorId,
+        ),
+      )
     admission.bedId = toBedId
     admission.wardId = toBed.wardId
     admission.roomId = toBed.roomId
@@ -273,7 +276,39 @@ class AdmissionService(
       ),
     )
     publish(admission, "admission.bed_assigned", now, mapOf("patientId" to admission.patientId, "bedId" to toBedId, "fromBedId" to currentBedId))
+    val targetDepartment = if (isIcuBed(toBed)) "ICU" else "WARD"
+    handoffService.create(
+      com.squamed.core.handoff.api.HandoffCreateDto(
+        patientId = admission.patientId,
+        encounterId = null,
+        sourceDepartment = "WARD",
+        targetDepartment = targetDepartment,
+        sourceType = "IPD",
+        targetType = targetDepartment,
+        title = "Patient transfer handoff",
+        summary = dto.reason,
+        priority = if (targetDepartment == "ICU") "URGENT" else "ROUTINE",
+        payload =
+          mapOf(
+            "admissionId" to admissionId,
+            "patientId" to admission.patientId,
+            "fromBedId" to currentBedId,
+            "bedId" to toBedId,
+            "wardId" to toBed.wardId,
+            "reason" to dto.reason,
+            "dedupeKey" to "admission-transfer:${transfer.id}",
+          ),
+      ),
+      admission.hospitalId,
+      actorId,
+    )
     return admissionView(admission)
+  }
+
+  private fun isIcuBed(bed: Bed): Boolean {
+    val ward = bed.wardId?.let { wardRepository.findById(it).orElse(null) }
+    val haystack = listOfNotNull(ward?.type, ward?.name, ward?.code, bed.type, bed.label).joinToString(" ").lowercase()
+    return haystack.contains("icu") || haystack.contains("intensive care") || haystack.contains("critical care")
   }
 
   @Transactional
@@ -351,6 +386,30 @@ class AdmissionService(
           "medications" to (summary?.medicationsAtDischarge ?: ""),
         ),
       actorId = actorId,
+    )
+    // Discharge records hand off to MRD for statutory/medical-record completion.
+    handoffService.create(
+      com.squamed.core.handoff.api.HandoffCreateDto(
+        patientId = admission.patientId,
+        encounterId = null,
+        sourceDepartment = "IPD",
+        targetDepartment = "MRD",
+        sourceType = "IPD",
+        targetType = "MRD",
+        title = "Discharge medical records handoff",
+        summary = "Discharge type: $dischargeType",
+        priority = "ROUTINE",
+        payload =
+          mapOf(
+            "admissionId" to admissionId,
+            "patientId" to admission.patientId,
+            "encounterId" to null,
+            "dischargeType" to dischargeType,
+            "dedupeKey" to "discharge:$admissionId",
+          ),
+      ),
+      admission.hospitalId,
+      actorId,
     )
     return admissionView(admission)
   }

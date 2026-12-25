@@ -74,6 +74,7 @@ class LabService(
   private val notificationEventService: com.squamed.core.notification.service.NotificationEventService,
   private val collectionCenterRepository: LabCollectionCenterRepository,
   private val criticalResultCommunicationRepository: CriticalResultCommunicationRepository,
+  private val handoffService: com.squamed.core.handoff.service.HandoffService,
 ) {
   /** Delta % change that blocks verification without an explicit override note (02.02 deviation closed in 02.03). */
   private val deltaBlockThresholdPct = 100.0
@@ -151,6 +152,36 @@ class LabService(
         ),
       )
     }
+    // OP lab orders hand off to the laboratory worklist.
+    handoffService.create(
+      com.squamed.core.handoff.api.HandoffCreateDto(
+        patientId = patientId,
+        encounterId = encounterId,
+        sourceDepartment = "OPD",
+        targetDepartment = "LABORATORY",
+        sourceType = "OP",
+        targetType = "DIAGNOSTICS",
+        title = "Lab order handoff",
+        summary = dto.tests.joinToString(", ") { it.testName }.ifBlank { null },
+        priority =
+          when (saved.priority.lowercase()) {
+            "emergency", "stat" -> "STAT"
+            "urgent" -> "URGENT"
+            else -> "ROUTINE"
+          },
+        payload =
+          mapOf(
+            "orderId" to orderId,
+            "orderType" to "LAB",
+            "priority" to saved.priority,
+            "patientId" to patientId,
+            "encounterId" to encounterId,
+            "dedupeKey" to "lab-order:$orderId",
+          ),
+      ),
+      hospitalId,
+      dto.orderedBy ?: patientId,
+    )
     return getOrderDetail(orderId)
   }
 

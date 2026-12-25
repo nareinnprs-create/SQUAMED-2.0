@@ -1,8 +1,8 @@
 # Squamed 2.0 — 2027 India Hospital Product Roadmap & Approval Tracker
 
 **Created:** 2026-12-21 10:36:32 +08:00 (`2026-12-21T10:36:32.1494092+08:00`)  
-**Last updated:** 2026-12-25 05:51:36 +08:00 (`2026-12-25T05:51:36.6417291+08:00`) — delivered and verified India 2027 wave 2 modules (RPT-008)  
-**Previous update:** 2026-12-24 20:45:37 +08:00 — delivered wave 1 modules (RPT-007)  
+**Last updated:** 2026-12-25 13:05:34 +08:00 (`2026-12-25T13:05:34.3501315+08:00`) — delivered and verified India 2027 wave 3 modules + handoff automation (RPT-009)  
+**Previous update:** 2026-12-25 05:51:36 +08:00 — delivered wave 2 modules (RPT-008)  
 **Status:** PLAN MODE — no implementation started. All items are **Pending approval**.  
 **Purpose:** Single timestamped approval tracker for the 2027 India hospital capability backlog, with attached reports and evidence references.
 
@@ -38,6 +38,7 @@
 | **RPT-006** | 2026-12-21 18:23:18 +08:00 | India-hospital granular gap analysis — 25 India-specific missing areas added as IND-01..IND-25 | Attached below |
 | **RPT-007** | 2026-12-24 20:45:37 +08:00 | India 2027 module delivery report — public health, emergency protocols, command centre, HR statutory payroll, config studio, nav wiring, hosted verification | `docs/planning/2027-india-hospital-delivery-report-2026-12-24.md` |
 | **RPT-008** | 2026-12-25 05:51:36 +08:00 | India 2027 wave 2 delivery report — cath lab, transplant, revenue integrity, patient engagement, supply compliance, nav wiring, hosted verification | `docs/planning/2027-india-hospital-delivery-report-2026-12-25.md` |
+| **RPT-009** | 2026-12-25 13:05:34 +08:00 | India 2027 wave 3 delivery report — RCM/denial/AR, maternity/L&D/NICU, transfusion, critical care, group operations, handoff automation | `docs/planning/2027-india-hospital-delivery-report-2026-12-25-wave3.md` |
 
 ### RPT-002 — Prior verified delivery snapshot (reference)
 
@@ -465,3 +466,20 @@ Squamed 2.0 currently has breadth and working slices (verified satellite pharmac
 | Navigation/role cockpit wiring | MISS-02, FND-01 | nav-items, nav-entitlements, role-cockpits, WorkspaceCockpitService; nav tests 24/24 | Implemented slice — full role UAT pending |
 
 **Verification summary:** backend ktlintCheck/bootJar green; web tests 285/285; tsc green; hosted wave 2 E2E 54/54; targeted UI 13/13; hosted reset V001–V317 clean/probe-free. Full report: `docs/planning/2027-india-hospital-delivery-report-2026-12-25.md`.
+
+---
+
+## 9. Delivery update — 2026-12-25 wave 3 (RPT-009)
+
+**Versions:** API Worker `abfc26ce-2df2-49e7-b6bd-54a75b67c01c`, Web Worker `a4f02f5f-a559-45b3-9e1a-30a1ef04d1f8`; migrations V318–V322 applied on hosted reset.
+
+| Delivered slice | Tracker IDs touched | Evidence | Status |
+|---|---|---|---|
+| RCM/Denial/AR Workbench | REV-09, IND-15, B4, B7 | V318; `/api/v1/rcm-ops`; `/rcm-workbench`; hosted E2E 54/54 | Implemented slice — live payer certification/UAT pending |
+| Maternity/L&D/NICU | IND-04, IND-05, CLN-09, CLN-10 | V319; `/api/v1/maternity-ops`; `/maternity-ops`; hosted E2E | Implemented slice — Apollo clinical UAT pending |
+| Blood Bank/Transfusion/Hemovigilance | IND-09, CLN-18 | V320; `/api/v1/transfusion`; `/transfusion`; hosted E2E | Implemented slice — e-RaktKosh/live blood bank integration pending |
+| ICU/Critical Care Depth | CLN-05, IND-06, OPS-02 | V321; `/api/v1/critical-care`; `/critical-care`; hosted E2E | Implemented slice — device integration/UAT pending |
+| Multi-Hospital Group Operations | ENT-01, ENT-02, ENT-03, IND-23 | V322; `/api/v1/group-ops`; `/group-ops`; hosted E2E | Implemented slice — Apollo group configuration pending |
+| H2–H4 handoff automation | H2, H3, H4 | `HandoffService` dedupe + Lab/Radiology/Encounter/Admission/Surgery triggers; verify-handoff-automation 12/12 | Implemented slice — Apollo workflow UAT pending |
+
+**Verification summary:** backend ktlintCheck/bootJar green; web tests 295/295; tsc green; hosted wave 3 E2E 54/54; targeted UI 18/18; handoff automation 12/12; hosted reset V001–V322 clean/probe-free. Full report: `docs/planning/2027-india-hospital-delivery-report-2026-12-25-wave3.md`.

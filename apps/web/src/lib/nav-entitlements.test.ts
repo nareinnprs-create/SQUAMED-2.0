@@ -153,7 +153,7 @@ describe('role-scoped navigation', () => {
 
   it('lets TPA and front desk see only their desks', () => {
     const tpa = ids(['TPA_INSURANCE_DESK']);
-    expect(tpa).toEqual(['worklists', 'handoffs', 'revenue-integrity', 'patients', 'insurance', 'billing', 'communication']);
+    expect(tpa).toEqual(['worklists', 'handoffs', 'revenue-integrity', 'rcm-workbench', 'patients', 'insurance', 'billing', 'communication']);
     const reception = ids(['RECEPTIONIST']);
     expect(reception).toContain('appointments');
     expect(reception).toContain('queue');

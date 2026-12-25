@@ -68,6 +68,7 @@ class SurgeryService(
   private val taskService: com.squamed.core.task.service.TaskService,
   private val eventPublisher: DomainEventPublisher,
   private val patientRecordRepository: com.squamed.core.patient.repository.PatientRecordRepository,
+  private val handoffService: com.squamed.core.handoff.service.HandoffService,
 ) {
   private fun scheduleView(schedule: SurgerySchedule): SurgeryScheduleView {
     val patientName =
@@ -484,7 +485,7 @@ class SurgeryService(
     val schedule = findSchedule(id, hospitalId)
     val destination = dto.destination ?: throw IllegalArgumentException("SURGERY_POSTOP_DESTINATION_REQUIRED")
     if (destination !in POSTOP_DESTINATIONS) throw IllegalArgumentException("SURGERY_POSTOP_INVALID_DESTINATION")
-    return PostOpView.from(
+    val saved =
       postOpRepository.save(
         PostOpRecord(
           hospitalId = schedule.hospitalId,
@@ -496,8 +497,35 @@ class SurgeryService(
           complications = dto.complications,
           recordedBy = actorId,
         ).also { it.createdBy = actorId },
-      ),
-    )
+      )
+    // Post-op ICU/ward destinations hand off from OT to the receiving unit.
+    if (destination in setOf("icu", "ward")) {
+      val targetDepartment = if (destination == "icu") "ICU" else "WARD"
+      handoffService.create(
+        com.squamed.core.handoff.api.HandoffCreateDto(
+          patientId = schedule.patientId,
+          encounterId = null,
+          sourceDepartment = "OT",
+          targetDepartment = targetDepartment,
+          sourceType = "OT",
+          targetType = targetDepartment,
+          title = "Post-op handoff",
+          summary = dto.patientCondition,
+          priority = if (targetDepartment == "ICU") "URGENT" else "ROUTINE",
+          payload =
+            mapOf(
+              "surgeryId" to id,
+              "admissionId" to schedule.admissionId,
+              "patientId" to schedule.patientId,
+              "destination" to destination,
+              "dedupeKey" to "post-op:$id:$destination",
+            ),
+        ),
+        schedule.hospitalId,
+        actorId,
+      )
+    }
+    return PostOpView.from(saved)
   }
 
   @Transactional(readOnly = true)

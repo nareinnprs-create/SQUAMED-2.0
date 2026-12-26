@@ -519,3 +519,20 @@ Squamed 2.0 currently has breadth and working slices (verified satellite pharmac
 | AI Operations & Revenue Agents | AI-07, AI-09, AI-10, AI-15 | V334 + V335; `/api/v1/ai-ops`; `/ai-ops`; hosted E2E | Implemented slice — deterministic agents, human review/audit; Apollo validation pending |
 
 **Verification summary:** backend bootJar green; web tests 318/318; tsc green; hosted wave 5 E2E 69/69; targeted UI 30/30; hosted reset V001–V335 clean/probe-free. Full report: `docs/planning/2027-india-hospital-delivery-report-2026-12-25-wave5.md`.
+
+---
+
+## 12. Delivery update - 2026-12-26 wave 6 (RPT-012)
+
+**Versions:** API Worker `77e1a394-5cb4-49da-b806-0791bf6185d3`, Web Worker `add98f4f-c5b4-4c46-8814-f75adc3ef28c`; migrations V336-V341 applied on hosted reset.
+
+| Delivered slice | Tracker IDs touched | Evidence | Status |
+|---|---|---|---|
+| Patient Access Super-App | IND-21 | V336; `/api/v1/patient-access`; `/patient-access`; hosted E2E 76/76; frontend 2/2 | Implemented slice - live ABDM/UPI/WhatsApp provider credentials pending |
+| National Programs Operations | IND-02, IND-03, IND-05 | V337; `/api/v1/program-ops`; `/program-ops`; hosted E2E; frontend 2/2 | Implemented slice - Nikshay/Tele-MANAS live integration/UAT pending |
+| AI Governance & Model Ops | AI-14, FND-10 | V338; `/api/v1/ai-governance`; `/ai-governance`; hosted E2E; frontend 2/2 | Implemented slice - deterministic governance, human approval/audit; Apollo validation pending |
+| NABH Quality & Clinical Audit | IND-20, QSR-01, QSR-02, REG-11 | V339; `/api/v1/quality-ops`; `/quality-ops`; hosted E2E; frontend PASS | Implemented slice - NABH assessor evidence/UAT pending |
+| Security & Resilience Assurance | IND-25, QSR-05, FND-10 | V340; `/api/v1/security-ops`; `/security-ops`; hosted E2E; frontend 1/1 | Implemented slice - independent VAPT/DPDP audit/India-region proof pending |
+| Biomedical, Facilities & Support Services | OPS-09, OPS-10 | V341; `/api/v1/support-ops`; `/support-ops`; hosted E2E; frontend 3/3 | Implemented slice - device/CMMS integration/Apollo UAT pending |
+
+**Verification summary:** backend bootJar green; web tests 330/330; tsc green; hosted wave 6 E2E 76/76; targeted UI 36/36; hosted reset V001-V341 clean/probe-free. Full report: `docs/planning/2027-india-hospital-delivery-report-2026-12-26-wave6.md`.

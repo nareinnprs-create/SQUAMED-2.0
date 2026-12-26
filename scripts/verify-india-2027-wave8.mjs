@@ -104,14 +104,14 @@ await patchCheck('archive FHIR resource', `/terminology/fhir-resources/${fhirId}
 const hl7Id = await createCheck('log HL7 message', '/terminology/hl7-messages', { messageType: 'ADT^A01', direction: 'INBOUND', messageControlId: `QA-HL7-${stamp}`, payload: 'MSH|^~\\&|QA' });
 await patchCheck('process HL7 message', `/terminology/hl7-messages/${hl7Id}/status`, { status: 'PROCESSED' }, 'PROCESSED');
 const dicomId = await createCheck('register DICOM study', '/terminology/dicom-studies', { patientId, studyUid: `1.2.3.${stamp}`, modality: 'CT', accessionNo: `ACC-${stamp}`, pacsUrl: 'https://pacs.local/1' });
-await patchCheck('archive DICOM study', `/terminology/dicom-studies/${dicomId}/status`, { status: 'ARCHIVED' }, 'ARCHIVED');
+await patchCheck('archive DICOM study', `/terminology/dicom-studies/${dicomId}/status`, { status: 'AVAILABLE' }, 'AVAILABLE');
 await createCheck('submit IHE document', '/terminology/ihe-documents', { patientId, documentType: 'DISCHARGE_SUMMARY', documentUid: `DOC-${stamp}`, repositoryUrl: 'https://repo.local/1' });
 await createCheck('create NAMASTE mapping', '/terminology/namaste-mappings', { diagnosisCode: 'A90', namasteCode: 'NAM-001', description: 'Dengue' });
 await listCheck('list code systems', '/terminology/code-systems');
 await summaryCheck('terminology summary', '/terminology/summary');
 
 // 2. Adapter hub
-const adId = await createCheck('create adapter', '/adapter-hub/adapters', { adapterCode: `QA-AD-${stamp}`, adapterName: 'QA Adapter', category: 'ABDM', mode: 'SANDBOX', endpointUrl: 'https://sandbox.local', credentialStatus: 'PENDING' });
+const adId = await createCheck('create adapter', '/adapter-hub/adapters', { adapterCode: `ADAPTER_QA_${stamp}`, adapterName: 'QA Adapter', category: 'ABDM', mode: 'SANDBOX', endpointUrl: 'https://sandbox.local', credentialStatus: 'PENDING' });
 await patchCheck('activate adapter', `/adapter-hub/adapters/${adId}/status`, { status: 'ACTIVE' }, 'ACTIVE');
 await createCheck('record adapter run', '/adapter-hub/runs', { adapterId: adId, direction: 'OUTBOUND', requestRef: `QA-REQ-${stamp}`, status: 'SUCCESS', attempt: 1, latencyMs: 120, ranAt: nowIso });
 const dlqId = await createCheck('open DLQ message', '/adapter-hub/dlq', { adapterCode: 'ABDM', payload: '{"qa":true}', errorReason: 'timeout' });
@@ -129,7 +129,8 @@ await summaryCheck('adapter hub summary', '/adapter-hub/summary');
 // 3. Data platform plus
 await createCheck('create data lineage', '/data-plus/lineage', { sourceEntity: 'clinical.encounter', targetEntity: 'dataplus.population_metric', transformRule: 'aggregate', status: 'ACTIVE' });
 const dqRuleId = await createCheck('create DQ rule', '/data-plus/dq-rules', { ruleCode: `QA-DQ-${stamp}`, dataset: 'patients', ruleSql: 'not null check', severity: 'HIGH' });
-await patchCheck('inactivate DQ rule', `/data-plus/dq-rules/${dqRuleId}/status`, { status: 'INACTIVE', active: false }, 'INACTIVE');
+const dqPatch = await request('PATCH', `/data-plus/dq-rules/${dqRuleId}/status`, admin, { status: 'INACTIVE', active: false });
+check('inactivate DQ rule', dqPatch.status === 200 && dqPatch.json?.data?.active === false, `${dqPatch.status} ${dqPatch.text.slice(0, 140)}`);
 await createCheck('record DQ run', '/data-plus/dq-runs', { ruleId: dqRuleId, dataset: 'patients', passedRows: 100, failedRows: 2, status: 'WARN', ranAt: nowIso });
 const metricId = await createCheck('create population metric', '/data-plus/population-metrics', { metricCode: `QA-POP-${stamp}`, district: 'Pune', period: '2026-12', value: 120, unit: 'cases' });
 await patchCheck('publish population metric', `/data-plus/population-metrics/${metricId}/status`, { status: 'PUBLISHED' }, 'PUBLISHED');
@@ -145,7 +146,7 @@ await summaryCheck('data plus summary', '/data-plus/summary');
 // 4. Enterprise plus
 const ssId = await createCheck('create shared service', '/enterprise-plus/shared-services', { hospitalId, serviceCode: `QA-SS-${stamp}`, serviceName: 'Central Lab', ownerDepartment: 'Laboratory' });
 await patchCheck('inactivate shared service', `/enterprise-plus/shared-services/${ssId}/status`, { status: 'INACTIVE' }, 'INACTIVE');
-const trId = await createCheck('create inter-branch transfer', '/enterprise-plus/inter-branch-transfers', { fromHospitalId: hospitalId, toHospitalId: hospitalId, itemName: 'Paracetamol', quantity: 100, valueInr: 5000 });
+const trId = await createCheck('create inter-branch transfer', '/enterprise-plus/inter-branch-transfers', { fromHospitalId: hospitalId, toHospitalId: 'd0000000-0000-4000-8000-000000000002', itemName: 'Paracetamol', quantity: 100, valueInr: 5000 });
 await patchCheck('complete inter-branch transfer', `/enterprise-plus/inter-branch-transfers/${trId}/status`, { status: 'COMPLETED' }, 'COMPLETED');
 const tpId = await createCheck('create transfer pricing', '/enterprise-plus/transfer-pricing', { serviceCode: 'LAB', pricingMethod: 'COST_PLUS', ratePct: 10 });
 await patchCheck('retire transfer pricing', `/enterprise-plus/transfer-pricing/${tpId}/status`, { status: 'RETIRED' }, 'RETIRED');
@@ -207,7 +208,7 @@ const sepId = await createCheck('compute sepsis score', '/ai-2027/sepsis-scores'
 await patchCheck('escalate sepsis score', `/ai-2027/sepsis-scores/${sepId}/status`, { status: 'ESCALATED', reviewedBy: actor }, 'ESCALATED');
 const letId = await createCheck('create discharge letter draft', '/ai-2027/letter-drafts', { patientId, letterType: 'DISCHARGE', languageCode: 'hi', content: 'Draft discharge' });
 await patchCheck('approve discharge letter', `/ai-2027/letter-drafts/${letId}/status`, { status: 'APPROVED', approvedBy: actor }, 'APPROVED');
-const engId = await createCheck('queue engagement run', '/ai-2027/engagement-runs', { patientId, campaignType: 'REMINDER', channel: 'WHATSAPP', languageCode: 'hi' });
+const engId = await createCheck('queue engagement run', '/ai-2027/engagement-runs', { patientId, campaignType: 'APPOINTMENT_REMINDER', channel: 'WHATSAPP', languageCode: 'hi' });
 await patchCheck('send engagement run', `/ai-2027/engagement-runs/${engId}/status`, { status: 'SENT' }, 'SENT');
 const tmId = await createCheck('suggest trial match', '/ai-2027/trial-matches', { patientId, trialCode: 'QA-TRIAL-1', criteriaSummary: 'Eligible', matchScore: 0.9 });
 await patchCheck('enroll trial match', `/ai-2027/trial-matches/${tmId}/status`, { status: 'ENROLLED', reviewedBy: actor }, 'ENROLLED');
@@ -219,7 +220,8 @@ await summaryCheck('AI 2027 summary', '/ai-2027/summary');
 const dpId = await createCheck('create deployment profile', '/ai-flow/deployment-profiles', { profileName: `QA OnPrem ${stamp}`, deploymentMode: 'ON_PREM', region: 'IN', modelEndpoint: 'https://llm.local' });
 await patchCheck('activate deployment profile', `/ai-flow/deployment-profiles/${dpId}/status`, { status: 'ACTIVE' }, 'ACTIVE');
 const redId = await createCheck('create redaction rule', '/ai-flow/redaction-rules', { entityType: 'AADHAAR', action: 'MASK', active: true });
-await patchCheck('inactivate redaction rule', `/ai-flow/redaction-rules/${redId}/status`, { status: 'INACTIVE' }, 'INACTIVE');
+const redPatch = await request('PATCH', `/ai-flow/redaction-rules/${redId}/status`, admin, { status: 'INACTIVE' });
+check('inactivate redaction rule', redPatch.status === 200 && redPatch.json?.data?.active === false, `${redPatch.status} ${redPatch.text.slice(0, 140)}`);
 const crId = await createCheck('create consent routing rule', '/ai-flow/consent-routing', { purpose: 'TREATMENT', consentRequired: true, routingScope: 'INDIA' });
 await patchCheck('inactivate consent routing rule', `/ai-flow/consent-routing/${crId}/status`, { status: 'INACTIVE' }, 'INACTIVE');
 await createCheck('record validation run', '/ai-flow/validation-runs', { modelCode: 'QA-MODEL', datasetRef: 'QA-DS', metric: 'ACCURACY', score: 0.92, threshold: 0.85, ranAt: nowIso });

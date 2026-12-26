@@ -4,7 +4,7 @@ import com.squamed.core.common.api.ApiResponse
 import com.squamed.core.common.tenant.TenantResolver
 import com.squamed.core.identity.security.RequiresPermission
 import com.squamed.core.identity.security.SquamedPrincipal
-import com.squamed.core.terminology.service.TerminologyService
+import com.squamed.core.terminology.service.TerminologyRegistryService
 import org.springframework.http.HttpStatus
 import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.transaction.annotation.Transactional
@@ -22,7 +22,7 @@ import java.util.UUID
 @RestController
 @RequestMapping("/api/v1/terminology")
 class TerminologyController(
-  private val service: TerminologyService,
+  private val service: TerminologyRegistryService,
   private val tenantResolver: TenantResolver,
 ) {
   @GetMapping("/code-systems")

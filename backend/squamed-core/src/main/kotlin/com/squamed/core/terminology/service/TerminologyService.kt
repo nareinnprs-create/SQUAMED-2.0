@@ -38,7 +38,7 @@ import java.time.Instant
 import java.util.UUID
 
 @Service
-class TerminologyService(
+class TerminologyRegistryService(
   private val codeSystemRepository: TermCodeSystemRepository,
   private val conceptMapRepository: TermConceptMapRepository,
   private val fhirResourceRepository: TermFhirResourceRecordRepository,

@@ -76,3 +76,14 @@
 - Backend `bootJar` green; web `tsc` exit 0; web suite 407/407 PASS.
 - Hosted deployment/reset/E2E blocked: WSLService `STOP_PENDING`, Docker Desktop API 500 (`wsl has no installed distributions`); wave 7 hosted state remains live.
 - Report RPT-014 written with recovery steps; tracker section 14 updated.
+
+### Update 2026-12-26 19:05 +08:00 - Wave 9 approved; 14 agents launched
+- Approval: programme owner approved all gaps in session (waves 9-14) on 2026-12-26.
+- 14 parallel agents launched for V369-V382: clinical chart/patient 360, clinical pathways/safety case, specialty clinics depth, consent center/evidence, emergency India protocols, nursing plus, dialysis plus, paediatrics plus, RCM depth, finance depth, HR payroll/biometric/credentialing, patient engagement plus, staff experience plus, enterprise operations depth.
+- Progress: in progress; central integration/build/deploy/verification pending.
+
+### Update 2026-12-26 20:55 +08:00 - Wave 9 built; deploy started
+- 14 agents completed V369-V382; nav/roles/cockpit wired for 14 routes; wave 9 E2E script created; UI sweep updated.
+- Fixes: `PatEngPlusService` PatientRecord imports; duplicate Spring bean `TerminologyService` renamed `TerminologyRegistryService`; V381 `release_ring`/`release_note` duplicate version renamed `release_version`; rcm-depth Badge `tone`→`variant`.
+- Backend `ktlintFormat bootJar`: BUILD SUCCESSFUL; local fresh-DB boot applied 339 migrations to V382 successfully (startup only failed on local missing S3 photo storage, expected without MinIO).
+- Web `tsc --noEmit`: exit 0. API + web deploy jobs running.

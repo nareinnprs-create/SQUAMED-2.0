@@ -536,3 +536,30 @@ Squamed 2.0 currently has breadth and working slices (verified satellite pharmac
 | Biomedical, Facilities & Support Services | OPS-09, OPS-10 | V341; `/api/v1/support-ops`; `/support-ops`; hosted E2E; frontend 3/3 | Implemented slice - device/CMMS integration/Apollo UAT pending |
 
 **Verification summary:** backend bootJar green; web tests 330/330; tsc green; hosted wave 6 E2E 76/76; targeted UI 36/36; hosted reset V001-V341 clean/probe-free. Full report: `docs/planning/2027-india-hospital-delivery-report-2026-12-26-wave6.md`.
+
+---
+
+## 13. Delivery update - 2026-12-26 wave 7 (RPT-013)
+
+**Approval:** Full 2027 plan approved 2026-12-26 11:09:47 +08:00; progress log `docs/planning/2027-india-hospital-progress-log-2026-12-26.md`.  
+**Versions:** API Worker `914a4588-a03c-45f2-85f8-749efad75486`, Web Worker `3e90ad64-f009-46be-9e7f-df06c537355b`; migrations V342-V355 applied on hosted reset; code commit `9037955`.
+
+| Delivered slice | Tracker IDs touched | Evidence | Status |
+|---|---|---|---|
+| Unified HITL Approval Center | AI-12, QSR-02, workflow HITL | V342; `/api/v1/hitl`; `/approvals`; hosted E2E 196/196; frontend 2/2 | Implemented slice - step rows/rule engine expansion pending |
+| ADT, Bed Board & Discharge | OPS-01, OPS-16, FND-02 | V343; `/api/v1/adt-ops`; `/admissions`, `/bed-board`, `/discharge`; frontend 6/6 | Implemented slice - Apollo SOP/UAT pending |
+| CPOE, eMAR, BCMA & Critical Results | CLN-19, CLN-20, CLN-21 | V344; `/api/v1/cpoe-ops`; `/cpoe`; frontend 3/3 | Implemented slice - Apollo order sets/clinical validation pending |
+| Emergency Depth Operations | CLN-01, CLN-03, CLN-04, CLN-07, CLN-08 | V345; `/api/v1/emergency-ops`; `/emergency-ops`; frontend 3/3 | Implemented slice - Apollo ED SOP/UAT pending |
+| ICU/HDU/Tele-ICU Depth | CLN-05, CLN-06, OPS-17 | V346; `/api/v1/icu-ops`; `/icu-ops`; frontend 3/3 | Implemented slice - device integration/Apollo UAT pending |
+| OT Scheduling, PAC, Recovery, Implants, CSSD | OPS-03, REV-12 | V347; `/api/v1/ot-depth`; `/ot-depth`; frontend 3/3 | Implemented slice - Apollo OT SOP/UAT pending |
+| Specialty Clinics & Chronic Care | MISS-04, CLN-11, CLN-24 | V348; `/api/v1/specialty-ops`; `/specialty-ops`; frontend 3/3 | Implemented slice - specialty content/Apollo UAT pending |
+| Diagnostics Depth Plus | IND-10, CLN-21 | V349; `/api/v1/diagnostics-plus`; `/diagnostics-plus`; frontend 3/3 | Implemented slice - live LIS/PACS/NABL evidence pending |
+| Pharmacy Clinical & Compounding | IND-11, OPS-05 | V350; `/api/v1/pharmacy-plus`; `/pharmacy-plus`; frontend 2/2 | Implemented slice - PvPI/NDPS live filing/Apollo UAT pending |
+| Indian Payer, Scheme & Price Operations | IND-15, REG-03, REG-04, REV-01, REV-02, REV-10 | V351; `/api/v1/payer-ops`; `/payer-ops`; frontend 2/2 | Implemented slice - live PM-JAY/TPA/NHCX certification pending |
+| Supply Chain Compliance Plus | IND-17, REV-11, REV-13 | V352; `/api/v1/supply-plus`; `/supply-plus`; frontend 3/3 | Implemented slice - GeM/IRP/vendor portal certification pending |
+| Facilities & Support Services Plus | OPS-09, OPS-10, OPS-18 | V353; `/api/v1/facilities-ops`; `/facilities-ops`; frontend 2/2 | Implemented slice - Apollo facilities SOP/UAT pending |
+| HR Workforce Compliance Plus | IND-18, ENT-07 | V354; `/api/v1/hr-plus`; `/hr-plus`; frontend 3/3 | Implemented slice - biometric/payroll statutory filing/UAT pending |
+| Patient & Attendant Experience Plus | IND-21, PAT-02, PAT-03, PAT-05, PAT-06, PAT-11 | V355; `/api/v1/patient-plus`; `/patient-plus`; frontend 2/2 | Implemented slice - live WhatsApp/IVR/UPI/portal certification pending |
+
+**Verification summary:** backend bootJar green; local fresh-DB startup V001-V355 green; web tests 370/370; tsc green; hosted wave 7 E2E 196/196; targeted UI 52/52; hosted reset V001-V355 clean/probe-free. Full report: `docs/planning/2027-india-hospital-delivery-report-2026-12-26-wave7.md`.  
+**Still pending:** waves 13-14 and external closure (Apollo SOP/clinical/credentials/UAT/migration/VAPT/DPDP/India hosting); not Apollo-ready.

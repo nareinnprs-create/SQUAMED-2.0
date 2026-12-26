@@ -11,6 +11,30 @@ describe('extra Indian language catalogs', () => {
     expect(t('Sign out')).not.toBe('Sign out');
   });
 
+  it.each(['pa', 'or', 'as', 'ur'] as const)('translates shell keys and portal phrases in %s', (locale) => {
+    setLocale(locale);
+    expect(t('shell.notifications.title')).not.toBe('Notifications');
+    expect(t('shell.user.signOut')).not.toBe('Sign out');
+    expect(t('Patient portal')).not.toBe('Patient portal');
+    expect(t('Sign out')).not.toBe('Sign out');
+  });
+
+  it.each(['pa', 'or', 'as', 'ur'] as const)('translates print and consent phrases in %s', (locale) => {
+    setLocale(locale);
+    for (const phrase of [
+      'Discharge instructions',
+      'Medication schedule',
+      'Payment receipt',
+      'Patient rights charter',
+      'Print',
+      'Consent recorded.',
+      'Take medicines exactly as prescribed.',
+      'Grievance / feedback',
+    ]) {
+      expect(t(phrase)).not.toBe(phrase);
+    }
+  });
+
   it('falls back to English for untranslated phrases', () => {
     setLocale('mr');
     expect(t('never.added.anywhere')).toBe('never.added.anywhere');

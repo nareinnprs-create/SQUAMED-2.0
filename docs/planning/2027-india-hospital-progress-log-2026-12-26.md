@@ -113,3 +113,13 @@
 - Hosted reset V001-V396 clean; wave 8 E2E 299/299; wave 9 E2E 253/253; wave 10 E2E 265/265; UI 93/93; web tests 483/483; tsc green; backend bootJar green; local 353 migrations to V396.
 - Full wave 1-14 report RPT-016 written; tracker section 16 updated; code commit `1a4f9920`.
 - Remaining: external Apollo/credential/VAPT/DPDP/India-hosting/UAT blockers only; not Apollo-ready.
+
+### Update 2026-12-27 00:10 +08:00 - Wave 15 depth closure approved and launched
+- Approval: external closure held for later reminder; all P1/P2 buildable depth items approved; honesty rule confirmed.
+- 14 parallel agents launched for V397-V410: DICOM viewer/canvas, live push UI/hook, visual designer canvas, AI execution runtime (ASR/RAG/prompt), operations runner (backup/DR/chaos/security execution), ERP/GST/TDS adapters, provider ops (WhatsApp/DLT/UPI/ABHA/IVR), scan/BCMA/label printing, mobile app shell/PWA, locales+accessibility content, patient 360 deep subpages, deep-link department/specialty routes, sandbox certification runner, telehealth video/telephony/remote monitoring.
+- External closure (Apollo SOP/clinical/UAT, live credentials/certification, India hosting/DR, VAPT/DPDP audit, migration/dual-run, training/hypercare) remains HELD for later reminder per approval.
+
+### Update 2026-12-27 03:15 +08:00 - Wave 15 depth modules built
+- All 14 agents completed V397-V410; nav/roles/cockpit wired for 12 new nav routes + dynamic specialty/patient/deep-link routes; wave 11 E2E script created; UI sweep updated.
+- Backend `ktlintFormat bootJar`: BUILD SUCCESSFUL; local migrations: 367 migrations applied to v410 successfully.
+- Web tsc exit 0; API + web deploy jobs running.

@@ -376,7 +376,9 @@ export function SpecialtyClinicsWorkspace({ apiFetch }: { apiFetch: <T>(p: strin
                     {visits.map((row) => (
                       <TableRow key={row.id}>
                         <TableCell>{row.patientId.slice(0, 8)}</TableCell>
-                        <TableCell>{row.specialtyCode}</TableCell>
+                        <TableCell>
+                          <a href={`/specialties/${encodeURIComponent(row.specialtyCode)}`}>{row.specialtyCode}</a>
+                        </TableCell>
                         <TableCell>{row.visitDate}</TableCell>
                         <TableCell>{row.chiefComplaint ?? '-'}</TableCell>
                         <TableCell>{row.assessment ?? '-'}</TableCell>
@@ -874,7 +876,9 @@ export function SpecialtyClinicsWorkspace({ apiFetch }: { apiFetch: <T>(p: strin
                     ) : null}
                     {pages.map((row) => (
                       <TableRow key={row.id}>
-                        <TableCell>{row.specialtyCode}</TableCell>
+                        <TableCell>
+                          <a href={`/specialties/${encodeURIComponent(row.specialtyCode)}`}>{row.specialtyCode}</a>
+                        </TableCell>
                         <TableCell>{row.title}</TableCell>
                         <TableCell>{row.description ?? '-'}</TableCell>
                         <TableCell>{row.sections ?? '-'}</TableCell>

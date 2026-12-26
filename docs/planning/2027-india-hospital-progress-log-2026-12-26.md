@@ -107,3 +107,9 @@
 - Backend `ktlintFormat bootJar`: BUILD SUCCESSFUL (fixed promptVersion/contentVersion and InteropCert imports).
 - Local fresh-DB migrations: 353 migrations applied to v396 successfully.
 - Web tsc exit 0. API + web deploy jobs running.
+
+### Final update 2026-12-26 22:57:36 +08:00 - Waves 10-14 buildable closure complete
+- 14 modules V383-V396 deployed: API `659a8f58-0260-4564-bf9b-eb757cef3a28`, Web `16a2207b-9f0d-42ec-97ed-d07b9c3cf3da`.
+- Hosted reset V001-V396 clean; wave 8 E2E 299/299; wave 9 E2E 253/253; wave 10 E2E 265/265; UI 93/93; web tests 483/483; tsc green; backend bootJar green; local 353 migrations to V396.
+- Full wave 1-14 report RPT-016 written; tracker section 16 updated; code commit `1a4f9920`.
+- Remaining: external Apollo/credential/VAPT/DPDP/India-hosting/UAT blockers only; not Apollo-ready.

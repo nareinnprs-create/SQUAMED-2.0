@@ -93,3 +93,17 @@
 - Hosted reset V001-V382 clean; wave 8 E2E 299/299; wave 9 E2E 253/253; UI 79/79; web tests 444/444; tsc green; backend bootJar green; local migrations 339 to V382.
 - Reports RPT-014/RPT-015 updated; tracker section 15 updated; code commit `cdbfaeb`.
 - Remaining: external Apollo/credential/VAPT/DPDP/India-hosting/UAT closure and listed depth items; not Apollo-ready.
+
+### Update 2026-12-26 21:55 +08:00 - Wave 10-14 buildable closure batch launched
+- 14 parallel agents launched for V383-V396: imaging ops/DICOM/RIS/PACS, realtime live boards/alerts/presence, device telemetry/bedside, interop certification/interface inventory, resilience ops/backup/DR/chaos/load/SLO/tenant isolation, security console/SIEM/SOC/WAF/PAM/VAPT/forensics, AI production/ASR/RAG/evals/drift/shadow/agent sandbox, mobile UX/offline/localization/accessibility, no-code designer studio, clinical content library, patient mobile backend, workforce plus roster/fatigue/training, vendor portal/supply depth, finance extension GL/cost/tax/MIS.
+- Progress: in progress; central integration/build/deploy/verification pending.
+
+### Update 2026-12-26 23:15 +08:00 - Wave 10-14 buildable batch built
+- All 14 agents completed V383-V396; nav/roles/cockpit wired for 14 routes; wave 10 E2E script created; UI sweep updated.
+- Fixes: V389 prompt_template duplicate version renamed prompt_version; V392 content_approval renamed content_version; V391 rollback_history added version INT; designer/routing wiring.
+- Web tsc exit 0; backend build running.
+
+### Update 2026-12-26 22:15 +08:00 - Wave 10-14 buildable batch compiled
+- Backend `ktlintFormat bootJar`: BUILD SUCCESSFUL (fixed promptVersion/contentVersion and InteropCert imports).
+- Local fresh-DB migrations: 353 migrations applied to v396 successfully.
+- Web tsc exit 0. API + web deploy jobs running.

@@ -87,3 +87,9 @@
 - Fixes: `PatEngPlusService` PatientRecord imports; duplicate Spring bean `TerminologyService` renamed `TerminologyRegistryService`; V381 `release_ring`/`release_note` duplicate version renamed `release_version`; rcm-depth Badge `tone`→`variant`.
 - Backend `ktlintFormat bootJar`: BUILD SUCCESSFUL; local fresh-DB boot applied 339 migrations to V382 successfully (startup only failed on local missing S3 photo storage, expected without MinIO).
 - Web `tsc --noEmit`: exit 0. API + web deploy jobs running.
+
+### Final update 2026-12-26 21:44:42 +08:00
+- Wave 8 + wave 9 (V356-V382) deployed: API `e50cb01e-c6f9-44bd-acf1-50b2083098c6`, Web `17d8e451-a73b-4888-a918-b3bd74d20c7a`.
+- Hosted reset V001-V382 clean; wave 8 E2E 299/299; wave 9 E2E 253/253; UI 79/79; web tests 444/444; tsc green; backend bootJar green; local migrations 339 to V382.
+- Reports RPT-014/RPT-015 updated; tracker section 15 updated; code commit `cdbfaeb`.
+- Remaining: external Apollo/credential/VAPT/DPDP/India-hosting/UAT closure and listed depth items; not Apollo-ready.

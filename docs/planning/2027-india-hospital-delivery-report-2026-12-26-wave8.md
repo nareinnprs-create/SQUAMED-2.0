@@ -2,10 +2,11 @@
 
 **Report ID:** RPT-014  
 **Completed (build/verification cutoff):** 2026-12-26 18:29:09 +08:00 (`2026-12-26T18:29:09+08:00`)  
-**Hosted:** https://squamed-2.opraiz.com (still on wave 7 API `914a4588-a03c-45f2-85f8-749efad75486`, Web `3e90ad64-f009-46be-9e7f-df06c537355b`)  
-**Code Commit:** `0a8ef59` (pushed to `main` with this report)  
-**Migrations prepared:** V356, V357, V358, V359, V360, V361, V362, V363, V364, V365, V366, V367, V368  
-**Hosted migrations applied:** NOT YET (Docker Desktop/WSL blocker - see section 4)
+**Hosted:** https://squamed-2.opraiz.com (deployed and verified with wave 9)  
+**API Worker:** `e50cb01e-c6f9-44bd-acf1-50b2083098c6`  
+**Web Worker:** `17d8e451-a73b-4888-a918-b3bd74d20c7a`  
+**Code Commit:** `0a8ef59` (pushed to `main`; hosted verification recorded in RPT-015)  
+**Migrations applied:** V356-V368 (hosted reset V001-V382 clean; wave 8 E2E 299/299, UI 79/79)
 
 ## 1. Executive summary
 
@@ -132,3 +133,14 @@ Built the complete pending closure set with 13 parallel agents/subagents:
 - Live external certification remains blocked: ABDM/NHCX/PM-JAY/TPA/GST-IRP/DLT/WhatsApp/payment/LIS/PACS/RIS/ERP/device credentials and certification.
 - Apollo SOP/clinical sign-off, role-by-role UAT, legacy migration/dual-run, India-region hosting/DR, independent VAPT/DPDP audit, training/hypercare and reference-site evidence remain external.
 - Individual specialty clinic pages beyond the generic `/specialty-ops` clinic registry remain a depth item; no Apollo-ready claim.
+
+## 7. Post-blocker hosted verification update (2026-12-26 21:44:42 +08:00)
+
+Docker/WSL recovered; wave 8 was deployed together with wave 9:
+- API Worker `e50cb01e-c6f9-44bd-acf1-50b2083098c6`, Web Worker `17d8e451-a73b-4888-a918-b3bd74d20c7a`.
+- Hosted reset V001-V382 clean (wave 8 + wave 9 migrations applied).
+- Wave 8 E2E `scripts/verify-india-2027-wave8.mjs`: **299/299 PASS**.
+- Wave 9 E2E `scripts/verify-india-2027-wave9.mjs`: **253/253 PASS**.
+- Targeted UI sweep: **79/79 PASS**.
+- Web tests 444/444 PASS; backend bootJar green; `tsc` exit 0.
+- Residual external closure unchanged; not Apollo-ready.

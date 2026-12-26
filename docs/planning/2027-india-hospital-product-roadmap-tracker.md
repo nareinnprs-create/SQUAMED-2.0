@@ -589,3 +589,31 @@ Squamed 2.0 currently has breadth and working slices (verified satellite pharmac
 | Oncology, Transplant & Cath Lab Plus | IND-07, IND-08, CLN-14, CLN-15, CLN-16, CLN-17 | V368; `/api/v1/onco-plus`; `/onco-plus`; frontend 3/3 | Built - HBCR/NCRP/NOTTO/Apollo UAT pending |
 
 **Verification summary:** backend bootJar green; web tests 407/407; tsc green; migration static scan clean. Hosted deploy/reset/E2E blocked by Docker Desktop/WSLService `STOP_PENDING`; report `docs/planning/2027-india-hospital-delivery-report-2026-12-26-wave8.md`.
+
+---
+
+## 15. Delivery update - 2026-12-26 wave 9 (RPT-015)
+
+**Approval:** Full gap plan approved 2026-12-26; progress log `docs/planning/2027-india-hospital-progress-log-2026-12-26.md`.  
+**Versions:** API Worker `e50cb01e-c6f9-44bd-acf1-50b2083098c6`, Web Worker `17d8e451-a73b-4888-a918-b3bd74d20c7a`; migrations V356-V382 applied on hosted reset; code commit `cdbfaeb`.
+
+| Delivered slice | Tracker IDs touched | Evidence | Status |
+|---|---|---|---|
+| Wave 8 modules (terminology, adapter hub, data plus, enterprise plus, security plus, AI 2027, AI workflows, config plus, compliance plus, blood bank plus, maternal-child, programs plus, onco-plus) | INT-01..12, ENT-01..12, QSR-05..12, AI-01..15, PRD-01..10, IND-02..25 | V356-V368; wave 8 E2E 299/299; UI 79/79; frontend tests | Hosted-verified slices - live credentials/UAT pending |
+| Clinical Chart & Patient 360 | MISS-01, FND-02, CLN-22 | V369; `/api/v1/clinical-chart`; `/clinical-chart`; frontend 3/3 | Implemented slice - hosted E2E 253/253; Apollo UAT pending |
+| Clinical Pathways, Order Sets & Safety Case | CLN-19, CLN-24, FND-03, QSR-09 | V370; `/api/v1/clinical-path`; `/clinical-pathways`; frontend 3/3 | Implemented slice - clinical content/Apollo sign-off pending |
+| Specialty Clinics Depth | MISS-04, CLN-11, CLN-24 | V371; `/api/v1/specialty-clinics`; `/specialty-clinics`; frontend 2/2 | Implemented slice - individual deep-link clinic pages/Apollo UAT pending |
+| Consent Center & Evidence | IND-14, REG-05, PAT-12 | V372; `/api/v1/consent-center`; `/consent-center`; frontend 3/3 | Implemented slice - live eSign/OTP/Apollo legal review pending |
+| India Emergency Protocols | IND-06, CLN-03, CLN-04, CLN-08 | V373; `/api/v1/emergency-protocols`; `/emergency-protocols`; frontend 2/2 | Implemented slice - Apollo ED SOP/UAT pending |
+| Nursing Plus | OPS-02, OPS-15, OPS-16 | V374; `/api/v1/nursing-plus`; `/nursing-plus`; frontend 3/3 | Implemented slice - Apollo nursing UAT pending |
+| Dialysis Plus | IND-08, CLN-14 | V375; `/api/v1/dialysis-plus`; `/dialysis-plus`; frontend 3/3 | Implemented slice - PMNDP live filing/Apollo UAT pending |
+| Paediatrics Plus | IND-05, CLN-10, CLN-11 | V376; `/api/v1/paediatrics-plus`; `/paediatrics-plus`; frontend 3/3 | Implemented slice - Apollo paediatric UAT pending |
+| RCM Depth | IND-16, REV-01, REV-04, REV-08, REV-14 | V377; `/api/v1/rcm-depth`; `/rcm-depth`; frontend 2/2 | Implemented slice - GST/IRP/TPA live certification pending |
+| Finance Depth | REV-05, REV-06, REV-07 | V378; `/api/v1/finance-depth`; `/finance-depth`; frontend 2/2 | Implemented slice - ERP/accounting live adapters pending |
+| HR Payroll & Workforce | IND-18, ENT-07 | V379; `/api/v1/hr-payroll`; `/hr-payroll`; frontend 3/3 | Implemented slice - statutory filing/biometric live integration pending |
+| Patient Engagement Plus | IND-21, PAT-02, PAT-03, PAT-05, PAT-10, PAT-12 | V380; `/api/v1/patient-engagement-plus`; `/patient-engagement-plus`; frontend 3/3 | Implemented slice - ABDM/DLT/WhatsApp/UPI live certification pending |
+| Staff Experience Plus | PRD-04, PRD-06, PRD-07, MISS-02 | V381; `/api/v1/staff-experience`; `/staff-experience`; frontend 2/2 | Implemented slice - role UAT/training rollout pending |
+| Enterprise Operations Depth | ENT-05, ENT-02, ENT-03, ENT-10, ENT-11, ENT-12 | V382; `/api/v1/enterprise-ops`; `/enterprise-ops`; frontend 3/3 | Implemented slice - live IdP/SCIM/PAM/Apollo UAT pending |
+
+**Verification summary:** backend bootJar green; local migrations V001-V382 applied (339 migrations); web tests 444/444; tsc green; hosted wave 8 E2E 299/299; hosted wave 9 E2E 253/253; targeted UI 79/79; hosted reset V001-V382 clean/probe-free. Full report: `docs/planning/2027-india-hospital-delivery-report-2026-12-26-wave9.md`.  
+**Still external/pending:** Apollo SOP/clinical sign-off, live credentials/certification, India-region hosting/DR, independent VAPT/DPDP audit, migration/dual-run, training/hypercare/UAT, reference site; individual specialty deep-link pages, DICOM viewer, native mobile apps, complete 12+ locales/accessibility audit. Not Apollo-ready.

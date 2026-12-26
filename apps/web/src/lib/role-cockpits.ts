@@ -45,6 +45,16 @@ const DOCTOR_MODULES = [
   'diagnostics-plus',
   'pharmacy-plus',
   'patient-plus',
+  'terminology',
+  'adapter-hub',
+  'security-plus',
+  'ai-2027',
+  'ai-workflows',
+  'compliance-plus',
+  'blood-bank-plus',
+  'maternal-child',
+  'programs-plus',
+  'onco-plus',
   'patients',
   'appointments',
   'consult',
@@ -102,6 +112,10 @@ const NURSE_MODULES = [
   'diagnostics-plus',
   'pharmacy-plus',
   'patient-plus',
+  'ai-2027',
+  'blood-bank-plus',
+  'maternal-child',
+  'programs-plus',
   'patients',
   'ward',
   'nursing',
@@ -128,6 +142,7 @@ const PHARMACIST_MODULES = [
   'pharmacy-ops',
   'pharmacy-plus',
   'supply-plus',
+  'blood-bank-plus',
   'approvals',
   'procurement',
   'master-data',
@@ -171,7 +186,7 @@ const FRONT_OFFICE_MODULES = [
   'communication',
 ] as const;
 
-const LAB_MODULES = ['worklists', 'handoffs', 'patients', 'laboratory', 'transfusion', 'diagnostics-ops', 'diagnostics-plus', 'orders', 'communication', 'tasks'] as const;
+const LAB_MODULES = ['worklists', 'handoffs', 'patients', 'laboratory', 'transfusion', 'blood-bank-plus', 'diagnostics-ops', 'diagnostics-plus', 'orders', 'communication', 'tasks'] as const;
 const RADIOLOGY_MODULES = ['worklists', 'handoffs', 'patients', 'radiology', 'diagnostics-ops', 'diagnostics-plus', 'orders', 'communication', 'tasks'] as const;
 const QUALITY_MODULES = [
   'worklists',
@@ -188,6 +203,8 @@ const QUALITY_MODULES = [
   'diagnostics-plus',
   'approvals',
   'facilities-ops',
+  'compliance-plus',
+  'security-plus',
   'audit',
   'communication',
   'tasks',

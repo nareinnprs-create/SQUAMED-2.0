@@ -60,3 +60,13 @@
 - Wave 7 E2E 196/196 PASS; targeted UI 52/52 PASS; web tests 370/370 PASS; tsc green; backend bootJar green; local fresh-DB startup verified.
 - Report RPT-013 written; tracker section 13 updated; code commit `9037955`.
 - Remaining: waves 13-14 and external closure track (blocked/pending).
+
+### Update 2026-12-26 12:45 +08:00 - Wave 8 (pending closure) launched
+- 13 parallel agents launched for V356-V368: terminology/FHIR registry, adapter hub/DLQ, data platform plus, enterprise plus, security/resilience plus, AI 2027 clinical, AI deployment/agentic workflows, config/implementation/adoption studio, compliance/NABH/regulatory/vigilance, blood bank plus, maternal/child health, national programs plus, oncology/transplant/cath lab plus.
+- Scope: waves 13-14 and remaining India clinical depth.
+
+### Update 2026-12-26 13:20 +08:00 - Wave 8 modules built
+- All 13 agents completed V356-V368: terminology/FHIR registry, adapter hub/DLQ, data platform plus, enterprise plus, security/resilience plus, AI 2027 clinical, AI deployment/agentic workflows, config/implementation/adoption studio, compliance/NABH/regulatory/vigilance, blood bank plus, maternal/child health, national programs plus, oncology/transplant/cath lab plus.
+- Nav/entitlements/role cockpits wired for 13 new routes; wave 8 E2E script created; UI sweep updated.
+- Fixes applied: V359 `release_ring.version` renamed `release_version`; terminology unused TS constant removed.
+- Web `tsc --noEmit` exit 0. Full web suite, backend build, deploy, hosted E2E/UI verification in progress.

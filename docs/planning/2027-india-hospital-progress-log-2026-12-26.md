@@ -70,3 +70,9 @@
 - Nav/entitlements/role cockpits wired for 13 new routes; wave 8 E2E script created; UI sweep updated.
 - Fixes applied: V359 `release_ring.version` renamed `release_version`; terminology unused TS constant removed.
 - Web `tsc --noEmit` exit 0. Full web suite, backend build, deploy, hosted E2E/UI verification in progress.
+
+### Final update 2026-12-26 18:29:09 +08:00
+- Wave 8 (V356-V368) code, migrations, frontend, nav wiring, E2E/UI scripts complete and committed `0a8ef59`.
+- Backend `bootJar` green; web `tsc` exit 0; web suite 407/407 PASS.
+- Hosted deployment/reset/E2E blocked: WSLService `STOP_PENDING`, Docker Desktop API 500 (`wsl has no installed distributions`); wave 7 hosted state remains live.
+- Report RPT-014 written with recovery steps; tracker section 14 updated.

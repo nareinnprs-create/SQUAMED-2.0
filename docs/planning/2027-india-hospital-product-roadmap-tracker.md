@@ -563,3 +563,29 @@ Squamed 2.0 currently has breadth and working slices (verified satellite pharmac
 
 **Verification summary:** backend bootJar green; local fresh-DB startup V001-V355 green; web tests 370/370; tsc green; hosted wave 7 E2E 196/196; targeted UI 52/52; hosted reset V001-V355 clean/probe-free. Full report: `docs/planning/2027-india-hospital-delivery-report-2026-12-26-wave7.md`.  
 **Still pending:** waves 13-14 and external closure (Apollo SOP/clinical/credentials/UAT/migration/VAPT/DPDP/India hosting); not Apollo-ready.
+
+---
+
+## 14. Delivery update - 2026-12-26 wave 8 (RPT-014)
+
+**Approval:** Full 2027 plan approved 2026-12-26 11:09:47 +08:00.  
+**Code Commit:** `0a8ef59`; migrations V356-V368 prepared; hosted deployment pending Docker/WSL recovery (see report).  
+**Hosted state:** still wave 7 API `914a4588-a03c-45f2-85f8-749efad75486`, Web `3e90ad64-f009-46be-9e7f-df06c537355b`, V001-V355.
+
+| Delivered slice | Tracker IDs touched | Evidence | Status |
+|---|---|---|---|
+| Terminology, FHIR & Interop Registry | INT-01, INT-02, REG-01, REG-02 | V356; `/api/v1/terminology`; `/terminology`; frontend 2/2 | Built - hosted verification blocked |
+| Integration Adapter Hub, DLQ & Webhooks | INT-02, INT-03, INT-04, INT-05, REG-01, REG-02 | V357; `/api/v1/adapter-hub`; `/adapter-hub`; frontend 3/3 | Built - live credentials/certification pending |
+| Data Platform Plus | INT-06, INT-07, INT-08, INT-09, INT-10, INT-11 | V358; `/api/v1/data-plus`; `/data-plus`; frontend 3/3 | Built - hosted verification blocked |
+| Enterprise Plus | ENT-01, ENT-02, ENT-04, ENT-05, ENT-10, ENT-11, ENT-12 | V359; `/api/v1/enterprise-plus`; `/enterprise-plus`; frontend 2/2 | Built - hosted verification blocked |
+| Security, Resilience & Assurance Plus | QSR-05, QSR-06, QSR-07, QSR-08, QSR-10, QSR-11, QSR-12, IND-25 | V360; `/api/v1/security-plus`; `/security-plus`; frontend 3/3 | Built - independent VAPT/DPDP/India-region proof pending |
+| AI 2027 Clinical & Automation | AI-01, AI-02, AI-03, AI-04, AI-06, AI-08, AI-09, AI-11 | V361; `/api/v1/ai-2027`; `/ai-2027`; frontend 3/3 | Built - deterministic, human approval/attestation; Apollo validation pending |
+| AI Deployment & Agentic Workflows | AI-12, AI-13, AI-14, AI-15, DIF-01 | V362; `/api/v1/ai-flow`; `/ai-workflows`; frontend 3/3 | Built - hosted verification blocked |
+| Configuration, Implementation & Adoption Studio | PRD-01, PRD-02, PRD-04, PRD-05, PRD-06, PRD-07, PRD-08, PRD-09, PRD-10, MISS-15 | V363; `/api/v1/config-plus`; `/config-plus`; frontend 2/2 | Built - Apollo SOP/training/cutover execution pending |
+| Compliance, NABH Evidence, Regulatory & Vigilance | IND-13, IND-14, IND-19, IND-20, REG-05, REG-06, REG-07, REG-11, REG-13, REG-15, QSR-04, QSR-09 | V364; `/api/v1/compliance-plus`; `/compliance-plus`; frontend 3/3 | Built - regulator/payer acceptance pending |
+| Blood Bank & Transfusion Plus | IND-09, CLN-18, REG-10 | V365; `/api/v1/blood-bank-plus`; `/blood-bank-plus`; frontend 3/3 | Built - e-RaktKosh/hemovigilance live filing pending |
+| Maternal, Newborn & Child Health India Depth | IND-04, IND-05, CLN-09, CLN-10, CLN-11, REG-10 | V366; `/api/v1/maternal-child`; `/maternal-child`; frontend 4/4 | Built - Apollo clinical UAT pending |
+| National Health Programs Plus | IND-02, IND-03, CLN-12, REG-10 | V367; `/api/v1/programs-plus`; `/programs-plus`; frontend 3/3 | Built - Nikshay/IDSP/Tele-MANAS live filing pending |
+| Oncology, Transplant & Cath Lab Plus | IND-07, IND-08, CLN-14, CLN-15, CLN-16, CLN-17 | V368; `/api/v1/onco-plus`; `/onco-plus`; frontend 3/3 | Built - HBCR/NCRP/NOTTO/Apollo UAT pending |
+
+**Verification summary:** backend bootJar green; web tests 407/407; tsc green; migration static scan clean. Hosted deploy/reset/E2E blocked by Docker Desktop/WSLService `STOP_PENDING`; report `docs/planning/2027-india-hospital-delivery-report-2026-12-26-wave8.md`.

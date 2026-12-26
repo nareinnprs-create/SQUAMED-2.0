@@ -643,3 +643,30 @@ Squamed 2.0 currently has breadth and working slices (verified satellite pharmac
 
 **Verification summary:** backend bootJar green; local 353 migrations to V396; web tests 483/483; tsc green; hosted wave 8 E2E 299/299; wave 9 E2E 253/253; wave 10 E2E 265/265; targeted UI 93/93; hosted reset V001-V396 clean/probe-free. Full report: `docs/planning/2027-india-hospital-delivery-report-2026-12-26-wave1-14-full.md`.  
 **External blockers remain:** Apollo SOP/clinical/UAT/migration/dual-run, live credentials/certification, India-region hosting/DR, independent VAPT/DPDP audit, training/hypercare/reference site. Not Apollo-ready.
+
+---
+
+## 17. Delivery update - 2026-12-27 wave 15 depth closure (RPT-017)
+
+**Approval:** all P1/P2 buildable depth items approved; external closure HELD for later reminder.  
+**Versions:** API Worker `20516e52-a593-44b1-a45a-79b814d22c73`, Web Worker `877bf190-de92-4a3b-9f26-cb730756f800`; migrations V397-V410 applied (V001-V410 total); code commit `474a8e1c`.
+
+| Delivered slice | Tracker IDs touched | Evidence | Status |
+|---|---|---|---|
+| DICOM Viewer & Image Rendering | IND-10, CLN-21, OPS-06 | V397; `/api/v1/dicom-viewer`; `/dicom-viewer`; component; tests 2/2 | Implemented slice - real DICOM pixel decoding/PACS live pending external |
+| Live Push UI - Subscriptions, Reconnect, Backfill | FND-05, OPS-15, DIF-04 | V398; `/api/v1/live-push`; `/live-push`; `use-live-push` hook; tests 2/2 | Implemented slice - authenticated live WS endpoint config pending |
+| No-Code Visual Designer Canvas | PRD-01, MISS-15, DIF-08 | V399; `/api/v1/designer-canvas`; `/designer-canvas`; drag-drop canvas; tests 8/8 | Implemented slice - Apollo config content pending |
+| AI Execution Runtime - ASR/RAG/Prompt | AI-01..AI-15, DIF-01 | V400; `/api/v1/ai-execution`; `/ai-execution`; local deterministic + HTTP hook; tests 2/2 | Implemented slice - real model provider credentials/validation pending |
+| Operations Runner - Backup/DR/Chaos/Security | QSR-07, QSR-08, QSR-11, IND-25 | V401; `/api/v1/ops-runner`; `/ops-runner`; dry-run + HTTP hook; tests 3/3 | Implemented slice - external tools/DR evidence pending |
+| ERP, GST/IRP & TDS Filing Adapters | IND-16, REV-07, REV-08 | V402; `/api/v1/erp-adapter`; `/erp-adapter`; local fallback + HTTP hook; tests 3/3 | Implemented slice - live ERP/IRP/TDS credentials pending |
+| Provider Ops - WhatsApp/DLT, UPI, ABHA, IVR | IND-21, PAT-02, REG-01, REG-02 | V403; `/api/v1/provider-ops`; `/provider-ops`; local UPI/ABHA fallback + HTTP hook; tests 2/2 | Implemented slice - live provider credentials pending |
+| Scan, BCMA & Label Printing | CLN-20, OPS-03, IND-13 | V404; `/api/v1/scan-ops`; `/scan-ops`; scanner component; tests 3/3 | Implemented slice - hardware scanner/printer integration pending |
+| Mobile App Shell - PWA Staff/Patient | PAT-01, PAT-08, DIF-05 | V405; `/api/v1/mobile-shell`; `/mobile-app`; tests 5/5 | Implemented slice - native Android/iOS binaries pending |
+| Locales Plus & Accessibility Content | FND-11, QSR-10, PAT-08 | V406; `/api/v1/locales-plus`; `/locales-plus`; pa/or/as/ur catalogs; tests 4/4 + ui 31/31 | Implemented slice - full clinical translation content/a11y audit pending |
+| Patient 360 Deep Subpages | MISS-01, FND-02, CLN-22 | V407; `/api/v1/patient-360`; `/patients/[id]/[section]`; tests 4/4 | Implemented slice - Apollo clinical content/UAT pending |
+| Deep-Link Department & Specialty Routes | MISS-02, MISS-04, OPS-07 | V408; `/api/v1/deep-links`; `/specialties/[code]` + 39 aliases; tests 4/4 | Implemented slice - Apollo navigation/UAT pending |
+| Integration Sandbox Certification Runner | INT-04, MISS-07 | V409; `/api/v1/sandbox-runner`; `/sandbox-runner`; dry-run + HTTP hook; tests 3/3 | Implemented slice - live sandbox credentials pending |
+| Telehealth Video, Telephony & Remote Monitoring | PAT-04, CLN-06, AI-08 | V410; `/api/v1/telehealth`; `/telehealth`; video room component; tests 4/4 | Implemented slice - live video/telephony provider credentials pending |
+
+**Verification summary:** backend bootJar green; local 367 migrations to V410; web tests 530/530; tsc green; hosted wave 11 E2E 177/177; targeted UI 105/105; hosted reset V001-V410 clean/probe-free. Full report: `docs/planning/2027-india-hospital-delivery-report-2026-12-27-wave15.md`.  
+**External closure HELD for later reminder:** Apollo SOP/clinical/UAT/migration/dual-run, live credentials/certification, India-region hosting/DR, independent VAPT/DPDP audit, training/hypercare/reference site. Not Apollo-ready.

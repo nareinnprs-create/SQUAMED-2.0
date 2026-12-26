@@ -123,3 +123,9 @@
 - All 14 agents completed V397-V410; nav/roles/cockpit wired for 12 new nav routes + dynamic specialty/patient/deep-link routes; wave 11 E2E script created; UI sweep updated.
 - Backend `ktlintFormat bootJar`: BUILD SUCCESSFUL; local migrations: 367 migrations applied to v410 successfully.
 - Web tsc exit 0; API + web deploy jobs running.
+
+### Final update 2026-12-27 04:10:19 +08:00 - Wave 15 depth closure complete
+- 14 modules V397-V410 deployed: API `20516e52-a593-44b1-a45a-79b814d22c73`, Web `877bf190-de92-4a3b-9f26-cb730756f800`.
+- Hosted reset V001-V410 clean; wave 11 E2E 177/177; UI 105/105; web tests 530/530; tsc green; backend bootJar green; local 367 migrations to V410.
+- Report RPT-017 written; tracker section 17 updated; code commit `474a8e1c`.
+- External closure HELD for later reminder per approval; not Apollo-ready.

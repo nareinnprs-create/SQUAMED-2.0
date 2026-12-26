@@ -1,0 +1,56 @@
+# Squamed 2.0 - India 2027 Build Progress Log
+
+**Approval timestamp:** 2026-12-26 11:09:47 +08:00 (`2026-12-26T11:09:47+08:00`)  
+**Approved scope:** Full 2027 India gap plan - waves 7-14 plus external closure track  
+**Approval source:** Programme owner approval in session ("i approve all. integrate all...")  
+**Rule:** Track every module end to end; no Apollo-ready claim without external closure and signed UAT.
+
+## Approved plan baseline
+- Gap inventory: `docs/planning/2027-india-hospital-delivery-report-2026-12-26-wave6.md` (RPT-012) plus full gap plan delivered in session 2026-12-26.
+- Prior waves: RPT-007..RPT-012; hosted baseline API `77e1a394-5cb4-49da-b806-0791bf6185d3`, Web `add98f4f-c5b4-4c46-8814-f75adc3ef28c`; migrations V001-V341.
+
+## Progress log
+
+| Timestamp (+08:00) | Item | Status | Notes |
+|---|---|---|---|
+| 2026-12-26 11:09:47 | Full plan approval | Approved | All waves 7-14 approved; external closure track approved for tracking |
+| 2026-12-26 11:10:00 | Wave 7/8/9/10/11/12 parallel agent build | In progress | 14 agents launched: HITL, ADT, CPOE/eMAR/BCMA, Emergency depth, ICU/HDU/Tele-ICU, OT depth, Specialty clinics, Diagnostics plus, Pharmacy plus, Payer/scheme, Supply chain plus, Facilities plus, HR plus, Patient/attendant plus |
+
+## Wave status board
+
+| Wave | Theme | Status | Report |
+|---|---|---|---|
+| 7 | HITL center, ADT/bed board/discharge, CPOE/eMAR/BCMA/critical loop, specialty clinics | In progress | Pending |
+| 8 | Emergency depth, ICU/HDU/Tele-ICU, OT depth | In progress | Pending |
+| 9 | Maternal/child/national programs/specialty clinics | Partial (specialty clinics in progress) | Pending |
+| 10 | Diagnostics plus, pharmacy plus, blood bank/dialysis/oncology/transplant depth | Partial (diagnostics/pharmacy in progress) | Pending |
+| 11 | Payer/scheme/price, supply chain plus, facilities plus, HR plus, finance/billing depth | Partial (payer/supply/facilities/HR in progress) | Pending |
+| 12 | Patient/attendant experience plus, languages/accessibility, communication | Partial (patient plus in progress) | Pending |
+| 13 | Interop/data/enterprise/security/resilience | Pending | Pending |
+| 14 | AI 2027, configuration/implementation/adoption | Pending | Pending |
+| External | Apollo SOP/clinical/credentials/UAT/migration/VAPT/DPDP/India hosting | Blocked external | Tracked |
+
+## Agent assignments (launched 2026-12-26 11:10 +08:00)
+
+| Agent | Package / migration | Route |
+|---|---|---|
+| HITL approval center | `hitlops` / V342 | `/approvals` |
+| ADT, bed board, discharge | `adtops` / V343 | `/admissions`, `/bed-board`, `/discharge` |
+| CPOE, eMAR, BCMA, critical results | `cpoeops` / V344 | `/cpoe` |
+| Emergency depth | `emergencyops` / V345 | `/emergency-ops` |
+| ICU/HDU/Tele-ICU | `icuops` / V346 | `/icu-ops` |
+| OT scheduling/PAC/recovery/implants/CSSD | `otdepthops` / V347 | `/ot-depth` |
+| Specialty clinics & chronic care | `specialtyops` / V348 | `/specialty-ops` |
+| Diagnostics depth plus | `diagnosticsplus` / V349 | `/diagnostics-plus` |
+| Pharmacy clinical/compounding | `pharmacyplus` / V350 | `/pharmacy-plus` |
+| Payer/scheme/price ops | `payerops` / V351 | `/payer-ops` |
+| Supply chain compliance plus | `supplyplus` / V352 | `/supply-plus` |
+| Facilities & support services plus | `facilitiesops` / V353 | `/facilities-ops` |
+| HR workforce compliance plus | `hrplus` / V354 | `/hr-plus` |
+| Patient & attendant experience plus | `patientplus` / V355 | `/patient-plus` |
+
+### Update 2026-12-26 11:34 +08:00
+- All 14 modules written (V342-V355), nav/role/cockpit wired, wave 7 E2E + UI scripts created.
+- Backend `ktlintFormat bootJar`: BUILD SUCCESSFUL (fixed ADT nullable IDs and specialty protocol `version` collision).
+- Web `tsc --noEmit`: exit 0; full web suite 370/370 PASS (105 files).
+- API and Web deploy jobs running.

@@ -713,3 +713,26 @@ Squamed 2.0 currently has breadth and working slices (verified satellite pharmac
 
 **Verification summary:** backend bootJar green; local 397 migrations to V440; web tests 633/633; tsc green; hosted wave 12 E2E 98/98; targeted UI 135/135; hosted reset V001-V440 clean/probe-free. Full report: `docs/planning/2027-india-hospital-delivery-report-2026-12-27-wave16-20.md`.  
 **External closure HELD for later reminder:** Apollo SOP/clinical/UAT/migration/dual-run, live credentials/certification, India-region hosting/DR, independent VAPT/DPDP audit, training/hypercare/reference site. Not Apollo-ready.
+
+---
+
+## 19. Delivery update - 2026-12-27 wave 21 residual UX/a11y/PWA/translation fixes (RPT-019)
+
+**Approval:** fix residual gaps and skipped items end-to-end; external closure held for later reminder.  
+**Versions:** API Worker `6ee57769-42a6-4772-a2d1-c9b5ed70a65f`, Web Worker `adc75e61-e40d-46fc-bf2d-69cc9407de3e`; migrations V001-V441 (398 total); code commit `e01337bd`.
+
+| Delivered slice | Tracker IDs touched | Evidence | Status |
+|---|---|---|---|
+| App shell retrofit - skip link, grouped nav, a11y toolbar, language switcher, hotkeys, patient carry | FND-01, FND-11, MISS-02, QSR-10 | shell components + tests; 136/136 hosted UI | Implemented shell-wide |
+| Shared UI accessibility primitives | QSR-10, FND-11 | packages/ui 22 files 93/93 tests; tsc 0 | Implemented |
+| Journey pages UX retrofit (10 workspaces) | PAT-01, OPS-01, CLN-19, REV-04, IND-15 | EntityPicker/StatusBadge/context banner; 35/35 tests | Implemented |
+| EdBoard pickers + status labels | CLN-01, OPS-01 | `components/ux/ed-board.tsx`; usability raw UUID 0 | Implemented |
+| Legacy patient pickers (13 folders) | PAT-08, MISS-02 | transplant, emergency, transfusion, pharmacy-ops, rcm-workbench, public-health, patient-engage, pharmacy, pharmacy-plus, ai-2027, icu-ops, journeys, charge-engine; 30/30 targeted tests | Implemented slice |
+| Wave 21 clinical/print/consent translation content V441 | REG-05, REG-06, REG-15, MISS-08, FND-11 | V441 schema + 45 phrases + 13 locales; `/api/v1/content-i18n`; `/content-i18n`; 3/3 tests; E2E 102/102 | Implemented slice |
+| Mobile PWA offline/install/push retrofit | FND-07, DIF-07 | manifest, sw.js v2, install prompt, offline banner, push registration; 6/6 tests | Implemented |
+| Hosted axe + usability audits | QSR-10, FND-01 | `audit-ui-a11y.mjs` 0 violations; `audit-ui-usability.mjs` 0 findings | Implemented |
+| Contrast, raw enum/UUID, touch-target fixes | QSR-10, FND-01 | theme, worklists, mobile-app, dashboard, user-menu, EdBoard, CSS; audits clean | Implemented |
+
+**Verification summary:** backend bootJar green; local 398 migrations to V441; packages/ui 93/93; apps/web 646/646 (196 files); tsc 0 both; hosted wave 12/13 E2E 102/102; UI sweep 136/136; axe 0 violations; usability 0 findings; hosted reset V001-V441 clean/probe-free; final clean state 100 patients / 0 probes / 12 dialysis / 8 oncology / 265 visits / 28 payers / 121 packages / 100 drugs / 100 charges / 200 worklists. Full report: `docs/planning/2027-india-hospital-delivery-report-2026-12-27-wave21-residual-fixes.md`.
+
+**External closure HELD for later reminder:** Apollo SOP/clinical/UAT/migration/dual-run, live credentials/certification, India-region hosting/DR, independent VAPT/DPDP audit, training/hypercare/reference site. Native mobile binaries require toolchain/signing. Not Apollo-ready.

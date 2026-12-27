@@ -152,3 +152,81 @@
 - Hosted reset V001-V440 clean; wave 12 E2E 98/98; UI 135/135; web tests 633/633; tsc green; backend bootJar green; local 397 migrations to V440.
 - Report RPT-018 written; tracker section 18 updated; code commit `02d134cf`.
 - External closure HELD for later reminder per approval; not Apollo-ready.
+
+### Update 2026-12-27 11:30 +08:00 - Residual UX/a11y/translation/PWA fixes launched
+- Approval: fix residual gaps and skipped; external closure still held.
+- 6 parallel agents launched: app shell retrofit (grouped nav, skip link, a11y toolbar, language switcher, hotkeys, patient context carry); shared UI accessibility fixes; journey pages retrofit (pickers/status labels/empty states); clinical/print/consent translation content V441; hosted axe + usability audit scripts; mobile PWA offline/install/push retrofit.
+- Progress: in progress; central build/deploy/verification/report pending.
+
+### Update 2026-12-27 12:05 +08:00 - Residual UX/a11y/translation/PWA fixes built
+- 6 agents completed: shell retrofit (skip link, grouped nav, a11y toolbar, language switcher, hotkeys, patient carry), shared UI a11y fixes (93/93 ui tests), journey pages picker/status/empty-state retrofit (35/35 tests), content-i18n V441 (3/3 tests), axe+usability audit scripts, mobile PWA offline/install/push retrofit (6/6 tests).
+- Audit findings: 10 color-contrast nodes (fixed theme warning + worklists active badge + mobile), raw dashboard enum labels (fixed humanize), 179 mobile touch targets <36px (pending), slowest dashboard 8.4s.
+- Web tsc exit 0; backend build running.
+
+### Update 2026-12-27 12:20 +08:00 - Residual fixes compiled; deploy started
+- Backend bootJar green; local migrations: 398 migrations applied to v441 successfully.
+- Web tsc exit 0. API + web deploy jobs running.
+
+### Update 2026-12-27 12:45 +08:00 - Residual audit fixes applied
+- Hosted API deployed `6ee57769-42a6-4772-a2d1-c9b5ed70a65f`; web deployed `d4383d7f-e46e-42f6-9ff1-b7600f360791`; hosted reset clean; wave 12/13 E2E 102/102 PASS.
+- First UI sweep after shell retrofit: 135 passed, 1 transient `/terminology` text miss (verified passing on recheck).
+- Audit fixes: warning theme contrast (#b45309), worklists active badge contrast, mobile-app header opacity contrast, dashboard forecast labels humanized, role badge labels humanized, mobile touch targets CSS (min 36px for app shell/portal controls), ed-board doctor/nurse pickers replacing raw UUID inputs, ed-board status labels humanized.
+- Full web vitest suite running; web redeploy + UI/audit/E2E rerun pending.
+
+### Update 2026-12-27 12:55 +08:00 - Legacy patient picker retrofit launched
+- 2 more parallel agents launched: legacy page Patient ID raw inputs -> EntityPicker patients across transplant, emergency, transfusion, pharmacy-ops, rcm-workbench, public-health, patient-engage (agent A) and pharmacy, pharmacy-plus, ai-2027, journeys, ipd-flow, icu-ops, charge-engine (agent B).
+- Full web vitest suite running; waiting on agents and tests before final web redeploy + audits.
+
+### Update 2026-12-27 13:20 +08:00 - Legacy picker retrofit A complete; test failures fixed
+- Agent A complete: 7 legacy page folders now use searchable patient pickers (transplant, emergency, transfusion, pharmacy-ops, rcm-workbench, public-health, patient-engage); targeted 15/15 tests; tsc exit 0.
+- Full web vitest had 2 failures: user-menu role text expectation (humanized role label) and picker test helper selecting wrong listbox option; both fixed, targeted 9/9 pass.
+
+### Update 2026-12-27 13:35 +08:00 - Legacy picker retrofit B complete; final web build + full tests running
+- Agent B complete: pharmacy, pharmacy-plus, ai-2027, icu-ops, journeys, charge-engine now use searchable patient pickers; 15/15 targeted tests; tsc exit 0.
+- web tsc exit 0; packages/ui tsc exit 0; packages/ui vitest 93/93 (agent run).
+- Final web build/deploy and full apps/web vitest suite running.
+
+### Update 2026-12-27 13:50 +08:00 - Full web tests pass
+- Full apps/web vitest: 196 files, 646/646 tests PASS.
+- Waiting on final web build/deploy; then hosted reset, wave 12/13 E2E, UI sweep, axe + usability audits, final clean check, commit/report RPT-019.
+
+### Update 2026-12-27 14:05 +08:00 - Web redeployed; hosted verification running
+- Web Worker deployed `ae02cac0-24fa-4bbf-9898-a07ad97dfc99`; API Worker `6ee57769-42a6-4772-a2d1-c9b5ed70a65f`.
+- Hosted reset, wave 12/13 E2E, UI sweep running.
+
+### Update 2026-12-27 14:20 +08:00 - UI sweep timing flake handled
+- Hosted wave 12/13 E2E 102/102 PASS; hosted reset clean.
+- UI sweep showed intermittent text=false on slow-hydrating routes (recheck renders content, no page/console/API errors); added explicit waitForFunction for expected text in verify-india-2027-ui.mjs; rerun in progress.
+
+### Update 2026-12-27 14:25 +08:00 - UI 136/136; axe/usability fixes applied
+- Hosted UI sweep after wait fix: 136/136 PASS.
+- Usability audit: unnamed inputs 0, raw UUID 0, horizontal overflow 0, mobile small touch targets 0 (was 179), raw enums still flagged on /dashboard (rechecking).
+- Axe audit: 2 routes / 3 nodes remaining: dashboard stacked-bar % labels using palette color (#eef1ef on white) -> changed to --sq-fg; mobile-app online pill rgba white on accent -> solid #065f5b.
+- Final web rebuild/deploy started; usability recheck running.
+
+### Update 2026-12-27 14:40 +08:00 - Dashboard raw enum labels fixed
+- Usability recheck still showed 7 raw UPPER_SNAKE tokens on /dashboard: role code in worklists subtitle, quality status badge, benchmark metric headings.
+- Fixed with humanize helpers in dashboard-worklists.tsx and analytics-expansion.tsx; tsc exit 0. Web rebuild will include these fixes.
+
+### Update 2026-12-27 15:05 +08:00 - Web build retry after mid-build edit
+- Prior web build failed because dashboard page edit (unused index after contrast fix) landed mid-build; fixed index param; tsc exit 0; final web rebuild running with dashboard enum-label humanize fixes.
+
+### Update 2026-12-27 15:25 +08:00 - Final web deployed; verification batch running
+- Web Worker deployed `adc75e61-e40d-46fc-bf2d-69cc9407de3e`; API Worker `6ee57769-42a6-4772-a2d1-c9b5ed70a65f`.
+- Running UI sweep (136), axe audit, usability audit; then final reset + clean-state check.
+
+### Update 2026-12-27 15:40 +08:00 - Axe 0 violations; usability 0 findings
+- Axe WCAG 2 A/AA audit: 12 routes, 0 rule hits, 0 node hits.
+- Usability audit: 24 loads, 0 findings (unnamed inputs 0, raw UUID 0, raw enums 0, overflow 0, mobile touch targets 0).
+- UI sweep: 135/136 with one tab timing miss (/emergency India protocols); added waitForFunction to clickText and rerunning.
+
+### Update 2026-12-27 15:50 +08:00 - UI sweep 136/136; final reset + clean check running
+- Hosted UI sweep final: 136/136 PASS, zero failed API/page/console errors.
+- Final demo reset and clean-state check running; then commit code + report RPT-019 + tracker section 19.
+
+### Final update 2026-12-27 17:58 +08:00 - Wave 21 residual fixes complete
+- 8 parallel agents delivered shell retrofit, shared UI a11y, journey UX retrofit, V441 content-i18n, PWA offline/install/push, audit scripts, legacy patient pickers (13 folders).
+- Deployed API `6ee57769-42a6-4772-a2d1-c9b5ed70a65f`, Web `adc75e61-e40d-46fc-bf2d-69cc9407de3e`.
+- Verified: backend bootJar green; local 398 migrations to V441; packages/ui 93/93; apps/web 646/646 (196 files); tsc 0; hosted E2E 102/102; UI 136/136; axe 0 violations; usability 0 findings; final reset clean (100 patients, 0 probes, 12 dialysis, 8 oncology, 265 visits, 28 payers, 121 packages, 100 drugs/charges, 200 worklists).
+- Report RPT-019 written; tracker section 19 updated; code commit `e01337bd`.
+- External closure HELD for later reminder per approval; native mobile binaries need toolchain/signing; not Apollo-ready.

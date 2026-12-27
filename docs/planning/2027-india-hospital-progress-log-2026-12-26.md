@@ -129,3 +129,20 @@
 - Hosted reset V001-V410 clean; wave 11 E2E 177/177; UI 105/105; web tests 530/530; tsc green; backend bootJar green; local 367 migrations to V410.
 - Report RPT-017 written; tracker section 17 updated; code commit `474a8e1c`.
 - External closure HELD for later reminder per approval; not Apollo-ready.
+
+### Update 2026-12-27 04:30 +08:00 - Wave 16-20 UX/journey/engine remediation launched
+- Approval: all waves 16-20 approved; external closure remains held.
+- 30 parallel agents launched for V411-V440:
+  - UX foundation V411-V415: navigation groups/role homes/preferences, server data table, form kit/wizards, accessibility toolbar, journey orchestration.
+  - Indian hospital journey flows V416-V426: front desk, OPD, ED, IPD, OT, pharmacy counter, lab worklist, radiology worklist, billing counter, insurance counter, admin setup wizard.
+  - Backend engines V427-V440: workflow state machine/SLA, rules/calculation, charge capture, RCM claim scrub/settlement, inventory FEFO/reorder, HITL routing/escalation, consent access enforcement, ABAC/break-glass, realtime sync/replay/presence, offline sync/conflict, print/PDF/report engine, global search engine, role cockpit engine, reliability/observability.
+- Progress: in progress; central integration/build/deploy/verification pending.
+
+### Update 2026-12-27 05:20 +08:00 - Wave 16-20 modules built
+- All 30 agents completed V411-V440; nav/roles/cockpit wired for 30 new routes; wave 12 E2E script created; UI sweep updated.
+- Fixes: unused vars in realtime-sync/consult-workspace; backend build running.
+
+### Update 2026-12-27 10:06 +08:00 - Wave 16-20 built/compiled
+- Backend `ktlintFormat bootJar`: BUILD SUCCESSFUL (fixed radflow nullable entityId).
+- Local migrations: 397 migrations applied to v440 successfully.
+- Web tsc exit 0. API + web deploy jobs running.

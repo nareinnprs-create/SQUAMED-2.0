@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import {
-  Badge,
   Button,
   ContentPanel,
   Input,
@@ -24,6 +23,7 @@ import {
 import { Can } from '@/components/can';
 import { TheatreBoard, WhoProgress, type TheatreBoardCase } from '@/components/ux/theatre-board';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
+import { PatientContextBanner, PatientField, StatusBadge, type StatusVariant } from '../frontdesk/journey-ui';
 
 interface PacItem {
   id: string;
@@ -100,7 +100,7 @@ const emptyRecoveryForm = { caseId: '', patientId: '', aldreteScore: '' };
 const emptyImplantForm = { caseId: '', patientId: '', implantCode: '', serialNo: '', amountInr: '' };
 const emptyUtilForm = { theatre: '', period: '', utilizationPct: '' };
 
-function statusTone(status: string): 'success' | 'critical' | 'warning' | 'information' | 'neutral' {
+function statusTone(status: string): StatusVariant {
   const upper = status.toUpperCase();
   if (['COMPLETED', 'APPROVED', 'SIGNED', 'DISCHARGED', 'TRANSFERRED', 'BILLED', 'MEASURED'].includes(upper)) return 'success';
   if (['CANCELLED', 'VOID'].includes(upper)) return 'critical';
@@ -302,6 +302,7 @@ export function OtFlowWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Req
       {notice ? <StatusIndicator tone="success" label={notice} /> : null}
 
       <Stack gap={16}>
+        <PatientContextBanner />
         {summary ? (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 10 }}>
             {cards.map((card) => (
@@ -341,7 +342,12 @@ export function OtFlowWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Req
                   <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Schedule theatre case</h2>
                   <div style={{ display: 'grid', gap: 10 }}>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
-                      <Input label="Case patient ID" value={boardForm.patientId} onChange={(e) => setBoardForm({ ...boardForm, patientId: e.target.value })} />
+                      <PatientField
+                        apiFetch={apiFetch}
+                        label="Case patient"
+                        value={boardForm.patientId}
+                        onChange={(patientId) => setBoardForm((f) => ({ ...f, patientId }))}
+                      />
                       <Input label="Theatre" value={boardForm.theatre} onChange={(e) => setBoardForm({ ...boardForm, theatre: e.target.value })} />
                       <Input label="Procedure name" value={boardForm.procedureName} onChange={(e) => setBoardForm({ ...boardForm, procedureName: e.target.value })} />
                       <Input label="Surgeon name" value={boardForm.surgeonName} onChange={(e) => setBoardForm({ ...boardForm, surgeonName: e.target.value })} />
@@ -390,7 +396,7 @@ export function OtFlowWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Req
                   <TableBody>
                     {pac.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={6}>No PAC queue items.</TableCell>
+                        <TableCell colSpan={6}>No PAC queue items yet — add the first PAC item below.</TableCell>
                       </TableRow>
                     ) : null}
                     {pac.map((row) => (
@@ -399,7 +405,7 @@ export function OtFlowWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Req
                         <TableCell>{row.patientId ? row.patientId.slice(0, 8) : '-'}</TableCell>
                         <TableCell>{row.asaGrade ?? '-'}</TableCell>
                         <TableCell>
-                          <Badge variant={statusTone(row.status)}>{row.status}</Badge>
+                          <StatusBadge status={row.status} variant={statusTone(row.status)} />
                         </TableCell>
                         <TableCell>{row.assessedAt ?? '-'}</TableCell>
                         <TableCell>
@@ -439,7 +445,12 @@ export function OtFlowWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Req
                   <div style={{ display: 'grid', gap: 10 }}>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
                       <Input label="PAC case ID" value={pacForm.caseId} onChange={(e) => setPacForm({ ...pacForm, caseId: e.target.value })} />
-                      <Input label="PAC patient ID" value={pacForm.patientId} onChange={(e) => setPacForm({ ...pacForm, patientId: e.target.value })} />
+                      <PatientField
+                        apiFetch={apiFetch}
+                        label="PAC patient"
+                        value={pacForm.patientId}
+                        onChange={(patientId) => setPacForm((f) => ({ ...f, patientId }))}
+                      />
                       <Input label="ASA grade" value={pacForm.asaGrade} onChange={(e) => setPacForm({ ...pacForm, asaGrade: e.target.value })} />
                     </div>
                     <div>
@@ -472,7 +483,7 @@ export function OtFlowWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Req
                   <TableBody>
                     {who.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={5}>No WHO checklists recorded.</TableCell>
+                        <TableCell colSpan={5}>No WHO checklists yet — start the first checklist below.</TableCell>
                       </TableRow>
                     ) : null}
                     {who.map((row) => (
@@ -482,7 +493,7 @@ export function OtFlowWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Req
                           <WhoProgress signIn={row.signIn} timeOut={row.timeOut} signOut={row.signOut} />
                         </TableCell>
                         <TableCell>
-                          <Badge variant={statusTone(row.status)}>{row.status}</Badge>
+                          <StatusBadge status={row.status} variant={statusTone(row.status)} />
                         </TableCell>
                         <TableCell>{row.completedAt ?? '-'}</TableCell>
                         <TableCell>
@@ -562,7 +573,7 @@ export function OtFlowWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Req
                       </label>
                     </div>
                     <div>
-                      <Button disabled={busy === 'who'} onClick={() => void createWhoSignoff()}>
+                      <Button disabled={busy === 'who' || !whoForm.caseId.trim()} onClick={() => void createWhoSignoff()}>
                         Start checklist
                       </Button>
                     </div>
@@ -590,7 +601,7 @@ export function OtFlowWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Req
                   <TableBody>
                     {recovery.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={7}>No recovery admissions.</TableCell>
+                        <TableCell colSpan={7}>No recovery admissions yet — admit the first patient below.</TableCell>
                       </TableRow>
                     ) : null}
                     {recovery.map((row) => (
@@ -599,7 +610,7 @@ export function OtFlowWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Req
                         <TableCell>{row.patientId ? row.patientId.slice(0, 8) : '-'}</TableCell>
                         <TableCell>{row.aldreteScore ?? '-'}</TableCell>
                         <TableCell>
-                          <Badge variant={statusTone(row.status)}>{row.status}</Badge>
+                          <StatusBadge status={row.status} variant={statusTone(row.status)} />
                         </TableCell>
                         <TableCell>{row.admittedAt}</TableCell>
                         <TableCell>{row.dischargedAt ?? '-'}</TableCell>
@@ -640,7 +651,12 @@ export function OtFlowWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Req
                   <div style={{ display: 'grid', gap: 10 }}>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
                       <Input label="Recovery case ID" value={recoveryForm.caseId} onChange={(e) => setRecoveryForm({ ...recoveryForm, caseId: e.target.value })} />
-                      <Input label="Recovery patient ID" value={recoveryForm.patientId} onChange={(e) => setRecoveryForm({ ...recoveryForm, patientId: e.target.value })} />
+                      <PatientField
+                        apiFetch={apiFetch}
+                        label="Recovery patient"
+                        value={recoveryForm.patientId}
+                        onChange={(patientId) => setRecoveryForm((f) => ({ ...f, patientId }))}
+                      />
                       <Input label="Aldrete score" value={recoveryForm.aldreteScore} onChange={(e) => setRecoveryForm({ ...recoveryForm, aldreteScore: e.target.value })} />
                     </div>
                     <div>
@@ -675,7 +691,7 @@ export function OtFlowWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Req
                   <TableBody>
                     {implants.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={7}>No implants recorded.</TableCell>
+                        <TableCell colSpan={7}>No implants recorded yet — record the first implant below.</TableCell>
                       </TableRow>
                     ) : null}
                     {implants.map((row) => (
@@ -686,7 +702,7 @@ export function OtFlowWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Req
                         <TableCell>{row.serialNo ?? '-'}</TableCell>
                         <TableCell>{row.amountInr}</TableCell>
                         <TableCell>
-                          <Badge variant={statusTone(row.status)}>{row.status}</Badge>
+                          <StatusBadge status={row.status} variant={statusTone(row.status)} />
                         </TableCell>
                         <TableCell>
                           <Can anyOf="otflow:write:ot">
@@ -725,7 +741,12 @@ export function OtFlowWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Req
                   <div style={{ display: 'grid', gap: 10 }}>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
                       <Input label="Implant case ID" value={implantForm.caseId} onChange={(e) => setImplantForm({ ...implantForm, caseId: e.target.value })} />
-                      <Input label="Implant patient ID" value={implantForm.patientId} onChange={(e) => setImplantForm({ ...implantForm, patientId: e.target.value })} />
+                      <PatientField
+                        apiFetch={apiFetch}
+                        label="Implant patient"
+                        value={implantForm.patientId}
+                        onChange={(patientId) => setImplantForm((f) => ({ ...f, patientId }))}
+                      />
                       <Input label="Implant code" value={implantForm.implantCode} onChange={(e) => setImplantForm({ ...implantForm, implantCode: e.target.value })} />
                       <Input label="Serial number" value={implantForm.serialNo} onChange={(e) => setImplantForm({ ...implantForm, serialNo: e.target.value })} />
                       <Input label="Implant amount (INR)" value={implantForm.amountInr} onChange={(e) => setImplantForm({ ...implantForm, amountInr: e.target.value })} />
@@ -760,7 +781,7 @@ export function OtFlowWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Req
                   <TableBody>
                     {utilization.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={5}>No utilization records.</TableCell>
+                        <TableCell colSpan={5}>No utilization records yet — record the first measurement below.</TableCell>
                       </TableRow>
                     ) : null}
                     {utilization.map((row) => (
@@ -769,7 +790,7 @@ export function OtFlowWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Req
                         <TableCell>{row.period}</TableCell>
                         <TableCell>{row.utilizationPct}</TableCell>
                         <TableCell>
-                          <Badge variant={statusTone(row.status)}>{row.status}</Badge>
+                          <StatusBadge status={row.status} variant={statusTone(row.status)} />
                         </TableCell>
                         <TableCell>{row.measuredAt}</TableCell>
                       </TableRow>

@@ -2,6 +2,7 @@
 
 import { Button, PatientBanner, useI18n } from '@squamed/ui';
 import { useShellStore } from '@/lib/shell-store';
+import { usePatientContextCarry } from '@/lib/use-patient-context-carry';
 
 /**
  * Session-scoped patient context above the shell content. Set by the patient
@@ -11,7 +12,7 @@ import { useShellStore } from '@/lib/shell-store';
  */
 export function PatientContextBar() {
   const { t } = useI18n();
-  const patient = useShellStore((state) => state.activePatient);
+  const patient = usePatientContextCarry();
   const visit = useShellStore((state) => state.activeVisit);
   const setPatient = useShellStore((state) => state.setPatient);
   const setVisit = useShellStore((state) => state.setVisit);

@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import {
-  Badge,
   Button,
   ContentPanel,
   Input,
@@ -26,6 +25,7 @@ import {
 import { Can } from '@/components/can';
 import { PharmacyDispensePanel } from '@/components/ux/pharmacy-dispense-panel';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
+import { PatientContextBanner, PatientField, StatusBadge, type StatusVariant } from '../frontdesk/journey-ui';
 
 const PRIORITIES = ['LOW', 'NORMAL', 'HIGH', 'URGENT'];
 
@@ -140,7 +140,7 @@ const emptyBillForm = { queueId: '', patientId: '', amountInr: '', invoiceRef: '
 const emptyWardForm = { ward: '', itemName: '', quantity: '' };
 const emptyNdpsForm = { patientId: '', drugName: '', quantity: '', witnessName: '' };
 
-function statusTone(status: string): 'success' | 'critical' | 'warning' | 'information' | 'neutral' {
+function statusTone(status: string): StatusVariant {
   const upper = status.toUpperCase();
   if (['COMPLETED', 'DISPENSED', 'CONSUMED', 'ACCEPTED', 'PRINTED', 'BILLED', 'FULFILLED', 'VERIFIED'].includes(upper)) return 'success';
   if (['OUT_OF_STOCK', 'REJECTED', 'FAILED', 'CANCELLED'].includes(upper)) return 'critical';
@@ -407,6 +407,7 @@ export function PharmacyCounterWorkspace({ apiFetch }: { apiFetch: <T>(p: string
       {notice ? <StatusIndicator tone="success" label={notice} /> : null}
 
       <Stack gap={16}>
+        <PatientContextBanner />
         {summary ? (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 10 }}>
             {cards.map((card) => (
@@ -472,7 +473,7 @@ export function PharmacyCounterWorkspace({ apiFetch }: { apiFetch: <T>(p: string
                   <TableBody>
                     {queue.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={6}>No patients in the pharmacy queue.</TableCell>
+                        <TableCell colSpan={6}>No patients in the pharmacy queue yet — add the first patient below.</TableCell>
                       </TableRow>
                     ) : null}
                     {queue.map((row) => (
@@ -481,7 +482,7 @@ export function PharmacyCounterWorkspace({ apiFetch }: { apiFetch: <T>(p: string
                         <TableCell>{row.prescriptionRef ?? '-'}</TableCell>
                         <TableCell>{row.priority}</TableCell>
                         <TableCell>
-                          <Badge variant={statusTone(row.status)}>{row.status}</Badge>
+                          <StatusBadge status={row.status} variant={statusTone(row.status)} />
                         </TableCell>
                         <TableCell>{row.queuedAt ?? '-'}</TableCell>
                         <TableCell>
@@ -529,7 +530,12 @@ export function PharmacyCounterWorkspace({ apiFetch }: { apiFetch: <T>(p: string
                   <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Add to queue</h2>
                   <div style={{ display: 'grid', gap: 10 }}>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
-                      <Input label="Queue patient ID" value={queueForm.patientId} onChange={(e) => setQueueForm({ ...queueForm, patientId: e.target.value })} />
+                      <PatientField
+                        apiFetch={apiFetch}
+                        label="Queue patient"
+                        value={queueForm.patientId}
+                        onChange={(patientId) => setQueueForm((f) => ({ ...f, patientId }))}
+                      />
                       <Input label="Prescription ref" value={queueForm.prescriptionRef} onChange={(e) => setQueueForm({ ...queueForm, prescriptionRef: e.target.value })} />
                       <Select label="Queue priority" value={queueForm.priority} onChange={(e) => setQueueForm({ ...queueForm, priority: e.target.value })}>
                         {PRIORITIES.map((p) => (
@@ -540,7 +546,7 @@ export function PharmacyCounterWorkspace({ apiFetch }: { apiFetch: <T>(p: string
                       </Select>
                     </div>
                     <div>
-                      <Button disabled={busy === 'queue'} onClick={() => void createQueue()}>
+                      <Button disabled={busy === 'queue' || !queueForm.patientId.trim()} onClick={() => void createQueue()}>
                         Add to queue
                       </Button>
                     </div>
@@ -569,7 +575,7 @@ export function PharmacyCounterWorkspace({ apiFetch }: { apiFetch: <T>(p: string
                   <TableBody>
                     {items.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={8}>No dispense items.</TableCell>
+                        <TableCell colSpan={8}>No dispense items yet — add the first item below.</TableCell>
                       </TableRow>
                     ) : null}
                     {items.map((row) => (
@@ -581,7 +587,7 @@ export function PharmacyCounterWorkspace({ apiFetch }: { apiFetch: <T>(p: string
                         <TableCell>{row.expiryDate ?? '-'}</TableCell>
                         <TableCell>{row.barcode ?? '-'}</TableCell>
                         <TableCell>
-                          <Badge variant={statusTone(row.status)}>{row.status}</Badge>
+                          <StatusBadge status={row.status} variant={statusTone(row.status)} />
                         </TableCell>
                         <TableCell>
                           <Can anyOf="pharmacycounter:write:counter">
@@ -620,7 +626,12 @@ export function PharmacyCounterWorkspace({ apiFetch }: { apiFetch: <T>(p: string
                   <div style={{ display: 'grid', gap: 10 }}>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
                       <Input label="Item queue ID" value={itemForm.queueId} onChange={(e) => setItemForm({ ...itemForm, queueId: e.target.value })} />
-                      <Input label="Item patient ID" value={itemForm.patientId} onChange={(e) => setItemForm({ ...itemForm, patientId: e.target.value })} />
+                      <PatientField
+                        apiFetch={apiFetch}
+                        label="Item patient"
+                        value={itemForm.patientId}
+                        onChange={(patientId) => setItemForm((f) => ({ ...f, patientId }))}
+                      />
                       <Input label="Drug name" value={itemForm.drugName} onChange={(e) => setItemForm({ ...itemForm, drugName: e.target.value })} />
                       <Input label="Dose" value={itemForm.dose} onChange={(e) => setItemForm({ ...itemForm, dose: e.target.value })} />
                       <Input label="Item quantity" value={itemForm.quantity} onChange={(e) => setItemForm({ ...itemForm, quantity: e.target.value })} />
@@ -659,7 +670,7 @@ export function PharmacyCounterWorkspace({ apiFetch }: { apiFetch: <T>(p: string
                   <TableBody>
                     {fefo.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={6}>No FEFO allocations.</TableCell>
+                        <TableCell colSpan={6}>No FEFO allocations yet — allocate the first batch below.</TableCell>
                       </TableRow>
                     ) : null}
                     {fefo.map((row) => (
@@ -669,7 +680,7 @@ export function PharmacyCounterWorkspace({ apiFetch }: { apiFetch: <T>(p: string
                         <TableCell>{row.expiryDate}</TableCell>
                         <TableCell>{row.quantity}</TableCell>
                         <TableCell>
-                          <Badge variant={statusTone(row.status)}>{row.status}</Badge>
+                          <StatusBadge status={row.status} variant={statusTone(row.status)} />
                         </TableCell>
                         <TableCell>
                           <Can anyOf="pharmacycounter:write:counter">
@@ -730,7 +741,7 @@ export function PharmacyCounterWorkspace({ apiFetch }: { apiFetch: <T>(p: string
                   <TableBody>
                     {substitutions.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={5}>No substitution prompts.</TableCell>
+                        <TableCell colSpan={5}>No substitution prompts yet — suggest the first generic below.</TableCell>
                       </TableRow>
                     ) : null}
                     {substitutions.map((row) => (
@@ -738,7 +749,7 @@ export function PharmacyCounterWorkspace({ apiFetch }: { apiFetch: <T>(p: string
                         <TableCell>{row.originalDrug}</TableCell>
                         <TableCell>{row.genericDrug}</TableCell>
                         <TableCell>
-                          <Badge variant={statusTone(row.status)}>{row.status}</Badge>
+                          <StatusBadge status={row.status} variant={statusTone(row.status)} />
                         </TableCell>
                         <TableCell>{row.acceptedAt ?? '-'}</TableCell>
                         <TableCell>
@@ -812,7 +823,7 @@ export function PharmacyCounterWorkspace({ apiFetch }: { apiFetch: <T>(p: string
                   <TableBody>
                     {labels.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={6}>No label print jobs.</TableCell>
+                        <TableCell colSpan={6}>No label print jobs yet — queue the first label below.</TableCell>
                       </TableRow>
                     ) : null}
                     {labels.map((row) => (
@@ -821,7 +832,7 @@ export function PharmacyCounterWorkspace({ apiFetch }: { apiFetch: <T>(p: string
                         <TableCell>{row.patientId ? row.patientId.slice(0, 8) : '-'}</TableCell>
                         <TableCell>{row.labelText ?? '-'}</TableCell>
                         <TableCell>
-                          <Badge variant={statusTone(row.status)}>{row.status}</Badge>
+                          <StatusBadge status={row.status} variant={statusTone(row.status)} />
                         </TableCell>
                         <TableCell>{row.printedAt ?? '-'}</TableCell>
                         <TableCell>
@@ -861,7 +872,12 @@ export function PharmacyCounterWorkspace({ apiFetch }: { apiFetch: <T>(p: string
                   <div style={{ display: 'grid', gap: 10 }}>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
                       <Input label="Label queue ID" value={labelForm.queueId} onChange={(e) => setLabelForm({ ...labelForm, queueId: e.target.value })} />
-                      <Input label="Label patient ID" value={labelForm.patientId} onChange={(e) => setLabelForm({ ...labelForm, patientId: e.target.value })} />
+                      <PatientField
+                        apiFetch={apiFetch}
+                        label="Label patient"
+                        value={labelForm.patientId}
+                        onChange={(patientId) => setLabelForm((f) => ({ ...f, patientId }))}
+                      />
                     </div>
                     <Textarea
                       aria-label="Label text"
@@ -898,7 +914,7 @@ export function PharmacyCounterWorkspace({ apiFetch }: { apiFetch: <T>(p: string
                   <TableBody>
                     {bills.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={7}>No counter bills.</TableCell>
+                        <TableCell colSpan={7}>No counter bills yet — create the first bill below.</TableCell>
                       </TableRow>
                     ) : null}
                     {bills.map((row) => (
@@ -908,7 +924,7 @@ export function PharmacyCounterWorkspace({ apiFetch }: { apiFetch: <T>(p: string
                         <TableCell>{row.amountInr}</TableCell>
                         <TableCell>{row.invoiceRef ?? '-'}</TableCell>
                         <TableCell>
-                          <Badge variant={statusTone(row.status)}>{row.status}</Badge>
+                          <StatusBadge status={row.status} variant={statusTone(row.status)} />
                         </TableCell>
                         <TableCell>{row.billedAt ?? '-'}</TableCell>
                         <TableCell>
@@ -948,7 +964,12 @@ export function PharmacyCounterWorkspace({ apiFetch }: { apiFetch: <T>(p: string
                   <div style={{ display: 'grid', gap: 10 }}>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
                       <Input label="Bill queue ID" value={billForm.queueId} onChange={(e) => setBillForm({ ...billForm, queueId: e.target.value })} />
-                      <Input label="Bill patient ID" value={billForm.patientId} onChange={(e) => setBillForm({ ...billForm, patientId: e.target.value })} />
+                      <PatientField
+                        apiFetch={apiFetch}
+                        label="Bill patient"
+                        value={billForm.patientId}
+                        onChange={(patientId) => setBillForm((f) => ({ ...f, patientId }))}
+                      />
                       <Input label="Bill amount (INR)" value={billForm.amountInr} onChange={(e) => setBillForm({ ...billForm, amountInr: e.target.value })} />
                       <Input label="Invoice ref" value={billForm.invoiceRef} onChange={(e) => setBillForm({ ...billForm, invoiceRef: e.target.value })} />
                     </div>
@@ -980,7 +1001,7 @@ export function PharmacyCounterWorkspace({ apiFetch }: { apiFetch: <T>(p: string
                   <TableBody>
                     {wardIndents.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={6}>No ward indents.</TableCell>
+                        <TableCell colSpan={6}>No ward indents yet — raise the first indent below.</TableCell>
                       </TableRow>
                     ) : null}
                     {wardIndents.map((row) => (
@@ -989,7 +1010,7 @@ export function PharmacyCounterWorkspace({ apiFetch }: { apiFetch: <T>(p: string
                         <TableCell>{row.itemName}</TableCell>
                         <TableCell>{row.quantity}</TableCell>
                         <TableCell>
-                          <Badge variant={statusTone(row.status)}>{row.status}</Badge>
+                          <StatusBadge status={row.status} variant={statusTone(row.status)} />
                         </TableCell>
                         <TableCell>{row.fulfilledAt ?? '-'}</TableCell>
                         <TableCell>
@@ -1064,7 +1085,7 @@ export function PharmacyCounterWorkspace({ apiFetch }: { apiFetch: <T>(p: string
                   <TableBody>
                     {ndps.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={7}>No NDPS dispense logs.</TableCell>
+                        <TableCell colSpan={7}>No NDPS dispense logs yet — record the first dispense below.</TableCell>
                       </TableRow>
                     ) : null}
                     {ndps.map((row) => (
@@ -1074,7 +1095,7 @@ export function PharmacyCounterWorkspace({ apiFetch }: { apiFetch: <T>(p: string
                         <TableCell>{row.quantity}</TableCell>
                         <TableCell>{row.witnessName ?? '-'}</TableCell>
                         <TableCell>
-                          <Badge variant={statusTone(row.status)}>{row.status}</Badge>
+                          <StatusBadge status={row.status} variant={statusTone(row.status)} />
                         </TableCell>
                         <TableCell>{row.dispensedAt ?? '-'}</TableCell>
                         <TableCell>
@@ -1101,7 +1122,12 @@ export function PharmacyCounterWorkspace({ apiFetch }: { apiFetch: <T>(p: string
                   <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Record NDPS dispense</h2>
                   <div style={{ display: 'grid', gap: 10 }}>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
-                      <Input label="NDPS patient ID" value={ndpsForm.patientId} onChange={(e) => setNdpsForm({ ...ndpsForm, patientId: e.target.value })} />
+                      <PatientField
+                        apiFetch={apiFetch}
+                        label="NDPS patient"
+                        value={ndpsForm.patientId}
+                        onChange={(patientId) => setNdpsForm((f) => ({ ...f, patientId }))}
+                      />
                       <Input label="NDPS drug name" value={ndpsForm.drugName} onChange={(e) => setNdpsForm({ ...ndpsForm, drugName: e.target.value })} />
                       <Input label="NDPS quantity" value={ndpsForm.quantity} onChange={(e) => setNdpsForm({ ...ndpsForm, quantity: e.target.value })} />
                       <Input label="Witness name" value={ndpsForm.witnessName} onChange={(e) => setNdpsForm({ ...ndpsForm, witnessName: e.target.value })} />

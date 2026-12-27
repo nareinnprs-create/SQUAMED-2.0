@@ -20,11 +20,40 @@ import {
 } from '@squamed/ui';
 import type { BadgeVariant } from '@squamed/ui';
 import { Can } from '@/components/can';
+import { EntityPicker } from '@/components/ux/entity-picker';
+import type { PickerOption } from '@/components/pickers/types';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 import { statusLabel } from '@/lib/labels';
 import { formatIndianDate, formatIndianDateTime } from '@/lib/format-inr';
 
 type ApiFetch = <T>(path: string, options?: RequestInit) => Promise<T>;
+
+function PatientPicker({
+  apiFetch,
+  value,
+  onChange,
+}: {
+  apiFetch: ApiFetch;
+  value: string;
+  onChange: (patientId: string) => void;
+}) {
+  const [selected, setSelected] = useState<PickerOption | null>(null);
+  useEffect(() => {
+    if (!value) setSelected(null);
+  }, [value]);
+  return (
+    <EntityPicker
+      apiFetch={apiFetch}
+      kind="patients"
+      label="Patient"
+      value={selected}
+      onChange={(option) => {
+        setSelected(option);
+        onChange(option?.id ?? '');
+      }}
+    />
+  );
+}
 
 const TABS = ['Notifiable cases', 'Outbreaks', 'National programs'];
 const CASE_STATUSES = ['REPORTED', 'NOTIFIED', 'CONFIRMED', 'DISCARDED', 'CLOSED'];
@@ -398,10 +427,10 @@ export function PublicHealthWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
                 <div style={{ fontWeight: 600 }}>Report notifiable case</div>
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>
                   <div style={{ width: 180 }}>
-                    <Input
-                      label="Patient ID"
+                    <PatientPicker
+                      apiFetch={apiFetch}
                       value={caseForm.patientId}
-                      onChange={(e) => setCaseForm({ ...caseForm, patientId: e.target.value })}
+                      onChange={(patientId) => setCaseForm({ ...caseForm, patientId })}
                     />
                   </div>
                   <div style={{ width: 180 }}>
@@ -708,10 +737,10 @@ export function PublicHealthWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
                 <div style={{ fontWeight: 600 }}>Enroll patient in national program</div>
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>
                   <div style={{ width: 180 }}>
-                    <Input
-                      label="Enrollment patient ID"
+                    <PatientPicker
+                      apiFetch={apiFetch}
                       value={enrollForm.patientId}
-                      onChange={(e) => setEnrollForm({ ...enrollForm, patientId: e.target.value })}
+                      onChange={(patientId) => setEnrollForm({ ...enrollForm, patientId })}
                     />
                   </div>
                   <div style={{ width: 260 }}>

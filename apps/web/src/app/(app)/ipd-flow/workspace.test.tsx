@@ -1,12 +1,31 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { IpdFlowWorkspace } from './workspace';
 import { clickButton, fixtureApi, flush, mount, textIncludes, typeInto } from '@/test-support/react-dom-test';
+import { useShellStore } from '@/lib/shell-store';
+import { selectPickerOption } from '../frontdesk/picker-test-helper';
+
+beforeEach(() => {
+  window.localStorage.clear();
+  window.sessionStorage.clear();
+  useShellStore.setState({ locale: 'en', hospitalId: null, activePatient: null, activeVisit: null });
+});
 
 const PATIENT_ID = '11111111-1111-1111-1111-111111111111';
 const CASE_ID = '22222222-2222-2222-2222-222222222222';
 
 function fixtures(path: string, options?: RequestInit): unknown {
   const method = (options?.method ?? 'GET').toUpperCase();
+  if (path.startsWith('/patients')) {
+    return [
+      {
+        id: PATIENT_ID,
+        mrn: 'MRN-1001',
+        firstName: 'Asha',
+        lastName: 'Rao',
+        phone: '9876543210',
+      },
+    ];
+  }
   if (path === '/ipd-flow/cases' && method === 'GET') {
     return [
       {
@@ -127,7 +146,8 @@ describe('IpdFlowWorkspace', () => {
     await flush();
     await flush();
 
-    await typeInto(mounted.container, 'Admission patient ID', PATIENT_ID);
+    await selectPickerOption(mounted.container, 'Admission patient', 'Asha', 'Asha Rao');
+    expect(textIncludes(mounted.container, 'Asha Rao')).toBe(true);
     await typeInto(mounted.container, 'Ward', 'ICU');
     await typeInto(mounted.container, 'Bed code', 'ICU-4');
     await clickButton(mounted.container, 'Admit patient');

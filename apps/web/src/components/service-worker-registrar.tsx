@@ -20,7 +20,7 @@ export function ServiceWorkerRegistrar() {
 
   useEffect(() => {
     if ('serviceWorker' in navigator) {
-      void navigator.serviceWorker.register('/sw.js');
+      void navigator.serviceWorker.register('/sw.js').catch(() => undefined);
     }
 
     const drain = () => {

@@ -2,6 +2,8 @@
 
 import { useState } from 'react';
 import { Badge, Button, Input } from '@squamed/ui';
+import type { ApiFetch } from '@/components/pickers/types';
+import { EntityPicker } from '@/components/ux/entity-picker';
 
 export interface EdBoardEntryView {
   id: string;
@@ -39,21 +41,34 @@ function minutesInEd(arrivedAt: string, now: number): number | null {
   return Math.max(0, Math.floor((now - arrived) / 60000));
 }
 
+function statusLabel(status: string): string {
+  return status
+    .toLowerCase()
+    .split(/[_\s]+/)
+    .filter(Boolean)
+    .map((word, index) => (index === 0 ? word.charAt(0).toUpperCase() + word.slice(1) : word))
+    .join(' ');
+}
+
 function EdBoardCard({
   entry,
   busy,
   now,
+  apiFetch,
   onAssign,
   onDisposition,
 }: {
   entry: EdBoardEntryView;
   busy: boolean;
   now: number;
+  apiFetch?: ApiFetch;
   onAssign?: (entry: EdBoardEntryView, doctorId: string, nurseId: string) => void;
   onDisposition?: (entry: EdBoardEntryView, disposition: string) => void;
 }) {
   const [doctorId, setDoctorId] = useState(entry.doctorId ?? '');
   const [nurseId, setNurseId] = useState(entry.nurseId ?? '');
+  const [doctor, setDoctor] = useState<{ id: string; label: string; subtitle?: string | null } | null>(null);
+  const [nurse, setNurse] = useState<{ id: string; label: string; subtitle?: string | null } | null>(null);
   const minutes = minutesInEd(entry.arrivedAt, now);
 
   return (
@@ -71,20 +86,46 @@ function EdBoardCard({
         <strong style={{ fontSize: 14 }}>
           {entry.patientName?.trim() || (entry.patientId ? entry.patientId.slice(0, 8) : 'Unnamed patient')}
         </strong>
-        <Badge variant={statusTone[entry.status] ?? 'neutral'}>{entry.status}</Badge>
+        <Badge variant={statusTone[entry.status] ?? 'neutral'}>{statusLabel(entry.status)}</Badge>
       </div>
       <div style={{ fontSize: 12, color: 'var(--sq-fg-muted)' }}>
         {entry.cubicleOrBed ? `Bed ${entry.cubicleOrBed} · ` : ''}
         {minutes === null ? 'Time in ED unknown' : `${minutes}m in ED`}
       </div>
       <div style={{ fontSize: 12 }}>
-        Doctor: {entry.doctorId ? entry.doctorId.slice(0, 8) : 'Unassigned'} · Nurse:{' '}
-        {entry.nurseId ? entry.nurseId.slice(0, 8) : 'Unassigned'}
+        Doctor: {entry.doctorId ? 'Assigned' : 'Unassigned'} · Nurse: {entry.nurseId ? 'Assigned' : 'Unassigned'}
       </div>
       {onAssign ? (
         <div style={{ display: 'grid', gap: 6 }}>
-          <Input label={`Doctor ID ${entry.id}`} value={doctorId} onChange={(e) => setDoctorId(e.target.value)} />
-          <Input label={`Nurse ID ${entry.id}`} value={nurseId} onChange={(e) => setNurseId(e.target.value)} />
+          {apiFetch ? (
+            <>
+              <EntityPicker
+                apiFetch={apiFetch}
+                kind="doctors"
+                label="Assign doctor"
+                value={doctor}
+                onChange={(option) => {
+                  setDoctor(option);
+                  setDoctorId(option?.id ?? '');
+                }}
+              />
+              <EntityPicker
+                apiFetch={apiFetch}
+                kind="staff"
+                label="Assign nurse"
+                value={nurse}
+                onChange={(option) => {
+                  setNurse(option);
+                  setNurseId(option?.id ?? '');
+                }}
+              />
+            </>
+          ) : (
+            <>
+              <Input label="Doctor" value={doctorId} onChange={(e) => setDoctorId(e.target.value)} />
+              <Input label="Nurse" value={nurseId} onChange={(e) => setNurseId(e.target.value)} />
+            </>
+          )}
           <Button
             size="sm"
             variant="outline"
@@ -124,12 +165,14 @@ export function EdBoard({
   entries,
   busyId,
   now = Date.now(),
+  apiFetch,
   onAssign,
   onDisposition,
 }: {
   entries: EdBoardEntryView[];
   busyId?: string | null;
   now?: number;
+  apiFetch?: ApiFetch;
   onAssign?: (entry: EdBoardEntryView, doctorId: string, nurseId: string) => void;
   onDisposition?: (entry: EdBoardEntryView, disposition: string) => void;
 }) {
@@ -164,6 +207,7 @@ export function EdBoard({
                 entry={entry}
                 busy={busyId === entry.id}
                 now={now}
+                apiFetch={apiFetch}
                 onAssign={onAssign}
                 onDisposition={onDisposition}
               />

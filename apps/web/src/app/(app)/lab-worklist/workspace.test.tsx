@@ -1,9 +1,31 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { LabWorklistWorkspace } from './workspace';
 import { clickButton, fixtureApi, flush, mount, textIncludes, typeInto } from '@/test-support/react-dom-test';
+import { useShellStore } from '@/lib/shell-store';
+import { selectPickerOption } from '../frontdesk/picker-test-helper';
+
+beforeEach(() => {
+  window.localStorage.clear();
+  window.sessionStorage.clear();
+  useShellStore.setState({ locale: 'en', hospitalId: null, activePatient: null, activeVisit: null });
+});
 
 function fixtures(path: string, options?: RequestInit): unknown {
   const method = (options?.method ?? 'GET').toUpperCase();
+  if (path.startsWith('/patients')) {
+    return [
+      {
+        id: '11111111-1111-1111-1111-111111111111',
+        mrn: 'MRN-1001',
+        firstName: 'Asha',
+        lastName: 'Rao',
+        phone: '9876543210',
+      },
+    ];
+  }
+  if (path.startsWith('/identity/directory')) {
+    return [{ id: '22222222-2222-2222-2222-222222222222', firstName: 'Nisha', lastName: 'Sharma' }];
+  }
   if (path === '/lab-flow/rounds' && method === 'GET') {
     return [
       {
@@ -200,6 +222,29 @@ describe('LabWorklistWorkspace', () => {
     await flush();
     call = fixture.calls.find((c) => c.path === '/lab-flow/reports/rep1/status');
     expect(JSON.parse(String(call?.options?.body))).toMatchObject({ status: 'RELEASED' });
+    mounted.unmount();
+  });
+
+  it('accessions a sample for a patient selected from the picker', async () => {
+    const fixture = fixtureApi(fixtures);
+    const mounted = mount(<LabWorklistWorkspace apiFetch={fixture.apiFetch} />);
+    await flush();
+    await flush();
+
+    await clickButton(mounted.container, 'Accessions');
+    await flush();
+    await selectPickerOption(mounted.container, 'Accession patient', 'Asha', 'Asha Rao');
+    expect(textIncludes(mounted.container, 'Asha Rao')).toBe(true);
+    await typeInto(mounted.container, 'Accession barcode', 'BC-3003');
+    await clickButton(mounted.container, 'Create accession');
+    await flush();
+
+    const call = fixture.calls.find((c) => c.path === '/lab-flow/accessions' && c.options?.method === 'POST');
+    expect(call).toBeTruthy();
+    expect(JSON.parse(String(call?.options?.body))).toMatchObject({
+      patientId: '11111111-1111-1111-1111-111111111111',
+      barcode: 'BC-3003',
+    });
     mounted.unmount();
   });
 });

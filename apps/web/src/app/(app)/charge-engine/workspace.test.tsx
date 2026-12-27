@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { ChargeEngineWorkspace } from './workspace';
 import { clickButton, fixtureApi, flush, mount, textIncludes, typeInto } from '@/test-support/react-dom-test';
+import { selectPickerOption } from '../frontdesk/picker-test-helper';
 
 function fixtures(path: string, options?: RequestInit): unknown {
   const method = (options?.method ?? 'GET').toUpperCase();
+  if (path.startsWith('/patients')) {
+    return [{ id: '11111111-1111-1111-1111-111111111111', mrn: 'MRN-1001', firstName: 'Asha', lastName: 'Rao' }];
+  }
   if (path === '/charge-engine/event-types' && method === 'GET') {
     return [
       {
@@ -93,7 +97,7 @@ describe('ChargeEngineWorkspace', () => {
     await clickButton(mounted.container, 'Charge events');
     await flush();
 
-    await typeInto(mounted.container, 'Charge patient ID', '11111111-1111-1111-1111-111111111111');
+    await selectPickerOption(mounted.container, 'Charge patient', 'Asha', 'Asha Rao');
     await typeInto(mounted.container, 'Charge event code', 'CONSULT');
     await typeInto(mounted.container, 'Source reference', 'OPD-2');
     await typeInto(mounted.container, 'Quantity', '3');

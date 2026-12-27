@@ -12,10 +12,11 @@ export interface CheckboxProps extends Omit<InputHTMLAttributes<HTMLInputElement
 }
 
 export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(function Checkbox(
-  { checked, onCheckedChange, indeterminate = false, label, disabled = false, className, style, ...rest },
+  { checked, onCheckedChange, indeterminate = false, label, disabled = false, id, className, style, onFocus: onFocusProp, onBlur: onBlurProp, ...rest },
   ref,
 ) {
-  const inputId = useId();
+  const generatedId = useId();
+  const inputId = id ?? generatedId;
   const boxRef = useRef<HTMLInputElement | null>(null);
   const { focusVisible, onPointerDown, onFocus, onBlur } = useFocusVisible();
 
@@ -54,8 +55,14 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(function Che
         type="checkbox"
         checked={checked}
         disabled={disabled}
-        onFocus={onFocus}
-        onBlur={onBlur}
+        onFocus={(event) => {
+          onFocus();
+          onFocusProp?.(event);
+        }}
+        onBlur={(event) => {
+          onBlur();
+          onBlurProp?.(event);
+        }}
         onChange={(event) => onCheckedChange?.(event.target.checked)}
         style={{
           position: 'absolute',

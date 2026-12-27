@@ -1,9 +1,28 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { InsuranceCounterWorkspace } from './workspace';
-import { clickButton, fixtureApi, flush, mount, textIncludes, typeInto } from '@/test-support/react-dom-test';
+import { chooseOption, clickButton, fixtureApi, flush, mount, textIncludes, typeInto } from '@/test-support/react-dom-test';
+import { useShellStore } from '@/lib/shell-store';
+import { selectPickerOption } from '../frontdesk/picker-test-helper';
+
+beforeEach(() => {
+  window.localStorage.clear();
+  window.sessionStorage.clear();
+  useShellStore.setState({ locale: 'en', hospitalId: null, activePatient: null, activeVisit: null });
+});
 
 function fixtures(path: string, options?: RequestInit): unknown {
   const method = (options?.method ?? 'GET').toUpperCase();
+  if (path.startsWith('/patients')) {
+    return [
+      {
+        id: '22222222-2222-2222-2222-222222222222',
+        mrn: 'MRN-2002',
+        firstName: 'Asha',
+        lastName: 'Rao',
+        phone: '9876543210',
+      },
+    ];
+  }
   if (path === '/insurance-counter/cases' && method === 'GET') {
     return [
       {
@@ -106,8 +125,9 @@ describe('InsuranceCounterWorkspace', () => {
     await flush();
     await flush();
 
-    await typeInto(mounted.container, 'Case patient ID', '22222222-2222-2222-2222-222222222222');
-    await typeInto(mounted.container, 'Payer code', 'CGHS');
+    await selectPickerOption(mounted.container, 'Case patient', 'Asha', 'Asha Rao');
+    expect(textIncludes(mounted.container, 'Asha Rao')).toBe(true);
+    await chooseOption(mounted.container, 'Payer scheme', 'CGHS');
     await typeInto(mounted.container, 'Scheme package', 'CARDIOLOGY');
     await typeInto(mounted.container, 'Estimated amount INR', '75000');
     await clickButton(mounted.container, 'Create case');

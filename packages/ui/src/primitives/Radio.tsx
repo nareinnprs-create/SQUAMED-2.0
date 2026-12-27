@@ -13,11 +13,12 @@ export interface RadioProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 
 }
 
 export const Radio = forwardRef<HTMLInputElement, RadioProps>(function Radio(
-  { label, value, checked = false, onChange, disabled = false, name, className, style, ...rest },
+  { label, value, checked = false, onChange, disabled = false, name, id, className, style, onFocus: onFocusProp, onBlur: onBlurProp, ...rest },
   ref,
 ) {
   const group = useContext(RadioGroupContext);
-  const inputId = useId();
+  const generatedId = useId();
+  const inputId = id ?? generatedId;
   const { focusVisible, onPointerDown, onFocus, onBlur } = useFocusVisible();
   const isChecked = group ? group.value === value : checked;
   const isDisabled = group ? (group.disabled ?? disabled) : disabled;
@@ -53,8 +54,14 @@ export const Radio = forwardRef<HTMLInputElement, RadioProps>(function Radio(
         checked={isChecked}
         disabled={isDisabled}
         onChange={handleChange}
-        onFocus={onFocus}
-        onBlur={onBlur}
+        onFocus={(event) => {
+          onFocus();
+          onFocusProp?.(event);
+        }}
+        onBlur={(event) => {
+          onBlur();
+          onBlurProp?.(event);
+        }}
         style={{
           position: 'absolute',
           width: 1,

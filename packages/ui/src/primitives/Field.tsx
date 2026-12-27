@@ -20,21 +20,22 @@ export interface FieldProps {
   /** Inline error message; also flips the control to aria-invalid. */
   error?: string;
   required?: boolean;
+  id?: string;
   className?: string;
   style?: CSSProperties;
 }
 
-export function Field({ label, children, hint, error, required, className, style }: FieldProps) {
+export function Field({ label, children, hint, error, required, id, className, style }: FieldProps) {
   const generatedId = useId();
-  const hintId = `${generatedId}-hint`;
-  const errorId = `${generatedId}-error`;
-  const describedBy = [error ? errorId : undefined, hint ? hintId : undefined]
-    .filter(Boolean)
-    .join(' ');
+  const childId = isValidElement(children) ? (children.props as { id?: string }).id : undefined;
+  const fieldId = id ?? childId ?? generatedId;
+  const hintId = `${fieldId}-hint`;
+  const errorId = `${fieldId}-error`;
+  const describedBy = error ? errorId : hint ? hintId : undefined;
 
   const control = isValidElement(children)
     ? cloneElement(children as ReactElement<Record<string, unknown>>, {
-        id: (children.props as { id?: string }).id ?? generatedId,
+        id: fieldId,
         ...(describedBy
           ? {
               'aria-describedby': [
@@ -53,7 +54,7 @@ export function Field({ label, children, hint, error, required, className, style
   return (
     <div className={cn(className)} style={{ display: 'flex', flexDirection: 'column', gap: 6, width: '100%', ...style }}>
       <label
-        htmlFor={(children as ReactElement<{ id?: string }>).props.id ?? generatedId}
+        htmlFor={fieldId}
         style={{ fontSize: 13, fontWeight: 500, color: 'var(--sq-fg)' }}
       >
         {label}

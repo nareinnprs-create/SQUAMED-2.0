@@ -1,7 +1,15 @@
 import { act } from 'react';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { OpdFlowWorkspace } from './workspace';
 import { clickButton, fixtureApi, flush, mount, textIncludes, typeInto } from '@/test-support/react-dom-test';
+import { useShellStore } from '@/lib/shell-store';
+import { selectPickerOption } from '../frontdesk/picker-test-helper';
+
+beforeEach(() => {
+  window.localStorage.clear();
+  window.sessionStorage.clear();
+  useShellStore.setState({ locale: 'en', hospitalId: null, activePatient: null, activeVisit: null });
+});
 
 async function typeIntoTextarea(container: HTMLElement, label: string, value: string) {
   const textarea = container.querySelector(`textarea[aria-label="${label}"]`);
@@ -15,6 +23,20 @@ async function typeIntoTextarea(container: HTMLElement, label: string, value: st
 
 function fixtures(path: string, options?: RequestInit): unknown {
   const method = (options?.method ?? 'GET').toUpperCase();
+  if (path.startsWith('/patients')) {
+    return [
+      {
+        id: '11111111-1111-1111-1111-111111111111',
+        mrn: 'MRN-1001',
+        firstName: 'Asha',
+        lastName: 'Rao',
+        phone: '9876543210',
+      },
+    ];
+  }
+  if (path.startsWith('/worklists/pickers/doctors')) {
+    return [{ id: '22222222-2222-2222-2222-222222222222', firstName: 'Meera', lastName: 'Rao', email: 'meera@hospital.in' }];
+  }
   if (path === '/opd-flow/visits' && method === 'GET') {
     return [
       {
@@ -135,8 +157,9 @@ describe('OpdFlowWorkspace', () => {
     await flush();
     await flush();
 
-    await typeInto(mounted.container, 'Visit patient ID', '11111111-1111-1111-1111-111111111111');
-    await typeInto(mounted.container, 'Visit doctor ID', '22222222-2222-2222-2222-222222222222');
+    await selectPickerOption(mounted.container, 'Visit patient', 'Asha', 'Asha Rao');
+    expect(textIncludes(mounted.container, 'Asha Rao')).toBe(true);
+    await selectPickerOption(mounted.container, 'Visit doctor', 'Meera', 'Meera Rao');
     await typeInto(mounted.container, 'Visit date', '2026-12-27');
     await typeInto(mounted.container, 'Token number', 'A13');
     await clickButton(mounted.container, 'Create visit');

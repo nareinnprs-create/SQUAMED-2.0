@@ -23,6 +23,8 @@ import {
   t,
 } from '@squamed/ui';
 import { Can } from '@/components/can';
+import type { PickerOption } from '@/components/pickers/types';
+import { EntityPicker } from '@/components/ux/entity-picker';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 
 const JOURNEY_TYPES = ['OPD', 'ED', 'IPD', 'OT', 'DIAGNOSTICS', 'PHARMACY', 'BILLING', 'PATIENT'];
@@ -111,6 +113,32 @@ const emptyRunForm = { journeyId: '', patientId: '', encounterId: '', currentSte
 const emptyRunStepForm = { runId: '', stepId: '' };
 const emptyEventForm = { runId: '', eventType: '', detail: '' };
 const emptyBottleneckForm = { journeyId: '', stepCode: '', avgMinutes: '', breachCount: '' };
+
+function PatientPickerField({
+  apiFetch,
+  label,
+  value,
+  onChange,
+}: {
+  apiFetch: <T>(p: string, o?: RequestInit) => Promise<T>;
+  label: string;
+  value: string;
+  onChange: (id: string) => void;
+}) {
+  const [selected, setSelected] = useState<PickerOption | null>(null);
+  return (
+    <EntityPicker
+      apiFetch={apiFetch}
+      kind="patients"
+      label={label}
+      value={selected && selected.id === value ? selected : null}
+      onChange={(option) => {
+        setSelected(option);
+        onChange(option?.id ?? '');
+      }}
+    />
+  );
+}
 
 function statusTone(status: string): 'success' | 'critical' | 'warning' | 'information' | 'neutral' {
   const upper = status.toUpperCase();
@@ -561,7 +589,12 @@ export function JourneyOpsWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?:
                   <div style={{ display: 'grid', gap: 10 }}>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
                       <Input label="Run journey ID" value={runForm.journeyId} onChange={(e) => setRunForm({ ...runForm, journeyId: e.target.value })} />
-                      <Input label="Run patient ID" value={runForm.patientId} onChange={(e) => setRunForm({ ...runForm, patientId: e.target.value })} />
+                      <PatientPickerField
+                        apiFetch={apiFetch}
+                        label="Run patient"
+                        value={runForm.patientId}
+                        onChange={(patientId) => setRunForm((f) => ({ ...f, patientId }))}
+                      />
                       <Input label="Encounter ID" value={runForm.encounterId} onChange={(e) => setRunForm({ ...runForm, encounterId: e.target.value })} />
                       <Input label="Current step order" value={runForm.currentStepOrder} onChange={(e) => setRunForm({ ...runForm, currentStepOrder: e.target.value })} />
                     </div>

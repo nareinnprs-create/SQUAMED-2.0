@@ -187,7 +187,7 @@ function DistributionBar({
   return (
     <div>
       <div style={{ display: 'flex', alignItems: 'flex-end', height: 16, marginBottom: 4 }}>
-        {items.map((item, index) => (
+        {items.map((item) => (
           <div
             key={item.name}
             style={{
@@ -196,7 +196,7 @@ function DistributionBar({
               textAlign: 'center',
               fontSize: 10,
               fontWeight: 600,
-              color: colorFor(item.name, index),
+              color: 'var(--sq-fg)',
             }}
           >
             {Math.round((item.count / total) * 100)}%

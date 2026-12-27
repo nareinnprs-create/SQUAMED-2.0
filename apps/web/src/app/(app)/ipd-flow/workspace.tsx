@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import {
-  Badge,
   Button,
   ContentPanel,
   Input,
@@ -25,6 +24,7 @@ import {
 import { Can } from '@/components/can';
 import { IpdPatientCard } from '@/components/ux/ipd-patient-card';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
+import { PatientContextBanner, PatientField, StatusBadge, type StatusVariant } from '../frontdesk/journey-ui';
 
 interface AdmissionCase {
   id: string;
@@ -109,7 +109,7 @@ const emptyDischargeForm = { caseId: '', patientId: '', checklistJson: '', ttoJs
 const emptyTransferForm = { caseId: '', fromBed: '', toBed: '' };
 const emptyNoteForm = { caseId: '', note: '' };
 
-function statusTone(status: string): 'success' | 'critical' | 'warning' | 'information' | 'neutral' {
+function statusTone(status: string): StatusVariant {
   const upper = status.toUpperCase();
   if (['DISCHARGED', 'COMPLETED', 'DONE', 'ADMINISTERED', 'APPROVED', 'RECORDED'].includes(upper)) return 'success';
   if (['REFUSED', 'CANCELLED'].includes(upper)) return 'critical';
@@ -330,6 +330,7 @@ export function IpdFlowWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Re
       {notice ? <StatusIndicator tone="success" label={notice} /> : null}
 
       <Stack gap={16}>
+        <PatientContextBanner />
         {summary ? (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 10 }}>
             {cards.map((card) => (
@@ -380,7 +381,7 @@ export function IpdFlowWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Re
                   <TableBody>
                     {cases.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={6}>No admissions recorded.</TableCell>
+                        <TableCell colSpan={6}>No admissions yet — admit the first patient below.</TableCell>
                       </TableRow>
                     ) : null}
                     {cases.map((row) => (
@@ -389,7 +390,7 @@ export function IpdFlowWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Re
                         <TableCell>{row.ward ?? '-'}</TableCell>
                         <TableCell>{row.bedCode ?? '-'}</TableCell>
                         <TableCell>
-                          <Badge variant={statusTone(row.status)}>{row.status}</Badge>
+                          <StatusBadge status={row.status} variant={statusTone(row.status)} />
                         </TableCell>
                         <TableCell>{row.admittedAt ?? '-'}</TableCell>
                         <TableCell>
@@ -428,7 +429,12 @@ export function IpdFlowWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Re
                   <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Admit patient</h2>
                   <div style={{ display: 'grid', gap: 10 }}>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
-                      <Input label="Admission patient ID" value={caseForm.patientId} onChange={(e) => setCaseForm({ ...caseForm, patientId: e.target.value })} />
+                      <PatientField
+                        apiFetch={apiFetch}
+                        label="Admission patient"
+                        value={caseForm.patientId}
+                        onChange={(patientId) => setCaseForm((f) => ({ ...f, patientId }))}
+                      />
                       <Input label="Admission ID" value={caseForm.admissionId} onChange={(e) => setCaseForm({ ...caseForm, admissionId: e.target.value })} />
                       <Input label="Ward" value={caseForm.ward} onChange={(e) => setCaseForm({ ...caseForm, ward: e.target.value })} />
                       <Input label="Bed code" value={caseForm.bedCode} onChange={(e) => setCaseForm({ ...caseForm, bedCode: e.target.value })} />
@@ -465,7 +471,7 @@ export function IpdFlowWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Re
                   <TableBody>
                     {tasks.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={6}>No nursing tasks recorded.</TableCell>
+                        <TableCell colSpan={6}>No nursing tasks yet — create the first task below.</TableCell>
                       </TableRow>
                     ) : null}
                     {tasks.map((row) => (
@@ -475,7 +481,7 @@ export function IpdFlowWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Re
                         <TableCell>{row.caseId ? row.caseId.slice(0, 8) : '-'}</TableCell>
                         <TableCell>{row.dueAt ?? '-'}</TableCell>
                         <TableCell>
-                          <Badge variant={statusTone(row.status)}>{row.status}</Badge>
+                          <StatusBadge status={row.status} variant={statusTone(row.status)} />
                         </TableCell>
                         <TableCell>
                           <Can anyOf="ipdflow:write:ipd">
@@ -549,7 +555,7 @@ export function IpdFlowWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Re
                   <TableBody>
                     {doses.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={6}>No eMAR doses scheduled.</TableCell>
+                        <TableCell colSpan={6}>No eMAR doses scheduled yet — add the first dose below.</TableCell>
                       </TableRow>
                     ) : null}
                     {doses.map((row) => (
@@ -559,7 +565,7 @@ export function IpdFlowWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Re
                         <TableCell>{row.dueAt ?? '-'}</TableCell>
                         <TableCell>{row.barcodeVerified ? 'Yes' : 'No'}</TableCell>
                         <TableCell>
-                          <Badge variant={statusTone(row.status)}>{row.status}</Badge>
+                          <StatusBadge status={row.status} variant={statusTone(row.status)} />
                         </TableCell>
                         <TableCell>
                           <Can anyOf="ipdflow:write:ipd">
@@ -598,7 +604,12 @@ export function IpdFlowWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Re
                   <div style={{ display: 'grid', gap: 10 }}>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
                       <Input label="eMAR case ID" value={emarForm.caseId} onChange={(e) => setEmarForm({ ...emarForm, caseId: e.target.value })} />
-                      <Input label="eMAR patient ID" value={emarForm.patientId} onChange={(e) => setEmarForm({ ...emarForm, patientId: e.target.value })} />
+                      <PatientField
+                        apiFetch={apiFetch}
+                        label="eMAR patient"
+                        value={emarForm.patientId}
+                        onChange={(patientId) => setEmarForm((f) => ({ ...f, patientId }))}
+                      />
                       <Input label="Drug name" value={emarForm.drugName} onChange={(e) => setEmarForm({ ...emarForm, drugName: e.target.value })} />
                       <Input label="Dose" value={emarForm.dose} onChange={(e) => setEmarForm({ ...emarForm, dose: e.target.value })} />
                       <Input label="Dose due at" type="datetime-local" value={emarForm.dueAt} onChange={(e) => setEmarForm({ ...emarForm, dueAt: e.target.value })} />
@@ -633,7 +644,7 @@ export function IpdFlowWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Re
                   <TableBody>
                     {discharges.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={5}>No discharge workflows recorded.</TableCell>
+                        <TableCell colSpan={5}>No discharge workflows yet — start the first discharge below.</TableCell>
                       </TableRow>
                     ) : null}
                     {discharges.map((row) => (
@@ -641,7 +652,7 @@ export function IpdFlowWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Re
                         <TableCell>{row.caseId ? row.caseId.slice(0, 8) : '-'}</TableCell>
                         <TableCell>{row.finalBillInr ?? '-'}</TableCell>
                         <TableCell>
-                          <Badge variant={statusTone(row.status)}>{row.status}</Badge>
+                          <StatusBadge status={row.status} variant={statusTone(row.status)} />
                         </TableCell>
                         <TableCell>{row.approvedAt ?? '-'}</TableCell>
                         <TableCell>
@@ -691,7 +702,12 @@ export function IpdFlowWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Re
                   <div style={{ display: 'grid', gap: 10 }}>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
                       <Input label="Discharge case ID" value={dischargeForm.caseId} onChange={(e) => setDischargeForm({ ...dischargeForm, caseId: e.target.value })} />
-                      <Input label="Discharge patient ID" value={dischargeForm.patientId} onChange={(e) => setDischargeForm({ ...dischargeForm, patientId: e.target.value })} />
+                      <PatientField
+                        apiFetch={apiFetch}
+                        label="Discharge patient"
+                        value={dischargeForm.patientId}
+                        onChange={(patientId) => setDischargeForm((f) => ({ ...f, patientId }))}
+                      />
                       <Input label="Final bill (INR)" value={dischargeForm.finalBillInr} onChange={(e) => setDischargeForm({ ...dischargeForm, finalBillInr: e.target.value })} />
                     </div>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 10 }}>
@@ -700,7 +716,7 @@ export function IpdFlowWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Re
                     </div>
                     <div>
                       <Button
-                        disabled={busy === 'discharge'}
+                        disabled={busy === 'discharge' || !dischargeForm.patientId.trim()}
                         onClick={() => void createDischarge()}
                       >
                         Create discharge workflow
@@ -729,7 +745,7 @@ export function IpdFlowWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Re
                   <TableBody>
                     {transfers.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={6}>No bed transfers recorded.</TableCell>
+                        <TableCell colSpan={6}>No bed transfers yet — request the first transfer below.</TableCell>
                       </TableRow>
                     ) : null}
                     {transfers.map((row) => (
@@ -738,7 +754,7 @@ export function IpdFlowWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Re
                         <TableCell>{row.fromBed ?? '-'}</TableCell>
                         <TableCell>{row.toBed ?? '-'}</TableCell>
                         <TableCell>
-                          <Badge variant={statusTone(row.status)}>{row.status}</Badge>
+                          <StatusBadge status={row.status} variant={statusTone(row.status)} />
                         </TableCell>
                         <TableCell>{row.completedAt ?? '-'}</TableCell>
                         <TableCell>
@@ -810,7 +826,7 @@ export function IpdFlowWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Re
                   <TableBody>
                     {notes.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={4}>No ward round notes recorded.</TableCell>
+                        <TableCell colSpan={4}>No ward round notes yet — record the first note below.</TableCell>
                       </TableRow>
                     ) : null}
                     {notes.map((row) => (
@@ -818,7 +834,7 @@ export function IpdFlowWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Re
                         <TableCell>{row.caseId ? row.caseId.slice(0, 8) : '-'}</TableCell>
                         <TableCell>{row.note ?? '-'}</TableCell>
                         <TableCell>
-                          <Badge variant={statusTone(row.status)}>{row.status}</Badge>
+                          <StatusBadge status={row.status} variant={statusTone(row.status)} />
                         </TableCell>
                         <TableCell>{row.recordedAt ?? '-'}</TableCell>
                       </TableRow>

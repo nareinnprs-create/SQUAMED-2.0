@@ -5,6 +5,13 @@ import { Badge, Button, ContentPanel, Input, Stack, StatusIndicator, Table, Tabl
 
 type Row = Record<string, unknown>;
 
+function humanize(value: unknown): string {
+  return String(value ?? '-')
+    .replace(/_/g, ' ')
+    .toLowerCase()
+    .replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
 export function AnalyticsExpansion({
   apiFetch,
   canReadTwin = true,
@@ -92,7 +99,7 @@ export function AnalyticsExpansion({
                 </TableCell>
                 <TableCell>{String(row.target ?? '-')}</TableCell>
                 <TableCell>
-                  <Badge variant={String(row.status) === 'ON_TARGET' ? 'success' : 'critical'}>{String(row.status ?? '-')}</Badge>
+                  <Badge variant={String(row.status) === 'ON_TARGET' ? 'success' : 'critical'}>{humanize(row.status)}</Badge>
                 </TableCell>
                 <TableCell>{String(row.basis ?? '-')}</TableCell>
               </TableRow>
@@ -139,7 +146,7 @@ export function AnalyticsExpansion({
           <Stack gap={10}>
             {boards.map((board) => (
               <div key={String(board.metric)}>
-                <h3 style={{ margin: '0 0 6px', fontSize: 14 }}>{String(board.metric)}</h3>
+                <h3 style={{ margin: '0 0 6px', fontSize: 14 }}>{humanize(board.metric)}</h3>
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -189,7 +196,7 @@ export function AnalyticsExpansion({
                   <div key={flow} style={{ marginTop: 6 }}>
                     <strong style={{ textTransform: 'capitalize' }}>{flow}</strong>:{' '}
                     {Object.entries((values ?? {}) as Row)
-                      .map(([k, v]) => `${k} ${String(v)}`)
+                      .map(([k, v]) => `${k.replace(/_/g, ' ').toLowerCase()} ${String(v)}`)
                       .join(', ')}
                   </div>
                 ))

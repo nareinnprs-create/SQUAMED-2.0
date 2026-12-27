@@ -10,6 +10,7 @@ export type SortDirection = 'asc' | 'desc' | 'none';
 export interface TableProps extends HTMLAttributes<HTMLTableElement> {
   children: ReactNode;
   striped?: boolean;
+  caption?: ReactNode;
 }
 
 export interface TableHeaderProps extends HTMLAttributes<HTMLTableSectionElement> {
@@ -108,7 +109,7 @@ function SortButton({ onClick, direction = 'none', children }: SortButtonProps) 
   );
 }
 
-export function Table({ children, striped = false, className, style, ...rest }: TableProps) {
+export function Table({ children, striped = false, caption, className, style, ...rest }: TableProps) {
   useEffect(() => {
     injectTableStyles();
   }, []);
@@ -135,6 +136,11 @@ export function Table({ children, striped = false, className, style, ...rest }: 
           color: 'var(--sq-fg)',
         }}
       >
+        {caption ? (
+          <caption style={{ captionSide: 'top', textAlign: 'start', padding: '8px 14px', fontSize: 12, color: 'var(--sq-fg-muted)' }}>
+            {caption}
+          </caption>
+        ) : null}
         {children}
       </table>
     </div>
@@ -170,6 +176,7 @@ export function TableHead({
   sortable = false,
   onSort,
   sortDirection = 'none',
+  scope = 'col',
   className,
   style,
   ...rest
@@ -177,6 +184,7 @@ export function TableHead({
   return (
     <th
       {...rest}
+      scope={scope}
       aria-sort={
         sortable
           ? sortDirection === 'asc'

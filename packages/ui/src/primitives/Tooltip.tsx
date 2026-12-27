@@ -25,8 +25,9 @@ export function Tooltip({ label, children, side = 'top', align = 'center' }: Too
   const hide = () => setVisible(false);
 
   const child = Children.only(children) as unknown as ReactElement<Record<string, unknown>>;
+  const describedBy = [child.props['aria-describedby'], tipId].filter(Boolean).join(' ');
   const trigger = cloneElement(child, {
-    'aria-describedby': tipId,
+    'aria-describedby': describedBy,
     'data-state': visible ? 'visible' : 'hidden',
     onMouseEnter: show,
     onMouseLeave: hide,

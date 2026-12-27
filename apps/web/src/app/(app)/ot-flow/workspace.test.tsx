@@ -1,9 +1,28 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { OtFlowWorkspace } from './workspace';
 import { clickButton, fixtureApi, flush, mount, textIncludes, typeInto } from '@/test-support/react-dom-test';
+import { useShellStore } from '@/lib/shell-store';
+import { selectPickerOption } from '../frontdesk/picker-test-helper';
+
+beforeEach(() => {
+  window.localStorage.clear();
+  window.sessionStorage.clear();
+  useShellStore.setState({ locale: 'en', hospitalId: null, activePatient: null, activeVisit: null });
+});
 
 function fixtures(path: string, options?: RequestInit): unknown {
   const method = (options?.method ?? 'GET').toUpperCase();
+  if (path.startsWith('/patients')) {
+    return [
+      {
+        id: '22222222-2222-2222-2222-222222222222',
+        mrn: 'MRN-2002',
+        firstName: 'Asha',
+        lastName: 'Rao',
+        phone: '9876543210',
+      },
+    ];
+  }
   if (path === '/ot-flow/board' && method === 'GET') {
     return [
       {
@@ -91,7 +110,8 @@ describe('OtFlowWorkspace', () => {
     await flush();
     await flush();
 
-    await typeInto(mounted.container, 'Case patient ID', '22222222-2222-2222-2222-222222222222');
+    await selectPickerOption(mounted.container, 'Case patient', 'Asha', 'Asha Rao');
+    expect(textIncludes(mounted.container, 'Asha Rao')).toBe(true);
     await typeInto(mounted.container, 'Theatre', 'OT-2');
     await typeInto(mounted.container, 'Procedure name', 'Appendectomy');
     await typeInto(mounted.container, 'Scheduled start', '2026-01-03T10:30');

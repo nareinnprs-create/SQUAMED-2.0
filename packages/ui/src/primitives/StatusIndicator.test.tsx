@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
 import { describe, expect, it } from 'vitest';
 import { StatusIndicator } from './StatusIndicator';
@@ -14,5 +14,12 @@ describe('StatusIndicator motion (02-DESIGN-SYSTEM §5)', () => {
     const { container } = render(<StatusIndicator tone="success" label="Stable" />);
     const dot = container.querySelector('.sq-status-dot') as HTMLElement;
     expect(dot.style.animation).toBe('');
+  });
+
+  it('announces politely with role=status', () => {
+    render(<StatusIndicator tone="success" label="Stable" />);
+    const status = screen.getByRole('status');
+    expect(status).toHaveAttribute('aria-live', 'polite');
+    expect(status).toHaveTextContent('Stable');
   });
 });

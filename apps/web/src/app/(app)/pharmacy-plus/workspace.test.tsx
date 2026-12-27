@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { PharmacyPlusWorkspace } from './workspace';
 import { clickButton, fixtureApi, flush, mount, textIncludes, typeInto } from '@/test-support/react-dom-test';
+import { selectPickerOption } from '../frontdesk/picker-test-helper';
 
 function fixtures(path: string, options?: RequestInit): unknown {
   const method = (options?.method ?? 'GET').toUpperCase();
+  if (path.startsWith('/patients')) {
+    return [{ id: '11111111-1111-1111-1111-111111111111', mrn: 'MRN-1001', firstName: 'Asha', lastName: 'Rao' }];
+  }
   if (path === '/pharmacy-plus/compounding' && method === 'GET') {
     return [
       {
@@ -88,7 +92,7 @@ describe('PharmacyPlusWorkspace', () => {
     await flush();
     await flush();
 
-    await typeInto(mounted.container, 'Compounding patient ID', '11111111-1111-1111-1111-111111111111');
+    await selectPickerOption(mounted.container, 'Compounding patient', 'Asha', 'Asha Rao');
     await typeInto(mounted.container, 'Formula', 'Normal saline + KCl');
     await clickButton(mounted.container, 'Create compounding order');
     await flush();

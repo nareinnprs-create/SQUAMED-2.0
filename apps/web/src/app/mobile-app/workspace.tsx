@@ -2,9 +2,16 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
+import { setLocale } from '@squamed/ui';
+import type { Locale } from '@squamed/ui';
 
 type ApiFetch = <T>(path: string, options?: RequestInit) => Promise<T>;
 type TabId = 'home' | 'patients' | 'tasks' | 'alerts' | 'profile';
+
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+}
 
 interface ShellConfig {
   id: string;
@@ -102,6 +109,7 @@ export function MobileAppWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
   const [language, setLanguage] = useState('en');
   const [installDismissed, setInstallDismissed] = useState(false);
   const [installed, setInstalled] = useState(false);
+  const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [configs, setConfigs] = useState<ShellConfig[]>([]);
   const [navItems, setNavItems] = useState<NavItem[]>([]);
   const [cacheManifests, setCacheManifests] = useState<CacheManifest[]>([]);
@@ -157,11 +165,51 @@ export function MobileAppWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
     document.documentElement.lang = language;
   }, [language]);
 
+  useEffect(() => {
+    const onBeforeInstallPrompt = (event: Event) => {
+      event.preventDefault();
+      setDeferredPrompt(event as BeforeInstallPromptEvent);
+    };
+    const onInstalled = () => {
+      setInstalled(true);
+      setDeferredPrompt(null);
+    };
+    window.addEventListener('beforeinstallprompt', onBeforeInstallPrompt);
+    window.addEventListener('appinstalled', onInstalled);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onBeforeInstallPrompt);
+      window.removeEventListener('appinstalled', onInstalled);
+    };
+  }, []);
+
+  async function handleInstall() {
+    if (!deferredPrompt) {
+      setInstalled(true);
+      setNotice('Squamed Mobile is ready to install.');
+      return;
+    }
+    try {
+      await deferredPrompt.prompt();
+      const choice = await deferredPrompt.userChoice;
+      if (choice.outcome === 'accepted') {
+        setInstalled(true);
+        setNotice('Squamed Mobile installed on this device.');
+      }
+    } catch {
+      // Browser install prompt can be rejected; keep the card available.
+    } finally {
+      setDeferredPrompt(null);
+    }
+  }
+
   async function enablePush() {
     setBusy(true);
     setError(null);
     setNotice(null);
     try {
+      if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
+        await Notification.requestPermission().catch(() => undefined);
+      }
       await apiFetch('/mobile-shell/push-registrations', {
         method: 'POST',
         body: JSON.stringify({
@@ -235,7 +283,7 @@ export function MobileAppWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
         >
           <div>
             <h1 style={{ margin: 0, fontSize: 24, lineHeight: 1.2 }}>Squamed Mobile</h1>
-            <div style={{ marginTop: 2, fontSize: 12, opacity: 0.9 }}>
+            <div style={{ marginTop: 2, fontSize: 12 }}>
               {activeConfig ? `${activeConfig.appName} · ${activeConfig.audience}` : 'Staff and patient PWA shell'}
             </div>
           </div>
@@ -250,14 +298,14 @@ export function MobileAppWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
                 minHeight: 32,
                 padding: '4px 10px',
                 borderRadius: 999,
-                background: online ? 'rgba(255,255,255,0.2)' : '#7f1d1d',
+                background: online ? '#065f5b' : '#7f1d1d',
                 fontSize: 13,
                 fontWeight: 600,
               }}
             >
               {online ? 'Online' : 'Offline'}
             </span>
-            <span style={{ fontSize: 12, opacity: 0.9 }}>{online ? 'Offline ready' : 'Cached shell'}</span>
+            <span style={{ fontSize: 12 }}>{online ? 'Offline ready' : 'Cached shell'}</span>
             <label htmlFor="mobile-language" style={{ fontSize: 12, fontWeight: 600 }}>
               Language
             </label>
@@ -266,7 +314,11 @@ export function MobileAppWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
               aria-label="Language"
               className="mobile-shell-select"
               value={language}
-              onChange={(event) => setLanguage(event.target.value)}
+              onChange={(event) => {
+                const next = event.target.value;
+                setLanguage(next);
+                setLocale(next as Locale);
+              }}
               style={{
                 minHeight: 44,
                 minWidth: 112,
@@ -334,10 +386,7 @@ export function MobileAppWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
                 <button
                   type="button"
                   className="mobile-shell-button"
-                  onClick={() => {
-                    setInstalled(true);
-                    setNotice('Squamed Mobile is ready to install.');
-                  }}
+                  onClick={() => void handleInstall()}
                   style={{
                     flex: '1 1 140px',
                     minHeight: 56,

@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import {
-  Badge,
   Button,
   ContentPanel,
   Input,
@@ -27,6 +26,7 @@ import { Can } from '@/components/can';
 import { SplitPaymentPanel } from '@/components/ux/split-payment-panel';
 import { formatInr } from '@/lib/format-inr';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
+import { EntityField, PatientContextBanner, PatientField, StatusBadge, type StatusVariant } from '../frontdesk/journey-ui';
 
 const REFUND_TYPES = ['REFUND', 'WAIVER', 'DISCOUNT'];
 const PRINT_TYPES = ['INVOICE', 'RECEIPT', 'ESTIMATE'];
@@ -111,7 +111,7 @@ const emptyRefundForm = { billId: '', patientId: '', requestType: 'REFUND', amou
 const emptyHandoverForm = { cashierName: '', shiftCode: '', expectedCashInr: '', countedCashInr: '' };
 const emptyPrintForm = { billId: '', printType: 'INVOICE' };
 
-function statusTone(status: string): 'success' | 'critical' | 'warning' | 'information' | 'neutral' {
+function statusTone(status: string): StatusVariant {
   const upper = status.toUpperCase();
   if (['PAID', 'COMPLETED', 'ACCEPTED', 'APPROVED', 'CLOSED', 'PRINTED'].includes(upper)) return 'success';
   if (['CANCELLED', 'FAILED', 'EXPIRED', 'REJECTED', 'VARIANCE'].includes(upper)) return 'critical';
@@ -322,6 +322,7 @@ export function BillingCounterWorkspace({ apiFetch }: { apiFetch: <T>(p: string,
       {notice ? <StatusIndicator tone="success" label={notice} /> : null}
 
       <Stack gap={16}>
+        <PatientContextBanner />
         {summary ? (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 10 }}>
             {cards.map((card) => (
@@ -361,7 +362,7 @@ export function BillingCounterWorkspace({ apiFetch }: { apiFetch: <T>(p: string,
                   <TableBody>
                     {bills.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={7}>No counter bills recorded.</TableCell>
+                        <TableCell colSpan={7}>No counter bills yet — create the first bill below.</TableCell>
                       </TableRow>
                     ) : null}
                     {bills.map((row) => (
@@ -372,7 +373,7 @@ export function BillingCounterWorkspace({ apiFetch }: { apiFetch: <T>(p: string,
                         <TableCell>{formatInr(row.discountInr)}</TableCell>
                         <TableCell>{formatInr(row.netInr)}</TableCell>
                         <TableCell>
-                          <Badge variant={statusTone(row.status)}>{row.status}</Badge>
+                          <StatusBadge status={row.status} variant={statusTone(row.status)} />
                         </TableCell>
                         <TableCell>
                           <Can anyOf="billingcounter:write:counter">
@@ -410,13 +411,21 @@ export function BillingCounterWorkspace({ apiFetch }: { apiFetch: <T>(p: string,
                   <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>New counter bill</h2>
                   <div style={{ display: 'grid', gap: 10 }}>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
-                      <Input label="Bill patient ID" value={billForm.patientId} onChange={(e) => setBillForm({ ...billForm, patientId: e.target.value })} />
+                      <PatientField
+                        apiFetch={apiFetch}
+                        label="Bill patient"
+                        value={billForm.patientId}
+                        onChange={(patientId) => setBillForm((f) => ({ ...f, patientId }))}
+                      />
                       <Input label="Visit reference" value={billForm.visitRef} onChange={(e) => setBillForm({ ...billForm, visitRef: e.target.value })} />
                       <Input label="Gross amount (INR)" value={billForm.grossInr} inputMode="decimal" onChange={(e) => setBillForm({ ...billForm, grossInr: e.target.value })} />
                       <Input label="Discount (INR)" value={billForm.discountInr} inputMode="decimal" onChange={(e) => setBillForm({ ...billForm, discountInr: e.target.value })} />
                     </div>
                     <div>
-                      <Button disabled={busy === 'bill' || !billForm.grossInr.trim()} onClick={() => void createBill()}>
+                      <Button
+                        disabled={busy === 'bill' || !billForm.grossInr.trim() || !billForm.patientId.trim()}
+                        onClick={() => void createBill()}
+                      >
                         Create bill
                       </Button>
                     </div>
@@ -470,7 +479,7 @@ export function BillingCounterWorkspace({ apiFetch }: { apiFetch: <T>(p: string,
                   <TableBody>
                     {splitPayments.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={8}>No split payments recorded.</TableCell>
+                        <TableCell colSpan={8}>No split payments yet — record the first payment above.</TableCell>
                       </TableRow>
                     ) : null}
                     {splitPayments.map((row) => (
@@ -482,7 +491,7 @@ export function BillingCounterWorkspace({ apiFetch }: { apiFetch: <T>(p: string,
                         <TableCell>{formatInr(row.totalPaidInr)}</TableCell>
                         <TableCell>{row.receiptRef ?? '-'}</TableCell>
                         <TableCell>
-                          <Badge variant={statusTone(row.status)}>{row.status}</Badge>
+                          <StatusBadge status={row.status} variant={statusTone(row.status)} />
                         </TableCell>
                         <TableCell>{row.paidAt ?? '-'}</TableCell>
                       </TableRow>
@@ -510,7 +519,7 @@ export function BillingCounterWorkspace({ apiFetch }: { apiFetch: <T>(p: string,
                   <TableBody>
                     {estimates.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={6}>No estimates issued.</TableCell>
+                        <TableCell colSpan={6}>No estimates issued yet — issue the first estimate below.</TableCell>
                       </TableRow>
                     ) : null}
                     {estimates.map((row) => (
@@ -520,7 +529,7 @@ export function BillingCounterWorkspace({ apiFetch }: { apiFetch: <T>(p: string,
                         <TableCell>{formatInr(row.estimatedInr)}</TableCell>
                         <TableCell>{row.validUntil ?? '-'}</TableCell>
                         <TableCell>
-                          <Badge variant={statusTone(row.status)}>{row.status}</Badge>
+                          <StatusBadge status={row.status} variant={statusTone(row.status)} />
                         </TableCell>
                         <TableCell>
                           <Can anyOf="billingcounter:write:counter">
@@ -558,13 +567,21 @@ export function BillingCounterWorkspace({ apiFetch }: { apiFetch: <T>(p: string,
                   <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Issue estimate</h2>
                   <div style={{ display: 'grid', gap: 10 }}>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
-                      <Input label="Estimate patient ID" value={estimateForm.patientId} onChange={(e) => setEstimateForm({ ...estimateForm, patientId: e.target.value })} />
+                      <PatientField
+                        apiFetch={apiFetch}
+                        label="Estimate patient"
+                        value={estimateForm.patientId}
+                        onChange={(patientId) => setEstimateForm((f) => ({ ...f, patientId }))}
+                      />
                       <Input label="Package name" value={estimateForm.packageName} onChange={(e) => setEstimateForm({ ...estimateForm, packageName: e.target.value })} />
                       <Input label="Estimated amount (INR)" value={estimateForm.estimatedInr} inputMode="decimal" onChange={(e) => setEstimateForm({ ...estimateForm, estimatedInr: e.target.value })} />
                       <Input label="Valid until" type="date" value={estimateForm.validUntil} onChange={(e) => setEstimateForm({ ...estimateForm, validUntil: e.target.value })} />
                     </div>
                     <div>
-                      <Button disabled={busy === 'estimate' || !estimateForm.estimatedInr.trim()} onClick={() => void createEstimate()}>
+                      <Button
+                        disabled={busy === 'estimate' || !estimateForm.estimatedInr.trim() || !estimateForm.patientId.trim()}
+                        onClick={() => void createEstimate()}
+                      >
                         Create estimate
                       </Button>
                     </div>
@@ -593,7 +610,7 @@ export function BillingCounterWorkspace({ apiFetch }: { apiFetch: <T>(p: string,
                   <TableBody>
                     {refunds.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={8}>No refund or waiver requests.</TableCell>
+                        <TableCell colSpan={8}>No refund or waiver requests yet — submit the first request below.</TableCell>
                       </TableRow>
                     ) : null}
                     {refunds.map((row) => (
@@ -604,7 +621,7 @@ export function BillingCounterWorkspace({ apiFetch }: { apiFetch: <T>(p: string,
                         <TableCell>{formatInr(row.amountInr)}</TableCell>
                         <TableCell>{row.reason ?? '-'}</TableCell>
                         <TableCell>
-                          <Badge variant={statusTone(row.status)}>{row.status}</Badge>
+                          <StatusBadge status={row.status} variant={statusTone(row.status)} />
                         </TableCell>
                         <TableCell>{shortId(row.approvedBy)}</TableCell>
                         <TableCell>
@@ -655,7 +672,13 @@ export function BillingCounterWorkspace({ apiFetch }: { apiFetch: <T>(p: string,
               </ContentPanel>
 
               <ContentPanel>
-                <Input label="Approver ID" value={approverId} onChange={(e) => setApproverId(e.target.value)} />
+                <EntityField
+                  apiFetch={apiFetch}
+                  kind="staff"
+                  label="Approver"
+                  value={approverId}
+                  onChange={setApproverId}
+                />
               </ContentPanel>
 
               <Can anyOf="billingcounter:write:counter">
@@ -664,7 +687,12 @@ export function BillingCounterWorkspace({ apiFetch }: { apiFetch: <T>(p: string,
                   <div style={{ display: 'grid', gap: 10 }}>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
                       <Input label="Refund bill ID" value={refundForm.billId} onChange={(e) => setRefundForm({ ...refundForm, billId: e.target.value })} />
-                      <Input label="Refund patient ID" value={refundForm.patientId} onChange={(e) => setRefundForm({ ...refundForm, patientId: e.target.value })} />
+                      <PatientField
+                        apiFetch={apiFetch}
+                        label="Refund patient"
+                        value={refundForm.patientId}
+                        onChange={(patientId) => setRefundForm((f) => ({ ...f, patientId }))}
+                      />
                       <Select label="Request type" value={refundForm.requestType} onChange={(e) => setRefundForm({ ...refundForm, requestType: e.target.value })}>
                         {REFUND_TYPES.map((type) => (
                           <option key={type} value={type}>
@@ -710,7 +738,7 @@ export function BillingCounterWorkspace({ apiFetch }: { apiFetch: <T>(p: string,
                   <TableBody>
                     {handovers.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={8}>No cash handovers recorded.</TableCell>
+                        <TableCell colSpan={8}>No cash handovers yet — open the first handover below.</TableCell>
                       </TableRow>
                     ) : null}
                     {handovers.map((row) => (
@@ -721,7 +749,7 @@ export function BillingCounterWorkspace({ apiFetch }: { apiFetch: <T>(p: string,
                         <TableCell>{row.countedCashInr == null ? '-' : formatInr(row.countedCashInr)}</TableCell>
                         <TableCell>{row.varianceInr == null ? '-' : formatInr(row.varianceInr)}</TableCell>
                         <TableCell>
-                          <Badge variant={statusTone(row.status)}>{row.status}</Badge>
+                          <StatusBadge status={row.status} variant={statusTone(row.status)} />
                         </TableCell>
                         <TableCell>{row.closedAt ?? '-'}</TableCell>
                         <TableCell>
@@ -821,7 +849,7 @@ export function BillingCounterWorkspace({ apiFetch }: { apiFetch: <T>(p: string,
                   <TableBody>
                     {prints.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={5}>No counter print jobs.</TableCell>
+                        <TableCell colSpan={5}>No counter print jobs yet — queue the first print below.</TableCell>
                       </TableRow>
                     ) : null}
                     {prints.map((row) => (
@@ -829,7 +857,7 @@ export function BillingCounterWorkspace({ apiFetch }: { apiFetch: <T>(p: string,
                         <TableCell>{shortId(row.billId)}</TableCell>
                         <TableCell>{row.printType}</TableCell>
                         <TableCell>
-                          <Badge variant={statusTone(row.status)}>{row.status}</Badge>
+                          <StatusBadge status={row.status} variant={statusTone(row.status)} />
                         </TableCell>
                         <TableCell>{row.printedAt ?? '-'}</TableCell>
                         <TableCell>

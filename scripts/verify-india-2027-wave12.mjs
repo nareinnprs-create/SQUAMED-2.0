@@ -146,6 +146,10 @@ await moduleCheck('search-engine', '/search-engine', '/index', { entityType: 'PA
 await moduleCheck('role-cockpits', '/role-cockpits', '/definitions', { roleCode: `QA_ROLE_${stamp}`, name: 'QA Doctor Cockpit', subtitle: 'QA', primaryActionLabel: 'New consult', primaryActionRoute: '/opd-flow' }, '/definitions/{id}/status', { status: 'INACTIVE' }, 'INACTIVE');
 // 30. Reliability ops
 await moduleCheck('reliability-ops', '/reliability-ops', '/slos', { sloCode: `QA-SLO-${stamp}`, name: 'QA API SLO', serviceName: 'api', targetPct: 99.9 }, '/slos/{id}/status', { status: 'INACTIVE' }, 'INACTIVE');
+// 31. Content i18n
+await moduleCheck('content-i18n', '/content-i18n', '/phrases', { phraseKey: `qa.phrase.${stamp}`, category: 'CONSENT', sourceText: 'QA consent phrase' }, '/phrases/{id}/status', { status: 'INACTIVE' }, 'INACTIVE');
+const bundle = await request('GET', '/content-i18n/bundle/hi', admin);
+check('content-i18n bundle', bundle.status === 200 && bundle.json?.data != null, `${bundle.status} ${bundle.text.slice(0, 120)}`);
 
 // Engine evaluations
 const consentEval = await request('POST', '/consent-engine/evaluate', admin, { patientId, actorId: actor, purposeCode: 'TREATMENT', resourceType: 'PATIENT', hasConsent: true, roleCode: 'DOCTOR' });

@@ -1,6 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { FrontDeskWorkspace } from './workspace';
 import { clickButton, fixtureApi, flush, mount, textIncludes, typeInto } from '@/test-support/react-dom-test';
+import { useShellStore } from '@/lib/shell-store';
+import { selectPickerOption } from './picker-test-helper';
 
 function fixtures(path: string, options?: RequestInit): unknown {
   const method = (options?.method ?? 'GET').toUpperCase();
@@ -91,6 +93,12 @@ function fixtures(path: string, options?: RequestInit): unknown {
   }
   return {};
 }
+
+beforeEach(() => {
+  window.localStorage.clear();
+  window.sessionStorage.clear();
+  useShellStore.setState({ locale: 'en', hospitalId: null, activePatient: null, activeVisit: null });
+});
 
 describe('FrontDeskWorkspace', () => {
   it('renders summary, sessions and search log tab', async () => {
@@ -207,6 +215,32 @@ describe('FrontDeskWorkspace', () => {
       upiInr: 0,
       cardInr: 0,
       receiptRef: 'RCPT-9',
+    });
+    mounted.unmount();
+  });
+
+  it('issues a token for a patient selected from the picker', async () => {
+    const fixture = fixtureApi(fixtures);
+    const mounted = mount(<FrontDeskWorkspace apiFetch={fixture.apiFetch} />);
+    await flush();
+    await flush();
+
+    await clickButton(mounted.container, 'Tokens');
+    await flush();
+    await selectPickerOption(mounted.container, 'Token patient', 'Asha', 'Asha Rao');
+    expect(textIncludes(mounted.container, 'Asha Rao')).toBe(true);
+    expect(textIncludes(mounted.container, '11111111-1111-1111-1111-111111111111')).toBe(true);
+    await typeInto(mounted.container, 'Department', 'General Medicine');
+    await typeInto(mounted.container, 'Token no', 'GM-13');
+    await clickButton(mounted.container, 'Issue token');
+    await flush();
+
+    const call = fixture.calls.find((c) => c.path === '/front-desk/tokens' && c.options?.method === 'POST');
+    expect(call).toBeTruthy();
+    expect(JSON.parse(String(call?.options?.body))).toMatchObject({
+      patientId: '11111111-1111-1111-1111-111111111111',
+      department: 'General Medicine',
+      tokenNo: 'GM-13',
     });
     mounted.unmount();
   });

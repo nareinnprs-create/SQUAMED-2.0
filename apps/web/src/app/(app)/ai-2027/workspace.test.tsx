@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { Ai2027Workspace } from './workspace';
 import { clickButton, fixtureApi, flush, mount, textIncludes, typeInto } from '@/test-support/react-dom-test';
+import { selectPickerOption } from '../frontdesk/picker-test-helper';
 
 const PATIENT_ID = '11111111-1111-1111-1111-111111111111';
 
 function fixtures(path: string, options?: RequestInit): unknown {
   const method = (options?.method ?? 'GET').toUpperCase();
+  if (path.startsWith('/patients')) {
+    return [{ id: PATIENT_ID, mrn: 'MRN-1001', firstName: 'Asha', lastName: 'Rao' }];
+  }
   if (path === '/ai-2027/ambient-sessions' && method === 'GET') {
     return [
       {
@@ -169,7 +173,7 @@ describe('Ai2027Workspace', () => {
     await flush();
     await flush();
 
-    await typeInto(mounted.container, 'Ambient patient ID', PATIENT_ID);
+    await selectPickerOption(mounted.container, 'Ambient patient', 'Asha', 'Asha Rao');
     await clickButton(mounted.container, 'Start ambient session');
     await flush();
 

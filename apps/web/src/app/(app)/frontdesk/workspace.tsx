@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import {
-  Badge,
   Button,
   ContentPanel,
   Input,
@@ -25,7 +24,11 @@ import {
 } from '@squamed/ui';
 import { Can } from '@/components/can';
 import { PatientSearchBox } from '@/components/ux/patient-search-box';
+import { EntityPicker } from '@/components/ux/entity-picker';
+import type { PickerOption } from '@/components/pickers/types';
+import { useShellStore } from '@/lib/shell-store';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
+import { EntityField, PatientContextBanner, StatusBadge, type StatusVariant } from './journey-ui';
 
 const PRINT_TYPES = ['TOKEN', 'REGISTRATION', 'ADVANCE_RECEIPT', 'PASS'];
 const WRITE_PERM = 'frontdeskflow:write:counter';
@@ -107,7 +110,7 @@ const emptyTokenForm = { patientId: '', department: '', tokenNo: '', counterCode
 const emptyAdvanceForm = { patientId: '', amountInr: '', cashInr: '', upiInr: '', cardInr: '', receiptRef: '' };
 const emptyPrintForm = { printType: 'TOKEN', referenceRef: '' };
 
-function statusTone(status: string): 'success' | 'critical' | 'warning' | 'information' | 'neutral' {
+function statusTone(status: string): StatusVariant {
   const upper = status.toUpperCase();
   if (['OPEN', 'REGISTERED', 'CALLED', 'COMPLETED', 'COLLECTED', 'PRINTED'].includes(upper)) return 'success';
   if (['CLOSED', 'ABANDONED', 'CANCELLED', 'REFUNDED', 'FAILED'].includes(upper)) return 'critical';
@@ -134,7 +137,10 @@ export function FrontDeskWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
   const [tokenForm, setTokenForm] = useState(emptyTokenForm);
   const [advanceForm, setAdvanceForm] = useState(emptyAdvanceForm);
   const [printForm, setPrintForm] = useState(emptyPrintForm);
-  const [selectedPatient, setSelectedPatient] = useState<string | null>(null);
+  const [selectedPatient, setSelectedPatient] = useState<PickerOption | null>(null);
+  const [tokenPatient, setTokenPatient] = useState<PickerOption | null>(null);
+  const [advancePatient, setAdvancePatient] = useState<PickerOption | null>(null);
+  const setActivePatient = useShellStore((state) => state.setPatient);
 
   const load = useCallback(async () => {
     try {
@@ -217,6 +223,7 @@ export function FrontDeskWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
     });
     if (ok) {
       setTokenForm(emptyTokenForm);
+      setTokenPatient(null);
       setNotice('Token issued.');
     }
   }
@@ -236,6 +243,7 @@ export function FrontDeskWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
     });
     if (ok) {
       setAdvanceForm(emptyAdvanceForm);
+      setAdvancePatient(null);
       setNotice('Advance collected.');
     }
   }
@@ -286,6 +294,7 @@ export function FrontDeskWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
       {notice ? <StatusIndicator tone="success" label={notice} /> : null}
 
       <Stack gap={16}>
+        <PatientContextBanner />
         {summary ? (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 10 }}>
             {cards.map((card) => (
@@ -314,10 +323,18 @@ export function FrontDeskWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
                 <PatientSearchBox
                   apiFetch={apiFetch}
                   onSelect={(patient) => {
-                    setSelectedPatient(patient.id);
+                    const option: PickerOption = {
+                      id: patient.id,
+                      label: patient.displayName ?? patient.id,
+                      subtitle: patient.mrn ? `MRN ${patient.mrn}` : null,
+                    };
+                    setSelectedPatient(option);
+                    setTokenPatient(option);
+                    setAdvancePatient(option);
                     setTokenForm((f) => ({ ...f, patientId: patient.id }));
                     setAdvanceForm((f) => ({ ...f, patientId: patient.id }));
-                    setNotice(`Selected ${patient.displayName ?? patient.id}.`);
+                    setActivePatient({ id: patient.id, name: option.label, mrn: patient.mrn ?? '' });
+                    setNotice(`Selected ${option.label}.`);
                   }}
                   onRegisterNew={(query) => {
                     setDraftForm((f) => ({ ...f, fullName: query }));
@@ -326,7 +343,10 @@ export function FrontDeskWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
                   onSearchLogged={(entry) => void logSearch(entry)}
                 />
                 {selectedPatient ? (
-                  <div style={{ marginTop: 8, fontSize: 13 }}>Selected patient: {selectedPatient}</div>
+                  <div style={{ marginTop: 8, fontSize: 13 }}>
+                    Selected patient: <strong>{selectedPatient.label}</strong>
+                    <span style={{ color: 'var(--sq-fg-muted)' }}> ({selectedPatient.id})</span>
+                  </div>
                 ) : null}
               </ContentPanel>
 
@@ -345,7 +365,7 @@ export function FrontDeskWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
                   <TableBody>
                     {sessions.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={6}>No counter sessions.</TableCell>
+                        <TableCell colSpan={6}>No counter sessions yet — open the first session below.</TableCell>
                       </TableRow>
                     ) : null}
                     {sessions.map((row) => (
@@ -355,7 +375,7 @@ export function FrontDeskWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
                         <TableCell>{row.openedAt ?? '-'}</TableCell>
                         <TableCell>{row.closedAt ?? '-'}</TableCell>
                         <TableCell>
-                          <Badge variant={statusTone(row.status)}>{row.status}</Badge>
+                          <StatusBadge status={row.status} variant={statusTone(row.status)} />
                         </TableCell>
                         <TableCell>
                           <Can anyOf={SESSION_PERM}>
@@ -402,10 +422,12 @@ export function FrontDeskWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
                         value={sessionForm.counterCode}
                         onChange={(e) => setSessionForm({ ...sessionForm, counterCode: e.target.value })}
                       />
-                      <Input
-                        label="Staff ID"
+                      <EntityField
+                        apiFetch={apiFetch}
+                        kind="staff"
+                        label="Staff"
                         value={sessionForm.staffId}
-                        onChange={(e) => setSessionForm({ ...sessionForm, staffId: e.target.value })}
+                        onChange={(staffId) => setSessionForm({ ...sessionForm, staffId })}
                       />
                     </div>
                     <div>
@@ -434,7 +456,7 @@ export function FrontDeskWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
                 <TableBody>
                   {searchLogs.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={5}>No searches logged.</TableCell>
+                      <TableCell colSpan={5}>No searches logged yet — search for a patient from the Counter tab.</TableCell>
                     </TableRow>
                   ) : null}
                   {searchLogs.map((row) => (
@@ -443,7 +465,7 @@ export function FrontDeskWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
                       <TableCell>{row.queryType}</TableCell>
                       <TableCell>{row.resultCount}</TableCell>
                       <TableCell>
-                        <Badge variant={statusTone(row.status)}>{row.status}</Badge>
+                        <StatusBadge status={row.status} variant={statusTone(row.status)} />
                       </TableCell>
                       <TableCell>{row.searchedAt ?? '-'}</TableCell>
                     </TableRow>
@@ -471,7 +493,7 @@ export function FrontDeskWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
                   <TableBody>
                     {drafts.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={7}>No registration drafts.</TableCell>
+                        <TableCell colSpan={7}>No registration drafts yet — create the first draft below.</TableCell>
                       </TableRow>
                     ) : null}
                     {drafts.map((row) => (
@@ -482,7 +504,7 @@ export function FrontDeskWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
                         <TableCell>{row.gender ?? '-'}</TableCell>
                         <TableCell>{row.ageYears ?? '-'}</TableCell>
                         <TableCell>
-                          <Badge variant={statusTone(row.status)}>{row.status}</Badge>
+                          <StatusBadge status={row.status} variant={statusTone(row.status)} />
                         </TableCell>
                         <TableCell>
                           <Can anyOf={WRITE_PERM}>
@@ -599,7 +621,7 @@ export function FrontDeskWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
                   <TableBody>
                     {tokens.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={7}>No tokens issued.</TableCell>
+                        <TableCell colSpan={7}>No tokens issued yet — issue the first token below.</TableCell>
                       </TableRow>
                     ) : null}
                     {tokens.map((row) => (
@@ -609,7 +631,7 @@ export function FrontDeskWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
                         <TableCell>{row.patientId ? row.patientId.slice(0, 8) : '-'}</TableCell>
                         <TableCell>{row.counterCode ?? '-'}</TableCell>
                         <TableCell>
-                          <Badge variant={statusTone(row.status)}>{row.status}</Badge>
+                          <StatusBadge status={row.status} variant={statusTone(row.status)} />
                         </TableCell>
                         <TableCell>{row.issuedAt ?? '-'}</TableCell>
                         <TableCell>
@@ -663,10 +685,16 @@ export function FrontDeskWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
                   <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Issue token</h2>
                   <div style={{ display: 'grid', gap: 10 }}>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
-                      <Input
-                        label="Token patient ID"
-                        value={tokenForm.patientId}
-                        onChange={(e) => setTokenForm({ ...tokenForm, patientId: e.target.value })}
+                      <EntityPicker
+                        apiFetch={apiFetch}
+                        kind="patients"
+                        label="Token patient"
+                        value={tokenPatient}
+                        onChange={(option) => {
+                          setTokenPatient(option);
+                          setTokenForm({ ...tokenForm, patientId: option?.id ?? '' });
+                          if (option) setActivePatient({ id: option.id, name: option.label, mrn: option.subtitle?.replace(/^MRN\s+/i, '') ?? '' });
+                        }}
                       />
                       <Input
                         label="Department"
@@ -717,7 +745,7 @@ export function FrontDeskWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
                   <TableBody>
                     {advances.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={8}>No advances collected.</TableCell>
+                        <TableCell colSpan={8}>No advances collected yet — collect the first advance below.</TableCell>
                       </TableRow>
                     ) : null}
                     {advances.map((row) => (
@@ -729,7 +757,7 @@ export function FrontDeskWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
                         <TableCell>{row.cardInr}</TableCell>
                         <TableCell>{row.receiptRef ?? '-'}</TableCell>
                         <TableCell>
-                          <Badge variant={statusTone(row.status)}>{row.status}</Badge>
+                          <StatusBadge status={row.status} variant={statusTone(row.status)} />
                         </TableCell>
                         <TableCell>
                           <Can anyOf={WRITE_PERM}>
@@ -758,10 +786,16 @@ export function FrontDeskWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
                   <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Collect advance</h2>
                   <div style={{ display: 'grid', gap: 10 }}>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
-                      <Input
-                        label="Advance patient ID"
-                        value={advanceForm.patientId}
-                        onChange={(e) => setAdvanceForm({ ...advanceForm, patientId: e.target.value })}
+                      <EntityPicker
+                        apiFetch={apiFetch}
+                        kind="patients"
+                        label="Advance patient"
+                        value={advancePatient}
+                        onChange={(option) => {
+                          setAdvancePatient(option);
+                          setAdvanceForm({ ...advanceForm, patientId: option?.id ?? '' });
+                          if (option) setActivePatient({ id: option.id, name: option.label, mrn: option.subtitle?.replace(/^MRN\s+/i, '') ?? '' });
+                        }}
                       />
                       <Input
                         label="Amount (INR)"
@@ -822,7 +856,7 @@ export function FrontDeskWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
                   <TableBody>
                     {prints.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={5}>No print jobs.</TableCell>
+                        <TableCell colSpan={5}>No print jobs yet — queue the first print below.</TableCell>
                       </TableRow>
                     ) : null}
                     {prints.map((row) => (
@@ -830,7 +864,7 @@ export function FrontDeskWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
                         <TableCell>{row.printType}</TableCell>
                         <TableCell>{row.referenceRef ?? '-'}</TableCell>
                         <TableCell>
-                          <Badge variant={statusTone(row.status)}>{row.status}</Badge>
+                          <StatusBadge status={row.status} variant={statusTone(row.status)} />
                         </TableCell>
                         <TableCell>{row.printedAt ?? '-'}</TableCell>
                         <TableCell>

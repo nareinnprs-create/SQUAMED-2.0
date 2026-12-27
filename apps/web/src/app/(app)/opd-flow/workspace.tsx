@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import {
-  Badge,
   Button,
   ContentPanel,
   Input,
@@ -26,6 +25,7 @@ import {
 import { Can } from '@/components/can';
 import { ConsultWorkspace, type ConsultNote, type ConsultOrder, type ConsultPrescription, type ConsultResultLink, type ConsultVisit } from '@/components/ux/consult-workspace';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
+import { EntityField, PatientContextBanner, PatientField, StatusBadge, type StatusVariant } from '../frontdesk/journey-ui';
 
 const ORDER_TYPES = ['LAB', 'RADIOLOGY', 'DRUG', 'PROCEDURE', 'REFERRAL'];
 
@@ -59,7 +59,7 @@ const emptyResultForm = { visitId: '', orderId: '', resultSummary: '' };
 const emptyRxForm = { visitId: '', patientId: '', drugName: '', dose: '', frequency: '', durationDays: '', languageCode: 'en' };
 const emptyFollowupForm = { visitId: '', patientId: '', followUpDate: '', instructions: '' };
 
-function statusTone(status: string): 'success' | 'critical' | 'warning' | 'information' | 'neutral' {
+function statusTone(status: string): StatusVariant {
   const upper = status.toUpperCase();
   if (['COMPLETED', 'SIGNED', 'REVIEWED', 'DISPENSED', 'DONE'].includes(upper)) return 'success';
   if (['CANCELLED', 'ESCALATED', 'MISSED'].includes(upper)) return 'critical';
@@ -252,6 +252,7 @@ export function OpdFlowWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Re
       {notice ? <StatusIndicator tone="success" label={notice} /> : null}
 
       <Stack gap={16}>
+        <PatientContextBanner />
         {summary ? (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 10 }}>
             {cards.map((card) => (
@@ -291,7 +292,7 @@ export function OpdFlowWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Re
                   <TableBody>
                     {visits.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={7}>No visits in today list.</TableCell>
+                        <TableCell colSpan={7}>No visits yet — add the first walk-in visit below.</TableCell>
                       </TableRow>
                     ) : null}
                     {visits.map((row) => (
@@ -302,7 +303,7 @@ export function OpdFlowWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Re
                         <TableCell>{row.tokenNo ?? '-'}</TableCell>
                         <TableCell>{row.chiefComplaint ?? '-'}</TableCell>
                         <TableCell>
-                          <Badge variant={statusTone(row.status)}>{row.status}</Badge>
+                          <StatusBadge status={row.status} variant={statusTone(row.status)} />
                         </TableCell>
                         <TableCell>
                           <Can anyOf="opdflow:write:opd">
@@ -371,8 +372,19 @@ export function OpdFlowWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Re
                   <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Add walk-in visit</h2>
                   <div style={{ display: 'grid', gap: 10 }}>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
-                      <Input label="Visit patient ID" value={visitForm.patientId} onChange={(e) => setVisitForm({ ...visitForm, patientId: e.target.value })} />
-                      <Input label="Visit doctor ID" value={visitForm.doctorId} onChange={(e) => setVisitForm({ ...visitForm, doctorId: e.target.value })} />
+                      <PatientField
+                        apiFetch={apiFetch}
+                        label="Visit patient"
+                        value={visitForm.patientId}
+                        onChange={(patientId) => setVisitForm((f) => ({ ...f, patientId }))}
+                      />
+                      <EntityField
+                        apiFetch={apiFetch}
+                        kind="doctors"
+                        label="Visit doctor"
+                        value={visitForm.doctorId}
+                        onChange={(doctorId) => setVisitForm((f) => ({ ...f, doctorId }))}
+                      />
                       <Input label="Visit date" type="date" value={visitForm.visitDate} onChange={(e) => setVisitForm({ ...visitForm, visitDate: e.target.value })} />
                       <Input label="Token number" value={visitForm.tokenNo} onChange={(e) => setVisitForm({ ...visitForm, tokenNo: e.target.value })} />
                     </div>
@@ -396,7 +408,13 @@ export function OpdFlowWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Re
           <TabsContent value="notes">
             <Stack gap={16}>
               <ContentPanel>
-                <Input label="Signer ID" value={signerId} onChange={(e) => setSignerId(e.target.value)} />
+                <EntityField
+                  apiFetch={apiFetch}
+                  kind="doctors"
+                  label="Signing doctor"
+                  value={signerId}
+                  onChange={setSignerId}
+                />
               </ContentPanel>
               <ContentPanel>
                 <Table>
@@ -413,7 +431,7 @@ export function OpdFlowWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Re
                   <TableBody>
                     {notes.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={6}>No notes recorded.</TableCell>
+                        <TableCell colSpan={6}>No notes recorded yet — create the first SOAP note below.</TableCell>
                       </TableRow>
                     ) : null}
                     {notes.map((row) => (
@@ -423,7 +441,7 @@ export function OpdFlowWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Re
                         <TableCell>{row.assessment ?? '-'}</TableCell>
                         <TableCell>{row.languageCode}</TableCell>
                         <TableCell>
-                          <Badge variant={statusTone(row.status)}>{row.status}</Badge>
+                          <StatusBadge status={row.status} variant={statusTone(row.status)} />
                         </TableCell>
                         <TableCell>
                           <Can anyOf="opdflow:sign:note">
@@ -452,7 +470,12 @@ export function OpdFlowWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Re
                   <div style={{ display: 'grid', gap: 10 }}>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
                       <Input label="Note visit ID" value={noteForm.visitId} onChange={(e) => setNoteForm({ ...noteForm, visitId: e.target.value })} />
-                      <Input label="Note patient ID" value={noteForm.patientId} onChange={(e) => setNoteForm({ ...noteForm, patientId: e.target.value })} />
+                      <PatientField
+                        apiFetch={apiFetch}
+                        label="Note patient"
+                        value={noteForm.patientId}
+                        onChange={(patientId) => setNoteForm((f) => ({ ...f, patientId }))}
+                      />
                       <Input label="Note language" value={noteForm.languageCode} onChange={(e) => setNoteForm({ ...noteForm, languageCode: e.target.value })} />
                     </div>
                     <Textarea aria-label="SOAP subjective" rows={2} placeholder="Subjective" value={noteForm.subjective} onChange={(e) => setNoteForm({ ...noteForm, subjective: e.target.value })} />
@@ -460,7 +483,7 @@ export function OpdFlowWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Re
                     <Textarea aria-label="SOAP assessment" rows={2} placeholder="Assessment" value={noteForm.assessment} onChange={(e) => setNoteForm({ ...noteForm, assessment: e.target.value })} />
                     <Textarea aria-label="SOAP plan" rows={2} placeholder="Plan" value={noteForm.plan} onChange={(e) => setNoteForm({ ...noteForm, plan: e.target.value })} />
                     <div>
-                      <Button disabled={busy === 'note'} onClick={() => void createNote()}>
+                      <Button disabled={busy === 'note' || !noteForm.patientId.trim()} onClick={() => void createNote()}>
                         Save note
                       </Button>
                     </div>
@@ -487,7 +510,7 @@ export function OpdFlowWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Re
                   <TableBody>
                     {orders.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={6}>No orders raised.</TableCell>
+                        <TableCell colSpan={6}>No orders raised yet — create the first order below.</TableCell>
                       </TableRow>
                     ) : null}
                     {orders.map((row) => (
@@ -497,7 +520,7 @@ export function OpdFlowWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Re
                         <TableCell>{row.itemName}</TableCell>
                         <TableCell>{row.details ?? '-'}</TableCell>
                         <TableCell>
-                          <Badge variant={statusTone(row.status)}>{row.status}</Badge>
+                          <StatusBadge status={row.status} variant={statusTone(row.status)} />
                         </TableCell>
                         <TableCell>
                           <Can anyOf="opdflow:write:opd">
@@ -545,7 +568,12 @@ export function OpdFlowWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Re
                   <div style={{ display: 'grid', gap: 10 }}>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
                       <Input label="Order visit ID" value={orderForm.visitId} onChange={(e) => setOrderForm({ ...orderForm, visitId: e.target.value })} />
-                      <Input label="Order patient ID" value={orderForm.patientId} onChange={(e) => setOrderForm({ ...orderForm, patientId: e.target.value })} />
+                      <PatientField
+                        apiFetch={apiFetch}
+                        label="Order patient"
+                        value={orderForm.patientId}
+                        onChange={(patientId) => setOrderForm((f) => ({ ...f, patientId }))}
+                      />
                       <Select label="Order type" value={orderForm.orderType} onChange={(e) => setOrderForm({ ...orderForm, orderType: e.target.value })}>
                         {ORDER_TYPES.map((type) => (
                           <option key={type} value={type}>
@@ -584,7 +612,7 @@ export function OpdFlowWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Re
                   <TableBody>
                     {results.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={6}>No results linked.</TableCell>
+                        <TableCell colSpan={6}>No results linked yet — link the first result below.</TableCell>
                       </TableRow>
                     ) : null}
                     {results.map((row) => (
@@ -593,7 +621,7 @@ export function OpdFlowWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Re
                         <TableCell>{row.orderId ? row.orderId.slice(0, 8) : '-'}</TableCell>
                         <TableCell>{row.resultSummary ?? '-'}</TableCell>
                         <TableCell>
-                          <Badge variant={statusTone(row.status)}>{row.status}</Badge>
+                          <StatusBadge status={row.status} variant={statusTone(row.status)} />
                         </TableCell>
                         <TableCell>{row.reviewedBy ? row.reviewedBy.slice(0, 8) : '-'}</TableCell>
                         <TableCell>
@@ -642,7 +670,7 @@ export function OpdFlowWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Re
                       onChange={(e) => setResultForm({ ...resultForm, resultSummary: e.target.value })}
                     />
                     <div>
-                      <Button disabled={busy === 'result'} onClick={() => void createResult()}>
+                      <Button disabled={busy === 'result' || (!resultForm.visitId.trim() && !resultForm.orderId.trim())} onClick={() => void createResult()}>
                         Create result link
                       </Button>
                     </div>
@@ -670,7 +698,7 @@ export function OpdFlowWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Re
                   <TableBody>
                     {prescriptions.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={7}>No prescriptions issued.</TableCell>
+                        <TableCell colSpan={7}>No prescriptions issued yet — issue the first prescription below.</TableCell>
                       </TableRow>
                     ) : null}
                     {prescriptions.map((row) => (
@@ -681,7 +709,7 @@ export function OpdFlowWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Re
                         <TableCell>{row.frequency ?? '-'}</TableCell>
                         <TableCell>{row.durationDays ?? '-'}</TableCell>
                         <TableCell>
-                          <Badge variant={statusTone(row.status)}>{row.status}</Badge>
+                          <StatusBadge status={row.status} variant={statusTone(row.status)} />
                         </TableCell>
                         <TableCell>
                           <Can anyOf="opdflow:write:opd">
@@ -720,7 +748,12 @@ export function OpdFlowWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Re
                   <div style={{ display: 'grid', gap: 10 }}>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
                       <Input label="Rx visit ID" value={rxForm.visitId} onChange={(e) => setRxForm({ ...rxForm, visitId: e.target.value })} />
-                      <Input label="Rx patient ID" value={rxForm.patientId} onChange={(e) => setRxForm({ ...rxForm, patientId: e.target.value })} />
+                      <PatientField
+                        apiFetch={apiFetch}
+                        label="Rx patient"
+                        value={rxForm.patientId}
+                        onChange={(patientId) => setRxForm((f) => ({ ...f, patientId }))}
+                      />
                       <Input label="Rx drug" value={rxForm.drugName} onChange={(e) => setRxForm({ ...rxForm, drugName: e.target.value })} />
                       <Input label="Rx dose" value={rxForm.dose} onChange={(e) => setRxForm({ ...rxForm, dose: e.target.value })} />
                       <Input label="Rx frequency" value={rxForm.frequency} onChange={(e) => setRxForm({ ...rxForm, frequency: e.target.value })} />
@@ -728,7 +761,7 @@ export function OpdFlowWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Re
                       <Input label="Rx language" value={rxForm.languageCode} onChange={(e) => setRxForm({ ...rxForm, languageCode: e.target.value })} />
                     </div>
                     <div>
-                      <Button disabled={busy === 'rx' || !rxForm.drugName.trim()} onClick={() => void createPrescription()}>
+                      <Button disabled={busy === 'rx' || !rxForm.drugName.trim() || !rxForm.patientId.trim()} onClick={() => void createPrescription()}>
                         Issue prescription
                       </Button>
                     </div>
@@ -755,7 +788,7 @@ export function OpdFlowWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Re
                   <TableBody>
                     {followups.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={6}>No follow-ups planned.</TableCell>
+                        <TableCell colSpan={6}>No follow-ups planned yet — plan the first follow-up below.</TableCell>
                       </TableRow>
                     ) : null}
                     {followups.map((row) => (
@@ -765,7 +798,7 @@ export function OpdFlowWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Re
                         <TableCell>{row.followUpDate ?? '-'}</TableCell>
                         <TableCell>{row.instructions ?? '-'}</TableCell>
                         <TableCell>
-                          <Badge variant={statusTone(row.status)}>{row.status}</Badge>
+                          <StatusBadge status={row.status} variant={statusTone(row.status)} />
                         </TableCell>
                         <TableCell>
                           <Can anyOf="opdflow:write:opd">
@@ -804,7 +837,12 @@ export function OpdFlowWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Re
                   <div style={{ display: 'grid', gap: 10 }}>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
                       <Input label="Follow-up visit ID" value={followupForm.visitId} onChange={(e) => setFollowupForm({ ...followupForm, visitId: e.target.value })} />
-                      <Input label="Follow-up patient ID" value={followupForm.patientId} onChange={(e) => setFollowupForm({ ...followupForm, patientId: e.target.value })} />
+                      <PatientField
+                        apiFetch={apiFetch}
+                        label="Follow-up patient"
+                        value={followupForm.patientId}
+                        onChange={(patientId) => setFollowupForm((f) => ({ ...f, patientId }))}
+                      />
                       <Input label="Follow-up date" type="date" value={followupForm.followUpDate} onChange={(e) => setFollowupForm({ ...followupForm, followUpDate: e.target.value })} />
                     </div>
                     <Textarea
@@ -814,7 +852,7 @@ export function OpdFlowWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Re
                       onChange={(e) => setFollowupForm({ ...followupForm, instructions: e.target.value })}
                     />
                     <div>
-                      <Button disabled={busy === 'followup'} onClick={() => void createFollowup()}>
+                      <Button disabled={busy === 'followup' || !followupForm.followUpDate.trim()} onClick={() => void createFollowup()}>
                         Plan follow-up
                       </Button>
                     </div>

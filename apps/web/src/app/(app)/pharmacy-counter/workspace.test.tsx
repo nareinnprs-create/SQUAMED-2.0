@@ -1,9 +1,28 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { PharmacyCounterWorkspace } from './workspace';
 import { clickButton, fixtureApi, flush, mount, textIncludes, typeInto } from '@/test-support/react-dom-test';
+import { useShellStore } from '@/lib/shell-store';
+import { selectPickerOption } from '../frontdesk/picker-test-helper';
+
+beforeEach(() => {
+  window.localStorage.clear();
+  window.sessionStorage.clear();
+  useShellStore.setState({ locale: 'en', hospitalId: null, activePatient: null, activeVisit: null });
+});
 
 function fixtures(path: string, options?: RequestInit): unknown {
   const method = (options?.method ?? 'GET').toUpperCase();
+  if (path.startsWith('/patients')) {
+    return [
+      {
+        id: '11111111-1111-1111-1111-111111111111',
+        mrn: 'MRN-1001',
+        firstName: 'Asha',
+        lastName: 'Rao',
+        phone: '9876543210',
+      },
+    ];
+  }
   if (path === '/pharmacy-counter/queue' && method === 'GET') {
     return [
       {
@@ -154,7 +173,8 @@ describe('PharmacyCounterWorkspace', () => {
     await flush();
     await flush();
 
-    await typeInto(mounted.container, 'Queue patient ID', '11111111-1111-1111-1111-111111111111');
+    await selectPickerOption(mounted.container, 'Queue patient', 'Asha', 'Asha Rao');
+    expect(textIncludes(mounted.container, 'Asha Rao')).toBe(true);
     await typeInto(mounted.container, 'Prescription ref', 'RX-2002');
     await clickButton(mounted.container, 'Add to queue');
     await flush();

@@ -28,6 +28,8 @@ import {
 } from '@squamed/ui';
 import type { BadgeVariant } from '@squamed/ui';
 import { Can } from '@/components/can';
+import { EntityPicker } from '@/components/ux/entity-picker';
+import type { PickerOption } from '@/components/pickers/types';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 
 interface AdrView {
@@ -122,6 +124,33 @@ interface PharmacyOpsSummary {
 type ApiFetch = <T>(path: string, options?: RequestInit) => Promise<T>;
 type TabKey = 'adr' | 'recalls' | 'quarantine' | 'audits' | 'substitutions' | 'coldchain';
 type ModalKind = 'adr' | 'recall' | 'quarantine' | 'audit' | 'substitution' | 'coldchain';
+
+function PatientPicker({
+  apiFetch,
+  value,
+  onChange,
+}: {
+  apiFetch: ApiFetch;
+  value: string;
+  onChange: (patientId: string) => void;
+}) {
+  const [selected, setSelected] = useState<PickerOption | null>(null);
+  useEffect(() => {
+    if (!value) setSelected(null);
+  }, [value]);
+  return (
+    <EntityPicker
+      apiFetch={apiFetch}
+      kind="patients"
+      label="Patient"
+      value={selected}
+      onChange={(option) => {
+        setSelected(option);
+        onChange(option?.id ?? '');
+      }}
+    />
+  );
+}
 
 const ADR_STATUSES = ['DRAFT', 'SUBMITTED', 'PVPI_ACKNOWLEDGED', 'CLOSED'];
 const ADR_SEVERITIES = ['MILD', 'MODERATE', 'SEVERE'];
@@ -910,9 +939,11 @@ export function PharmacyOpsWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
       >
         {modal === 'adr' ? (
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-            <Field label="Patient ID">
-              <Input value={form.patientId ?? ''} onChange={(e) => setField('patientId', e.target.value)} />
-            </Field>
+            <PatientPicker
+              apiFetch={apiFetch}
+              value={form.patientId ?? ''}
+              onChange={(patientId) => setField('patientId', patientId)}
+            />
             <Field label="Drug name">
               <Input value={form.drugName ?? ''} onChange={(e) => setField('drugName', e.target.value)} />
             </Field>
@@ -1046,9 +1077,11 @@ export function PharmacyOpsWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
 
         {modal === 'substitution' ? (
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-            <Field label="Patient ID">
-              <Input value={form.patientId ?? ''} onChange={(e) => setField('patientId', e.target.value)} />
-            </Field>
+            <PatientPicker
+              apiFetch={apiFetch}
+              value={form.patientId ?? ''}
+              onChange={(patientId) => setField('patientId', patientId)}
+            />
             <Field label="Prescribed drug">
               <Input value={form.prescribedDrug ?? ''} onChange={(e) => setField('prescribedDrug', e.target.value)} />
             </Field>

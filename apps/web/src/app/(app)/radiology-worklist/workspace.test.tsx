@@ -1,11 +1,33 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { RadiologyWorklistWorkspace } from './workspace';
 import { clickButton, fixtureApi, flush, mount, textIncludes, typeInto } from '@/test-support/react-dom-test';
+import { useShellStore } from '@/lib/shell-store';
+import { selectPickerOption } from '../frontdesk/picker-test-helper';
+
+beforeEach(() => {
+  window.localStorage.clear();
+  window.sessionStorage.clear();
+  useShellStore.setState({ locale: 'en', hospitalId: null, activePatient: null, activeVisit: null });
+});
 
 const PATIENT_ID = '11111111-1111-1111-1111-111111111111';
 
 function fixtures(path: string, options?: RequestInit): unknown {
   const method = (options?.method ?? 'GET').toUpperCase();
+  if (path.startsWith('/patients')) {
+    return [
+      {
+        id: PATIENT_ID,
+        mrn: 'MRN-1001',
+        firstName: 'Asha',
+        lastName: 'Rao',
+        phone: '9876543210',
+      },
+    ];
+  }
+  if (path.startsWith('/worklists/pickers/doctors')) {
+    return [{ id: '33333333-3333-3333-3333-333333333333', firstName: 'Meera', lastName: 'Rao' }];
+  }
   if (path === '/radiology-flow/worklist' && method === 'GET') {
     return [
       {
@@ -140,7 +162,8 @@ describe('RadiologyWorklistWorkspace', () => {
     await flush();
     await flush();
 
-    await typeInto(mounted.container, 'Worklist patient ID', PATIENT_ID);
+    await selectPickerOption(mounted.container, 'Worklist patient', 'Asha', 'Asha Rao');
+    expect(textIncludes(mounted.container, 'Asha Rao')).toBe(true);
     await typeInto(mounted.container, 'Study type', 'MRI Brain');
     await typeInto(mounted.container, 'Accession number', 'ACC-2002');
     await clickButton(mounted.container, 'Schedule worklist entry');
@@ -174,7 +197,7 @@ describe('RadiologyWorklistWorkspace', () => {
 
     await clickButton(mounted.container, 'Reports');
     await flush();
-    await typeInto(mounted.container, 'Signing radiologist ID', '33333333-3333-3333-3333-333333333333');
+    await selectPickerOption(mounted.container, 'Signing radiologist', 'Meera', 'Meera Rao');
     await clickButton(mounted.container, 'Sign report');
     await flush();
 

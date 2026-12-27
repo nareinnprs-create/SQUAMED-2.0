@@ -1,13 +1,13 @@
 {
-  "name": "SQUAMED - Hospital Operating System",
-  "short_name": "SQUAMED",
+  "name": "Squamed Hospital",
+  "short_name": "Squamed",
   "description": "The operating system of a modern hospital: patients, clinicians, operations, finance and intelligence in one governed real-time environment.",
   "id": "/",
-  "start_url": "/dashboard",
+  "start_url": "/mobile-app",
   "scope": "/",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#f7f8f6",
+  "background_color": "#f5f7f8",
   "theme_color": "#087f7a",
   "icons": [
     {
@@ -31,32 +31,24 @@
   ],
   "shortcuts": [
     {
-      "name": "Task Inbox",
-      "url": "/tasks"
-    },
-    {
       "name": "Patients",
       "url": "/patients"
     },
     {
-      "name": "Patient portal",
+      "name": "Worklists",
+      "url": "/worklists"
+    },
+    {
+      "name": "Tasks",
+      "url": "/tasks"
+    },
+    {
+      "name": "Approvals",
+      "url": "/approvals"
+    },
+    {
+      "name": "Portal",
       "url": "/portal"
-    },
-    {
-      "name": "Appointments",
-      "url": "/portal/appointments"
-    },
-    {
-      "name": "Documents",
-      "url": "/portal/documents"
-    },
-    {
-      "name": "Bills",
-      "url": "/portal/bills"
-    },
-    {
-      "name": "Rights & requests",
-      "url": "/portal/rights"
     }
   ]
 }

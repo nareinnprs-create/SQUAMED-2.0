@@ -13,6 +13,8 @@ import {
 } from '@squamed/ui';
 import { Can } from '@/components/can';
 import { DataTable } from '@/components/data-table';
+import { EntityPicker } from '@/components/ux/entity-picker';
+import type { PickerOption } from '@/components/pickers/types';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 import { formatInr } from '@/lib/format-inr';
 
@@ -59,6 +61,33 @@ function SummaryCard({ label, value, hint }: { label: string; value: string; hin
       <div style={{ fontSize: 20, fontWeight: 700 }}>{value}</div>
       {hint ? <div style={{ fontSize: 11, color: 'var(--sq-fg-muted)' }}>{hint}</div> : null}
     </div>
+  );
+}
+
+function PatientPicker({
+  apiFetch,
+  value,
+  onChange,
+}: {
+  apiFetch: ApiFetch;
+  value: string;
+  onChange: (patientId: string) => void;
+}) {
+  const [selected, setSelected] = useState<PickerOption | null>(null);
+  useEffect(() => {
+    if (!value) setSelected(null);
+  }, [value]);
+  return (
+    <EntityPicker
+      apiFetch={apiFetch}
+      kind="patients"
+      label="Patient"
+      value={selected}
+      onChange={(option) => {
+        setSelected(option);
+        onChange(option?.id ?? '');
+      }}
+    />
   );
 }
 
@@ -417,10 +446,10 @@ export function RcmWorkbenchWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
             <Can anyOf="rcmops:write:case">
               <Stack direction="row" gap={8} align="flex-end" wrap>
                 <div style={{ width: 260 }}>
-                  <Input
-                    label="Patient ID"
+                  <PatientPicker
+                    apiFetch={apiFetch}
                     value={preauthForm.patientId}
-                    onChange={(e) => setPreauthForm({ ...preauthForm, patientId: e.target.value })}
+                    onChange={(patientId) => setPreauthForm({ ...preauthForm, patientId })}
                   />
                 </div>
                 <div style={{ width: 170 }}>
@@ -551,10 +580,10 @@ export function RcmWorkbenchWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
             <Can anyOf="rcmops:write:case">
               <Stack direction="row" gap={8} align="flex-end" wrap>
                 <div style={{ width: 260 }}>
-                  <Input
-                    label="Claim patient ID"
+                  <PatientPicker
+                    apiFetch={apiFetch}
                     value={claimForm.patientId}
-                    onChange={(e) => setClaimForm({ ...claimForm, patientId: e.target.value })}
+                    onChange={(patientId) => setClaimForm({ ...claimForm, patientId })}
                   />
                 </div>
                 <div style={{ width: 170 }}>

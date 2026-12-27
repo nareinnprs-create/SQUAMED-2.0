@@ -28,6 +28,8 @@ import {
 import type { BadgeVariant } from '@squamed/ui';
 import { useOptionalAuth } from '@squamed/auth';
 import { Can } from '@/components/can';
+import { EntityPicker } from '@/components/ux/entity-picker';
+import type { PickerOption } from '@/components/pickers/types';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 
 interface Donor {
@@ -107,6 +109,33 @@ interface TransfusionSummary {
 
 type ApiFetch = <T>(path: string, options?: RequestInit) => Promise<T>;
 type TabKey = 'donors' | 'donations' | 'components' | 'crossmatch' | 'reactions';
+
+function PatientPicker({
+  apiFetch,
+  value,
+  onChange,
+}: {
+  apiFetch: ApiFetch;
+  value: string;
+  onChange: (patientId: string) => void;
+}) {
+  const [selected, setSelected] = useState<PickerOption | null>(null);
+  useEffect(() => {
+    if (!value) setSelected(null);
+  }, [value]);
+  return (
+    <EntityPicker
+      apiFetch={apiFetch}
+      kind="patients"
+      label="Patient"
+      value={selected}
+      onChange={(option) => {
+        setSelected(option);
+        onChange(option?.id ?? '');
+      }}
+    />
+  );
+}
 
 const BLOOD_GROUPS = ['A', 'B', 'AB', 'O'];
 const RH_FACTORS = ['POSITIVE', 'NEGATIVE'];
@@ -1058,9 +1087,11 @@ export function TransfusionWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
         }
       >
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-          <Field label="Patient ID">
-            <Input value={crossmatchForm.patientId} onChange={(e) => setCrossmatchForm({ ...crossmatchForm, patientId: e.target.value })} />
-          </Field>
+          <PatientPicker
+            apiFetch={apiFetch}
+            value={crossmatchForm.patientId}
+            onChange={(patientId) => setCrossmatchForm({ ...crossmatchForm, patientId })}
+          />
           <Field label="Encounter ID">
             <Input value={crossmatchForm.encounterId} onChange={(e) => setCrossmatchForm({ ...crossmatchForm, encounterId: e.target.value })} />
           </Field>
@@ -1100,9 +1131,11 @@ export function TransfusionWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
         }
       >
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-          <Field label="Patient ID">
-            <Input value={reactionForm.patientId} onChange={(e) => setReactionForm({ ...reactionForm, patientId: e.target.value })} />
-          </Field>
+          <PatientPicker
+            apiFetch={apiFetch}
+            value={reactionForm.patientId}
+            onChange={(patientId) => setReactionForm({ ...reactionForm, patientId })}
+          />
           <Field label="Component unit">
             <Select aria-label="Reaction component" value={reactionForm.componentUnitId} onChange={(e) => setReactionForm({ ...reactionForm, componentUnitId: e.target.value })}>
               {componentOptions}

@@ -59,7 +59,13 @@ export function DashboardWorklists({ apiFetch }: { apiFetch: ApiFetch }) {
           <div>
             <strong style={{ fontSize: 14 }}>My worklists</strong>
             <div style={{ fontSize: 12, color: 'var(--sq-fg-muted)' }}>
-              Role-aware queues and counters for {roles.join(', ') || 'your seat'}.
+              Role-aware queues and counters for{' '}
+              {roles.length
+                ? roles
+                    .map((role) => role.replace(/_/g, ' ').toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase()))
+                    .join(', ')
+                : 'your seat'}
+              .
             </div>
           </div>
           <Button size="sm" variant="outline" loading={loading} onClick={() => void load()}>

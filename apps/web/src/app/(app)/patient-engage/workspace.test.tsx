@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { PatientEngageWorkspace } from './workspace';
 import { clickButton, fixtureApi, flush, mount, textIncludes, typeInto } from '@/test-support/react-dom-test';
+import { selectPickerOption } from '../frontdesk/picker-test-helper';
 
 function fixtures(path: string, options?: RequestInit): unknown {
   const method = (options?.method ?? 'GET').toUpperCase();
+  if (path.startsWith('/patients?')) {
+    return [{ id: '11111111-1111-1111-1111-111111111111', mrn: 'MRN-1001', firstName: 'Asha', lastName: 'Rao' }];
+  }
   if (path === '/patient-engage/templates' && method === 'GET') {
     return [
       {
@@ -111,7 +115,7 @@ describe('PatientEngageWorkspace', () => {
 
     await clickButton(mounted.container, 'Messages');
     await flush();
-    await typeInto(mounted.container, 'Message patient ID', '11111111-1111-1111-1111-111111111111');
+    await selectPickerOption(mounted.container, 'Patient', 'Asha', 'Asha Rao');
     await typeInto(mounted.container, 'Message template key', 'appt_reminder');
     await clickButton(mounted.container, 'Send message');
     await flush();

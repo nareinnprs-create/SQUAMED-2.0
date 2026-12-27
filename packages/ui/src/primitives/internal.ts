@@ -149,13 +149,9 @@ export function useFocusRestore(active: boolean, ref: RefObject<HTMLElement | nu
     const container = ref.current;
     previousRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     if (!container) return;
-    const rafId = window.requestAnimationFrame(() => {
-      const first = container.querySelector<HTMLElement>(FOCUSABLE_SELECTOR);
-      const target = first ?? container;
-      target.focus();
-    });
+    const first = container.querySelector<HTMLElement>(FOCUSABLE_SELECTOR);
+    (first ?? container).focus();
     return () => {
-      window.cancelAnimationFrame(rafId);
       previousRef.current?.focus();
     };
   }, [active, ref]);

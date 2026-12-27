@@ -29,6 +29,8 @@ import {
 import type { BadgeVariant } from '@squamed/ui';
 import { useOptionalAuth } from '@squamed/auth';
 import { Can } from '@/components/can';
+import { EntityPicker } from '@/components/ux/entity-picker';
+import type { PickerOption } from '@/components/pickers/types';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 
 interface TransplantCase {
@@ -98,6 +100,35 @@ interface TransplantSummary {
 
 type ApiFetch = <T>(path: string, options?: RequestInit) => Promise<T>;
 type TabKey = 'cases' | 'workup' | 'plans' | 'followups';
+
+function PatientPicker({
+  apiFetch,
+  label = 'Patient',
+  value,
+  onChange,
+}: {
+  apiFetch: ApiFetch;
+  label?: string;
+  value: string;
+  onChange: (patientId: string) => void;
+}) {
+  const [selected, setSelected] = useState<PickerOption | null>(null);
+  useEffect(() => {
+    if (!value) setSelected(null);
+  }, [value]);
+  return (
+    <EntityPicker
+      apiFetch={apiFetch}
+      kind="patients"
+      label={label}
+      value={selected}
+      onChange={(option) => {
+        setSelected(option);
+        onChange(option?.id ?? '');
+      }}
+    />
+  );
+}
 
 const ORGAN_TYPES = ['KIDNEY', 'LIVER', 'HEART', 'LUNG', 'CORNEA', 'PANCREAS', 'BONE_MARROW', 'OTHER'];
 const CASE_TYPES = ['LIVING_DONOR', 'DECEASED_DONOR'];
@@ -745,12 +776,17 @@ export function TransplantWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
         }
       >
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-          <Field label="Patient ID">
-            <Input value={caseForm.patientId} onChange={(e) => setCaseForm({ ...caseForm, patientId: e.target.value })} />
-          </Field>
-          <Field label="Donor patient ID">
-            <Input value={caseForm.donorPatientId} onChange={(e) => setCaseForm({ ...caseForm, donorPatientId: e.target.value })} />
-          </Field>
+          <PatientPicker
+            apiFetch={apiFetch}
+            value={caseForm.patientId}
+            onChange={(patientId) => setCaseForm({ ...caseForm, patientId })}
+          />
+          <PatientPicker
+            apiFetch={apiFetch}
+            label="Donor patient"
+            value={caseForm.donorPatientId}
+            onChange={(donorPatientId) => setCaseForm({ ...caseForm, donorPatientId })}
+          />
           <Field label="Organ type">
             <Select aria-label="Organ type" value={caseForm.organType} onChange={(e) => setCaseForm({ ...caseForm, organType: e.target.value })}>
               {ORGAN_TYPES.map((o) => (

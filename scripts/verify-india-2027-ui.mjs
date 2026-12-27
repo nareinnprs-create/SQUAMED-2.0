@@ -97,6 +97,11 @@ async function goto(route) {
 const checks = [];
 async function visit(route, expectedText) {
   const status = await goto(route);
+  if (expectedText) {
+    await page
+      .waitForFunction((needle) => document.body.innerText.includes(needle), expectedText, { timeout: 10000 })
+      .catch(() => {});
+  }
   const text = await page.locator('body').innerText().catch(() => '');
   const ok = status === 200 && (!expectedText || text.includes(expectedText));
   checks.push({ name: `page ${route}`, ok, detail: `HTTP ${status}${expectedText ? `, text=${text.includes(expectedText)}` : ''}` });
@@ -108,6 +113,11 @@ async function clickText(route, label, expectedText) {
     await target.click().catch(() => {});
     await page.waitForTimeout(900);
     await page.waitForLoadState('networkidle', { timeout: 2500 }).catch(() => {});
+    if (expectedText) {
+      await page
+        .waitForFunction((needle) => document.body.innerText.includes(needle), expectedText, { timeout: 10000 })
+        .catch(() => {});
+    }
     const text = await page.locator('body').innerText().catch(() => '');
     checks.push({ name: `tab ${label} @ ${route}`, ok: !expectedText || text.includes(expectedText), detail: expectedText ? `text=${text.includes(expectedText)}` : '' });
   } else {
@@ -245,6 +255,7 @@ await visit('/print-engine', 'Print');
 await visit('/search-engine', 'Search');
 await visit('/role-cockpits', 'Role');
 await visit('/reliability-ops', 'Reliability');
+await visit('/content-i18n', 'Translation');
 await visit('/mobile-app', 'Squamed Mobile');
 await visit('/emergency', 'Emergency');
 await clickText('/emergency', 'India protocols', 'Snake');

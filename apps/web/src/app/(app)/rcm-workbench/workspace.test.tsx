@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { RcmWorkbenchWorkspace } from './workspace';
 import { chooseOption, clickButton, fixtureApi, flush, mount, textIncludes, typeInto } from '@/test-support/react-dom-test';
+import { selectPickerOption } from '../frontdesk/picker-test-helper';
 
 function fixtures(path: string, options?: RequestInit): unknown {
   const method = (options?.method ?? 'GET').toUpperCase();
+  if (path.startsWith('/patients?')) {
+    return [{ id: '11111111-1111-1111-1111-111111111111', mrn: 'MRN-1001', firstName: 'Asha', lastName: 'Rao' }];
+  }
   if (path === '/rcm-ops/summary') {
     return {
       pendingPreauths: 2,
@@ -60,7 +64,7 @@ describe('RcmWorkbenchWorkspace', () => {
     await flush();
 
     await clickButton(mounted.container, 'Preauth');
-    await typeInto(mounted.container, 'Patient ID', '11111111-1111-1111-1111-111111111111');
+    await selectPickerOption(mounted.container, 'Patient', 'Asha', 'Asha Rao');
     await chooseOption(mounted.container, 'Scheme', 'PM_JAY');
     await typeInto(mounted.container, 'Estimated cost (₹)', '25000');
     await clickButton(mounted.container, 'Create preauth');

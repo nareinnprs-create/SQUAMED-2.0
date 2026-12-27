@@ -37,6 +37,8 @@ export interface DataGridProps<T> {
   onRowClick?: (row: T, index: number) => void;
   pageSize?: number;
   initialSort?: DataGridSort<T>;
+  caption?: ReactNode;
+  'aria-label'?: string;
   className?: string;
   style?: CSSProperties;
 }
@@ -82,6 +84,8 @@ export function DataGrid<T>({
   onRowClick,
   pageSize,
   initialSort,
+  caption,
+  'aria-label': ariaLabel,
   className,
   style,
 }: DataGridProps<T>) {
@@ -116,6 +120,13 @@ export function DataGrid<T>({
           <th
             key={String(column.key)}
             scope="col"
+            aria-sort={
+              initialSort && column.key === initialSort.key
+                ? initialSort.direction === 'asc'
+                  ? 'ascending'
+                  : 'descending'
+                : undefined
+            }
             style={{
               padding: headPadding,
               textAlign: 'start',
@@ -224,7 +235,15 @@ export function DataGrid<T>({
           ...style,
         }}
       >
-        <table style={{ width: '100%', borderCollapse: 'collapse', fontFamily: 'inherit', fontSize: 14 }}>
+        <table
+          aria-label={ariaLabel}
+          style={{ width: '100%', borderCollapse: 'collapse', fontFamily: 'inherit', fontSize: 14 }}
+        >
+          {caption ? (
+            <caption style={{ captionSide: 'top', textAlign: 'start', padding: '8px 14px', fontSize: 12, color: 'var(--sq-fg-muted)' }}>
+              {caption}
+            </caption>
+          ) : null}
           {renderHeader()}
           {loading ? renderLoading() : visibleRows.length > 0 ? renderRows() : renderEmpty()}
         </table>

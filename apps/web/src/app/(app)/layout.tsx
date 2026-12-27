@@ -12,8 +12,13 @@ import { NotificationBell } from '@/components/shell/notification-bell';
 import { LiveBadge } from '@/components/shell/live-badge';
 import { RequireModule } from '@/components/require-module';
 import { AlertToaster } from '@/components/shell/alert-toaster';
+import { ShellHotkeys } from '@/components/shell/shell-hotkeys';
+import { ShellPreferences } from '@/components/shell/shell-preferences';
+import { GroupedNavPanel } from '@/components/shell/grouped-nav-panel';
+import { SkipLink } from '@/components/ux/skip-link';
 import { CommandBar } from '@/components/ai/command-bar';
 import { useApi } from '@/lib/use-api';
+import { usePatientContextCarry } from '@/lib/use-patient-context-carry';
 import { visibleNavItems } from '@/lib/nav-entitlements';
 import { navItems } from '@/lib/nav-items';
 
@@ -24,8 +29,16 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() ?? '';
   const { isAuthenticated, isLoading, refreshSession, user } = useAuth();
   const { apiFetch, isReady } = useApi();
+  // Keep the active patient across route remounts (also hydrates the shell bar on load).
+  usePatientContextCarry();
   // 01.10: null = unmanaged or not yet known, which shows every module.
   const [features, setFeatures] = useState<string[] | null>(null);
+
+  // packages/ui AppShell renders the <main> landmark without an id; name it for SkipLink.
+  useEffect(() => {
+    const main = document.querySelector<HTMLElement>('.sq-app-shell main');
+    if (main && !main.id) main.id = 'main-content';
+  }, []);
 
   useEffect(() => {
     if (!isReady) return;
@@ -80,26 +93,32 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   }));
 
   return (
-    <AppShell
-      navItems={navWithSpaNav}
-      activeNavId={activeNavId}
-      topbar={{
-        title: t('shell.workspace'),
-        leftSlot: <HospitalSelector />,
-        centerSlot: <UniversalSearch />,
-        rightSlot: (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <LiveBadge />
-            <NotificationBell />
-            <UserMenu />
-          </div>
-        ),
-      }}
-    >
-      <AlertToaster />
-      <PatientContextBar />
-      <RequireModule>{children}</RequireModule>
-      <CommandBar />
-    </AppShell>
+    <>
+      <SkipLink />
+      <AppShell
+        navItems={navWithSpaNav}
+        activeNavId={activeNavId}
+        topbar={{
+          title: t('shell.workspace'),
+          leftSlot: <HospitalSelector />,
+          centerSlot: <UniversalSearch />,
+          rightSlot: (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+              <LiveBadge />
+              <NotificationBell />
+              <ShellPreferences apiFetch={apiFetch} userId={user?.userId ?? null} />
+              <UserMenu />
+            </div>
+          ),
+        }}
+      >
+        <AlertToaster />
+        <PatientContextBar />
+        <GroupedNavPanel items={navWithSpaNav} activeHref={pathname} />
+        <RequireModule>{children}</RequireModule>
+        <CommandBar />
+        <ShellHotkeys />
+      </AppShell>
+    </>
   );
 }

@@ -22,6 +22,8 @@ import {
   t,
 } from '@squamed/ui';
 import { Can } from '@/components/can';
+import type { PickerOption } from '@/components/pickers/types';
+import { EntityPicker } from '@/components/ux/entity-picker';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 
 interface EventType {
@@ -99,6 +101,32 @@ const emptyPostingForm = { chargeEventId: '', invoiceRef: '' };
 const emptyReversalForm = { chargeEventId: '', reason: '' };
 const emptyRuleForm = { eventCode: '', payerCode: '', priceInr: '' };
 const emptyRecForm = { businessDate: '', totalChargesInr: '', totalBilledInr: '' };
+
+function PatientPickerField({
+  apiFetch,
+  label,
+  value,
+  onChange,
+}: {
+  apiFetch: <T>(p: string, o?: RequestInit) => Promise<T>;
+  label: string;
+  value: string;
+  onChange: (id: string) => void;
+}) {
+  const [selected, setSelected] = useState<PickerOption | null>(null);
+  return (
+    <EntityPicker
+      apiFetch={apiFetch}
+      kind="patients"
+      label={label}
+      value={selected && selected.id === value ? selected : null}
+      onChange={(option) => {
+        setSelected(option);
+        onChange(option?.id ?? '');
+      }}
+    />
+  );
+}
 
 function statusTone(status: string): 'success' | 'critical' | 'warning' | 'information' | 'neutral' {
   const upper = status.toUpperCase();
@@ -445,7 +473,12 @@ export function ChargeEngineWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o
                   <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Capture charge event</h2>
                   <div style={{ display: 'grid', gap: 10 }}>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
-                      <Input label="Charge patient ID" value={eventForm.patientId} onChange={(e) => setEventForm({ ...eventForm, patientId: e.target.value })} />
+                      <PatientPickerField
+                        apiFetch={apiFetch}
+                        label="Charge patient"
+                        value={eventForm.patientId}
+                        onChange={(patientId) => setEventForm((f) => ({ ...f, patientId }))}
+                      />
                       <Input label="Encounter ID" value={eventForm.encounterId} onChange={(e) => setEventForm({ ...eventForm, encounterId: e.target.value })} />
                       <Input label="Charge event code" value={eventForm.eventCode} onChange={(e) => setEventForm({ ...eventForm, eventCode: e.target.value })} />
                       <Input label="Source reference" value={eventForm.sourceRef} onChange={(e) => setEventForm({ ...eventForm, sourceRef: e.target.value })} />

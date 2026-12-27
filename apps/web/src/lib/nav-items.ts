@@ -135,6 +135,7 @@ export const navItems: SidebarItem[] = [
   { id: 'search-engine', label: 'Search Engine', href: '/search-engine' },
   { id: 'role-cockpits', label: 'Role Cockpits', href: '/role-cockpits' },
   { id: 'reliability-ops', label: 'Reliability & Observability', href: '/reliability-ops' },
+  { id: 'content-i18n', label: 'Translation Content', href: '/content-i18n' },
   { id: 'patients', label: 'Patients', href: '/patients' },
   { id: 'ward', label: 'Ward', href: '/ward' },
   { id: 'nursing', label: 'Nursing', href: '/nursing' },

@@ -17,6 +17,7 @@ import {
 } from '@squamed/ui';
 import { Can } from '@/components/can';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
+import { EntityField, PatientContextBanner, PatientField } from '../frontdesk/journey-ui';
 import {
   LabWorklistBoard,
   type LabFlowAccession,
@@ -231,6 +232,7 @@ export function LabWorklistWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?
       {notice ? <StatusIndicator tone="success" label={notice} /> : null}
 
       <Stack gap={16}>
+        <PatientContextBanner />
         {summary ? (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 10 }}>
             {cards.map((card) => (
@@ -267,10 +269,12 @@ export function LabWorklistWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?
                         value={roundForm.roundDate}
                         onChange={(e) => setRoundForm({ ...roundForm, roundDate: e.target.value })}
                       />
-                      <Input
-                        label="Collector ID"
+                      <EntityField
+                        apiFetch={apiFetch}
+                        kind="staff"
+                        label="Collector"
                         value={roundForm.collectorId}
-                        onChange={(e) => setRoundForm({ ...roundForm, collectorId: e.target.value })}
+                        onChange={(collectorId) => setRoundForm((f) => ({ ...f, collectorId }))}
                       />
                     </div>
                     <div>
@@ -296,7 +300,12 @@ export function LabWorklistWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?
                   <div style={{ display: 'grid', gap: 10 }}>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
                       <Input label="Round ID" value={taskForm.roundId} onChange={(e) => setTaskForm({ ...taskForm, roundId: e.target.value })} />
-                      <Input label="Task patient ID" value={taskForm.patientId} onChange={(e) => setTaskForm({ ...taskForm, patientId: e.target.value })} />
+                      <PatientField
+                        apiFetch={apiFetch}
+                        label="Task patient"
+                        value={taskForm.patientId}
+                        onChange={(patientId) => setTaskForm((f) => ({ ...f, patientId }))}
+                      />
                       <Input label="Order ref" value={taskForm.orderRef} onChange={(e) => setTaskForm({ ...taskForm, orderRef: e.target.value })} />
                       <Input label="Task sample type" value={taskForm.sampleType} onChange={(e) => setTaskForm({ ...taskForm, sampleType: e.target.value })} />
                       <Input label="Task barcode" value={taskForm.barcode} onChange={(e) => setTaskForm({ ...taskForm, barcode: e.target.value })} />
@@ -327,7 +336,12 @@ export function LabWorklistWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?
                   <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>{t('Accession sample')}</h2>
                   <div style={{ display: 'grid', gap: 10 }}>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
-                      <Input label="Accession patient ID" value={accessionForm.patientId} onChange={(e) => setAccessionForm({ ...accessionForm, patientId: e.target.value })} />
+                      <PatientField
+                        apiFetch={apiFetch}
+                        label="Accession patient"
+                        value={accessionForm.patientId}
+                        onChange={(patientId) => setAccessionForm((f) => ({ ...f, patientId }))}
+                      />
                       <Input label="Accession barcode" value={accessionForm.barcode} onChange={(e) => setAccessionForm({ ...accessionForm, barcode: e.target.value })} />
                       <Input label="Accession sample type" value={accessionForm.sampleType} onChange={(e) => setAccessionForm({ ...accessionForm, sampleType: e.target.value })} />
                     </div>
@@ -354,7 +368,12 @@ export function LabWorklistWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?
                   <div style={{ display: 'grid', gap: 10 }}>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
                       <Input label="Result accession ID" value={resultForm.accessionId} onChange={(e) => setResultForm({ ...resultForm, accessionId: e.target.value })} />
-                      <Input label="Result patient ID" value={resultForm.patientId} onChange={(e) => setResultForm({ ...resultForm, patientId: e.target.value })} />
+                      <PatientField
+                        apiFetch={apiFetch}
+                        label="Result patient"
+                        value={resultForm.patientId}
+                        onChange={(patientId) => setResultForm((f) => ({ ...f, patientId }))}
+                      />
                       <Input label="Test name" value={resultForm.testName} onChange={(e) => setResultForm({ ...resultForm, testName: e.target.value })} />
                       <Input label="Result value" value={resultForm.resultValue} onChange={(e) => setResultForm({ ...resultForm, resultValue: e.target.value })} />
                       <Input label="Result unit" value={resultForm.unit} onChange={(e) => setResultForm({ ...resultForm, unit: e.target.value })} />
@@ -393,7 +412,12 @@ export function LabWorklistWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?
                   <div style={{ display: 'grid', gap: 10 }}>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
                       <Input label="Callback result ID" value={callbackForm.resultId} onChange={(e) => setCallbackForm({ ...callbackForm, resultId: e.target.value })} />
-                      <Input label="Callback patient ID" value={callbackForm.patientId} onChange={(e) => setCallbackForm({ ...callbackForm, patientId: e.target.value })} />
+                      <PatientField
+                        apiFetch={apiFetch}
+                        label="Callback patient"
+                        value={callbackForm.patientId}
+                        onChange={(patientId) => setCallbackForm((f) => ({ ...f, patientId }))}
+                      />
                       <Input label="Called to" value={callbackForm.calledTo} onChange={(e) => setCallbackForm({ ...callbackForm, calledTo: e.target.value })} />
                     </div>
                     <div>
@@ -419,7 +443,12 @@ export function LabWorklistWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?
                   <div style={{ display: 'grid', gap: 10 }}>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
                       <Input label="Report accession ID" value={reportForm.accessionId} onChange={(e) => setReportForm({ ...reportForm, accessionId: e.target.value })} />
-                      <Input label="Report patient ID" value={reportForm.patientId} onChange={(e) => setReportForm({ ...reportForm, patientId: e.target.value })} />
+                      <PatientField
+                        apiFetch={apiFetch}
+                        label="Report patient"
+                        value={reportForm.patientId}
+                        onChange={(patientId) => setReportForm((f) => ({ ...f, patientId }))}
+                      />
                       <Input label="Report ref" value={reportForm.reportRef} onChange={(e) => setReportForm({ ...reportForm, reportRef: e.target.value })} />
                     </div>
                     <div>

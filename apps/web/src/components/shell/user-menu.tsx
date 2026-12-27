@@ -103,7 +103,7 @@ export function UserMenu() {
             <div style={{ padding: '10px 16px', display: 'flex', flexWrap: 'wrap', gap: 6 }}>
               {user.roles.map((role) => (
                 <Badge key={role} variant="information" size="sm" appearance="soft">
-                  {role}
+                  {role.replace(/_/g, ' ').toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase())}
                 </Badge>
               ))}
             </div>

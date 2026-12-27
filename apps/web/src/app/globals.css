@@ -9,7 +9,7 @@
   --color-border: #dde2df;
   --color-identity: #087f7a;
   --color-success: #2e7d32;
-  --color-warning: #f57c00;
+  --color-warning: #b45309;
   --color-critical: #c62828;
   --color-information: #1565c0;
 
@@ -60,6 +60,26 @@ body {
 a {
   color: inherit;
   text-decoration: none;
+}
+
+@media (max-width: 640px) {
+  .sq-app-shell button,
+  .sq-app-shell [role='button'],
+  .sq-app-shell a[href],
+  .portal-shell button,
+  .portal-shell [role='button'],
+  .portal-shell a[href] {
+    min-height: 36px;
+    min-width: 36px;
+  }
+  .sq-app-shell nav a[href],
+  .sq-app-shell header a[href],
+  .sq-app-shell aside a[href],
+  .portal-shell header a[href],
+  .portal-shell nav a[href] {
+    display: inline-flex;
+    align-items: center;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

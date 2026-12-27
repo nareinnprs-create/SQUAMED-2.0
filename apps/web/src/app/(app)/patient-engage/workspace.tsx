@@ -24,7 +24,38 @@ import {
   t,
 } from '@squamed/ui';
 import { Can } from '@/components/can';
+import { EntityPicker } from '@/components/ux/entity-picker';
+import type { PickerOption } from '@/components/pickers/types';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
+
+type ApiFetch = <T>(path: string, options?: RequestInit) => Promise<T>;
+
+function PatientPicker({
+  apiFetch,
+  value,
+  onChange,
+}: {
+  apiFetch: ApiFetch;
+  value: string;
+  onChange: (patientId: string) => void;
+}) {
+  const [selected, setSelected] = useState<PickerOption | null>(null);
+  useEffect(() => {
+    if (!value) setSelected(null);
+  }, [value]);
+  return (
+    <EntityPicker
+      apiFetch={apiFetch}
+      kind="patients"
+      label="Patient"
+      value={selected}
+      onChange={(option) => {
+        setSelected(option);
+        onChange(option?.id ?? '');
+      }}
+    />
+  );
+}
 
 const CHANNELS = ['WHATSAPP', 'SMS', 'IVR', 'EMAIL'];
 const CATEGORIES = ['APPOINTMENT', 'REMINDER', 'PAYMENT', 'REPORT', 'FEEDBACK', 'EDUCATION'];
@@ -174,7 +205,7 @@ function summaryCards(summary: Summary | null) {
   ];
 }
 
-export function PatientEngageWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: RequestInit) => Promise<T> }) {
+export function PatientEngageWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
   const [tab, setTab] = useState('templates');
   const [templates, setTemplates] = useState<Template[]>([]);
   const [preferences, setPreferences] = useState<Preference[]>([]);
@@ -559,7 +590,11 @@ export function PatientEngageWorkspace({ apiFetch }: { apiFetch: <T>(p: string, 
                 <ContentPanel>
                   <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Upsert preference</h2>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
-                    <Input label="Patient ID" value={prefForm.patientId} onChange={(e) => setPrefForm({ ...prefForm, patientId: e.target.value })} />
+                    <PatientPicker
+                      apiFetch={apiFetch}
+                      value={prefForm.patientId}
+                      onChange={(patientId) => setPrefForm({ ...prefForm, patientId })}
+                    />
                     <Input
                       label="Preferred language"
                       value={prefForm.preferredLanguage}
@@ -736,7 +771,11 @@ export function PatientEngageWorkspace({ apiFetch }: { apiFetch: <T>(p: string, 
                   <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Send message</h2>
                   <div style={{ display: 'grid', gap: 10 }}>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
-                      <Input label="Message patient ID" value={msgForm.patientId} onChange={(e) => setMsgForm({ ...msgForm, patientId: e.target.value })} />
+                      <PatientPicker
+                        apiFetch={apiFetch}
+                        value={msgForm.patientId}
+                        onChange={(patientId) => setMsgForm({ ...msgForm, patientId })}
+                      />
                       <Input
                         label="Message template key"
                         value={msgForm.templateKey}
@@ -900,7 +939,11 @@ export function PatientEngageWorkspace({ apiFetch }: { apiFetch: <T>(p: string, 
                   <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Record feedback</h2>
                   <div style={{ display: 'grid', gap: 10 }}>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
-                      <Input label="Feedback patient ID" value={fbForm.patientId} onChange={(e) => setFbForm({ ...fbForm, patientId: e.target.value })} />
+                      <PatientPicker
+                        apiFetch={apiFetch}
+                        value={fbForm.patientId}
+                        onChange={(patientId) => setFbForm({ ...fbForm, patientId })}
+                      />
                       <Input label="NPS score (0-10)" value={fbForm.npsScore} onChange={(e) => setFbForm({ ...fbForm, npsScore: e.target.value })} />
                       <Input label="Rating (1-5)" value={fbForm.rating} onChange={(e) => setFbForm({ ...fbForm, rating: e.target.value })} />
                       <Input label="Feedback category" value={fbForm.category} onChange={(e) => setFbForm({ ...fbForm, category: e.target.value })} />

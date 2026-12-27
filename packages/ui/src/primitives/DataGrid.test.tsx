@@ -38,6 +38,27 @@ describe('DataGrid density modes (02-DESIGN-SYSTEM §4)', () => {
   });
 });
 
+describe('DataGrid accessibility', () => {
+  it('scopes header cells and marks the sorted column with aria-sort', () => {
+    render(
+      <DataGrid
+        columns={columns}
+        rows={rows}
+        initialSort={{ key: 'bed', direction: 'desc' }}
+        caption="Bed board"
+        aria-label="Bed board table"
+      />,
+    );
+    expect(screen.getByRole('table', { name: 'Bed board table' })).toBeInTheDocument();
+    expect(screen.getByText('Bed board')).toBeInTheDocument();
+    const headers = screen.getAllByRole('columnheader');
+    expect(headers[0]).toHaveAttribute('scope', 'col');
+    expect(headers[0]).toHaveAttribute('aria-sort', 'descending');
+    expect(headers[1]).toHaveAttribute('scope', 'col');
+    expect(headers[1]).not.toHaveAttribute('aria-sort');
+  });
+});
+
 describe('DataGrid row-status strip', () => {
   it('paints a 3px inline-start bar in the row tone on the first cell', () => {
     const { container } = render(

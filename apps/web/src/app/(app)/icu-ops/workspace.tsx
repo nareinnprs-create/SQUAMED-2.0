@@ -23,6 +23,8 @@ import {
   t,
 } from '@squamed/ui';
 import { Can } from '@/components/can';
+import type { PickerOption } from '@/components/pickers/types';
+import { EntityPicker } from '@/components/ux/entity-picker';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 
 const VENT_STATUSES = ['READY', 'NOT_READY', 'IN_PROGRESS', 'EXTUBATED'];
@@ -163,6 +165,32 @@ const emptyDeviceForm = { patientId: '', deviceCode: '', deviceType: '', metricN
 
 function numOrNull(value: string): number | null {
   return value.trim() === '' ? null : Number(value);
+}
+
+function PatientPickerField({
+  apiFetch,
+  label,
+  value,
+  onChange,
+}: {
+  apiFetch: <T>(p: string, o?: RequestInit) => Promise<T>;
+  label: string;
+  value: string;
+  onChange: (id: string) => void;
+}) {
+  const [selected, setSelected] = useState<PickerOption | null>(null);
+  return (
+    <EntityPicker
+      apiFetch={apiFetch}
+      kind="patients"
+      label={label}
+      value={selected && selected.id === value ? selected : null}
+      onChange={(option) => {
+        setSelected(option);
+        onChange(option?.id ?? '');
+      }}
+    />
+  );
 }
 
 function statusTone(status: string): 'success' | 'critical' | 'warning' | 'information' | 'neutral' {
@@ -460,7 +488,12 @@ export function IcuOpsWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Req
                   <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Record HDU flowsheet</h2>
                   <div style={{ display: 'grid', gap: 10 }}>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
-                      <Input label="Flowsheet patient ID" value={flowForm.patientId} onChange={(e) => setFlowForm({ ...flowForm, patientId: e.target.value })} />
+                      <PatientPickerField
+                        apiFetch={apiFetch}
+                        label="Flowsheet patient"
+                        value={flowForm.patientId}
+                        onChange={(patientId) => setFlowForm((f) => ({ ...f, patientId }))}
+                      />
                       <Input label="Admission ID" value={flowForm.admissionId} onChange={(e) => setFlowForm({ ...flowForm, admissionId: e.target.value })} />
                       <Input label="Shift" value={flowForm.shift} onChange={(e) => setFlowForm({ ...flowForm, shift: e.target.value })} />
                       <Input label="GCS" value={flowForm.gcs} onChange={(e) => setFlowForm({ ...flowForm, gcs: e.target.value })} />
@@ -551,7 +584,12 @@ export function IcuOpsWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Req
                   <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>New ventilation assessment</h2>
                   <div style={{ display: 'grid', gap: 10 }}>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
-                      <Input label="Ventilation patient ID" value={ventForm.patientId} onChange={(e) => setVentForm({ ...ventForm, patientId: e.target.value })} />
+                      <PatientPickerField
+                        apiFetch={apiFetch}
+                        label="Ventilation patient"
+                        value={ventForm.patientId}
+                        onChange={(patientId) => setVentForm((f) => ({ ...f, patientId }))}
+                      />
                       <Input label="Ventilator mode" value={ventForm.mode} onChange={(e) => setVentForm({ ...ventForm, mode: e.target.value })} />
                       <Input label="FiO2 (%)" value={ventForm.fio2Pct} onChange={(e) => setVentForm({ ...ventForm, fio2Pct: e.target.value })} />
                       <Input label="PEEP (cmH2O)" value={ventForm.peepCmh2o} onChange={(e) => setVentForm({ ...ventForm, peepCmh2o: e.target.value })} />
@@ -659,7 +697,12 @@ export function IcuOpsWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Req
                   <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Start infusion pump</h2>
                   <div style={{ display: 'grid', gap: 10 }}>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
-                      <Input label="Infusion patient ID" value={infusionForm.patientId} onChange={(e) => setInfusionForm({ ...infusionForm, patientId: e.target.value })} />
+                      <PatientPickerField
+                        apiFetch={apiFetch}
+                        label="Infusion patient"
+                        value={infusionForm.patientId}
+                        onChange={(patientId) => setInfusionForm((f) => ({ ...f, patientId }))}
+                      />
                       <Input label="Drug name" value={infusionForm.drugName} onChange={(e) => setInfusionForm({ ...infusionForm, drugName: e.target.value })} />
                       <Input label="Rate (ml/hr)" value={infusionForm.rateMlHr} onChange={(e) => setInfusionForm({ ...infusionForm, rateMlHr: e.target.value })} />
                       <Input label="Dose" value={infusionForm.dose} onChange={(e) => setInfusionForm({ ...infusionForm, dose: e.target.value })} />
@@ -745,7 +788,12 @@ export function IcuOpsWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Req
                   <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Record NEWS-MEWS score</h2>
                   <div style={{ display: 'grid', gap: 10 }}>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
-                      <Input label="NEWS patient ID" value={newsForm.patientId} onChange={(e) => setNewsForm({ ...newsForm, patientId: e.target.value })} />
+                      <PatientPickerField
+                        apiFetch={apiFetch}
+                        label="NEWS patient"
+                        value={newsForm.patientId}
+                        onChange={(patientId) => setNewsForm((f) => ({ ...f, patientId }))}
+                      />
                       <Input label="NEWS score" value={newsForm.score} onChange={(e) => setNewsForm({ ...newsForm, score: e.target.value })} />
                       <Input label="Respiration" value={newsForm.respiration} onChange={(e) => setNewsForm({ ...newsForm, respiration: e.target.value })} />
                       <Input label="SpO2" value={newsForm.spo2} onChange={(e) => setNewsForm({ ...newsForm, spo2: e.target.value })} />
@@ -842,7 +890,12 @@ export function IcuOpsWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Req
                   <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Call code blue</h2>
                   <div style={{ display: 'grid', gap: 10 }}>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
-                      <Input label="Code blue patient ID" value={codeBlueForm.patientId} onChange={(e) => setCodeBlueForm({ ...codeBlueForm, patientId: e.target.value })} />
+                      <PatientPickerField
+                        apiFetch={apiFetch}
+                        label="Code blue patient"
+                        value={codeBlueForm.patientId}
+                        onChange={(patientId) => setCodeBlueForm((f) => ({ ...f, patientId }))}
+                      />
                       <Input label="Code blue location" value={codeBlueForm.location} onChange={(e) => setCodeBlueForm({ ...codeBlueForm, location: e.target.value })} />
                       <Input label="Code blue notes" value={codeBlueForm.notes} onChange={(e) => setCodeBlueForm({ ...codeBlueForm, notes: e.target.value })} />
                     </div>
@@ -933,7 +986,12 @@ export function IcuOpsWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Req
                   <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Request tele-ICU consult</h2>
                   <div style={{ display: 'grid', gap: 10 }}>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
-                      <Input label="Tele-ICU patient ID" value={teleIcuForm.patientId} onChange={(e) => setTeleIcuForm({ ...teleIcuForm, patientId: e.target.value })} />
+                      <PatientPickerField
+                        apiFetch={apiFetch}
+                        label="Tele-ICU patient"
+                        value={teleIcuForm.patientId}
+                        onChange={(patientId) => setTeleIcuForm((f) => ({ ...f, patientId }))}
+                      />
                       <Input
                         label="Requesting hospital"
                         value={teleIcuForm.requestingHospital}
@@ -1035,7 +1093,12 @@ export function IcuOpsWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Req
                   <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Record device telemetry</h2>
                   <div style={{ display: 'grid', gap: 10 }}>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
-                      <Input label="Device patient ID" value={deviceForm.patientId} onChange={(e) => setDeviceForm({ ...deviceForm, patientId: e.target.value })} />
+                      <PatientPickerField
+                        apiFetch={apiFetch}
+                        label="Device patient"
+                        value={deviceForm.patientId}
+                        onChange={(patientId) => setDeviceForm((f) => ({ ...f, patientId }))}
+                      />
                       <Input label="Device code" value={deviceForm.deviceCode} onChange={(e) => setDeviceForm({ ...deviceForm, deviceCode: e.target.value })} />
                       <Input label="Device type" value={deviceForm.deviceType} onChange={(e) => setDeviceForm({ ...deviceForm, deviceType: e.target.value })} />
                       <Input label="Metric name" value={deviceForm.metricName} onChange={(e) => setDeviceForm({ ...deviceForm, metricName: e.target.value })} />

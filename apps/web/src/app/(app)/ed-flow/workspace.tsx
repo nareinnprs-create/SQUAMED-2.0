@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import {
-  Badge,
   Button,
   ContentPanel,
   Input,
@@ -26,6 +25,7 @@ import {
 import { Can } from '@/components/can';
 import { EdBoard, type EdBoardEntryView } from '@/components/ux/ed-board';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
+import { EntityField, PatientContextBanner, PatientField, StatusBadge, type StatusVariant } from '../frontdesk/journey-ui';
 
 const TRIAGE_COLORS = ['RED', 'YELLOW', 'GREEN', 'BLACK'];
 const ORDER_TYPES = ['LAB', 'RADIOLOGY', 'DRUG', 'PROCEDURE'];
@@ -138,7 +138,7 @@ const emptyCrashCartForm = { cartCode: '', itemName: '', quantity: '0', status: 
 const emptyMlcForm = { entryId: '', mlcNo: '', policeStation: '', firNo: '' };
 const emptyEmsForm = { entryId: '', ambulanceCode: '', prearrivalNotes: '' };
 
-function statusTone(status: string): 'success' | 'critical' | 'warning' | 'information' | 'neutral' {
+function statusTone(status: string): StatusVariant {
   const upper = status.toUpperCase();
   if (['DISPOSITIONED', 'REVIEWED', 'COMPLETED', 'OK', 'CLOSED', 'ACCEPTED'].includes(upper)) return 'success';
   if (['CANCELLED', 'EXPIRED', 'BLACK'].includes(upper)) return 'critical';
@@ -387,6 +387,7 @@ export function EdFlowWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Req
       {notice ? <StatusIndicator tone="success" label={notice} /> : null}
 
       <Stack gap={16}>
+        <PatientContextBanner />
         {summary ? (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 10 }}>
             {cards.map((card) => (
@@ -415,6 +416,7 @@ export function EdFlowWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Req
                 <EdBoard
                   entries={board}
                   busyId={busy}
+                  apiFetch={apiFetch}
                   onAssign={(entry, doctorId, nurseId) => void assignEntry(entry as BoardEntry, doctorId, nurseId)}
                   onDisposition={(entry, disposition) => void quickDisposition(entry as BoardEntry, disposition)}
                 />
@@ -430,10 +432,14 @@ export function EdFlowWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Req
                         value={boardForm.patientName}
                         onChange={(e) => setBoardForm({ ...boardForm, patientName: e.target.value })}
                       />
-                      <Input
-                        label="Board patient ID"
+                      <PatientField
+                        apiFetch={apiFetch}
+                        label="Board patient"
                         value={boardForm.patientId}
-                        onChange={(e) => setBoardForm({ ...boardForm, patientId: e.target.value })}
+                        onChange={(patientId) => setBoardForm((f) => ({ ...f, patientId }))}
+                        onSelect={(option) => {
+                          if (option) setBoardForm((f) => ({ ...f, patientName: f.patientName || option.label }));
+                        }}
                       />
                       <Select
                         label="Triage color"
@@ -451,15 +457,19 @@ export function EdFlowWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Req
                         value={boardForm.cubicleOrBed}
                         onChange={(e) => setBoardForm({ ...boardForm, cubicleOrBed: e.target.value })}
                       />
-                      <Input
-                        label="Doctor ID"
+                      <EntityField
+                        apiFetch={apiFetch}
+                        kind="doctors"
+                        label="Board doctor"
                         value={boardForm.doctorId}
-                        onChange={(e) => setBoardForm({ ...boardForm, doctorId: e.target.value })}
+                        onChange={(doctorId) => setBoardForm((f) => ({ ...f, doctorId }))}
                       />
-                      <Input
-                        label="Nurse ID"
+                      <EntityField
+                        apiFetch={apiFetch}
+                        kind="staff"
+                        label="Board nurse"
                         value={boardForm.nurseId}
-                        onChange={(e) => setBoardForm({ ...boardForm, nurseId: e.target.value })}
+                        onChange={(nurseId) => setBoardForm((f) => ({ ...f, nurseId }))}
                       />
                     </div>
                     <div>
@@ -494,7 +504,7 @@ export function EdFlowWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Req
                   <TableBody>
                     {assessments.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={7}>No assessments recorded.</TableCell>
+                        <TableCell colSpan={7}>No assessments recorded yet — record the first assessment below.</TableCell>
                       </TableRow>
                     ) : null}
                     {assessments.map((row) => (
@@ -504,7 +514,7 @@ export function EdFlowWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Req
                         <TableCell>{row.chiefComplaint ?? '-'}</TableCell>
                         <TableCell>{row.esiLevel ?? '-'}</TableCell>
                         <TableCell>
-                          <Badge variant={statusTone(row.status)}>{row.status}</Badge>
+                          <StatusBadge status={row.status} variant={statusTone(row.status)} />
                         </TableCell>
                         <TableCell>{row.assessedAt ?? '-'}</TableCell>
                         <TableCell>
@@ -536,20 +546,23 @@ export function EdFlowWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Req
                         value={assessmentForm.entryId}
                         onChange={(e) => setAssessmentForm({ ...assessmentForm, entryId: e.target.value })}
                       />
-                      <Input
-                        label="Assessment patient ID"
+                      <PatientField
+                        apiFetch={apiFetch}
+                        label="Assessment patient"
                         value={assessmentForm.patientId}
-                        onChange={(e) => setAssessmentForm({ ...assessmentForm, patientId: e.target.value })}
+                        onChange={(patientId) => setAssessmentForm((f) => ({ ...f, patientId }))}
                       />
                       <Input
                         label="ESI level"
                         value={assessmentForm.esiLevel}
                         onChange={(e) => setAssessmentForm({ ...assessmentForm, esiLevel: e.target.value })}
                       />
-                      <Input
-                        label="Assessed by ID"
+                      <EntityField
+                        apiFetch={apiFetch}
+                        kind="staff"
+                        label="Assessed by"
                         value={assessmentForm.assessedBy}
-                        onChange={(e) => setAssessmentForm({ ...assessmentForm, assessedBy: e.target.value })}
+                        onChange={(assessedBy) => setAssessmentForm((f) => ({ ...f, assessedBy }))}
                       />
                     </div>
                     <Input
@@ -563,7 +576,7 @@ export function EdFlowWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Req
                       onChange={(e) => setAssessmentForm({ ...assessmentForm, vitalsJson: e.target.value })}
                     />
                     <div>
-                      <Button disabled={busy === 'assessment'} onClick={() => void createAssessment()}>
+                      <Button disabled={busy === 'assessment' || !assessmentForm.patientId.trim()} onClick={() => void createAssessment()}>
                         Record assessment
                       </Button>
                     </div>
@@ -590,7 +603,7 @@ export function EdFlowWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Req
                   <TableBody>
                     {orders.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={6}>No orders placed.</TableCell>
+                        <TableCell colSpan={6}>No orders placed yet — place the first order below.</TableCell>
                       </TableRow>
                     ) : null}
                     {orders.map((row) => (
@@ -599,7 +612,7 @@ export function EdFlowWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Req
                         <TableCell>{row.orderType}</TableCell>
                         <TableCell>{row.itemName}</TableCell>
                         <TableCell>
-                          <Badge variant={statusTone(row.status)}>{row.status}</Badge>
+                          <StatusBadge status={row.status} variant={statusTone(row.status)} />
                         </TableCell>
                         <TableCell>{row.orderedAt ?? '-'}</TableCell>
                         <TableCell>
@@ -690,7 +703,7 @@ export function EdFlowWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Req
                   <TableBody>
                     {dispositions.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={7}>No dispositions planned.</TableCell>
+                        <TableCell colSpan={7}>No dispositions planned yet — plan the first disposition below.</TableCell>
                       </TableRow>
                     ) : null}
                     {dispositions.map((row) => (
@@ -700,7 +713,7 @@ export function EdFlowWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Req
                         <TableCell>{row.disposition}</TableCell>
                         <TableCell>{row.destination ?? '-'}</TableCell>
                         <TableCell>
-                          <Badge variant={statusTone(row.status)}>{row.status}</Badge>
+                          <StatusBadge status={row.status} variant={statusTone(row.status)} />
                         </TableCell>
                         <TableCell>{row.decidedAt ?? '-'}</TableCell>
                         <TableCell>
@@ -742,10 +755,11 @@ export function EdFlowWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Req
                         value={dispositionForm.entryId}
                         onChange={(e) => setDispositionForm({ ...dispositionForm, entryId: e.target.value })}
                       />
-                      <Input
-                        label="Disposition patient ID"
+                      <PatientField
+                        apiFetch={apiFetch}
+                        label="Disposition patient"
                         value={dispositionForm.patientId}
-                        onChange={(e) => setDispositionForm({ ...dispositionForm, patientId: e.target.value })}
+                        onChange={(patientId) => setDispositionForm((f) => ({ ...f, patientId }))}
                       />
                       <Select
                         label="Disposition"
@@ -763,14 +777,16 @@ export function EdFlowWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Req
                         value={dispositionForm.destination}
                         onChange={(e) => setDispositionForm({ ...dispositionForm, destination: e.target.value })}
                       />
-                      <Input
-                        label="Decided by ID"
+                      <EntityField
+                        apiFetch={apiFetch}
+                        kind="doctors"
+                        label="Decided by"
                         value={dispositionForm.decidedBy}
-                        onChange={(e) => setDispositionForm({ ...dispositionForm, decidedBy: e.target.value })}
+                        onChange={(decidedBy) => setDispositionForm((f) => ({ ...f, decidedBy }))}
                       />
                     </div>
                     <div>
-                      <Button disabled={busy === 'disposition'} onClick={() => void createDisposition()}>
+                      <Button disabled={busy === 'disposition' || !dispositionForm.patientId.trim()} onClick={() => void createDisposition()}>
                         Plan disposition
                       </Button>
                     </div>
@@ -797,7 +813,7 @@ export function EdFlowWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Req
                   <TableBody>
                     {crashCart.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={6}>No crash cart items recorded.</TableCell>
+                        <TableCell colSpan={6}>No crash cart items yet — add the first item below.</TableCell>
                       </TableRow>
                     ) : null}
                     {crashCart.map((row) => (
@@ -806,7 +822,7 @@ export function EdFlowWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Req
                         <TableCell>{row.itemName}</TableCell>
                         <TableCell>{row.quantity}</TableCell>
                         <TableCell>
-                          <Badge variant={statusTone(row.status)}>{row.status}</Badge>
+                          <StatusBadge status={row.status} variant={statusTone(row.status)} />
                         </TableCell>
                         <TableCell>{row.checkedAt ?? '-'}</TableCell>
                         <TableCell>
@@ -914,7 +930,7 @@ export function EdFlowWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Req
                   <TableBody>
                     {mlc.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={7}>No MLCs registered.</TableCell>
+                        <TableCell colSpan={7}>No MLCs registered yet — register the first MLC below.</TableCell>
                       </TableRow>
                     ) : null}
                     {mlc.map((row) => (
@@ -924,7 +940,7 @@ export function EdFlowWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Req
                         <TableCell>{row.policeStation ?? '-'}</TableCell>
                         <TableCell>{row.firNo ?? '-'}</TableCell>
                         <TableCell>
-                          <Badge variant={statusTone(row.status)}>{row.status}</Badge>
+                          <StatusBadge status={row.status} variant={statusTone(row.status)} />
                         </TableCell>
                         <TableCell>{row.reportedAt ?? '-'}</TableCell>
                         <TableCell>
@@ -1011,7 +1027,7 @@ export function EdFlowWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Req
                   <TableBody>
                     {emsHandovers.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={6}>No EMS handovers recorded.</TableCell>
+                        <TableCell colSpan={6}>No EMS handovers yet — record the first handover below.</TableCell>
                       </TableRow>
                     ) : null}
                     {emsHandovers.map((row) => (
@@ -1020,7 +1036,7 @@ export function EdFlowWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Req
                         <TableCell>{row.ambulanceCode ?? '-'}</TableCell>
                         <TableCell>{row.prearrivalNotes ?? '-'}</TableCell>
                         <TableCell>
-                          <Badge variant={statusTone(row.status)}>{row.status}</Badge>
+                          <StatusBadge status={row.status} variant={statusTone(row.status)} />
                         </TableCell>
                         <TableCell>{row.handoverAt ?? '-'}</TableCell>
                         <TableCell>

@@ -1,6 +1,14 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { EdFlowWorkspace } from './workspace';
 import { chooseOption, clickButton, fixtureApi, flush, mount, textIncludes, typeInto } from '@/test-support/react-dom-test';
+import { useShellStore } from '@/lib/shell-store';
+import { selectPickerOption } from '../frontdesk/picker-test-helper';
+
+beforeEach(() => {
+  window.localStorage.clear();
+  window.sessionStorage.clear();
+  useShellStore.setState({ locale: 'en', hospitalId: null, activePatient: null, activeVisit: null });
+});
 
 const boardEntry = {
   id: 'b1',
@@ -17,6 +25,23 @@ const boardEntry = {
 
 function fixtures(path: string, options?: RequestInit): unknown {
   const method = (options?.method ?? 'GET').toUpperCase();
+  if (path.startsWith('/patients')) {
+    return [
+      {
+        id: '11111111-1111-1111-1111-111111111111',
+        mrn: 'MRN-1001',
+        firstName: 'Asha',
+        lastName: 'Rao',
+        phone: '9876543210',
+      },
+    ];
+  }
+  if (path.startsWith('/worklists/pickers/doctors')) {
+    return [{ id: '22222222-2222-2222-2222-222222222222', firstName: 'Meera', lastName: 'Rao' }];
+  }
+  if (path.startsWith('/identity/directory')) {
+    return [{ id: '33333333-3333-3333-3333-333333333333', firstName: 'Nisha', lastName: 'Sharma' }];
+  }
   if (path === '/ed-flow/board' && method === 'GET') return [boardEntry];
   if (path === '/ed-flow/board' && method === 'POST') return { id: 'b2' };
   if (path === '/ed-flow/assessments' && method === 'GET') {
@@ -135,6 +160,32 @@ describe('EdFlowWorkspace', () => {
     );
     expect(statusCall).toBeTruthy();
     expect(JSON.parse(String(statusCall?.options?.body))).toMatchObject({ status: 'DISPOSITIONED' });
+    mounted.unmount();
+  });
+
+  it('adds a board patient selected from pickers with doctor and nurse ids', async () => {
+    const fixture = fixtureApi(fixtures);
+    const mounted = mount(<EdFlowWorkspace apiFetch={fixture.apiFetch} />);
+    await flush();
+    await flush();
+
+    await selectPickerOption(mounted.container, 'Board patient', 'Asha', 'Asha Rao');
+    expect(textIncludes(mounted.container, 'Asha Rao')).toBe(true);
+    await selectPickerOption(mounted.container, 'Board doctor', 'Meera', 'Meera Rao');
+    await selectPickerOption(mounted.container, 'Board nurse', 'Nisha', 'Nisha Sharma');
+    await typeInto(mounted.container, 'Cubicle or bed', 'Bed 7');
+    await clickButton(mounted.container, 'Add to board');
+    await flush();
+
+    const call = fixture.calls.find((c) => c.path === '/ed-flow/board' && c.options?.method === 'POST');
+    expect(call).toBeTruthy();
+    expect(JSON.parse(String(call?.options?.body))).toMatchObject({
+      patientId: '11111111-1111-1111-1111-111111111111',
+      patientName: 'Asha Rao',
+      doctorId: '22222222-2222-2222-2222-222222222222',
+      nurseId: '33333333-3333-3333-3333-333333333333',
+      cubicleOrBed: 'Bed 7',
+    });
     mounted.unmount();
   });
 });

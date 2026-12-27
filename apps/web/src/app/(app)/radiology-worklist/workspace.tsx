@@ -26,6 +26,7 @@ import {
 import { Can } from '@/components/can';
 import { RadiologyWorklistBoard, type RadiologyWorklistBoardEntry } from '@/components/ux/radiology-worklist-board';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
+import { EntityField, PatientContextBanner, PatientField, StatusBadge, type StatusVariant } from '../frontdesk/journey-ui';
 
 const MODALITIES = ['XRAY', 'CT', 'MRI', 'USG', 'MAMMO', 'PET'];
 const PRIORITIES = ['ROUTINE', 'URGENT', 'STAT'];
@@ -118,7 +119,7 @@ const emptyReportForm = { worklistId: '', findings: '', impression: '' };
 const emptyDicomForm = { worklistId: '', studyUid: '', viewerUrl: '' };
 const emptyTeleradForm = { worklistId: '', remoteRadiologist: '' };
 
-function statusTone(status: string): 'success' | 'critical' | 'warning' | 'information' | 'neutral' {
+function statusTone(status: string): StatusVariant {
   const upper = status.toUpperCase();
   if (['ACQUIRED', 'COMPLETED', 'REPORTED', 'SIGNED', 'LINKED'].includes(upper)) return 'success';
   if (['CANCELLED', 'FAILED', 'UNLINKED'].includes(upper)) return 'critical';
@@ -307,6 +308,7 @@ export function RadiologyWorklistWorkspace({ apiFetch }: { apiFetch: <T>(p: stri
       {notice ? <StatusIndicator tone="success" label={notice} /> : null}
 
       <Stack gap={16}>
+        <PatientContextBanner />
         {summary ? (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 10 }}>
             {cards.map((card) => (
@@ -350,7 +352,7 @@ export function RadiologyWorklistWorkspace({ apiFetch }: { apiFetch: <T>(p: stri
                   <TableBody>
                     {worklist.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={8}>No worklist entries.</TableCell>
+                        <TableCell colSpan={8}>No worklist entries yet — schedule the first study below.</TableCell>
                       </TableRow>
                     ) : null}
                     {worklist.map((row) => (
@@ -363,7 +365,7 @@ export function RadiologyWorklistWorkspace({ apiFetch }: { apiFetch: <T>(p: stri
                         </TableCell>
                         <TableCell>{row.accessionNo}</TableCell>
                         <TableCell>
-                          <Badge variant={statusTone(row.status)}>{row.status}</Badge>
+                          <StatusBadge status={row.status} variant={statusTone(row.status)} />
                         </TableCell>
                         <TableCell>{row.scheduledAt ?? '-'}</TableCell>
                         <TableCell>
@@ -420,7 +422,12 @@ export function RadiologyWorklistWorkspace({ apiFetch }: { apiFetch: <T>(p: stri
                   <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Schedule worklist entry</h2>
                   <div style={{ display: 'grid', gap: 10 }}>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
-                      <Input label="Worklist patient ID" value={worklistForm.patientId} onChange={(e) => setWorklistForm({ ...worklistForm, patientId: e.target.value })} />
+                      <PatientField
+                        apiFetch={apiFetch}
+                        label="Worklist patient"
+                        value={worklistForm.patientId}
+                        onChange={(patientId) => setWorklistForm((f) => ({ ...f, patientId }))}
+                      />
                       <Select label="Modality" value={worklistForm.modality} onChange={(e) => setWorklistForm({ ...worklistForm, modality: e.target.value })}>
                         {MODALITIES.map((m) => (
                           <option key={m} value={m}>
@@ -476,7 +483,7 @@ export function RadiologyWorklistWorkspace({ apiFetch }: { apiFetch: <T>(p: stri
                   <TableBody>
                     {acquisitions.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={7}>No acquisitions recorded.</TableCell>
+                        <TableCell colSpan={7}>No acquisitions recorded yet — queue the first acquisition below.</TableCell>
                       </TableRow>
                     ) : null}
                     {acquisitions.map((row) => (
@@ -486,7 +493,7 @@ export function RadiologyWorklistWorkspace({ apiFetch }: { apiFetch: <T>(p: stri
                         <TableCell>{row.studyUid ?? '-'}</TableCell>
                         <TableCell>{row.imageCount}</TableCell>
                         <TableCell>
-                          <Badge variant={statusTone(row.status)}>{row.status}</Badge>
+                          <StatusBadge status={row.status} variant={statusTone(row.status)} />
                         </TableCell>
                         <TableCell>{row.acquiredAt ?? '-'}</TableCell>
                         <TableCell>
@@ -529,7 +536,7 @@ export function RadiologyWorklistWorkspace({ apiFetch }: { apiFetch: <T>(p: stri
                     <Input label="Image count" value={acquisitionForm.imageCount} onChange={(e) => setAcquisitionForm({ ...acquisitionForm, imageCount: e.target.value })} />
                   </div>
                   <div style={{ marginTop: 10 }}>
-                    <Button disabled={busy === 'acquisition'} onClick={() => void createAcquisition()}>
+                    <Button disabled={busy === 'acquisition' || !acquisitionForm.worklistId.trim()} onClick={() => void createAcquisition()}>
                       Queue acquisition
                     </Button>
                   </div>
@@ -555,7 +562,7 @@ export function RadiologyWorklistWorkspace({ apiFetch }: { apiFetch: <T>(p: stri
                   <TableBody>
                     {sessions.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={6}>No reading sessions.</TableCell>
+                        <TableCell colSpan={6}>No reading sessions yet — start the first session below.</TableCell>
                       </TableRow>
                     ) : null}
                     {sessions.map((row) => (
@@ -565,7 +572,7 @@ export function RadiologyWorklistWorkspace({ apiFetch }: { apiFetch: <T>(p: stri
                         <TableCell>{row.startedAt ?? '-'}</TableCell>
                         <TableCell>{row.completedAt ?? '-'}</TableCell>
                         <TableCell>
-                          <Badge variant={statusTone(row.status)}>{row.status}</Badge>
+                          <StatusBadge status={row.status} variant={statusTone(row.status)} />
                         </TableCell>
                         <TableCell>
                           <Can anyOf="radflow:write:rad">
@@ -591,10 +598,16 @@ export function RadiologyWorklistWorkspace({ apiFetch }: { apiFetch: <T>(p: stri
                   <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Start reading session</h2>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
                     <Input label="Reading worklist ID" value={sessionForm.worklistId} onChange={(e) => setSessionForm({ ...sessionForm, worklistId: e.target.value })} />
-                    <Input label="Radiologist ID" value={sessionForm.radiologistId} onChange={(e) => setSessionForm({ ...sessionForm, radiologistId: e.target.value })} />
+                    <EntityField
+                      apiFetch={apiFetch}
+                      kind="doctors"
+                      label="Radiologist"
+                      value={sessionForm.radiologistId}
+                      onChange={(radiologistId) => setSessionForm((f) => ({ ...f, radiologistId }))}
+                    />
                   </div>
                   <div style={{ marginTop: 10 }}>
-                    <Button disabled={busy === 'session'} onClick={() => void createSession()}>
+                    <Button disabled={busy === 'session' || !sessionForm.worklistId.trim()} onClick={() => void createSession()}>
                       Start reading session
                     </Button>
                   </div>
@@ -607,7 +620,13 @@ export function RadiologyWorklistWorkspace({ apiFetch }: { apiFetch: <T>(p: stri
             <Stack gap={16}>
               <ContentPanel>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10, marginBottom: 10 }}>
-                  <Input label="Signing radiologist ID" value={signerId} onChange={(e) => setSignerId(e.target.value)} />
+                  <EntityField
+                    apiFetch={apiFetch}
+                    kind="doctors"
+                    label="Signing radiologist"
+                    value={signerId}
+                    onChange={setSignerId}
+                  />
                 </div>
                 <Table>
                   <TableHeader>
@@ -624,7 +643,7 @@ export function RadiologyWorklistWorkspace({ apiFetch }: { apiFetch: <T>(p: stri
                   <TableBody>
                     {reports.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={7}>No report drafts.</TableCell>
+                        <TableCell colSpan={7}>No report drafts yet — save the first draft below.</TableCell>
                       </TableRow>
                     ) : null}
                     {reports.map((row) => (
@@ -634,7 +653,7 @@ export function RadiologyWorklistWorkspace({ apiFetch }: { apiFetch: <T>(p: stri
                         <TableCell>{row.findings ?? '-'}</TableCell>
                         <TableCell>{row.impression ?? '-'}</TableCell>
                         <TableCell>
-                          <Badge variant={statusTone(row.status)}>{row.status}</Badge>
+                          <StatusBadge status={row.status} variant={statusTone(row.status)} />
                         </TableCell>
                         <TableCell>{row.signedAt ?? '-'}</TableCell>
                         <TableCell>
@@ -692,7 +711,7 @@ export function RadiologyWorklistWorkspace({ apiFetch }: { apiFetch: <T>(p: stri
                       onChange={(e) => setReportForm({ ...reportForm, impression: e.target.value })}
                     />
                     <div>
-                      <Button disabled={busy === 'report'} onClick={() => void createReport()}>
+                      <Button disabled={busy === 'report' || !reportForm.worklistId.trim()} onClick={() => void createReport()}>
                         Save report draft
                       </Button>
                     </div>
@@ -718,7 +737,7 @@ export function RadiologyWorklistWorkspace({ apiFetch }: { apiFetch: <T>(p: stri
                   <TableBody>
                     {dicomLinks.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={5}>No DICOM links.</TableCell>
+                        <TableCell colSpan={5}>No DICOM links yet — link the first study below.</TableCell>
                       </TableRow>
                     ) : null}
                     {dicomLinks.map((row) => (
@@ -727,7 +746,7 @@ export function RadiologyWorklistWorkspace({ apiFetch }: { apiFetch: <T>(p: stri
                         <TableCell>{row.studyUid}</TableCell>
                         <TableCell>{row.viewerUrl ?? '-'}</TableCell>
                         <TableCell>
-                          <Badge variant={statusTone(row.status)}>{row.status}</Badge>
+                          <StatusBadge status={row.status} variant={statusTone(row.status)} />
                         </TableCell>
                         <TableCell>
                           <Can anyOf="radflow:write:rad">
@@ -792,7 +811,7 @@ export function RadiologyWorklistWorkspace({ apiFetch }: { apiFetch: <T>(p: stri
                   <TableBody>
                     {telerad.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={6}>No teleradiology handoffs.</TableCell>
+                        <TableCell colSpan={6}>No teleradiology handoffs yet — send the first handoff below.</TableCell>
                       </TableRow>
                     ) : null}
                     {telerad.map((row) => (
@@ -800,7 +819,7 @@ export function RadiologyWorklistWorkspace({ apiFetch }: { apiFetch: <T>(p: stri
                         <TableCell>{row.worklistId ? row.worklistId.slice(0, 8) : '-'}</TableCell>
                         <TableCell>{row.remoteRadiologist ?? '-'}</TableCell>
                         <TableCell>
-                          <Badge variant={statusTone(row.status)}>{row.status}</Badge>
+                          <StatusBadge status={row.status} variant={statusTone(row.status)} />
                         </TableCell>
                         <TableCell>{row.sentAt ?? '-'}</TableCell>
                         <TableCell>{row.reportedAt ?? '-'}</TableCell>
@@ -845,7 +864,7 @@ export function RadiologyWorklistWorkspace({ apiFetch }: { apiFetch: <T>(p: stri
                     <Input label="Remote radiologist" value={teleradForm.remoteRadiologist} onChange={(e) => setTeleradForm({ ...teleradForm, remoteRadiologist: e.target.value })} />
                   </div>
                   <div style={{ marginTop: 10 }}>
-                    <Button disabled={busy === 'telerad'} onClick={() => void createTelerad()}>
+                    <Button disabled={busy === 'telerad' || !teleradForm.worklistId.trim()} onClick={() => void createTelerad()}>
                       Send telerad handoff
                     </Button>
                   </div>

@@ -149,6 +149,7 @@ const NAV_PERMISSION: Record<string, string | string[]> = {
   'search-engine': 'searchengine:read:search',
   'role-cockpits': 'rolecockpit:read:cockpit',
   'reliability-ops': 'reliabilityops:read:reliability',
+  'content-i18n': 'contenti18n:read:content',
   // A wallboard is a read of the floor: any clinical or bed-management seat may open it.
   wallboard: ['emergency:read:emergency', 'ipd:read:admission', 'surgery:read:surgery'],
   patients: 'patient:read:patient',

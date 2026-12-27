@@ -45,6 +45,8 @@ export function StatusIndicator({
 
   return (
     <span
+      role="status"
+      aria-live="polite"
       className={cn(className)}
       style={{
         display: 'inline-flex',

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { IndiaEmergencyProtocolsPanel } from './IndiaEmergencyProtocolsPanel';
 import { chooseOption, clickButton, fixtureApi, flush, mount, textIncludes, typeInto } from '@/test-support/react-dom-test';
+import { selectPickerOption } from '../frontdesk/picker-test-helper';
 
 const template = {
   code: 'SNAKE_BITE',
@@ -33,6 +34,7 @@ const application = {
 };
 
 function fixtures(path: string) {
+  if (path.startsWith('/patients?')) return [{ id: 'p1', mrn: 'M-1', firstName: 'Asha', lastName: 'Rao' }];
   if (path === '/emergency/india/protocols') return [template];
   if (path === '/emergency/india/applications') return [application];
   return {};
@@ -66,7 +68,7 @@ describe('IndiaEmergencyProtocolsPanel', () => {
 
     await chooseOption(mounted.container, 'Protocol', 'SNAKE_BITE');
     await typeInto(mounted.container, 'Registration ID', 'r1');
-    await typeInto(mounted.container, 'Patient ID', 'p1');
+    await selectPickerOption(mounted.container, 'Patient', 'Asha', 'Asha Rao');
     await typeInto(mounted.container, 'Application notes', 'Bitten on right foot');
     await clickButton(mounted.container, 'Apply protocol');
     await flush();

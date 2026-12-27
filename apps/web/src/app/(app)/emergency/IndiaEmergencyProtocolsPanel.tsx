@@ -17,9 +17,38 @@ import {
   TableRow,
 } from '@squamed/ui';
 import { Can } from '@/components/can';
+import { EntityPicker } from '@/components/ux/entity-picker';
+import type { PickerOption } from '@/components/pickers/types';
 import { humanizeLabel } from '@/lib/labels';
 
 type ApiFetch = <T>(path: string, options?: RequestInit) => Promise<T>;
+
+function PatientPicker({
+  apiFetch,
+  value,
+  onChange,
+}: {
+  apiFetch: ApiFetch;
+  value: string;
+  onChange: (patientId: string) => void;
+}) {
+  const [selected, setSelected] = useState<PickerOption | null>(null);
+  useEffect(() => {
+    if (!value) setSelected(null);
+  }, [value]);
+  return (
+    <EntityPicker
+      apiFetch={apiFetch}
+      kind="patients"
+      label="Patient"
+      value={selected}
+      onChange={(option) => {
+        setSelected(option);
+        onChange(option?.id ?? '');
+      }}
+    />
+  );
+}
 
 export interface ProtocolStep {
   step: number;
@@ -169,12 +198,7 @@ export function IndiaEmergencyProtocolsPanel({ apiFetch }: { apiFetch: ApiFetch 
               onChange={(e) => setRegistrationId(e.target.value)}
               placeholder="ED registration UUID (optional)"
             />
-            <Input
-              label="Patient ID"
-              value={patientId}
-              onChange={(e) => setPatientId(e.target.value)}
-              placeholder="Patient UUID (optional)"
-            />
+            <PatientPicker apiFetch={apiFetch} value={patientId} onChange={setPatientId} />
             <Input
               label="Application notes"
               value={notes}

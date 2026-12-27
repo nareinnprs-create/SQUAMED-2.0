@@ -303,6 +303,7 @@ class WorkspaceCockpitService(
         ModuleDef("search-engine", "Search Engine", "/search-engine", listOf("searchengine:read:search")),
         ModuleDef("role-cockpits", "Role Cockpits", "/role-cockpits", listOf("rolecockpit:read:cockpit")),
         ModuleDef("reliability-ops", "Reliability & Observability", "/reliability-ops", listOf("reliabilityops:read:reliability")),
+        ModuleDef("content-i18n", "Translation Content", "/content-i18n", listOf("contenti18n:read:content")),
         ModuleDef("patients", "Patients", "/patients", listOf("patient:read:patient")),
         ModuleDef("ward", "Ward", "/ward", listOf("ipd:read:admission", "ipd:write:admission")),
         ModuleDef("nursing", "Nursing", "/nursing", listOf("nursing:read:nursing")),

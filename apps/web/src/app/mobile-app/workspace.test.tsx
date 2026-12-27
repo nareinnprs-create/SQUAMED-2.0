@@ -128,6 +128,41 @@ describe('MobileAppWorkspace', () => {
     second.unmount();
   });
 
+  it('renders the offline banner and install button, and uses a captured install prompt', async () => {
+    const fixture = fixtureApi(fixtures);
+    const mounted = mount(<MobileAppWorkspace apiFetch={fixture.apiFetch} />);
+    await flush();
+    await flush();
+
+    await act(async () => {
+      window.dispatchEvent(new Event('offline'));
+    });
+    const banner = mounted.container.querySelector('[role="alert"]');
+    expect(banner?.textContent).toContain('You are offline');
+    const installButton = Array.from(mounted.container.querySelectorAll('button')).find(
+      (button) => button.textContent?.trim() === 'Install app',
+    );
+    expect(installButton).toBeTruthy();
+
+    let prompted = false;
+    const promptEvent = new Event('beforeinstallprompt', { cancelable: true }) as Event & {
+      prompt: () => Promise<void>;
+      userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+    };
+    promptEvent.prompt = async () => {
+      prompted = true;
+    };
+    promptEvent.userChoice = Promise.resolve({ outcome: 'accepted' as const });
+    await act(async () => {
+      window.dispatchEvent(promptEvent);
+    });
+    await clickButton(mounted.container, 'Install app');
+    await flush();
+    expect(prompted).toBe(true);
+    expect(textIncludes(mounted.container, 'Squamed Mobile installed')).toBe(true);
+    mounted.unmount();
+  });
+
   it('registers push notifications from the alerts tab', async () => {
     const fixture = fixtureApi(fixtures);
     const mounted = mount(<MobileAppWorkspace apiFetch={fixture.apiFetch} />);

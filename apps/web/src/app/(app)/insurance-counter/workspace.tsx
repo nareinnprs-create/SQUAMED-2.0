@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import {
-  Badge,
   Button,
   ContentPanel,
   Input,
@@ -25,6 +24,9 @@ import {
 import { Can } from '@/components/can';
 import { InsuranceCasePanel } from '@/components/ux/insurance-case-panel';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
+import { PatientContextBanner, PatientField, StatusBadge, type StatusVariant } from '../frontdesk/journey-ui';
+
+const PAYER_SCHEMES = ['PMJAY', 'STATE', 'CGHS', 'ESIC', 'ECHS', 'RAILWAYS', 'DEFENCE', 'CORPORATE', 'TPA', 'INTERNATIONAL'];
 
 interface SchemeCase {
   id: string;
@@ -97,7 +99,7 @@ const emptyClaimForm = { caseId: '', preauthId: '', claimNo: '', claimedInr: '' 
 const emptyDenialForm = { claimId: '', denialCode: '', reason: '' };
 const emptySettlementForm = { claimId: '', settlementRef: '', settledInr: '', tdsInr: '0' };
 
-function statusTone(status: string): 'success' | 'critical' | 'warning' | 'information' | 'neutral' {
+function statusTone(status: string): StatusVariant {
   const upper = status.toUpperCase();
   if (['APPROVED', 'VERIFIED', 'SETTLED', 'RESOLVED', 'CLOSED'].includes(upper)) return 'success';
   if (['REJECTED', 'UPHELD'].includes(upper)) return 'critical';
@@ -277,6 +279,7 @@ export function InsuranceCounterWorkspace({ apiFetch }: { apiFetch: <T>(p: strin
       {notice ? <StatusIndicator tone="success" label={notice} /> : null}
 
       <Stack gap={16}>
+        <PatientContextBanner />
         {summary ? (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 10 }}>
             {cards.map((card) => (
@@ -315,7 +318,7 @@ export function InsuranceCounterWorkspace({ apiFetch }: { apiFetch: <T>(p: strin
                   <TableBody>
                     {cases.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={6}>No insurance cases opened.</TableCell>
+                        <TableCell colSpan={6}>No insurance cases opened yet — open the first case below.</TableCell>
                       </TableRow>
                     ) : null}
                     {cases.map((row) => (
@@ -325,7 +328,7 @@ export function InsuranceCounterWorkspace({ apiFetch }: { apiFetch: <T>(p: strin
                         <TableCell>{row.schemePackage ?? '-'}</TableCell>
                         <TableCell>{row.estimatedAmountInr}</TableCell>
                         <TableCell>
-                          <Badge variant={statusTone(row.status)}>{row.status}</Badge>
+                          <StatusBadge status={row.status} variant={statusTone(row.status)} />
                         </TableCell>
                         <TableCell>
                           <div style={{ display: 'flex', gap: 6 }}>
@@ -389,8 +392,19 @@ export function InsuranceCounterWorkspace({ apiFetch }: { apiFetch: <T>(p: strin
                 <ContentPanel>
                   <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Open case</h2>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
-                    <Input label="Case patient ID" value={caseForm.patientId} onChange={(e) => setCaseForm({ ...caseForm, patientId: e.target.value })} />
-                    <Input label="Payer code" value={caseForm.payerCode} onChange={(e) => setCaseForm({ ...caseForm, payerCode: e.target.value })} />
+                    <PatientField
+                      apiFetch={apiFetch}
+                      label="Case patient"
+                      value={caseForm.patientId}
+                      onChange={(patientId) => setCaseForm((f) => ({ ...f, patientId }))}
+                    />
+                    <Select label="Payer scheme" value={caseForm.payerCode} onChange={(e) => setCaseForm({ ...caseForm, payerCode: e.target.value })}>
+                      {PAYER_SCHEMES.map((scheme) => (
+                        <option key={scheme} value={scheme}>
+                          {scheme}
+                        </option>
+                      ))}
+                    </Select>
                     <Input label="Scheme package" value={caseForm.schemePackage} onChange={(e) => setCaseForm({ ...caseForm, schemePackage: e.target.value })} />
                     <Input label="Estimated amount INR" value={caseForm.estimatedAmountInr} onChange={(e) => setCaseForm({ ...caseForm, estimatedAmountInr: e.target.value })} />
                   </div>
@@ -420,7 +434,7 @@ export function InsuranceCounterWorkspace({ apiFetch }: { apiFetch: <T>(p: strin
                   <TableBody>
                     {checklists.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={5}>No checklist items.</TableCell>
+                        <TableCell colSpan={5}>No checklist items yet — add the first document below.</TableCell>
                       </TableRow>
                     ) : null}
                     {checklists.map((row) => (
@@ -429,7 +443,7 @@ export function InsuranceCounterWorkspace({ apiFetch }: { apiFetch: <T>(p: strin
                         <TableCell>{row.caseId ? row.caseId.slice(0, 8) : '-'}</TableCell>
                         <TableCell>{row.mandatory ? 'Yes' : 'No'}</TableCell>
                         <TableCell>
-                          <Badge variant={statusTone(row.status)}>{row.status}</Badge>
+                          <StatusBadge status={row.status} variant={statusTone(row.status)} />
                         </TableCell>
                         <TableCell>
                           <Can anyOf="inscounter:write:case">
@@ -500,7 +514,7 @@ export function InsuranceCounterWorkspace({ apiFetch }: { apiFetch: <T>(p: strin
                   <TableBody>
                     {preauths.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={6}>No preauth requests.</TableCell>
+                        <TableCell colSpan={6}>No preauth requests yet — create the first preauth below.</TableCell>
                       </TableRow>
                     ) : null}
                     {preauths.map((row) => (
@@ -510,7 +524,7 @@ export function InsuranceCounterWorkspace({ apiFetch }: { apiFetch: <T>(p: strin
                         <TableCell>{row.requestedAmountInr}</TableCell>
                         <TableCell>{row.approvedAmountInr ?? '-'}</TableCell>
                         <TableCell>
-                          <Badge variant={statusTone(row.status)}>{row.status}</Badge>
+                          <StatusBadge status={row.status} variant={statusTone(row.status)} />
                         </TableCell>
                         <TableCell>
                           <Can anyOf="inscounter:manage:approval">
@@ -567,7 +581,12 @@ export function InsuranceCounterWorkspace({ apiFetch }: { apiFetch: <T>(p: strin
                   <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>New preauth</h2>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
                     <Input label="Preauth case ID" value={preauthForm.caseId} onChange={(e) => setPreauthForm({ ...preauthForm, caseId: e.target.value })} />
-                    <Input label="Preauth patient ID" value={preauthForm.patientId} onChange={(e) => setPreauthForm({ ...preauthForm, patientId: e.target.value })} />
+                    <PatientField
+                      apiFetch={apiFetch}
+                      label="Preauth patient"
+                      value={preauthForm.patientId}
+                      onChange={(patientId) => setPreauthForm((f) => ({ ...f, patientId }))}
+                    />
                     <Input label="Preauth reference" value={preauthForm.referenceNo} onChange={(e) => setPreauthForm({ ...preauthForm, referenceNo: e.target.value })} />
                     <Input label="Requested amount INR" value={preauthForm.requestedAmountInr} onChange={(e) => setPreauthForm({ ...preauthForm, requestedAmountInr: e.target.value })} />
                   </div>
@@ -598,7 +617,7 @@ export function InsuranceCounterWorkspace({ apiFetch }: { apiFetch: <T>(p: strin
                   <TableBody>
                     {claims.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={6}>No claims submitted.</TableCell>
+                        <TableCell colSpan={6}>No claims submitted yet — create the first claim below.</TableCell>
                       </TableRow>
                     ) : null}
                     {claims.map((row) => (
@@ -608,7 +627,7 @@ export function InsuranceCounterWorkspace({ apiFetch }: { apiFetch: <T>(p: strin
                         <TableCell>{row.claimedInr}</TableCell>
                         <TableCell>{row.settledInr ?? '-'}</TableCell>
                         <TableCell>
-                          <Badge variant={statusTone(row.status)}>{row.status}</Badge>
+                          <StatusBadge status={row.status} variant={statusTone(row.status)} />
                         </TableCell>
                         <TableCell>
                           <Can anyOf="inscounter:manage:approval">
@@ -706,7 +725,7 @@ export function InsuranceCounterWorkspace({ apiFetch }: { apiFetch: <T>(p: strin
                   <TableBody>
                     {denials.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={5}>No denials recorded.</TableCell>
+                        <TableCell colSpan={5}>No denials recorded yet — record the first denial below.</TableCell>
                       </TableRow>
                     ) : null}
                     {denials.map((row) => (
@@ -715,7 +734,7 @@ export function InsuranceCounterWorkspace({ apiFetch }: { apiFetch: <T>(p: strin
                         <TableCell>{row.denialCode ?? '-'}</TableCell>
                         <TableCell>{row.reason ?? '-'}</TableCell>
                         <TableCell>
-                          <Badge variant={statusTone(row.status)}>{row.status}</Badge>
+                          <StatusBadge status={row.status} variant={statusTone(row.status)} />
                         </TableCell>
                         <TableCell>
                           <Can anyOf="inscounter:manage:approval">
@@ -792,7 +811,7 @@ export function InsuranceCounterWorkspace({ apiFetch }: { apiFetch: <T>(p: strin
                   <TableBody>
                     {settlements.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={6}>No settlements recorded.</TableCell>
+                        <TableCell colSpan={6}>No settlements recorded yet — record the first settlement below.</TableCell>
                       </TableRow>
                     ) : null}
                     {settlements.map((row) => (
@@ -802,7 +821,7 @@ export function InsuranceCounterWorkspace({ apiFetch }: { apiFetch: <T>(p: strin
                         <TableCell>{row.settledInr}</TableCell>
                         <TableCell>{row.tdsInr}</TableCell>
                         <TableCell>
-                          <Badge variant={statusTone(row.status)}>{row.status}</Badge>
+                          <StatusBadge status={row.status} variant={statusTone(row.status)} />
                         </TableCell>
                         <TableCell>
                           <Can anyOf="inscounter:manage:approval">

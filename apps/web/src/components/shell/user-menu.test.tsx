@@ -52,7 +52,7 @@ describe('UserMenu', () => {
     expect(fixture.logout).toHaveBeenCalledTimes(1);
     await user.click(screen.getByRole('button', { name: 'Account menu' }));
     expect(await screen.findByText('admin@squamed.local')).toBeTruthy();
-    expect(screen.getByText('ROLE_ADMIN')).toBeTruthy();
+    expect(screen.getByText('Role Admin')).toBeTruthy();
     expect(screen.getByText(/Permissions: 2/)).toBeTruthy();
   });
 

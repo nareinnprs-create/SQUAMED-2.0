@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { IcuOpsWorkspace } from './workspace';
 import { clickButton, fixtureApi, flush, mount, textIncludes, typeInto } from '@/test-support/react-dom-test';
+import { selectPickerOption } from '../frontdesk/picker-test-helper';
 
 const PATIENT_ID = '11111111-1111-1111-1111-111111111111';
 
 function fixtures(path: string, options?: RequestInit): unknown {
   const method = (options?.method ?? 'GET').toUpperCase();
+  if (path.startsWith('/patients')) {
+    return [{ id: PATIENT_ID, mrn: 'MRN-1001', firstName: 'Asha', lastName: 'Rao' }];
+  }
   if (path === '/icu-ops/flowsheets' && method === 'GET') {
     return [
       {
@@ -162,7 +166,7 @@ describe('IcuOpsWorkspace', () => {
     await flush();
     await flush();
 
-    await typeInto(mounted.container, 'Flowsheet patient ID', PATIENT_ID);
+    await selectPickerOption(mounted.container, 'Flowsheet patient', 'Asha', 'Asha Rao');
     await typeInto(mounted.container, 'Shift', 'NIGHT');
     await typeInto(mounted.container, 'GCS', '13');
     await typeInto(mounted.container, 'Flowsheet notes', 'Post-op observation');

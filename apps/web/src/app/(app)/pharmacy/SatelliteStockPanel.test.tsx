@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SatelliteStockPanel } from './SatelliteStockPanel';
 import { clickButton, fixtureApi, flush, mount, selectByLabel, textIncludes, typeInto } from '@/test-support/react-dom-test';
+import { selectPickerOption } from '../frontdesk/picker-test-helper';
 
 const locations = [
   { code: 'MAIN', name: 'Main Pharmacy', department: 'PHARMACY', parentCode: null, isActive: true },
@@ -28,6 +29,9 @@ const stock = [
 describe('SatelliteStockPanel', () => {
   it('shows ED stock and dispenses with the EMERGENCY location', async () => {
     const fixture = fixtureApi((path, options) => {
+      if (path.startsWith('/patients')) {
+        return [{ id: 'p1', mrn: 'MRN-1001', firstName: 'Asha', lastName: 'Rao' }];
+      }
       if (path === '/pharmacy/satellite/locations') return locations;
       if (path.startsWith('/pharmacy/satellite/stock')) return stock;
       if (path === '/pharmacy/satellite/dispense' && options?.method === 'POST') {
@@ -57,7 +61,7 @@ describe('SatelliteStockPanel', () => {
     expect(textIncludes(mounted.container, 'B1')).toBe(true);
     expect(textIncludes(mounted.container, 'ED-1')).toBe(true);
 
-    await typeInto(mounted.container, 'Patient ID', 'p1');
+    await selectPickerOption(mounted.container, 'Patient', 'Asha', 'Asha Rao');
     await typeInto(mounted.container, 'Dispense drug name', 'Paracetamol');
     await typeInto(mounted.container, 'Dispense quantity', '2');
     await clickButton(mounted.container, 'Dispense');

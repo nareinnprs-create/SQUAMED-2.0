@@ -323,7 +323,12 @@ export function WorklistsWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
                 {index < 9 ? <kbd>{index + 1}</kbd> : null}
                 {entry.label}
                 {count !== undefined ? (
-                  <Badge variant={count > 0 ? 'warning' : 'success'} appearance="soft" size="sm">
+                  <Badge
+                    variant={count > 0 ? 'warning' : 'success'}
+                    appearance="soft"
+                    size="sm"
+                    style={entry.kind === activeConfig.kind ? { backgroundColor: '#ffffff', color: '#15191a' } : undefined}
+                  >
                     {count}
                   </Badge>
                 ) : null}

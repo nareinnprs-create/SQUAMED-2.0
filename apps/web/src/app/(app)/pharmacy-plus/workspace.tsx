@@ -24,6 +24,8 @@ import {
   t,
 } from '@squamed/ui';
 import { Can } from '@/components/can';
+import type { PickerOption } from '@/components/pickers/types';
+import { EntityPicker } from '@/components/ux/entity-picker';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 
 const COMPOUNDING_TYPES = ['IV', 'CHEMO', 'TPN'];
@@ -121,6 +123,32 @@ const emptyScheduleHForm = { drugName: '', scheduleClass: 'H', patientId: '', pr
 const emptyMedRecForm = { patientId: '', encounterId: '', medicationList: '', discrepancies: '', recommendations: '' };
 const emptyInteractionForm = { patientId: '', drugA: '', drugB: '', severity: 'MODERATE', recommendation: '' };
 const emptyReturnForm = { patientId: '', drugName: '', quantity: '', reason: '' };
+
+function PatientPickerField({
+  apiFetch,
+  label,
+  value,
+  onChange,
+}: {
+  apiFetch: <T>(p: string, o?: RequestInit) => Promise<T>;
+  label: string;
+  value: string;
+  onChange: (id: string) => void;
+}) {
+  const [selected, setSelected] = useState<PickerOption | null>(null);
+  return (
+    <EntityPicker
+      apiFetch={apiFetch}
+      kind="patients"
+      label={label}
+      value={selected && selected.id === value ? selected : null}
+      onChange={(option) => {
+        setSelected(option);
+        onChange(option?.id ?? '');
+      }}
+    />
+  );
+}
 
 function statusTone(status: string): 'success' | 'critical' | 'warning' | 'information' | 'neutral' {
   const upper = status.toUpperCase();
@@ -432,7 +460,12 @@ export function PharmacyPlusWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o
                   <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>New compounding order</h2>
                   <div style={{ display: 'grid', gap: 10 }}>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
-                      <Input label="Compounding patient ID" value={compoundingForm.patientId} onChange={(e) => setCompoundingForm({ ...compoundingForm, patientId: e.target.value })} />
+                      <PatientPickerField
+                        apiFetch={apiFetch}
+                        label="Compounding patient"
+                        value={compoundingForm.patientId}
+                        onChange={(patientId) => setCompoundingForm((f) => ({ ...f, patientId }))}
+                      />
                       <Select label="Order type" value={compoundingForm.orderType} onChange={(e) => setCompoundingForm({ ...compoundingForm, orderType: e.target.value })}>
                         {COMPOUNDING_TYPES.map((o) => (
                           <option key={o} value={o}>
@@ -533,7 +566,12 @@ export function PharmacyPlusWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o
                   <div style={{ display: 'grid', gap: 10 }}>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
                       <Input label="Ward" value={unitDoseForm.ward} onChange={(e) => setUnitDoseForm({ ...unitDoseForm, ward: e.target.value })} />
-                      <Input label="Unit-dose patient ID" value={unitDoseForm.patientId} onChange={(e) => setUnitDoseForm({ ...unitDoseForm, patientId: e.target.value })} />
+                      <PatientPickerField
+                        apiFetch={apiFetch}
+                        label="Unit-dose patient"
+                        value={unitDoseForm.patientId}
+                        onChange={(patientId) => setUnitDoseForm((f) => ({ ...f, patientId }))}
+                      />
                       <Input label="Drug name" value={unitDoseForm.drugName} onChange={(e) => setUnitDoseForm({ ...unitDoseForm, drugName: e.target.value })} />
                       <Input label="Unit-dose dose" value={unitDoseForm.dose} onChange={(e) => setUnitDoseForm({ ...unitDoseForm, dose: e.target.value })} />
                       <Input label="Frequency" value={unitDoseForm.frequency} onChange={(e) => setUnitDoseForm({ ...unitDoseForm, frequency: e.target.value })} />
@@ -623,7 +661,12 @@ export function PharmacyPlusWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o
                           </option>
                         ))}
                       </Select>
-                      <Input label="NDPS patient ID" value={ndpsForm.patientId} onChange={(e) => setNdpsForm({ ...ndpsForm, patientId: e.target.value })} />
+                      <PatientPickerField
+                        apiFetch={apiFetch}
+                        label="NDPS patient"
+                        value={ndpsForm.patientId}
+                        onChange={(patientId) => setNdpsForm((f) => ({ ...f, patientId }))}
+                      />
                       <Input label="Witness ID" value={ndpsForm.witnessId} onChange={(e) => setNdpsForm({ ...ndpsForm, witnessId: e.target.value })} />
                     </div>
                     <div>
@@ -704,7 +747,12 @@ export function PharmacyPlusWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o
                           </option>
                         ))}
                       </Select>
-                      <Input label="Schedule H patient ID" value={scheduleHForm.patientId} onChange={(e) => setScheduleHForm({ ...scheduleHForm, patientId: e.target.value })} />
+                      <PatientPickerField
+                        apiFetch={apiFetch}
+                        label="Schedule H patient"
+                        value={scheduleHForm.patientId}
+                        onChange={(patientId) => setScheduleHForm((f) => ({ ...f, patientId }))}
+                      />
                       <Input label="Prescriber name" value={scheduleHForm.prescriberName} onChange={(e) => setScheduleHForm({ ...scheduleHForm, prescriberName: e.target.value })} />
                       <Input label="Schedule H quantity" value={scheduleHForm.quantity} onChange={(e) => setScheduleHForm({ ...scheduleHForm, quantity: e.target.value })} />
                     </div>
@@ -786,7 +834,12 @@ export function PharmacyPlusWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o
                   <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>New medication reconciliation</h2>
                   <div style={{ display: 'grid', gap: 10 }}>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
-                      <Input label="Med rec patient ID" value={medRecForm.patientId} onChange={(e) => setMedRecForm({ ...medRecForm, patientId: e.target.value })} />
+                      <PatientPickerField
+                        apiFetch={apiFetch}
+                        label="Med rec patient"
+                        value={medRecForm.patientId}
+                        onChange={(patientId) => setMedRecForm((f) => ({ ...f, patientId }))}
+                      />
                       <Input label="Encounter ID" value={medRecForm.encounterId} onChange={(e) => setMedRecForm({ ...medRecForm, encounterId: e.target.value })} />
                     </div>
                     <Textarea
@@ -887,7 +940,12 @@ export function PharmacyPlusWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o
                   <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>New interaction check</h2>
                   <div style={{ display: 'grid', gap: 10 }}>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
-                      <Input label="Interaction patient ID" value={interactionForm.patientId} onChange={(e) => setInteractionForm({ ...interactionForm, patientId: e.target.value })} />
+                      <PatientPickerField
+                        apiFetch={apiFetch}
+                        label="Interaction patient"
+                        value={interactionForm.patientId}
+                        onChange={(patientId) => setInteractionForm((f) => ({ ...f, patientId }))}
+                      />
                       <Input label="Drug A" value={interactionForm.drugA} onChange={(e) => setInteractionForm({ ...interactionForm, drugA: e.target.value })} />
                       <Input label="Drug B" value={interactionForm.drugB} onChange={(e) => setInteractionForm({ ...interactionForm, drugB: e.target.value })} />
                       <Select label="Severity" value={interactionForm.severity} onChange={(e) => setInteractionForm({ ...interactionForm, severity: e.target.value })}>
@@ -998,7 +1056,12 @@ export function PharmacyPlusWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o
                   <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>New return request</h2>
                   <div style={{ display: 'grid', gap: 10 }}>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
-                      <Input label="Return patient ID" value={returnForm.patientId} onChange={(e) => setReturnForm({ ...returnForm, patientId: e.target.value })} />
+                      <PatientPickerField
+                        apiFetch={apiFetch}
+                        label="Return patient"
+                        value={returnForm.patientId}
+                        onChange={(patientId) => setReturnForm((f) => ({ ...f, patientId }))}
+                      />
                       <Input label="Return drug name" value={returnForm.drugName} onChange={(e) => setReturnForm({ ...returnForm, drugName: e.target.value })} />
                       <Input label="Return quantity" value={returnForm.quantity} onChange={(e) => setReturnForm({ ...returnForm, quantity: e.target.value })} />
                       <Input label="Return reason" value={returnForm.reason} onChange={(e) => setReturnForm({ ...returnForm, reason: e.target.value })} />

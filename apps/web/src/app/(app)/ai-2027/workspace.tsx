@@ -24,6 +24,8 @@ import {
   t,
 } from '@squamed/ui';
 import { Can } from '@/components/can';
+import type { PickerOption } from '@/components/pickers/types';
+import { EntityPicker } from '@/components/ux/entity-picker';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 
 const LETTER_TYPES = ['DISCHARGE', 'REFERRAL'];
@@ -142,6 +144,32 @@ const emptyLetterForm = { patientId: '', letterType: 'DISCHARGE', languageCode: 
 const emptyEngagementForm = { patientId: '', campaignType: 'APPOINTMENT_REMINDER', channel: 'WHATSAPP', languageCode: 'en' };
 const emptyTrialForm = { patientId: '', trialCode: '', criteriaSummary: '' };
 const emptyImagingForm = { patientId: '', studyUid: '', priority: 'ROUTINE', modelCode: '' };
+
+function PatientPickerField({
+  apiFetch,
+  label,
+  value,
+  onChange,
+}: {
+  apiFetch: <T>(p: string, o?: RequestInit) => Promise<T>;
+  label: string;
+  value: string;
+  onChange: (id: string) => void;
+}) {
+  const [selected, setSelected] = useState<PickerOption | null>(null);
+  return (
+    <EntityPicker
+      apiFetch={apiFetch}
+      kind="patients"
+      label={label}
+      value={selected && selected.id === value ? selected : null}
+      onChange={(option) => {
+        setSelected(option);
+        onChange(option?.id ?? '');
+      }}
+    />
+  );
+}
 
 function statusTone(status: string): 'success' | 'critical' | 'warning' | 'information' | 'neutral' {
   const upper = status.toUpperCase();
@@ -493,7 +521,12 @@ export function Ai2027Workspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Req
                   <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Record ambient session</h2>
                   <div style={{ display: 'grid', gap: 10 }}>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
-                      <Input label="Ambient patient ID" value={ambientForm.patientId} onChange={(e) => setAmbientForm({ ...ambientForm, patientId: e.target.value })} />
+                      <PatientPickerField
+                        apiFetch={apiFetch}
+                        label="Ambient patient"
+                        value={ambientForm.patientId}
+                        onChange={(patientId) => setAmbientForm((f) => ({ ...f, patientId }))}
+                      />
                       <Input label="Encounter ID" value={ambientForm.encounterId} onChange={(e) => setAmbientForm({ ...ambientForm, encounterId: e.target.value })} />
                       <Input label="Ambient language" value={ambientForm.languageCode} onChange={(e) => setAmbientForm({ ...ambientForm, languageCode: e.target.value })} />
                     </div>
@@ -553,7 +586,12 @@ export function Ai2027Workspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Req
                   <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Ask copilot</h2>
                   <div style={{ display: 'grid', gap: 10 }}>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
-                      <Input label="Copilot patient ID" value={copilotForm.patientId} onChange={(e) => setCopilotForm({ ...copilotForm, patientId: e.target.value })} />
+                      <PatientPickerField
+                        apiFetch={apiFetch}
+                        label="Copilot patient"
+                        value={copilotForm.patientId}
+                        onChange={(patientId) => setCopilotForm((f) => ({ ...f, patientId }))}
+                      />
                       <Input label="Copilot question" value={copilotForm.question} onChange={(e) => setCopilotForm({ ...copilotForm, question: e.target.value })} />
                     </div>
                     <div>
@@ -632,7 +670,12 @@ export function Ai2027Workspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Req
                   <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Draft handover summary</h2>
                   <div style={{ display: 'grid', gap: 10 }}>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
-                      <Input label="Handover patient ID" value={handoverForm.patientId} onChange={(e) => setHandoverForm({ ...handoverForm, patientId: e.target.value })} />
+                      <PatientPickerField
+                        apiFetch={apiFetch}
+                        label="Handover patient"
+                        value={handoverForm.patientId}
+                        onChange={(patientId) => setHandoverForm((f) => ({ ...f, patientId }))}
+                      />
                       <Input label="Ward" value={handoverForm.ward} onChange={(e) => setHandoverForm({ ...handoverForm, ward: e.target.value })} />
                       <Input label="Shift" value={handoverForm.shift} onChange={(e) => setHandoverForm({ ...handoverForm, shift: e.target.value })} />
                     </div>
@@ -717,7 +760,12 @@ export function Ai2027Workspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Req
                 <ContentPanel>
                   <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Suggest triage level</h2>
                   <div style={{ display: 'grid', gap: 10 }}>
-                    <Input label="Triage patient ID" value={triageForm.patientId} onChange={(e) => setTriageForm({ ...triageForm, patientId: e.target.value })} />
+                    <PatientPickerField
+                      apiFetch={apiFetch}
+                      label="Triage patient"
+                      value={triageForm.patientId}
+                      onChange={(patientId) => setTriageForm((f) => ({ ...f, patientId }))}
+                    />
                     <Textarea
                       aria-label="Triage input summary"
                       rows={2}
@@ -798,7 +846,12 @@ export function Ai2027Workspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Req
                   <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Compute sepsis score</h2>
                   <div style={{ display: 'grid', gap: 10 }}>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
-                      <Input label="Sepsis patient ID" value={sepsisForm.patientId} onChange={(e) => setSepsisForm({ ...sepsisForm, patientId: e.target.value })} />
+                      <PatientPickerField
+                        apiFetch={apiFetch}
+                        label="Sepsis patient"
+                        value={sepsisForm.patientId}
+                        onChange={(patientId) => setSepsisForm((f) => ({ ...f, patientId }))}
+                      />
                       <Input label="Sepsis score" value={sepsisForm.score} onChange={(e) => setSepsisForm({ ...sepsisForm, score: e.target.value })} />
                     </div>
                     <div>
@@ -877,7 +930,12 @@ export function Ai2027Workspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Req
                   <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Draft clinical letter</h2>
                   <div style={{ display: 'grid', gap: 10 }}>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
-                      <Input label="Letter patient ID" value={letterForm.patientId} onChange={(e) => setLetterForm({ ...letterForm, patientId: e.target.value })} />
+                      <PatientPickerField
+                        apiFetch={apiFetch}
+                        label="Letter patient"
+                        value={letterForm.patientId}
+                        onChange={(patientId) => setLetterForm((f) => ({ ...f, patientId }))}
+                      />
                       <Select label="Letter type" value={letterForm.letterType} onChange={(e) => setLetterForm({ ...letterForm, letterType: e.target.value })}>
                         {LETTER_TYPES.map((type) => (
                           <option key={type} value={type}>
@@ -970,7 +1028,12 @@ export function Ai2027Workspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Req
                 <ContentPanel>
                   <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Queue engagement run</h2>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
-                    <Input label="Engagement patient ID" value={engagementForm.patientId} onChange={(e) => setEngagementForm({ ...engagementForm, patientId: e.target.value })} />
+                    <PatientPickerField
+                      apiFetch={apiFetch}
+                      label="Engagement patient"
+                      value={engagementForm.patientId}
+                      onChange={(patientId) => setEngagementForm((f) => ({ ...f, patientId }))}
+                    />
                     <Select label="Campaign type" value={engagementForm.campaignType} onChange={(e) => setEngagementForm({ ...engagementForm, campaignType: e.target.value })}>
                       {CAMPAIGN_TYPES.map((type) => (
                         <option key={type} value={type}>
@@ -1062,7 +1125,12 @@ export function Ai2027Workspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Req
                   <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Suggest trial match</h2>
                   <div style={{ display: 'grid', gap: 10 }}>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
-                      <Input label="Trial patient ID" value={trialForm.patientId} onChange={(e) => setTrialForm({ ...trialForm, patientId: e.target.value })} />
+                      <PatientPickerField
+                        apiFetch={apiFetch}
+                        label="Trial patient"
+                        value={trialForm.patientId}
+                        onChange={(patientId) => setTrialForm((f) => ({ ...f, patientId }))}
+                      />
                       <Input label="Trial code" value={trialForm.trialCode} onChange={(e) => setTrialForm({ ...trialForm, trialCode: e.target.value })} />
                     </div>
                     <Textarea
@@ -1149,7 +1217,12 @@ export function Ai2027Workspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Req
                   <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>Queue imaging route</h2>
                   <div style={{ display: 'grid', gap: 10 }}>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
-                      <Input label="Imaging patient ID" value={imagingForm.patientId} onChange={(e) => setImagingForm({ ...imagingForm, patientId: e.target.value })} />
+                      <PatientPickerField
+                        apiFetch={apiFetch}
+                        label="Imaging patient"
+                        value={imagingForm.patientId}
+                        onChange={(patientId) => setImagingForm((f) => ({ ...f, patientId }))}
+                      />
                       <Input label="Study UID" value={imagingForm.studyUid} onChange={(e) => setImagingForm({ ...imagingForm, studyUid: e.target.value })} />
                       <Select label="Imaging priority" value={imagingForm.priority} onChange={(e) => setImagingForm({ ...imagingForm, priority: e.target.value })}>
                         {IMAGING_PRIORITIES.map((priority) => (

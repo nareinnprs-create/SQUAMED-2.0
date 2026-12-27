@@ -1,13 +1,21 @@
 /* global caches, clients, fetch, self, URL */
 /*
- * Chunk-00 item 13: offline client cache groundwork.
- * Precaches the /offline fallback shell; cache-first for build assets,
- * network-first for navigations (falling back to /offline), and never touches
- * API traffic. Bump VERSION to invalidate every old cache on activate.
+ * Mobile PWA shell service worker.
+ * Precaches the /mobile-app shell + offline fallback; cache-first for static assets,
+ * network-first for navigations (falling back to the cached shell or /offline), and
+ * never caches non-GET API traffic. Bump VERSION to invalidate old caches on activate.
  */
-// Bump on every deploy: a cached chunk from an older build hides new shell behaviour.
-const VERSION = 'squamed-offline-v5';
+const VERSION = 'squamed-mobile-v2';
+const SHELL_URL = '/mobile-app';
 const OFFLINE_URL = '/offline';
+const SHELL_ASSETS = [
+  SHELL_URL,
+  OFFLINE_URL,
+  '/manifest.webmanifest',
+  '/icons/icon-192.png',
+  '/icons/icon-512.png',
+  '/icons/icon-maskable-512.png',
+];
 
 // H3.2: the read surfaces a ward keeps needing when the link drops. Everything else stays online-only.
 // PWA portal read surfaces are also cached so patients keep their appointments, bills and documents offline.
@@ -34,7 +42,9 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     caches
       .open(VERSION)
-      .then((cache) => cache.add(OFFLINE_URL))
+      .then((cache) =>
+        Promise.allSettled(SHELL_ASSETS.map((asset) => cache.add(asset))),
+      )
       .then(() => self.skipWaiting()),
   );
 });
@@ -43,7 +53,13 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((key) => key !== VERSION).map((key) => caches.delete(key))))
+      .then((keys) =>
+        Promise.all(
+          keys
+            .filter((key) => key !== VERSION && key !== API_CACHE)
+            .map((key) => caches.delete(key)),
+        ),
+      )
       .then(() => self.clients.claim()),
   );
 });
@@ -82,9 +98,21 @@ self.addEventListener('fetch', (event) => {
 
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request).catch(() =>
-        caches.match(request).then((cached) => cached || caches.match(OFFLINE_URL)),
-      ),
+      fetch(request)
+        .then((response) => {
+          if (response.ok) {
+            const copy = response.clone();
+            caches.open(VERSION).then((cache) => cache.put(request, copy));
+          }
+          return response;
+        })
+        .catch(async () => {
+          const cached = await caches.match(request);
+          if (cached) return cached;
+          const shell = await caches.match(SHELL_URL);
+          if (shell) return shell;
+          return caches.match(OFFLINE_URL);
+        }),
     );
     return;
   }
@@ -96,37 +124,25 @@ self.addEventListener('fetch', (event) => {
       url.pathname.startsWith('/images'));
   if (!cacheable) return;
 
-  // Build assets are network-first: after a deploy the old chunks are gone from the server, and a
-  // cache-first answer leaves the page with JS that no longer matches its HTML, so nothing hydrates
-  // (the login button stops working). Offline still falls back to the cached copy.
-  if (url.pathname.startsWith('/_next/static')) {
-    event.respondWith(
-      fetch(request)
+  // Cache-first static assets with a background refresh so deploys still pick up new files.
+  event.respondWith(
+    caches.match(request).then((cached) => {
+      const network = fetch(request)
         .then((response) => {
-          const copy = response.clone();
-          caches.open(VERSION).then((cache) => cache.put(request, copy));
+          if (response.ok) {
+            const copy = response.clone();
+            caches.open(VERSION).then((cache) => cache.put(request, copy));
+          }
           return response;
         })
-        .catch(() => caches.match(request)),
-    );
-    return;
-  }
-
-  event.respondWith(
-    caches.match(request).then(
-      (cached) =>
-        cached ||
-        fetch(request).then((response) => {
-          const copy = response.clone();
-          caches.open(VERSION).then((cache) => cache.put(request, copy));
-          return response;
-        }),
-    ),
+        .catch(() => cached);
+      return cached || network;
+    }),
   );
 });
 
 // Real Web Push delivery: the backend/VAPID sender posts a payload; the service worker shows it
-// even when the PWA is closed, and clicking opens the relevant portal page.
+// even when the PWA is closed, and clicking focuses/opens the mobile shell.
 self.addEventListener('push', (event) => {
   let payload = {};
   try {
@@ -134,15 +150,15 @@ self.addEventListener('push', (event) => {
   } catch {
     payload = { body: event.data ? event.data.text() : '' };
   }
-  const title = payload.title || 'SQUAMED';
+  const title = payload.title || 'Squamed Hospital';
   const options = {
     body: payload.body || 'You have a new update from your hospital.',
     icon: '/icons/icon-192.png',
     badge: '/icons/icon-192.png',
-    tag: payload.tag || payload.type || 'squamed-portal',
+    tag: payload.tag || payload.type || 'squamed-mobile',
     renotify: false,
     data: {
-      url: payload.url || '/portal/notifications',
+      url: payload.url || SHELL_URL,
       type: payload.type || null,
     },
   };
@@ -151,14 +167,18 @@ self.addEventListener('push', (event) => {
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const targetUrl = (event.notification.data && event.notification.data.url) || '/portal/notifications';
+  const targetUrl = (event.notification.data && event.notification.data.url) || SHELL_URL;
   event.waitUntil(
     clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windowClients) => {
-      for (const client of windowClients) {
-        if ('focus' in client) {
-          client.navigate(targetUrl).catch(() => undefined);
-          return client.focus();
+      const existing =
+        windowClients.find((client) => client.url && new URL(client.url).pathname === SHELL_URL) ||
+        windowClients.find((client) => client.url && new URL(client.url).pathname === new URL(targetUrl, self.location.origin).pathname) ||
+        windowClients[0];
+      if (existing) {
+        if (existing.url && new URL(existing.url).pathname !== new URL(targetUrl, self.location.origin).pathname) {
+          existing.navigate(targetUrl).catch(() => undefined);
         }
+        return existing.focus();
       }
       if (clients.openWindow) return clients.openWindow(targetUrl);
       return undefined;

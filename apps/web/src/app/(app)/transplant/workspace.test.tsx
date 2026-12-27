@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { TransplantWorkspace } from './workspace';
-import { clickButton, fixtureApi, flush, mount, textIncludes, typeInto } from '@/test-support/react-dom-test';
+import { clickButton, fixtureApi, flush, mount, textIncludes } from '@/test-support/react-dom-test';
+import { selectPickerOption } from '../frontdesk/picker-test-helper';
 
 const cases = [
   {
@@ -43,6 +44,7 @@ async function settle() {
 
 function fixtures(path: string, options?: RequestInit): unknown {
   const method = options?.method ?? 'GET';
+  if (path.startsWith('/patients?')) return [{ id: 'p9', mrn: 'MRN-9', firstName: 'Asha', lastName: 'Rao' }];
   if (path === '/transplant/summary') {
     return {
       totalCases: 1,
@@ -82,7 +84,7 @@ describe('TransplantWorkspace', () => {
 
     await clickButton(mounted.container, 'New case');
     await flush();
-    await typeInto(document.body, 'Patient ID', 'p9');
+    await selectPickerOption(document.body, 'Patient', 'Asha', 'Asha Rao');
     await clickButton(document.body, 'Create case');
     await settle();
 

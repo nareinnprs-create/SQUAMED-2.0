@@ -1,6 +1,14 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { BillingCounterWorkspace } from './workspace';
 import { clickButton, fixtureApi, flush, mount, textIncludes, typeInto } from '@/test-support/react-dom-test';
+import { useShellStore } from '@/lib/shell-store';
+import { selectPickerOption } from '../frontdesk/picker-test-helper';
+
+beforeEach(() => {
+  window.localStorage.clear();
+  window.sessionStorage.clear();
+  useShellStore.setState({ locale: 'en', hospitalId: null, activePatient: null, activeVisit: null });
+});
 
 const BILL_OPEN = {
   id: 'b1',
@@ -24,6 +32,20 @@ const BILL_PAID = {
 
 function fixtures(path: string, options?: RequestInit): unknown {
   const method = (options?.method ?? 'GET').toUpperCase();
+  if (path.startsWith('/patients')) {
+    return [
+      {
+        id: '11111111-1111-1111-1111-111111111111',
+        mrn: 'MRN-1001',
+        firstName: 'Asha',
+        lastName: 'Rao',
+        phone: '9876543210',
+      },
+    ];
+  }
+  if (path.startsWith('/identity/directory')) {
+    return [{ id: '22222222-2222-2222-2222-222222222222', firstName: 'Nisha', lastName: 'Sharma' }];
+  }
   if (path === '/billing-counter/bills' && method === 'GET') return [BILL_OPEN, BILL_PAID];
   if (path === '/billing-counter/bills' && method === 'POST') return { id: 'b-new' };
   if (path.startsWith('/billing-counter/bills/') && method === 'PATCH') return BILL_OPEN;
@@ -126,6 +148,8 @@ describe('BillingCounterWorkspace', () => {
     await flush();
     await flush();
 
+    await selectPickerOption(mounted.container, 'Bill patient', 'Asha', 'Asha Rao');
+    expect(textIncludes(mounted.container, 'Asha Rao')).toBe(true);
     await typeInto(mounted.container, 'Visit reference', 'VIS-2002');
     await typeInto(mounted.container, 'Gross amount (INR)', '800');
     await typeInto(mounted.container, 'Discount (INR)', '50');
@@ -135,6 +159,7 @@ describe('BillingCounterWorkspace', () => {
     const call = fixture.calls.find((c) => c.path === '/billing-counter/bills' && c.options?.method === 'POST');
     expect(call).toBeTruthy();
     expect(JSON.parse(String(call?.options?.body))).toMatchObject({
+      patientId: '11111111-1111-1111-1111-111111111111',
       visitRef: 'VIS-2002',
       grossInr: 800,
       discountInr: 50,
@@ -150,7 +175,7 @@ describe('BillingCounterWorkspace', () => {
 
     await clickButton(mounted.container, 'Refund & waiver');
     await flush();
-    await typeInto(mounted.container, 'Approver ID', '22222222-2222-2222-2222-222222222222');
+    await selectPickerOption(mounted.container, 'Approver', 'Nisha', 'Nisha Sharma');
     await clickButton(mounted.container, 'Approve');
     await flush();
 

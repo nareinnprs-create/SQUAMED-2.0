@@ -16,12 +16,40 @@ import {
   TableRow,
 } from '@squamed/ui';
 import { Can } from '@/components/can';
+import type { PickerOption } from '@/components/pickers/types';
+import { EntityPicker } from '@/components/ux/entity-picker';
 import { formatIndianDate, formatInr } from '@/lib/format-inr';
 
 type ApiFetch = <T>(path: string, options?: RequestInit) => Promise<T>;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Row = Record<string, any>;
 const asArray = (v: unknown): Row[] => (Array.isArray(v) ? (v as Row[]) : []);
+
+function PatientPickerField({
+  apiFetch,
+  label,
+  value,
+  onChange,
+}: {
+  apiFetch: ApiFetch;
+  label: string;
+  value: string;
+  onChange: (id: string) => void;
+}) {
+  const [selected, setSelected] = useState<PickerOption | null>(null);
+  return (
+    <EntityPicker
+      apiFetch={apiFetch}
+      kind="patients"
+      label={label}
+      value={selected && selected.id === value ? selected : null}
+      onChange={(option) => {
+        setSelected(option);
+        onChange(option?.id ?? '');
+      }}
+    />
+  );
+}
 
 export function SatelliteStockPanel({
   apiFetch,
@@ -338,10 +366,11 @@ export function SatelliteStockPanel({
             <div style={{ fontWeight: 600 }}>Dispense from {location}</div>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>
               <div style={{ width: 160 }}>
-                <Input
-                  label="Patient ID"
+                <PatientPickerField
+                  apiFetch={apiFetch}
+                  label="Patient"
                   value={dispenseForm.patientId}
-                  onChange={(e) => setDispenseForm({ ...dispenseForm, patientId: e.target.value })}
+                  onChange={(patientId) => setDispenseForm({ ...dispenseForm, patientId })}
                 />
               </div>
               <div style={{ width: 170 }}>

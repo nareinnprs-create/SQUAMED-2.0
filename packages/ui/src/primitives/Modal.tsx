@@ -63,9 +63,10 @@ export function Modal({
   const titleId = useId();
   const descriptionId = useId();
 
+  const active = open && mounted;
   useBodyScrollLock(open);
-  useFocusTrap(panelRef, open);
-  useFocusRestore(open, panelRef);
+  useFocusTrap(panelRef, active);
+  useFocusRestore(active, panelRef);
   useEscapeKey(open, onClose);
 
   if (!mounted) return null;

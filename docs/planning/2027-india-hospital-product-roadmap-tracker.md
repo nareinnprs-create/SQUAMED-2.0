@@ -670,3 +670,46 @@ Squamed 2.0 currently has breadth and working slices (verified satellite pharmac
 
 **Verification summary:** backend bootJar green; local 367 migrations to V410; web tests 530/530; tsc green; hosted wave 11 E2E 177/177; targeted UI 105/105; hosted reset V001-V410 clean/probe-free. Full report: `docs/planning/2027-india-hospital-delivery-report-2026-12-27-wave15.md`.  
 **External closure HELD for later reminder:** Apollo SOP/clinical/UAT/migration/dual-run, live credentials/certification, India-region hosting/DR, independent VAPT/DPDP audit, training/hypercare/reference site. Not Apollo-ready.
+
+---
+
+## 18. Delivery update - 2026-12-27 wave 16-20 UX, journeys & engines (RPT-018)
+
+**Approval:** waves 16-20 approved; external closure held for later reminder.  
+**Versions:** API Worker `d6b0f402-4c3b-4c2a-805d-4d274a4ae442`, Web Worker `f806a2a5-2879-4041-9ada-26e061544b6b`; migrations V411-V440 applied (V001-V440 total); code commit `02d134cf`.
+
+| Delivered slice | Tracker IDs touched | Evidence | Status |
+|---|---|---|---|
+| UX Foundation - nav groups, role homes, preferences | MISS-02, FND-01, PAT-08 | V411; `/api/v1/ux-ops`; `/ux-ops`; shared UX components; tests 7/7 | Implemented slice - retrofitting all legacy pages pending |
+| Server Data Table | FND-01, MISS-02 | V412; `/api/v1/table-ops`; `/table-ops`; `server-data-table`; tests 6/6 | Implemented slice - adoption across legacy hubs pending |
+| Form Kit - pickers, validation, drafts, wizards | MISS-02, PRD-01 | V413; `/api/v1/form-kit`; `/form-kit`; `smart-form`/`wizard-stepper`/`entity-picker`; tests 7/7 | Implemented slice - form adoption pending |
+| Accessibility & Inclusive UX | QSR-10, FND-11 | V414; `/api/v1/a11y-ops`; `/a11y-ops`; toolbar/hotkeys; tests 3/3 | Implemented slice - axe audit/retrofit pending |
+| Journey Orchestration | MISS-01, FND-02 | V415; `/api/v1/journeys`; `/journeys`; journey stepper; tests 3/3 | Implemented slice - Apollo journey mapping pending |
+| Front Desk Counter | PAT-01, OPS-01, REV-04 | V416; `/api/v1/front-desk`; `/frontdesk`; patient search; tests 5/5 | Implemented slice - live UPI/ABHA/print integration pending |
+| OPD Consultation Flow | CLN-19, CLN-22 | V417; `/api/v1/opd-flow`; `/opd-flow`; consult workspace; tests 3/3 | Implemented slice - clinical content/UAT pending |
+| ED Flow Board | CLN-01, CLN-03, CLN-04 | V418; `/api/v1/ed-flow`; `/ed-flow`; ED board; tests 3/3 | Implemented slice - Apollo ED SOP/UAT pending |
+| IPD Flow & Discharge | OPS-01, OPS-02, OPS-16 | V419; `/api/v1/ipd-flow`; `/ipd-flow`; IPD card; tests 3/3 | Implemented slice - Apollo UAT pending |
+| OT Flow & Theatre Board | OPS-03, REV-12 | V420; `/api/v1/ot-flow`; `/ot-flow`; theatre board; tests 4/4 | Implemented slice - Apollo OT UAT pending |
+| Pharmacy Counter Flow | IND-11, OPS-05, REV-03 | V421; `/api/v1/pharmacy-counter`; `/pharmacy-counter`; dispense panel; tests 4/4 | Implemented slice - live FEFO/NDPS/UAT pending |
+| Lab Worklist & Collection | IND-10, CLN-21 | V422; `/api/v1/lab-flow`; `/lab-worklist`; lab board; tests 3/3 | Implemented slice - live LIS/barcode/UAT pending |
+| Radiology Worklist & Reading | IND-10, CLN-21 | V423; `/api/v1/radiology-flow`; `/radiology-worklist`; rad board; tests 3/3 | Implemented slice - live PACS/DICOM/UAT pending |
+| Billing Counter Flow | IND-16, REV-04 | V424; `/api/v1/billing-counter`; `/billing-counter`; split payment; tests 3/3 | Implemented slice - live UPI/cash drawer/print pending |
+| Insurance Counter Flow | IND-15, REG-02, REG-03 | V425; `/api/v1/insurance-counter`; `/insurance-counter`; case panel; tests 3/3 | Implemented slice - live payer/NHCX/TPA pending |
+| Admin Setup Wizard | PRD-02, PRD-05, MISS-13 | V426; `/api/v1/setup-wizard`; `/setup-wizard`; wizard panel; tests 3/3 | Implemented slice - Apollo setup execution pending |
+| Workflow State Machine & SLA Engine | FND-04, OPS-14 | V427; `/api/v1/workflow-engine`; `/workflow-engine`; tests 3/3 | Implemented slice - adoption by all modules pending |
+| Unified Rules & Calculation Engine | REV-02, REV-03, CLN-19 | V428; `/api/v1/rules-engine`; `/rules-engine`; tests 3/3 | Implemented slice - tariff/CDS content pending |
+| Charge Capture Engine | REV-03, MISS-06 | V429; `/api/v1/charge-engine`; `/charge-engine`; tests 3/3 | Implemented slice - wiring every billable action pending |
+| RCM Claim Scrub & Settlement Engine | REV-01, REV-09, IND-15 | V430; `/api/v1/rcm-engine`; `/rcm-engine`; tests 3/3 | Implemented slice - live payer rules/NHCX pending |
+| Inventory FEFO & Reorder Engine | REV-12, REV-13, OPS-20 | V431; `/api/v1/inventory-engine`; `/inventory-engine`; tests 3/3 | Implemented slice - live stock/UAT pending |
+| HITL Routing & Escalation Engine | AI-12, QSR-02 | V432; `/api/v1/hitl-engine`; `/hitl-engine`; tests 2/2 | Implemented slice - source-screen enforcement pending |
+| Consent Access Enforcement Engine | REG-05, IND-14, FND-10 | V433; `/api/v1/consent-engine`; `/consent-engine`; tests 4/4 | Implemented slice - field-level enforcement adoption pending |
+| ABAC Scope & Break-Glass Engine | FND-01, GAP-04, QSR-05 | V434; `/api/v1/abac-engine`; `/abac-engine`; tests 3/3 | Implemented slice - server-wide adoption pending |
+| Realtime Sync - Auth, Replay & Presence | FND-05, OPS-15 | V435; `/api/v1/realtime-sync`; `/realtime-sync`; tests 3/3 | Implemented slice - authenticated WS endpoint config pending |
+| Offline Sync & Conflict Engine | FND-07, DIF-07 | V436; `/api/v1/offline-engine`; `/offline-engine`; tests 3/3 | Implemented slice - offline pack content/UAT pending |
+| Print, PDF & Report Engine | REG-06, REG-15, MISS-08 | V437; `/api/v1/print-engine`; `/print-engine`; tests 2/2 | Implemented slice - statutory templates/PDF render pending |
+| Cross-Entity Global Search Engine | INT-05, FND-01 | V438; `/api/v1/search-engine`; `/search-engine`; global search panel; tests 4/4 | Implemented slice - live index sync pending |
+| Role Cockpit Engine | MISS-02, DIF-01 | V439; `/api/v1/role-cockpits`; `/role-cockpits`; task cockpit; tests 2/2 | Implemented slice - role UAT pending |
+| Reliability & Observability Engine | QSR-07, QSR-08, QSR-11, FND-09 | V440; `/api/v1/reliability-ops`; `/reliability-ops`; tests 4/4 | Implemented slice - actual SLO/DR/chaos evidence pending |
+
+**Verification summary:** backend bootJar green; local 397 migrations to V440; web tests 633/633; tsc green; hosted wave 12 E2E 98/98; targeted UI 135/135; hosted reset V001-V440 clean/probe-free. Full report: `docs/planning/2027-india-hospital-delivery-report-2026-12-27-wave16-20.md`.  
+**External closure HELD for later reminder:** Apollo SOP/clinical/UAT/migration/dual-run, live credentials/certification, India-region hosting/DR, independent VAPT/DPDP audit, training/hypercare/reference site. Not Apollo-ready.

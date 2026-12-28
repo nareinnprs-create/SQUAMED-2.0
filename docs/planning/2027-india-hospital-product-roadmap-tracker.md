@@ -742,7 +742,7 @@ Squamed 2.0 currently has breadth and working slices (verified satellite pharmac
 ## 20. Delivery update - 2026-12-28 Phase 0-4 rebuild (RPT-020)
 
 **Approval:** all phases approved from the 10-agent audit; external closure held.  
-**Versions:** API Worker `624bf966-0638-450b-8a71-62b97c6d3b27`, Web Worker `008388c9-7869-49aa-8e62-e385ead59d10`; migrations V001-V445; code commit recorded in git log.
+**Versions:** API Worker `624bf966-0638-450b-8a71-62b97c6d3b27`, Web Worker `008388c9-7869-49aa-8e62-e385ead59d10`; migrations V001-V445; code commit `c19c1f79`.
 
 | Delivered slice | Tracker IDs touched | Evidence | Status |
 |---|---|---|---|
@@ -762,3 +762,4 @@ Squamed 2.0 currently has breadth and working slices (verified satellite pharmac
 **Verification summary:** backend bootJar green; local 401 migrations to v444; hosted reset V001-V445 clean (admin 733 permissions, 3 hospitals); web 672/672 (199 files); packages/ui 96/96; packages/auth 3/3; hosted wave12 E2E 102/102; department E2E 90/90; UI sweep 145/145; axe 0 violations; usability 0 findings. Full report: `docs/planning/2027-india-hospital-delivery-report-2026-12-28-phase0-4-rebuild.md`.
 
 **Honest status:** Phase 0/1 delivered; Phase 2 core flow/money/stock fixes delivered as slice; Phase 3/4 buildable parts delivered (offline privacy, registration fields, motion shell) but server-side department enforcement/RLS, full statutory billing (IRN/UPI/package/scheme), translations, full legacy workspace retrofit, deeper role-flow/concurrency tests remain. External closure HELD: Apollo SOP/clinical/UAT, live credentials/certification, India hosting/DR, VAPT/DPDP audit, migration/dual-run, training/hypercare. Not Apollo-ready.
+

@@ -5,7 +5,7 @@
 **Hosted:** https://squamed-2.opraiz.com  
 **API Worker:** `624bf966-0638-450b-8a71-62b97c6d3b27` (migrations V001-V445)  
 **Web Worker:** `008388c9-7869-49aa-8e62-e385ead59d10`  
-**Code commit:** recorded in progress log / tracker section 20  
+**Code commit:** `c19c1f79` (pushed to `main`)  
 **Approval:** User approved all phases from the 10-agent read-only audit (RPT-020 follow-up); external closure remains held.
 
 ## 1. Executive summary
@@ -82,3 +82,4 @@ Acting on the hospital critique (roles/modules not mapped, no flow/priority acce
 - Migrations: V442 billing/charge, V443 roles/worklists/ED, V444 claim permission bridge, V445 admin full permissions
 - Backend: `billing/service/{InvoiceMath,TariffCodeResolver,ChargeCaptureService,BillingService,PrintService}.kt`, `pharmacy/service/{PharmacyService,OpdSaleService,BillingLinkService}.kt`, `worklists`, `frontdeskflow`, `emergency`, `nursing`, `workspace`
 - Frontend: `apps/web/src/lib/{nav-items,nav-entitlements,role-cockpits,department-home,worklists}.ts`, `apps/web/src/app/(app)/home/**`, `template.tsx`, `loading.tsx`, `components/ux/page-skeleton.tsx`, flow workspaces, `public/sw.js`, `packages/auth/src/AuthProvider.tsx`, `packages/ui/src/primitives/*`, patient registration fields
+

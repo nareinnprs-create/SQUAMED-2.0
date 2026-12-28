@@ -306,6 +306,7 @@ export function LaboratoryWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
   const [status, setStatus] = useState('all');
   const [resultStatus, setResultStatus] = useState('all');
   const [orders, setOrders] = useState<LabOrderView[]>([]);
+  const [loadingOrders, setLoadingOrders] = useState(false);
   const [catalog, setCatalog] = useState<TestCatalogItem[]>([]);
   const [ranges, setRanges] = useState<ReferenceRange[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -405,6 +406,7 @@ export function LaboratoryWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
   const [custodyForm, setCustodyForm] = useState({ event: '', note: '' });
 
   const loadOrders = useCallback(async () => {
+    setLoadingOrders(true);
     try {
       const params = new URLSearchParams();
       if (status !== 'all') params.set('status', status);
@@ -414,6 +416,8 @@ export function LaboratoryWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to load lab orders');
+    } finally {
+      setLoadingOrders(false);
     }
   }, [apiFetch, status, resultStatus]);
 
@@ -1234,6 +1238,7 @@ export function LaboratoryWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
               {t('Refresh')}
             </Button>
           </Stack>
+          {loadingOrders ? <StatusIndicator tone="information" label="Loading lab orders..." /> : null}
 
           <ContentPanel>
             <Table>
@@ -1273,9 +1278,17 @@ export function LaboratoryWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
                       </TableCell>
                       <TableCell>{formatDateTime(o.orderedAt)}</TableCell>
                       <TableCell>
-                        <Button size="sm" variant="outline" onClick={() => void openDetail(o)}>
-                          Manage
-                        </Button>
+                        <Stack direction="row" gap={8} align="center" wrap>
+                          <Button size="sm" variant="outline" onClick={() => void openDetail(o)}>
+                            Manage
+                          </Button>
+                          <a href={`/patients/${encodeURIComponent(o.patientId)}`} style={{ fontSize: 12 }}>
+                            Patient
+                          </a>
+                          <a href={`/billing?patientId=${encodeURIComponent(o.patientId)}`} style={{ fontSize: 12 }}>
+                            Billing
+                          </a>
+                        </Stack>
                       </TableCell>
                     </TableRow>
                   ))
@@ -2453,6 +2466,16 @@ export function LaboratoryWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
       >
         <Stack gap={14}>
           {modalError ? <StatusIndicator tone="critical" label={modalError} /> : null}
+          {order ? (
+            <Stack direction="row" gap={12} wrap>
+              <a href={`/patients/${encodeURIComponent(order.patientId)}`} style={{ fontSize: 12 }}>
+                Open patient chart
+              </a>
+              <a href={`/billing?patientId=${encodeURIComponent(order.patientId)}`} style={{ fontSize: 12 }}>
+                Open billing charges / invoices
+              </a>
+            </Stack>
+          ) : null}
           {detail ? (
             <>
               <Table>

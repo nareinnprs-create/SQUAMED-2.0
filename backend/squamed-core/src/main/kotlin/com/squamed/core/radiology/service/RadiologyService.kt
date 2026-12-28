@@ -1,5 +1,6 @@
 package com.squamed.core.radiology.service
 
+import com.squamed.core.billing.service.ChargeCaptureService
 import com.squamed.core.common.tenant.TenantResolver
 import com.squamed.core.common.tenant.requireSameHospital
 import com.squamed.core.events.DomainEvent
@@ -67,6 +68,7 @@ class RadiologyService(
   private val notificationEventService: com.squamed.core.notification.service.NotificationEventService,
   @Value("\${squamed.radiology.ohif-url:}") private val ohifUrl: String,
   private val handoffService: com.squamed.core.handoff.service.HandoffService,
+  private val chargeCaptureService: ChargeCaptureService,
 ) {
   private val accessionDate = DateTimeFormatter.ofPattern("yyyyMMdd")
 
@@ -194,6 +196,7 @@ class RadiologyService(
     return StudyLinkView(study.studyInstanceUid, study.orderId, study.hospitalId, study.completedAt)
   }
 
+  @Transactional
   fun completeStudy(
     orderId: UUID,
     dto: StudyCompleteDto,
@@ -252,7 +255,8 @@ class RadiologyService(
         recipientIds = emptyList(),
       ),
     )
-    // 02.08 hook: a completed study is a performed billable service (imaging leg).
+    // 02.08 hook: a completed study is a performed billable service (imaging leg). Capture
+    // synchronously and keep the Kafka event; both dedupe on radiology-study/studyId.
     eventPublisher.publish(
       DomainEvent(
         eventId = UUID.randomUUID(),
@@ -266,12 +270,28 @@ class RadiologyService(
           mapOf(
             "orderNumber" to order.accession,
             "patientId" to order.patientId.toString(),
+            "encounterId" to order.encounterId?.toString(),
+            "postedBy" to principal.userId.toString(),
             "chargeCategory" to "IMAGING",
             "tests" to listOf(mapOf("testCode" to order.modality, "testName" to order.bodyPart, "quantity" to 1)),
           ),
         recipientIds = emptyList(),
       ),
     )
+    study.id?.let { studyId ->
+      chargeCaptureService.captureForEntity(
+        hospitalId = order.hospitalId,
+        patientId = order.patientId,
+        encounterId = order.encounterId,
+        category = "IMAGING",
+        code = order.modality,
+        name = order.bodyPart,
+        quantity = 1,
+        referenceType = "radiology-study",
+        referenceId = studyId,
+        postedBy = principal.userId,
+      )
+    }
     return RadOrderView.from(saved, study)
   }
 

@@ -489,6 +489,45 @@ export function WardWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
     }
   }
 
+  async function submitClaimPacket() {
+    if (!dischargeTarget) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const result = await apiFetch<OptionRow>(`/admissions/${dischargeTarget.id}/claim-packet/submit`, {
+        method: 'POST',
+        body: '{}',
+      });
+      setClaimPacket(result ?? null);
+      setNotice('Claim packet submitted');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to submit the claim packet');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function issueInterimBill() {
+    if (!dischargeTarget) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await apiFetch<OptionRow>(`/admissions/${dischargeTarget.id}/interim-bill`, {
+        method: 'POST',
+        body: '{}',
+      });
+      setNotice('Interim bill issued');
+      const invoiceData = await apiFetch<OptionRow[]>(
+        `/billing/invoices?patientId=${encodeURIComponent(dischargeTarget.patientId)}`,
+      ).catch(() => [] as OptionRow[]);
+      setDischargeInvoices(Array.isArray(invoiceData) ? invoiceData : []);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to issue the interim bill');
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function recordDeduction() {
     if (!dischargeTarget) return;
     setBusy(true);
@@ -1196,10 +1235,23 @@ export function WardWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
                 <Button size="sm" variant="outline" loading={busy} onClick={() => void assembleClaimPacket()}>
                   Assemble claim packet
                 </Button>
+                <Button
+                  size="sm"
+                  loading={busy}
+                  disabled={
+                    !claimPacket ||
+                    ['SUBMITTED', 'SETTLED'].includes(String(claimPacket.status ?? '').toUpperCase())
+                  }
+                  onClick={() => void submitClaimPacket()}
+                >
+                  Submit claim packet
+                </Button>
               </Can>
               {claimPacket ? (
                 <span style={{ fontSize: 12, color: 'var(--sq-fg-muted)' }}>
-                  {String(claimPacket.packetNumber)} · {String(claimPacket.status)} · gross {formatInr(claimPacket.grossAmount)} · insurer {formatInr(claimPacket.insurerShare)} · patient{' '}
+                  {String(claimPacket.packetNumber)} · {String(claimPacket.status)}
+                  {claimPacket.submittedAt ? ` (submitted ${formatIndianDateTime(claimPacket.submittedAt)})` : ''} · gross{' '}
+                  {formatInr(claimPacket.grossAmount)} · insurer {formatInr(claimPacket.insurerShare)} · patient{' '}
                   {formatInr(claimPacket.patientShare)}
                 </span>
               ) : null}
@@ -1240,6 +1292,11 @@ export function WardWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
                 <Button size="sm" loading={busy} onClick={() => void reconcileFinalBill()}>
                   Reconcile final bill (apply deposits)
                 </Button>
+                <Can anyOf="ipd:write:admission">
+                  <Button size="sm" variant="outline" loading={busy} onClick={() => void issueInterimBill()}>
+                    Issue interim bill
+                  </Button>
+                </Can>
               </div>
             </Can>
             {reconciliation ? (

@@ -40,10 +40,27 @@ const admissions = [
 
 const requests = [{ id: 'r1', patientId: 'p2', reason: 'IV antibiotics', priority: 'routine', status: 'requested', createdAt: null }];
 
-function fixtures(path: string): unknown {
+function fixtures(path: string, options?: RequestInit): unknown {
+  const method = (options?.method ?? 'GET').toUpperCase();
   if (path === '/beds/board') return board;
   if (path === '/admissions?status=admitted') return admissions;
   if (path === '/admissions/requests?status=requested') return requests;
+  if (path === '/admissions/a1/claim-packet') {
+    return { packetNumber: 'PKT-1', status: 'ASSEMBLED', grossAmount: 1000, insurerShare: 800, patientShare: 200 };
+  }
+  if (path === '/admissions/a1/claim-packet/submit' && method === 'POST') {
+    return {
+      packetNumber: 'PKT-1',
+      status: 'SUBMITTED',
+      grossAmount: 1000,
+      insurerShare: 800,
+      patientShare: 200,
+      submittedAt: '2026-12-04T10:00:00Z',
+    };
+  }
+  if (path === '/admissions/a1/final-bill/reconciliation') return null;
+  if (path === '/admissions/a1/discharge-exception') return null;
+  if (path.startsWith('/billing/invoices?')) return [];
   if (path.startsWith('/patients/')) return { id: 'p1', firstName: 'Asha', lastName: 'Rao', mrn: 'M-1' };
   if (path.startsWith('/patients?')) return [];
   return {};
@@ -74,6 +91,26 @@ describe('WardWorkspace', () => {
     const complete = fixture.calls.find((call) => call.path === '/admissions/requests/r1/complete');
     expect(complete).toBeTruthy();
     expect(complete?.options?.method).toBe('POST');
+    mounted.unmount();
+  });
+
+  it('submits an assembled claim packet from the discharge modal', async () => {
+    const fixture = fixtureApi(fixtures);
+    const mounted = mount(<WardWorkspace apiFetch={fixture.apiFetch} />);
+    await flush();
+    await flush();
+
+    await clickButton(mounted.container, 'Discharge');
+    await flush();
+    await flush();
+    expect(textIncludes(document.body, 'PKT-1')).toBe(true);
+
+    await clickButton(document.body, 'Submit claim packet');
+    await flush();
+
+    const submit = fixture.calls.find((call) => call.path === '/admissions/a1/claim-packet/submit');
+    expect(submit?.options?.method).toBe('POST');
+    expect(textIncludes(document.body, 'SUBMITTED')).toBe(true);
     mounted.unmount();
   });
 });

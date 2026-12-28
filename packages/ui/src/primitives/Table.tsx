@@ -42,8 +42,12 @@ function injectTableStyles(): void {
   if (tableStylesInjected || typeof document === 'undefined') return;
   tableStylesInjected = true;
   const styleEl = document.createElement('style');
-  styleEl.textContent =
-    '.sq-table-striped tbody tr:nth-of-type(even){background-color:color-mix(in srgb, var(--sq-fg) 4%, transparent)}';
+  styleEl.textContent = [
+    '.sq-table-striped tbody tr:nth-of-type(even){background-color:color-mix(in srgb, var(--sq-fg) 4%, transparent)}',
+    'tbody tr.sq-table-row{transition:background-color var(--sq-duration-fast, 120ms) var(--sq-ease-standard, ease)}',
+    'tbody tr.sq-table-row:hover{background-color:color-mix(in srgb, var(--sq-fg) 5%, transparent)}',
+    '@media (prefers-reduced-motion: reduce){tbody tr.sq-table-row{transition:none}}',
+  ].join('\n');
   document.head.appendChild(styleEl);
 }
 
@@ -165,7 +169,7 @@ export function TableBody({ children, className, style, ...rest }: TableBodyProp
 
 export function TableRow({ children, className, style, ...rest }: TableRowProps) {
   return (
-    <tr {...rest} className={cn(className)} style={style}>
+    <tr {...rest} className={cn('sq-table-row', className)} style={style}>
       {children}
     </tr>
   );

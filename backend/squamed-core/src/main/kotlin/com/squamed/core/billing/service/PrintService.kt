@@ -84,6 +84,7 @@ class PrintService(
       "mrn" to patient?.mrn,
       "phone" to patient?.phone,
       "address" to patient?.let { listOfNotNull(it.addressLine1, it.city, it.postalCode).joinToString(", ") },
+      "gstin" to patient?.let { p -> p.idNumber?.takeIf { p.idType.equals("GSTIN", ignoreCase = true) } },
     )
   }
 
@@ -102,11 +103,17 @@ class PrintService(
     val hospital = hospitalHeader(hospitalId)
     val patient = patientInfo(invoice.patientId)
     val thermal = format?.trim()?.lowercase() == "thermal"
+    val amountInWords = AmountInWords.rupees(invoice.totalInr)
+    val placeOfSupply = hospital["stateCode"]?.toString()?.takeIf { it.isNotBlank() }
+    val patientAddress = patient["address"]?.toString()?.takeIf { it.isNotBlank() }
+    val buyerGstin = patient["gstin"]?.toString()?.takeIf { it.isNotBlank() }
+    val cgstTotal = invoice.taxInr.divide(BigDecimal("2"), 2, RoundingMode.HALF_UP)
+    val sgstTotal = invoice.taxInr.subtract(cgstTotal)
     val lineRows =
       lines.joinToString("") { line ->
         "<tr><td>${esc(
           line.description,
-        )}</td><td class=\"right\">${line.quantity}</td><td class=\"right\">${money(
+        )}</td><td>${esc(line.hsnCode ?: "-")}</td><td class=\"right\">${line.quantity}</td><td class=\"right\">${money(
           line.unitPriceInr,
         )}</td><td class=\"right\">${money(line.totalInr)}</td></tr>"
       }
@@ -123,15 +130,21 @@ class PrintService(
           "</div><div class=\"line\"></div>" +
           "<h2>${if (invoice.invoiceType == "IP") "Final Bill" else "Invoice"} ${esc(invoice.invoiceNumber)}</h2>" +
           "<div>Patient: <b>${esc(patient["name"])}</b> (MRN ${esc(patient["mrn"] ?: "-")})</div>" +
+          (buyerGstin?.let { "<div>Buyer GSTIN: ${esc(it)}</div>" } ?: "") +
+          (patientAddress?.let { "<div>Buyer Address: ${esc(it)}</div>" } ?: "") +
+          (placeOfSupply?.let { "<div>Place of Supply: ${esc(it)}</div>" } ?: "") +
           "<div>Date: ${esc(dtFormatter.format(invoice.issuedAt))} | Status: ${esc(invoice.status)} | Payer: ${esc(invoice.payerClass)}</div>" +
-          "<table><thead><tr><th>Item</th><th class=\"right\">Qty</th><th class=\"right\">Rate</th>" +
+          "<table><thead><tr><th>Item</th><th>HSN/SAC</th><th class=\"right\">Qty</th><th class=\"right\">Rate</th>" +
           "<th class=\"right\">Amount</th></tr></thead><tbody>$lineRows</tbody></table>" +
           "<div class=\"line\"></div>" +
           "<table><tbody>" +
           "<tr><td>Subtotal</td><td class=\"right\">${money(invoice.subtotalInr)}</td></tr>" +
           "<tr><td>Discount${invoice.discountReason?.let { " (${esc(it)})" } ?: ""}</td><td class=\"right\">${money(invoice.discountInr)}</td></tr>" +
+          "<tr><td>CGST</td><td class=\"right\">${money(cgstTotal)}</td></tr>" +
+          "<tr><td>SGST</td><td class=\"right\">${money(sgstTotal)}</td></tr>" +
           "<tr><td>Tax (GST)</td><td class=\"right\">${money(invoice.taxInr)}</td></tr>" +
           "<tr><td><b>Total</b></td><td class=\"right\"><b>${money(invoice.totalInr)}</b></td></tr>" +
+          "<tr><td>Amount in words</td><td class=\"right\">${esc(amountInWords)}</td></tr>" +
           "<tr><td>Paid</td><td class=\"right\">${money(invoice.amountPaidInr)}</td></tr>" +
           "<tr><td><b>Balance due</b></td><td class=\"right\"><b>${money(invoice.amountDueInr)}</b></td></tr>" +
           "</tbody></table>" +
@@ -146,13 +159,18 @@ class PrintService(
           (
             if (taxLines.isNotEmpty()) {
               "<h2>Tax summary</h2><table><thead><tr><th>HSN/SAC</th><th>Category</th>" +
-                "<th class=\"right\">Taxable</th><th class=\"right\">Rate %</th><th class=\"right\">Tax</th></tr></thead><tbody>" +
+                "<th class=\"right\">Taxable</th><th class=\"right\">Rate %</th><th class=\"right\">CGST</th>" +
+                "<th class=\"right\">SGST</th><th class=\"right\">Tax</th></tr></thead><tbody>" +
                 taxLines.joinToString("") { t ->
+                  val cgst = t.taxInr.divide(BigDecimal("2"), 2, RoundingMode.HALF_UP)
+                  val sgst = t.taxInr.subtract(cgst)
                   "<tr><td>${esc(
                     t.hsnCode ?: "-",
                   )}</td><td>${esc(
                     t.taxCategory,
-                  )}</td><td class=\"right\">${money(t.taxableInr)}</td><td class=\"right\">${t.ratePct}</td><td class=\"right\">${money(t.taxInr)}</td></tr>"
+                  )}</td><td class=\"right\">${money(t.taxableInr)}</td><td class=\"right\">${t.ratePct}</td>" +
+                    "<td class=\"right\">${money(cgst)}</td><td class=\"right\">${money(sgst)}</td>" +
+                    "<td class=\"right\">${money(t.taxInr)}</td></tr>"
                 } + "</tbody></table>"
             } else {
               ""
@@ -188,8 +206,11 @@ class PrintService(
         appendLine("-".repeat(32))
         appendLine("Subtotal: ${money(invoice.subtotalInr)}")
         appendLine("Discount: ${money(invoice.discountInr)}")
+        appendLine("CGST: ${money(cgstTotal)}")
+        appendLine("SGST: ${money(sgstTotal)}")
         appendLine("Tax: ${money(invoice.taxInr)}")
         appendLine("TOTAL: ${money(invoice.totalInr)}")
+        appendLine("In words: $amountInWords")
         appendLine("Paid: ${money(invoice.amountPaidInr)}")
         appendLine("Due: ${money(invoice.amountDueInr)}")
         appendLine("-".repeat(32))
@@ -210,7 +231,11 @@ class PrintService(
           "discountInr" to invoice.discountInr,
           "discountReason" to invoice.discountReason,
           "taxInr" to invoice.taxInr,
+          "cgstInr" to cgstTotal,
+          "sgstInr" to sgstTotal,
           "totalInr" to invoice.totalInr,
+          "amountInWords" to amountInWords,
+          "placeOfSupply" to placeOfSupply,
           "amountPaidInr" to invoice.amountPaidInr,
           "amountDueInr" to invoice.amountDueInr,
           "payerClass" to invoice.payerClass,
@@ -238,11 +263,14 @@ class PrintService(
         },
       "taxLines" to
         taxLines.map {
+          val cgst = it.taxInr.divide(BigDecimal("2"), 2, RoundingMode.HALF_UP)
           mapOf(
             "hsnCode" to it.hsnCode,
             "taxCategory" to it.taxCategory,
             "taxableInr" to it.taxableInr,
             "ratePct" to it.ratePct,
+            "cgstInr" to cgst,
+            "sgstInr" to it.taxInr.subtract(cgst),
             "taxInr" to it.taxInr,
           )
         },

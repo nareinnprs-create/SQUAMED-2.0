@@ -8,7 +8,6 @@ const HOSPITAL_ADMIN_MODULES = ALL_NAV_IDS.filter(
 );
 
 const DOCTOR_MODULES = [
-  'dashboard',
   'worklists',
   'handoffs',
   'public-health',
@@ -285,7 +284,6 @@ const QUALITY_MODULES = [
 ] as const;
 
 const VIEWER_MODULES = [
-  'dashboard',
   'worklists',
   'handoffs',
   'command-centre',
@@ -352,6 +350,8 @@ export const ROLE_MODULES: Record<string, readonly string[] | '*'> = {
     'audit',
     'quality',
     'tasks',
+    'settings',
+    'role-cockpits',
   ],
   GROUP_ADMIN: [
     'dashboard',
@@ -527,6 +527,12 @@ export const ROLE_MODULES: Record<string, readonly string[] | '*'> = {
   PATIENT: [],
 };
 
+// Every staff seat can always open the role-aware home; patient and kiosk seats stay outside the shell.
+for (const [role, modules] of Object.entries(ROLE_MODULES)) {
+  if (role === 'PATIENT' || role === 'KIOSK' || modules === '*') continue;
+  if (!modules.includes('home')) ROLE_MODULES[role] = ['home', ...modules];
+}
+
 const ROLE_DEPARTMENT: Record<string, string> = {
   SYSTEM_ADMIN: 'ADMIN',
   HOSPITAL_ADMIN: 'ADMIN',
@@ -625,11 +631,14 @@ export function allowedNavIdsForRoles(roles: readonly string[] | null | undefine
   const codes = normalizeRoles(roles);
   if (codes.length === 0) return null;
   const allowed = new Set<string>();
+  let staff = false;
   for (const code of codes) {
     const modules = ROLE_MODULES[code];
     if (modules === undefined || modules === '*') return null;
+    if (code !== 'PATIENT' && code !== 'KIOSK') staff = true;
     for (const id of modules) allowed.add(id);
   }
+  if (staff) allowed.add('home');
   return allowed;
 }
 

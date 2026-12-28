@@ -216,6 +216,7 @@ function shortId(value: string | null | undefined): string {
 export function RadiologyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
   const [tab, setTab] = useState('Radiologist worklist');
   const [orders, setOrders] = useState<RadOrder[]>([]);
+  const [loadingOrders, setLoadingOrders] = useState(false);
   const [critical, setCritical] = useState<CriticalFinding[]>([]);
   const [criticalStatus, setCriticalStatus] = useState('OPEN');
   const [templates, setTemplates] = useState<ReportTemplate[]>([]);
@@ -303,6 +304,7 @@ export function RadiologyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
   const [assignmentNote, setAssignmentNote] = useState('');
 
   const load = useCallback(async () => {
+    setLoadingOrders(true);
     try {
       const [worklist, findingsRows, templateRows] = await Promise.all([
         apiFetch<RadOrder[]>('/radiology/worklist'),
@@ -317,6 +319,8 @@ export function RadiologyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
       setSelected((current) => (current ? (worklist ?? []).find((order) => order.id === current.id) ?? current : current));
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to load radiology data');
+    } finally {
+      setLoadingOrders(false);
     }
   }, [apiFetch, criticalStatus]);
 
@@ -810,6 +814,7 @@ export function RadiologyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
 
       {tab === 'Radiologist worklist' ? (
         <>
+          {loadingOrders ? <StatusIndicator tone="information" label="Loading radiology worklist..." /> : null}
           <ContentPanel>
             <h3 style={{ marginTop: 0 }}>Radiologist worklist</h3>
             <Table>
@@ -858,6 +863,12 @@ export function RadiologyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
                             </Button>
                           </Can>
                         ) : null}
+                        <a href={`/patients/${encodeURIComponent(order.patientId)}`} style={{ fontSize: 12 }}>
+                          Patient
+                        </a>
+                        <a href={`/billing?patientId=${encodeURIComponent(order.patientId)}`} style={{ fontSize: 12 }}>
+                          Billing
+                        </a>
                       </Stack>
                     </TableCell>
                   </TableRow>
@@ -874,6 +885,14 @@ export function RadiologyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
           {selected && (
             <ContentPanel>
               <h3 style={{ marginTop: 0 }}>{`Study ${selected.accession} - ${selected.modality} ${selected.bodyPart}`}</h3>
+              <Stack direction="row" gap={12} wrap>
+                <a href={`/patients/${encodeURIComponent(selected.patientId)}`} style={{ fontSize: 12 }}>
+                  Open patient chart
+                </a>
+                <a href={`/billing?patientId=${encodeURIComponent(selected.patientId)}`} style={{ fontSize: 12 }}>
+                  Open billing charges / invoices
+                </a>
+              </Stack>
               <Stack gap="md">
                 {!selected.study && (
                   <Stack gap={10}>

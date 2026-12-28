@@ -1,22 +1,5 @@
-'use client';
+import { redirect } from 'next/navigation';
 
-import { ContentPanel, PageHeader, StatusIndicator, t } from '@squamed/ui';
-import { useApi } from '../../../lib/use-api';
-import { OtFlowWorkspace } from './workspace';
-
-export default function OtFlowPage() {
-  const { apiFetch, isReady } = useApi();
-
-  if (!isReady) {
-    return (
-      <div style={{ padding: 24 }}>
-        <PageHeader title={t('OT Flow & Theatre Board')} description={t('Loading...')} />
-        <ContentPanel>
-          <StatusIndicator tone="information" label={t('Loading...')} />
-        </ContentPanel>
-      </div>
-    );
-  }
-
-  return <OtFlowWorkspace apiFetch={apiFetch} />;
+export default function OtFlowAliasPage() {
+  redirect('/surgery');
 }

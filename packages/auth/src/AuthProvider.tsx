@@ -43,6 +43,50 @@ function tokenExpiryMs(token: string | null): number | null {
   }
 }
 
+const OFFLINE_STORAGE_PREFIXES = [
+  'squamed.outbox',
+  'squamed.worklists.cache.',
+  'squamed.worklists.summary',
+  'sq.display-board',
+];
+
+/** True for local drafts, offline outbox and cached worklists that may contain PHI. */
+export function isOfflineClientStorageKey(key: string): boolean {
+  return (
+    OFFLINE_STORAGE_PREFIXES.some((prefix) => key.startsWith(prefix)) ||
+    key.toLowerCase().includes('draft')
+  );
+}
+
+/** Shared-device privacy: drop cached API/offline data and tell the service worker to wipe caches. */
+export async function clearClientOfflineData(): Promise<void> {
+  try {
+    const keys: string[] = [];
+    for (let index = 0; index < window.localStorage.length; index += 1) {
+      const key = window.localStorage.key(index);
+      if (key && isOfflineClientStorageKey(key)) keys.push(key);
+    }
+    keys.forEach((key) => window.localStorage.removeItem(key));
+  } catch {
+    /* storage unavailable */
+  }
+  try {
+    if (typeof caches !== 'undefined') {
+      const keys = await caches.keys();
+      await Promise.all(keys.map((key) => caches.delete(key)));
+    }
+  } catch {
+    /* CacheStorage unavailable */
+  }
+  try {
+    if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+      navigator.serviceWorker.controller?.postMessage({ type: 'CLEAR_USER_CACHES' });
+    }
+  } catch {
+    /* service worker unavailable */
+  }
+}
+
 // Refresh early enough to absorb client/server clock skew.
 const REFRESH_MARGIN_MS = 10 * 60_000;
 
@@ -98,7 +142,7 @@ export function AuthProvider({
         }
         return true;
       }
-      clearSession();
+      void clearSession();
       return false;
     },
     [],
@@ -129,7 +173,7 @@ export function AuthProvider({
     return () => window.clearTimeout(timer);
   }, [accessToken, refreshSession]);
 
-  const clearSession = useCallback(() => {
+  const clearSession = useCallback((): Promise<void> => {
     setUser(null);
     setAccessToken(null);
     try {
@@ -139,6 +183,7 @@ export function AuthProvider({
     } catch {
       /* storage unavailable */
     }
+    return clearClientOfflineData();
   }, []);
 
   const applySuccessfulStep = useCallback((result: Extract<LoginStep, { step: 'success' }>) => {
@@ -221,7 +266,7 @@ export function AuthProvider({
     } catch {
       /* best-effort */
     }
-    clearSession();
+    await clearSession();
   }, [authClient, clearSession]);
 
   const value = useMemo<AuthContextValue>(

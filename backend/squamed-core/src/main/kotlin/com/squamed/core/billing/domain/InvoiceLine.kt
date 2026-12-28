@@ -22,6 +22,9 @@ class InvoiceLine(
   var unitPriceInr: BigDecimal = BigDecimal.ZERO,
   @Column(name = "total_qar", nullable = false, precision = 12, scale = 2)
   var totalInr: BigDecimal = BigDecimal.ZERO,
+  // 03.03: discount allocated to this line so GST is computed on the discounted taxable value.
+  @Column(name = "discount_qar", nullable = false, precision = 12, scale = 2)
+  var discountInr: BigDecimal = BigDecimal.ZERO,
   // 03.02: captured base price + the rate card that repriced the line (null = charge price).
   @Column(name = "base_price_qar", precision = 12, scale = 2)
   var basePriceInr: BigDecimal? = null,

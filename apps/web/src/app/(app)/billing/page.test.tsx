@@ -167,4 +167,56 @@ describe('BillingPage write forms', () => {
 
     mounted.unmount();
   }, 20000);
+
+  it('sends the selected visit and posted charge ids when creating an invoice', async () => {
+    function respond3(path: string, options?: RequestInit): unknown {
+      const method = (options?.method ?? 'GET').toUpperCase();
+      if (path.startsWith('/patients?')) return [{ id: 'p1', mrn: 'MRN1', firstName: 'Test', lastName: 'Patient' }];
+      if (path.startsWith('/billing/charges?')) {
+        return [
+          {
+            id: 'c1',
+            chargeCode: 'CONS',
+            chargeName: 'Consult',
+            category: 'OPD',
+            quantity: 1,
+            unitPriceInr: 100,
+            totalInr: 100,
+            status: 'posted',
+            postedAt: null,
+            visitId: 'v1',
+          },
+        ];
+      }
+      if (path === '/patient360/p1') {
+        return {
+          visits: [{ id: 'v1', visitNumber: 'V-1', visitType: 'OPD', status: 'open' }],
+          encounters: [],
+        };
+      }
+      if (path === '/encounters/patient-context/p1') return { activeVisitId: 'v1', visitNumber: 'V-1' };
+      if (path === '/billing/invoices' && method === 'POST') return invoiceDetail;
+      if (path.startsWith('/billing/invoices')) return [];
+      return {};
+    }
+    const api = fixtureApi(respond3);
+    fixture.apiFetch = api.apiFetch;
+    const mounted = mount(<BillingPage />);
+    await flush();
+    await clickButton(mounted.container, 'Invoices');
+    await flush();
+    await selectPatient(mounted.container);
+    await clickButton(mounted.container, 'New invoice');
+    await flush();
+    await chooseOption(document.body, 'Visit / encounter context', 'visit:v1');
+    await clickButton(document.body, 'Create invoice');
+    await flush();
+    const invoiceCall = api.calls.find((call) => call.path === '/billing/invoices' && call.options?.method === 'POST');
+    expect(JSON.parse(String(invoiceCall?.options?.body))).toMatchObject({
+      patientId: 'p1',
+      visitId: 'v1',
+      chargeIds: ['c1'],
+    });
+    mounted.unmount();
+  });
 });

@@ -119,6 +119,9 @@ data class ChargeView(
 data class IssueInvoiceDto(
   val patientId: UUID? = null,
   val visitId: UUID? = null,
+  val encounterId: UUID? = null,
+  // Explicit charge selection; when visitId is null only charges with no visit/encounter are swept.
+  val chargeIds: List<UUID>? = null,
   val discountInr: BigDecimal? = null,
   // OP or IP: the same patient can hold both, and the desk must not mix them.
   val invoiceType: String? = null,
@@ -183,6 +186,7 @@ data class InvoiceLineView(
   val quantity: Int,
   val unitPriceInr: BigDecimal,
   val totalInr: BigDecimal,
+  val discountInr: BigDecimal = BigDecimal.ZERO,
   val basePriceInr: BigDecimal?,
   val rateCardId: UUID?,
   val hsnCode: String? = null,
@@ -194,6 +198,7 @@ data class InvoiceLineView(
         quantity = entity.quantity,
         unitPriceInr = entity.unitPriceInr,
         totalInr = entity.totalInr,
+        discountInr = entity.discountInr,
         basePriceInr = entity.basePriceInr,
         rateCardId = entity.rateCardId,
         hsnCode = entity.hsnCode,

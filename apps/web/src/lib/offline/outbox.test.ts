@@ -130,6 +130,12 @@ describe('outbox (chunk-00 item 13 store-and-forward)', () => {
     expect(pendingOfflineWrites()).toHaveLength(1);
   });
 
+  it('stores the outbox under the squamed.outbox prefix cleared on logout', () => {
+    registerOfflineWriteRule({ method: 'POST', pathPattern: /^\/tasks$/ });
+    enqueueOfflineWrite('POST', '/tasks', { title: 'a' });
+    expect(localStorage.getItem('squamed.outbox.v1')).not.toBeNull();
+  });
+
   it('flushing an empty outbox is a no-op', async () => {
     const result = await flushOutbox({ baseUrl: BASE, fetchImpl: scriptedFetch(200) });
     expect(result).toEqual({ sent: 0, rejected: 0, remaining: 0 });

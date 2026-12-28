@@ -59,6 +59,11 @@ interface OpdSaleRepository : JpaRepository<OpdSale, UUID> {
     id: UUID,
     hospitalId: UUID,
   ): OpdSale?
+
+  fun findByHospitalIdAndPrescriptionNumberIgnoreCase(
+    hospitalId: UUID,
+    prescriptionNumber: String,
+  ): List<OpdSale>
 }
 
 interface OpdSaleLineRepository : JpaRepository<OpdSaleLine, UUID> {

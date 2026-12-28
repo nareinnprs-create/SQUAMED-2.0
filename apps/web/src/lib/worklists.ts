@@ -1,4 +1,5 @@
 export type WorklistKind =
+  | 'doctor-opd'
   | 'front-desk'
   | 'billing'
   | 'ward-nurse'
@@ -55,6 +56,15 @@ export interface WorklistConfig {
 }
 
 export const WORKLISTS: readonly WorklistConfig[] = [
+  {
+    kind: 'doctor-opd',
+    label: 'Doctor OPD',
+    description: 'Today\'s active outpatient encounters for consultation and sign-off.',
+    endpoint: '/worklists/doctor-opd',
+    permission: 'encounter:read:encounter',
+    deepLink: '/consult',
+    roles: ['DOCTOR', 'SURGEON', 'RMO', 'RESIDENT_DOCTOR', 'VISITING_CONSULTANT', 'ANAESTHESIOLOGIST'],
+  },
   {
     kind: 'front-desk',
     label: 'Front desk today',
@@ -191,6 +201,8 @@ export function defaultWorklist(
   permissions: readonly string[] | null | undefined,
   roles: readonly string[] | null | undefined,
 ): WorklistKind {
+  // Unknown session (tests/first paint) keeps the historical front-desk default.
+  if ((permissions?.length ?? 0) === 0 && (roles?.length ?? 0) === 0) return 'front-desk';
   return visibleWorklists(permissions, roles)[0]?.kind ?? 'front-desk';
 }
 
@@ -228,6 +240,7 @@ export interface QuickAction {
 
 export const QUICK_ACTIONS: readonly QuickAction[] = [
   { id: 'worklists', label: 'My worklists', href: '/worklists', permission: 'worklist:read:worklist', roles: [] },
+  { id: 'doctor-opd', label: 'Doctor OPD', href: '/worklists?tab=doctor-opd', permission: 'encounter:read:encounter', roles: ['DOCTOR', 'SURGEON', 'RMO', 'RESIDENT_DOCTOR', 'VISITING_CONSULTANT', 'ANAESTHESIOLOGIST'] },
   { id: 'front-desk', label: 'Front desk', href: '/worklists?tab=front-desk', permission: 'reception:read:visit', roles: ['RECEPTIONIST', 'FRONT_DESK'] },
   { id: 'register', label: 'Register visit', href: '/reception', permission: 'reception:write:visit', roles: ['RECEPTIONIST'] },
   { id: 'billing', label: 'Billing counter', href: '/worklists?tab=billing', permission: 'billing:read:invoice', roles: ['BILLING_STAFF', 'CASHIER', 'BILLING_SUPERVISOR'] },

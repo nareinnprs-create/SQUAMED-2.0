@@ -10,6 +10,18 @@ interface ChargeRepository : JpaRepository<Charge, UUID> {
   // 03.01 ledger idempotency: one row per source event.
   fun findBySourceEventId(sourceEventId: UUID): Charge?
 
+  // Sync capture + Kafka replay converge on the same source entity reference.
+  fun findFirstByReferenceTypeAndReferenceIdOrderByPostedAtAsc(
+    referenceType: String,
+    referenceId: UUID,
+  ): Charge?
+
+  @Query("select c from Charge c where (:hid is null or c.hospitalId = :hid) and c.encounterId = :encounterId order by c.postedAt desc")
+  fun findByEncounterIdOrderByPostedAtDesc(
+    @Param("hid") hospitalId: UUID?,
+    @Param("encounterId") encounterId: UUID,
+  ): List<Charge>
+
   // 00.04 tenant sweep: null-safe hospital scope (U7/D9) — admin callers pass null.
   @Query("select c from Charge c where (:hid is null or c.hospitalId = :hid) and c.patientId = :patientId")
   fun findByPatientId(

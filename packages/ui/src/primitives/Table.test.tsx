@@ -31,6 +31,19 @@ describe('Table accessibility', () => {
     expect(headers[1]).toHaveAttribute('aria-sort', 'ascending');
   });
 
+  it('marks body rows for hover transition styling', () => {
+    render(
+      <Table>
+        <TableBody>
+          <TableRow>
+            <TableCell>Row</TableCell>
+          </TableRow>
+        </TableBody>
+      </Table>,
+    );
+    expect(screen.getByRole('row')).toHaveClass('sq-table-row');
+  });
+
   it('allows a row scope override', () => {
     render(
       <table>

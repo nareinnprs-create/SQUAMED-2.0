@@ -117,4 +117,41 @@ describe('InsuranceWorkspace', () => {
 
     mounted.unmount();
   }, 20000);
+
+  it('loads and submits an assembled admission claim packet', async () => {
+    const fixture = fixtureApi((path, options) => {
+      const method = (options?.method ?? 'GET').toUpperCase();
+      if (path === '/insurance/admissions') {
+        return [{ id: 'a1', patientId: 'p1', patientName: 'Asha Rao', admissionType: 'IPD', status: 'admitted' }];
+      }
+      if (path === '/admissions/a1/claim-packet' && method === 'GET') {
+        return { packetNumber: 'PKT-9', status: 'ASSEMBLED', insurerShare: 800, patientShare: 200 };
+      }
+      if (path === '/admissions/a1/claim-packet/submit' && method === 'POST') {
+        return { packetNumber: 'PKT-9', status: 'SUBMITTED', insurerShare: 800, patientShare: 200, submittedAt: '2026-12-28T10:00:00Z' };
+      }
+      if (path === '/insurance/payers') return [];
+      if (path === '/claims') return [];
+      if (path === '/billing/invoices') return [];
+      if (path === '/billing/packages') return [];
+      if (path === '/insurance/policies') return [];
+      if (path === '/insurance/preauth') return [];
+      return {};
+    });
+    const mounted = mount(<InsuranceWorkspace apiFetch={fixture.apiFetch} />);
+    await flush();
+    await flush();
+
+    await chooseOption(mounted.container, 'Claim admission', 'a1');
+    await clickButton(mounted.container, 'Load admission claim packet');
+    await flush();
+    expect(textIncludes(mounted.container, 'PKT-9')).toBe(true);
+
+    await clickButton(mounted.container, 'Submit admission claim packet');
+    await flush();
+    const submit = fixture.calls.find((call) => call.path === '/admissions/a1/claim-packet/submit');
+    expect(submit?.options?.method).toBe('POST');
+    expect(textIncludes(mounted.container, 'SUBMITTED')).toBe(true);
+    mounted.unmount();
+  });
 });

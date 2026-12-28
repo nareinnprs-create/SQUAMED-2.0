@@ -519,9 +519,13 @@ export function EmergencyDepthPanel({ apiFetch, apiFetchRaw }: { apiFetch: ApiFe
 
   async function applyProtocol() {
     if (!protocolId) return;
+    if (protocolApplyOrders && !protocolEncounterId.trim()) {
+      setError('Select an ED encounter to place the linked order set, or untick "Apply linked clinical order set".');
+      return;
+    }
     await request(`/emergency/protocols/${protocolId}/apply`, 'POST', {
       registrationId: protocolRegId || undefined,
-      encounterId: protocolEncounterId || undefined,
+      encounterId: protocolEncounterId.trim() || undefined,
       applyOrderSet: protocolApplyOrders,
       notes: protocolNotes || undefined,
     }, 'Protocol applied');
@@ -1176,14 +1180,17 @@ export function EmergencyDepthPanel({ apiFetch, apiFetchRaw }: { apiFetch: ApiFe
                 <option value="">Optional registration</option>
                 {registrations.map((r) => <option key={r.id} value={r.id}>{regLabel(r)}</option>)}
               </Select>
-              <Select label="ED encounter (to place orders)" value={protocolEncounterId} onChange={(e) => setProtocolEncounterId(e.target.value)}>
+              <Select label="ED encounter (mapped to core encounter for orders)" value={protocolEncounterId} onChange={(e) => setProtocolEncounterId(e.target.value)}>
                 <option value="">No encounter selected</option>
                 {encounters.map((e) => <option key={e.id} value={e.id}>{patientLabel(e.patientId)} · {e.chiefComplaint}</option>)}
               </Select>
               <Input label="Protocol notes" value={protocolNotes} onChange={(e) => setProtocolNotes(e.target.value)} />
             </div>
+            <span style={{ fontSize: 12, color: 'var(--sq-fg-muted)' }}>
+              The server resolves the ED encounter to its core clinical encounter before applying the linked order set.
+            </span>
             <label style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 13 }}>
-              <input type="checkbox" checked={protocolApplyOrders} onChange={(e) => setProtocolApplyOrders(e.target.checked)} /> Apply linked clinical order set when an encounter is selected
+              <input type="checkbox" checked={protocolApplyOrders} onChange={(e) => setProtocolApplyOrders(e.target.checked)} /> Apply linked clinical order set to the encounter
             </label>
             <Button loading={busy} disabled={!protocolId} onClick={() => void applyProtocol()}>Apply protocol</Button>
             <Table>

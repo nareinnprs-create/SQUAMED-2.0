@@ -40,6 +40,24 @@ interface MarRow {
   highAlert: boolean;
 }
 
+interface SchedulablePrescription {
+  id: string | null;
+  prescriptionId?: string | null;
+  encounterId?: string | null;
+  drugName: string;
+  dose?: string | null;
+  frequency?: string | null;
+  frequencyCode?: string | null;
+  route?: string | null;
+  quantity?: number | null;
+  isPrn?: boolean;
+  status: string;
+}
+
+function normalizePrescription(row: SchedulablePrescription): SchedulablePrescription {
+  return { ...row, id: row.prescriptionId ?? row.id ?? null };
+}
+
 interface VitalsRow {
   id: string;
   patientId: string;
@@ -239,6 +257,102 @@ export function NursingWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
   const [prnReason, setPrnReason] = useState('');
   const [secondChecker, setSecondChecker] = useState<StaffOption | null>(null);
   const [marPatient, setMarPatient] = useState<PatientOption | null>(null);
+
+  // --- Schedule eMAR from an active prescription ----------------------------
+  const [scheduleOpen, setScheduleOpen] = useState(false);
+  const [schedulePatient, setSchedulePatient] = useState<PatientOption | null>(null);
+  const [schedulePrescriptions, setSchedulePrescriptions] = useState<SchedulablePrescription[]>([]);
+  const [schedulePrescriptionId, setSchedulePrescriptionId] = useState('');
+  const [scheduleAdmissionId, setScheduleAdmissionId] = useState('');
+  const [scheduleDoses, setScheduleDoses] = useState('1');
+  const [scheduleStartAt, setScheduleStartAt] = useState('');
+  const [loadingScheduleRx, setLoadingScheduleRx] = useState(false);
+
+  useEffect(() => {
+    if (!scheduleOpen || !schedulePatient?.id) {
+      setSchedulePrescriptions([]);
+      setSchedulePrescriptionId('');
+      setScheduleAdmissionId('');
+      return;
+    }
+    let cancelled = false;
+    setLoadingScheduleRx(true);
+    const patientId = encodeURIComponent(schedulePatient.id);
+    void Promise.all([
+      apiFetch<SchedulablePrescription[]>(`/nursing/mar/schedulable?patientId=${patientId}`).catch(() => null),
+      apiFetch<{ encounters?: Array<{ prescriptions?: SchedulablePrescription[] }> }>(
+        `/patient360/${patientId}`,
+      ).catch(() => null),
+      apiFetch<Array<{ id: string }>>(
+        `/admissions?patientId=${patientId}&status=admitted`,
+      ).catch(() => [] as Array<{ id: string }>),
+    ])
+      .then(([schedulable, view, activeAdmissions]) => {
+        if (cancelled) return;
+        const active = (rows: SchedulablePrescription[]) =>
+          rows
+            .map(normalizePrescription)
+            .filter((rx) => rx.id && ['prescribed', 'active'].includes(String(rx.status ?? '').toLowerCase()));
+        const rows = Array.isArray(schedulable)
+          ? active(schedulable)
+          : active((view?.encounters ?? []).flatMap((encounter) => encounter.prescriptions ?? []));
+        setSchedulePrescriptions(rows);
+        setScheduleAdmissionId(Array.isArray(activeAdmissions) && activeAdmissions[0]?.id ? activeAdmissions[0].id : '');
+        setSchedulePrescriptionId((current) =>
+          rows.some((rx) => rx.id === current) ? current : rows[0]?.id ?? '',
+        );
+        setError(null);
+      })
+      .catch((e) => {
+        if (!cancelled) setError(e instanceof Error ? e.message : 'Failed to load active prescriptions');
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingScheduleRx(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [apiFetch, scheduleOpen, schedulePatient]);
+
+  async function scheduleMar() {
+    if (!schedulePrescriptionId) {
+      setError('Select an active prescription to schedule.');
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const result = await apiFetch<MarRow[] | unknown>('/nursing/mar/schedule', {
+        method: 'POST',
+        body: JSON.stringify({
+          prescriptionId: schedulePrescriptionId,
+          admissionId: scheduleAdmissionId.trim() || undefined,
+          doses: Number(scheduleDoses) > 0 ? Number(scheduleDoses) : 1,
+          startAt: scheduleStartAt ? new Date(scheduleStartAt).toISOString() : undefined,
+        }),
+      });
+      const created = Array.isArray(result) ? result.length : 0;
+      setScheduleOpen(false);
+      setSchedulePatient(null);
+      setSchedulePrescriptionId('');
+      setScheduleAdmissionId('');
+      setScheduleDoses('1');
+      setScheduleStartAt('');
+      setNotice(created > 0 ? `eMAR scheduled (${created} dose${created === 1 ? '' : 's'})` : 'eMAR schedule saved');
+      await load();
+    } catch (e) {
+      const status = (e as { status?: number } | null)?.status;
+      const message = e instanceof Error ? e.message : 'Failed to schedule eMAR';
+      if (status === 404 || message.includes('404')) {
+        setError('eMAR scheduling is not available on this server yet. No doses were scheduled.');
+      } else {
+        setError(message);
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
 
   function openAdminister(row: MarRow) {
     setMedTarget(row);
@@ -594,7 +708,27 @@ export function NursingWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
 
       <Stack gap={16}>
         <ContentPanel>
-          <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>{t('Medication round (eMAR)')}</h2>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, flexWrap: 'wrap', marginBottom: 10 }}>
+            <h2 style={{ margin: 0, fontSize: 16 }}>{t('Medication round (eMAR)')}</h2>
+            <Can anyOf="nursing:write:nursing">
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  setError(null);
+                  setNotice(null);
+                  setSchedulePatient(null);
+                  setSchedulePrescriptionId('');
+                  setScheduleAdmissionId('');
+                  setScheduleDoses('1');
+                  setScheduleStartAt('');
+                  setScheduleOpen(true);
+                }}
+              >
+                Schedule eMAR from prescription
+              </Button>
+            </Can>
+          </div>
           <div style={{ maxWidth: 420, marginBottom: 12 }}>
             <PatientPicker
               apiFetch={apiFetch}
@@ -1054,6 +1188,80 @@ export function NursingWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
             ))}
           </Select>
           <Input label={t('Reason')} value={omitReason} onChange={(e) => setOmitReason(e.target.value)} />
+        </Stack>
+      </Modal>
+
+      <Modal
+        open={scheduleOpen}
+        onClose={() => setScheduleOpen(false)}
+        title="Schedule eMAR from prescription"
+        footer={
+          <>
+            <Button variant="outline" onClick={() => setScheduleOpen(false)}>
+              {t('Cancel')}
+            </Button>
+            <Button
+              loading={busy}
+              disabled={!schedulePatient || !schedulePrescriptionId}
+              onClick={() => void scheduleMar()}
+            >
+              Schedule eMAR
+            </Button>
+          </>
+        }
+      >
+        <Stack gap={12}>
+          {error ? <StatusIndicator tone="critical" label={error} /> : null}
+          <PatientPicker
+            apiFetch={apiFetch}
+            label="Patient for eMAR schedule"
+            value={schedulePatient}
+            onSelect={setSchedulePatient}
+            onClear={() => setSchedulePatient(null)}
+          />
+          {loadingScheduleRx ? (
+            <StatusIndicator tone="information" label="Loading active prescriptions..." />
+          ) : null}
+          {schedulePatient && !loadingScheduleRx && schedulePrescriptions.length === 0 ? (
+            <span style={{ fontSize: 13, color: 'var(--sq-fg-muted)' }}>
+              No active prescriptions found for this patient.
+            </span>
+          ) : null}
+          {schedulePrescriptions.length > 0 ? (
+            <Select
+              label="Active prescription"
+              value={schedulePrescriptionId}
+              onChange={(e) => setSchedulePrescriptionId(e.target.value)}
+            >
+              <option value="">Select prescription</option>
+              {schedulePrescriptions.map((rx) => (
+                <option key={rx.id ?? rx.drugName} value={rx.id ?? ''}>
+                  {rx.drugName} {rx.dose ?? ''} {rx.frequencyCode ?? rx.frequency ?? ''} ({rx.status})
+                </option>
+              ))}
+            </Select>
+          ) : null}
+          <Input
+            label="Admission ID (optional)"
+            value={scheduleAdmissionId}
+            onChange={(e) => setScheduleAdmissionId(e.target.value)}
+            placeholder="Auto-filled from an active admission"
+          />
+          <Stack direction="row" gap={12}>
+            <Input
+              label="Doses"
+              type="number"
+              min={1}
+              value={scheduleDoses}
+              onChange={(e) => setScheduleDoses(e.target.value)}
+            />
+            <Input
+              label="First dose start (optional)"
+              type="datetime-local"
+              value={scheduleStartAt}
+              onChange={(e) => setScheduleStartAt(e.target.value)}
+            />
+          </Stack>
         </Stack>
       </Modal>
 

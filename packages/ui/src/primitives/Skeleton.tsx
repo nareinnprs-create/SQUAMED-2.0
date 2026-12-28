@@ -7,7 +7,10 @@ function injectSkeletonStyles(): void {
   if (skeletonStylesInjected || typeof document === 'undefined') return;
   skeletonStylesInjected = true;
   const styleEl = document.createElement('style');
-  styleEl.textContent = '@keyframes sq-skeleton-pulse{0%,100%{opacity:1}50%{opacity:.45}}';
+  styleEl.textContent = [
+    '@keyframes sq-skeleton-shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}',
+    '@media (prefers-reduced-motion: reduce){.sq-skeleton{animation:none!important}}',
+  ].join('\n');
   document.head.appendChild(styleEl);
 }
 
@@ -31,13 +34,16 @@ export function Skeleton({
   return (
     <div
       aria-hidden="true"
-      className={cn(className)}
+      className={cn('sq-skeleton', className)}
       style={{
         width,
         height,
         borderRadius: radius,
         backgroundColor: 'var(--sq-secondary)',
-        animation: 'sq-skeleton-pulse 1.6s ease-in-out infinite',
+        backgroundImage:
+          'linear-gradient(90deg, var(--sq-secondary) 25%, color-mix(in srgb, var(--sq-fg) 8%, var(--sq-secondary)) 50%, var(--sq-secondary) 75%)',
+        backgroundSize: '200% 100%',
+        animation: 'sq-skeleton-shimmer var(--sq-duration-slow, 1.6s) var(--sq-ease-standard, linear) infinite',
         flexShrink: 0,
         ...style,
       }}

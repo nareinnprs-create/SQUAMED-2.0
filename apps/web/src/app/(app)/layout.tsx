@@ -89,7 +89,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const navWithSpaNav = visibleNavItems(navItems, features, user?.permissions ?? null, user?.roles ?? null).map((item) => ({
     ...item,
     label: t(item.label),
-    onClick: () => router.push(`/${item.id}`),
+    onClick: () => router.push(item.href ?? `/${item.id}`),
   }));
 
   return (

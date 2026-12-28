@@ -736,3 +736,29 @@ Squamed 2.0 currently has breadth and working slices (verified satellite pharmac
 **Verification summary:** backend bootJar green; local 398 migrations to V441; packages/ui 93/93; apps/web 646/646 (196 files); tsc 0 both; hosted wave 12/13 E2E 102/102; UI sweep 136/136; axe 0 violations; usability 0 findings; hosted reset V001-V441 clean/probe-free; final clean state 100 patients / 0 probes / 12 dialysis / 8 oncology / 265 visits / 28 payers / 121 packages / 100 drugs / 100 charges / 200 worklists. Full report: `docs/planning/2027-india-hospital-delivery-report-2026-12-27-wave21-residual-fixes.md`.
 
 **External closure HELD for later reminder:** Apollo SOP/clinical/UAT/migration/dual-run, live credentials/certification, India-region hosting/DR, independent VAPT/DPDP audit, training/hypercare/reference site. Native mobile binaries require toolchain/signing. Not Apollo-ready.
+
+---
+
+## 20. Delivery update - 2026-12-28 Phase 0-4 rebuild (RPT-020)
+
+**Approval:** all phases approved from the 10-agent audit; external closure held.  
+**Versions:** API Worker `624bf966-0638-450b-8a71-62b97c6d3b27`, Web Worker `008388c9-7869-49aa-8e62-e385ead59d10`; migrations V001-V445; code commit recorded in git log.
+
+| Delivered slice | Tracker IDs touched | Evidence | Status |
+|---|---|---|---|
+| Primary grouped nav (19 canonical items) + 15 flow-silo redirects | FND-01, MISS-01, MISS-02 | `nav-items.ts`, `nav-entitlements.ts`, redirect pages; UI 145/145 | Implemented |
+| Role-aware `/home` department home + login landing | MISS-02, PAT-08, OPS-01 | `department-home.ts`, `home/**`; 37-seat department E2E 90/90 | Implemented for all demo seats |
+| Role seeding/grants V443 + admin all permissions V445 + claim permission V444 | FND-01, GAP-04 | 35 roles seeded, dead grants restored, worklist:read all staff, admin 733 perms | Implemented slice; server-side department scope/RLS pending |
+| Doctor OPD worklist + eMAR schedulable + ED protocol core encounter + frontdesk patient validation | CLN-19, CLN-22, OPS-01 | `/worklists/doctor-opd`, `/nursing/mar/schedulable`, `FrontDeskFlowService`, `EmergencyIndiaService`; E2E | Implemented |
+| Billing GST/discount/room-rent/print + tariff resolver + sync charge capture | REV-01, REV-03, IND-16 | `InvoiceMath.kt`, `TariffCodeResolver.kt`, `ChargeCaptureService`, `PrintService`; V442; unit tests added | Implemented slice |
+| Pharmacy dispense billing + stock locks + OPD duplicate guard | IND-11, REV-03 | `PharmacyService`, `OpdSaleService`, `BillingLinkService`; V442 | Implemented slice |
+| Invoice scope/payment locks | REV-01, REV-04 | `BillingService`, `InvoiceRepository` lock; Billing UI selects visit/charges | Implemented slice |
+| Frontend core flow wiring | PAT-01, CLN-19, OPS-02, REV-04, IND-15 | Patient->consult CTA, follow-up booking, claim submit, interim bill, eMAR schedule, pharmacy billing link, insurance claim packet, lab/rad links | Implemented slice |
+| Motion tokens/page transition/skeleton/loading + responsive touch CSS | QSR-10, FND-11 | `globals.css`, `template.tsx`, `loading.tsx`, `PageSkeleton`, UI primitives tests 96/96 | Implemented shell-level; legacy workspace retrofit pending |
+| Offline PHI privacy + logout cache clear | GAP-04, FND-07, DIF-07 | `sw.js` v3 no API caching, `AuthProvider` cache/outbox clear; auth 3/3, offline 21/21 | Implemented |
+| India registration fields | PAT-01, REG-02 | Aadhaar/PM-JAY/state/language/emergency/caregiver; QID removed; detail ABHA | Implemented slice |
+| Verification rebuild | QSR-07, QSR-10 | Department E2E 90/90; UI 145/145; E2E 102/102; axe 0; usability 0; web 672/672; ui 96/96; auth 3/3; tsc 0 | Implemented; deeper role flows/concurrency/CI pending |
+
+**Verification summary:** backend bootJar green; local 401 migrations to v444; hosted reset V001-V445 clean (admin 733 permissions, 3 hospitals); web 672/672 (199 files); packages/ui 96/96; packages/auth 3/3; hosted wave12 E2E 102/102; department E2E 90/90; UI sweep 145/145; axe 0 violations; usability 0 findings. Full report: `docs/planning/2027-india-hospital-delivery-report-2026-12-28-phase0-4-rebuild.md`.
+
+**Honest status:** Phase 0/1 delivered; Phase 2 core flow/money/stock fixes delivered as slice; Phase 3/4 buildable parts delivered (offline privacy, registration fields, motion shell) but server-side department enforcement/RLS, full statutory billing (IRN/UPI/package/scheme), translations, full legacy workspace retrofit, deeper role-flow/concurrency tests remain. External closure HELD: Apollo SOP/clinical/UAT, live credentials/certification, India hosting/DR, VAPT/DPDP audit, migration/dual-run, training/hypercare. Not Apollo-ready.

@@ -97,7 +97,7 @@ export function Drawer({
           inset: 0,
           backgroundColor: 'var(--sq-disabled)',
           opacity: 0.6,
-          animation: reduced ? 'none' : 'sq-fade-in 150ms ease-out',
+          animation: reduced ? 'none' : 'sq-fade-in var(--sq-duration-fast, 150ms) var(--sq-ease-standard, ease-out)',
         }}
       />
       <div
@@ -125,8 +125,8 @@ export function Drawer({
           animation: reduced
             ? 'none'
             : isLeft
-              ? 'sq-slide-in-left 220ms ease-out'
-              : 'sq-slide-in-right 220ms ease-out',
+              ? 'sq-slide-in-left var(--sq-duration-base, 220ms) var(--sq-ease-emphasized, ease-out)'
+              : 'sq-slide-in-right var(--sq-duration-base, 220ms) var(--sq-ease-emphasized, ease-out)',
           ...style,
         }}
       >

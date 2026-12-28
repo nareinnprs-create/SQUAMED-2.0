@@ -398,6 +398,12 @@ export default function PatientDetailPage() {
         description="Patient demographics and clinical records."
         actions={
           <>
+            <Button onClick={() => router.push(`/consult?patientId=${encodeURIComponent(id)}`)}>
+              Start consultation
+            </Button>
+            <Button variant="outline" onClick={() => router.push(`/patients/${id}/orders`)}>
+              Orders
+            </Button>
             <Can anyOf="patient:print:card">
               <Button variant="outline" onClick={() => setCardOpen(true)}>
                 Print patient card
@@ -435,7 +441,14 @@ export default function PatientDetailPage() {
             <Field label={t('Name')} value={fullName} />
             <Field label="Date of birth" value={patient?.dateOfBirth} />
             <Field label={t('Gender')} value={patient?.gender} />
-            <Field label={t('QID')} value={patient?.qid} />
+            <Field
+              label="ABHA / National ID"
+              value={
+                patient?.identifiers?.find((identifier) =>
+                  ['ABHA', 'ABHA_NUMBER', 'PMJAY'].includes(identifier.idType?.toUpperCase() ?? ''),
+                )?.idValue ?? patient?.qid
+              }
+            />
             <Field label={t('Phone')} value={patient?.phone} />
             <Field label={t('Email')} value={patient?.email} />
             <Field label="Nationality" value={patient?.nationality} />

@@ -91,6 +91,8 @@ class BillingController(
         dto.discountReason,
         principal,
         principal.hospitalId,
+        encounterId = dto.encounterId,
+        chargeIds = dto.chargeIds,
       ),
     )
   }

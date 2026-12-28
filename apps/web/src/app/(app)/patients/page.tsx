@@ -22,7 +22,12 @@ import {
   t,
 } from '@squamed/ui';
 import { useApi } from '../../../lib/use-api';
-import { buildRegistrationPayload, registrationRequired, type RegistrationForm } from './register-payload';
+import {
+  buildRegistrationPayload,
+  PREFERRED_LANGUAGES,
+  registrationRequired,
+  type RegistrationForm,
+} from './register-payload';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 import { Can } from '@/components/can';
 import { PatientCardModal } from './PatientCardModal';
@@ -35,9 +40,7 @@ interface PatientSummary {
   dateOfBirth: string;
   gender: string;
   phone?: string | null;
-  qid?: string | null;
   email?: string | null;
-  nationalId?: string | null;
   isUnknown?: boolean;
 }
 
@@ -63,10 +66,17 @@ const emptyForm: RegistrationForm = {
   spouseName: '',
   gender: '',
   phone: '',
-  qid: '',
   email: '',
   nationality: '',
   city: '',
+  state: '',
+  preferredLanguage: 'en',
+  aadhaar: '',
+  pmjayId: '',
+  emergencyContactName: '',
+  emergencyContactPhone: '',
+  caregiverName: '',
+  caregiverPhone: '',
 };
 
 export default function PatientsPage() {
@@ -190,7 +200,6 @@ export default function PatientsPage() {
                 <TableHead>Date of Birth</TableHead>
                 <TableHead>{t('Gender')}</TableHead>
                 <TableHead>{t('Phone')}</TableHead>
-                <TableHead>{t('QID')}</TableHead>
                 <TableHead>{t('Actions')}</TableHead>
               </TableRow>
             </TableHeader>
@@ -214,7 +223,6 @@ export default function PatientsPage() {
                     <TableCell>{patient.dateOfBirth}</TableCell>
                     <TableCell>{patient.gender}</TableCell>
                     <TableCell>{patient.phone ?? '-'}</TableCell>
-                    <TableCell>{patient.qid ?? '-'}</TableCell>
                     <TableCell>
                       <Stack direction="row" gap={6}>
                         <Button variant="outline" size="sm" onClick={() => router.push(`/patients/${patient.id}`)}>
@@ -339,7 +347,17 @@ export default function PatientsPage() {
           ) : null}
           <Stack direction="row" gap={12}>
             <Input label={t('Phone')} value={form.phone} onChange={(e) => updateForm('phone', e.target.value)} />
-            <Input label={t('QID')} value={form.qid} onChange={(e) => updateForm('qid', e.target.value)} />
+            <Select
+              label="Preferred language"
+              value={form.preferredLanguage}
+              onChange={(e) => updateForm('preferredLanguage', e.target.value)}
+            >
+              {PREFERRED_LANGUAGES.map((language) => (
+                <option key={language.code} value={language.code}>
+                  {language.label}
+                </option>
+              ))}
+            </Select>
           </Stack>
           <Stack direction="row" gap={12}>
             <Select
@@ -360,6 +378,19 @@ export default function PatientsPage() {
             />
           </Stack>
           <Stack direction="row" gap={12}>
+            <Input
+              label="Aadhaar number"
+              value={form.aadhaar}
+              onChange={(e) => updateForm('aadhaar', e.target.value)}
+              hint="Spaces are ignored; stored as an AADHAAR identifier"
+            />
+            <Input
+              label="PM-JAY / Ayushman beneficiary ID"
+              value={form.pmjayId}
+              onChange={(e) => updateForm('pmjayId', e.target.value)}
+            />
+          </Stack>
+          <Stack direction="row" gap={12}>
             <Input label={t('Email')} value={form.email} onChange={(e) => updateForm('email', e.target.value)} />
             <Input
               label="Nationality"
@@ -367,7 +398,34 @@ export default function PatientsPage() {
               onChange={(e) => updateForm('nationality', e.target.value)}
             />
           </Stack>
-          <Input label={t('City')} value={form.city} onChange={(e) => updateForm('city', e.target.value)} />
+          <Stack direction="row" gap={12}>
+            <Input label={t('City')} value={form.city} onChange={(e) => updateForm('city', e.target.value)} />
+            <Input label="State" value={form.state} onChange={(e) => updateForm('state', e.target.value)} />
+          </Stack>
+          <Stack direction="row" gap={12}>
+            <Input
+              label="Emergency contact name"
+              value={form.emergencyContactName}
+              onChange={(e) => updateForm('emergencyContactName', e.target.value)}
+            />
+            <Input
+              label="Emergency contact phone"
+              value={form.emergencyContactPhone}
+              onChange={(e) => updateForm('emergencyContactPhone', e.target.value)}
+            />
+          </Stack>
+          <Stack direction="row" gap={12}>
+            <Input
+              label="Caregiver name"
+              value={form.caregiverName}
+              onChange={(e) => updateForm('caregiverName', e.target.value)}
+            />
+            <Input
+              label="Caregiver phone"
+              value={form.caregiverPhone}
+              onChange={(e) => updateForm('caregiverPhone', e.target.value)}
+            />
+          </Stack>
           {matches.length > 0 ? (
             <Stack gap={8}>
               <StatusIndicator

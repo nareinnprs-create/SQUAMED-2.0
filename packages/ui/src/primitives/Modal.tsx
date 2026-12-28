@@ -95,7 +95,7 @@ export function Modal({
           inset: 0,
           backgroundColor: 'var(--sq-disabled)',
           opacity: 0.6,
-          animation: reduced ? 'none' : 'sq-fade-in 150ms ease-out',
+          animation: reduced ? 'none' : 'sq-fade-in var(--sq-duration-fast, 150ms) var(--sq-ease-standard, ease-out)',
         }}
       />
       <div
@@ -118,7 +118,7 @@ export function Modal({
           borderRadius: 16,
           boxShadow: '0 20px 60px color-mix(in srgb, var(--sq-fg) 24%, transparent)',
           overflow: 'hidden',
-          animation: reduced ? 'none' : 'sq-slide-up 200ms ease-out',
+          animation: reduced ? 'none' : 'sq-slide-up var(--sq-duration-base, 200ms) var(--sq-ease-emphasized, ease-out)',
           ...style,
         }}
       >

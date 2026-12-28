@@ -1,5 +1,6 @@
 package com.squamed.core.surgery.service
 
+import com.squamed.core.billing.service.ChargeCaptureService
 import com.squamed.core.common.tenant.requireSameHospital
 import com.squamed.core.events.DomainEvent
 import com.squamed.core.events.DomainEventPublisher
@@ -69,6 +70,7 @@ class SurgeryService(
   private val eventPublisher: DomainEventPublisher,
   private val patientRecordRepository: com.squamed.core.patient.repository.PatientRecordRepository,
   private val handoffService: com.squamed.core.handoff.service.HandoffService,
+  private val chargeCaptureService: ChargeCaptureService,
 ) {
   private fun scheduleView(schedule: SurgerySchedule): SurgeryScheduleView {
     val patientName =
@@ -195,6 +197,9 @@ class SurgeryService(
     schedule.updatedBy = actorId
     scheduleRepository.save(schedule)
     publishSurgeryEvent("surgery.${target.snakeToKebab()}", schedule, actorId)
+    if (target == "completed") {
+      captureProcedureCharge(schedule, actorId)
+    }
     return scheduleView(schedule)
   }
 
@@ -573,6 +578,45 @@ class SurgeryService(
 
   private fun String.snakeToKebab(): String = this.replace("_", "-")
 
+  private fun captureProcedureCharge(
+    schedule: SurgerySchedule,
+    actorId: UUID,
+  ) {
+    val scheduleId = schedule.id ?: return
+    val code = schedule.procedureCode ?: schedule.procedureName
+    eventPublisher.publish(
+      DomainEvent(
+        eventId = UUID.randomUUID(),
+        eventType = "billing.chargeable_performed",
+        occurredAt = Instant.now(),
+        source = "surgery-service",
+        entityType = "surgery-schedule",
+        entityId = scheduleId,
+        hospitalId = schedule.hospitalId,
+        payload =
+          mapOf(
+            "orderNumber" to (schedule.bookingNumber ?: scheduleId.toString()),
+            "patientId" to schedule.patientId.toString(),
+            "postedBy" to actorId.toString(),
+            "chargeCategory" to "PROCEDURE",
+            "tests" to listOf(mapOf("testCode" to code, "testName" to schedule.procedureName, "quantity" to 1)),
+          ),
+        recipientIds = emptyList(),
+      ),
+    )
+    chargeCaptureService.captureForEntity(
+      hospitalId = schedule.hospitalId,
+      patientId = schedule.patientId,
+      category = "PROCEDURE",
+      code = code,
+      name = schedule.procedureName,
+      quantity = 1,
+      referenceType = "surgery-schedule",
+      referenceId = scheduleId,
+      postedBy = actorId,
+    )
+  }
+
   // -- 04.06 WHO staged checklist, consumables -> charge events, SSI flag --
 
   private fun requireWhoStage(
@@ -659,25 +703,41 @@ class SurgeryService(
           recordedBy = actorId,
         ).also { it.createdBy = actorId },
       )
-    // 04.06: consumables feed the chunk-3 charge ledger as performed billable events.
+    // 04.06: consumables feed the chunk-3 charge ledger as performed billable events. Each
+    // consumable is its own charge reference so multiple consumables on one schedule do not collide.
+    val consumableId = saved.id ?: throw IllegalStateException("SURGERY_CONSUMABLE_ID_MISSING")
+    val code = schedule.procedureCode ?: dto.name.trim()
     eventPublisher.publish(
       DomainEvent(
         eventId = eventId,
         eventType = "billing.chargeable_performed",
         occurredAt = Instant.now(),
         source = "surgery-service",
-        entityType = "surgery-schedule",
-        entityId = scheduleId,
+        entityType = "surgical-consumable",
+        entityId = consumableId,
         hospitalId = schedule.hospitalId,
         payload =
           mapOf(
             "orderNumber" to (schedule.bookingNumber ?: scheduleId.toString()),
             "patientId" to schedule.patientId.toString(),
+            "postedBy" to actorId.toString(),
             "chargeCategory" to "PROCEDURE",
-            "tests" to listOf(mapOf("testCode" to (schedule.procedureCode ?: dto.name.trim()), "testName" to dto.name.trim(), "quantity" to dto.quantity)),
+            "tests" to listOf(mapOf("testCode" to code, "testName" to dto.name.trim(), "quantity" to dto.quantity)),
           ),
         recipientIds = emptyList(),
       ),
+    )
+    chargeCaptureService.captureForEntity(
+      hospitalId = schedule.hospitalId,
+      patientId = schedule.patientId,
+      category = "PROCEDURE",
+      code = code,
+      name = dto.name.trim(),
+      quantity = dto.quantity,
+      referenceType = "surgical-consumable",
+      referenceId = consumableId,
+      unitPriceOverride = dto.unitPriceInr,
+      postedBy = actorId,
     )
     return ConsumableView.from(saved)
   }

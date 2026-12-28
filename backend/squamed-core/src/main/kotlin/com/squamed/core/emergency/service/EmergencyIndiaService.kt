@@ -77,11 +77,14 @@ import com.squamed.core.emergency.repository.MassCasualtyIncidentRepository
 import com.squamed.core.emergency.repository.MlcRecordRepository
 import com.squamed.core.emergency.repository.ProtocolApplicationRepository
 import com.squamed.core.emergency.repository.TraumaRegistryRepository
+import com.squamed.core.encounter.repository.EncounterRepository
+import com.squamed.core.encounter.service.EncounterService
 import com.squamed.core.hospitalconfig.repository.BedRepository
 import com.squamed.core.hospitalconfig.repository.HospitalRepository
 import com.squamed.core.identity.security.SquamedPrincipal
 import com.squamed.core.ipd.api.AdmissionCreateDto
 import com.squamed.core.ipd.service.AdmissionService
+import com.squamed.core.ops.repository.EdEncounterRepository
 import com.squamed.core.patient.repository.PatientRecordRepository
 import com.squamed.core.pharmacy.repository.PharmacyStockRepository
 import com.squamed.core.statutory.api.DeathCreateDto
@@ -142,6 +145,9 @@ class EmergencyIndiaService(
   private val otAllocationRepository: OtAllocationRepository,
   private val bloodUnitRepository: BloodUnitRepository,
   private val bloodReservationRepository: BloodReservationRepository,
+  private val encounterRepository: EncounterRepository,
+  private val encounterService: EncounterService,
+  private val edEncounterRepository: EdEncounterRepository,
 ) {
   // ---- MLC statutory workflow -------------------------------------------------
 
@@ -625,15 +631,37 @@ class EmergencyIndiaService(
     if (protocol.hospitalId != null) requireSameHospital(hospitalId, protocol.hospitalId)
     val hid = hospitalId ?: protocol.hospitalId ?: throw IllegalArgumentException("EMERGENCY_HOSPITAL_REQUIRED")
     val reg = dto.registrationId?.let { findRegistration(it, hid) }
-    val patientId = dto.patientId ?: reg?.patientId
+    var patientId = dto.patientId ?: reg?.patientId
+    val resolvedEncounterId =
+      dto.encounterId?.let { rawId ->
+        val core = encounterRepository.findById(rawId).orElse(null)
+        if (core != null) {
+          requireSameHospital(hid, core.hospitalId)
+          if (patientId == null) patientId = core.patientId
+          core.id
+        } else {
+          val ed = edEncounterRepository.findById(rawId).orElseThrow { IllegalArgumentException("ENCOUNTER_NOT_FOUND") }
+          requireSameHospital(hid, ed.hospitalId)
+          if (patientId == null) patientId = ed.patientId
+          encounterService
+            .startEncounter(
+              patientId = ed.patientId,
+              reason = ed.chiefComplaint,
+              chiefComplaint = ed.chiefComplaint,
+              hospitalId = ed.hospitalId,
+              principal = principal,
+              encounterType = "emergency",
+            ).id
+        }
+      }
     val orderSets = orderSetTemplateRepository.listActive(hid)
     val orderSet = protocol.linkedOrderSetCode?.let { code -> orderSets.firstOrNull { it.code == code } }
     var ordersPlaced = 0
-    if (dto.applyOrderSet != false && dto.encounterId != null && orderSet != null) {
+    if (dto.applyOrderSet != false && resolvedEncounterId != null && orderSet != null) {
       val orders =
         clinicalSafetyService.applyOrderSet(
           orderSet.id!!,
-          ApplyTemplateDto(encounterId = dto.encounterId!!),
+          ApplyTemplateDto(encounterId = resolvedEncounterId),
           principal,
           hid,
         )
@@ -646,7 +674,7 @@ class EmergencyIndiaService(
           protocolId = protocol.id!!,
           registrationId = reg?.id ?: dto.registrationId,
           patientId = patientId,
-          encounterId = dto.encounterId,
+          encounterId = resolvedEncounterId,
           linkedOrderSetId = orderSet?.id,
           linkedOrderSetCode = orderSet?.code ?: protocol.linkedOrderSetCode,
           ordersPlaced = ordersPlaced,

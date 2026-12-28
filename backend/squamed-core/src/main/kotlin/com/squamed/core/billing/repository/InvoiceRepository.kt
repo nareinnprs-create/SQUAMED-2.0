@@ -1,9 +1,12 @@
 package com.squamed.core.billing.repository
 
 import com.squamed.core.billing.domain.Invoice
+import jakarta.persistence.LockModeType
 import org.springframework.data.jpa.repository.JpaRepository
+import org.springframework.data.jpa.repository.Lock
 import org.springframework.data.jpa.repository.Query
 import org.springframework.data.repository.query.Param
+import java.util.Optional
 import java.util.UUID
 
 interface InvoiceRepository : JpaRepository<Invoice, UUID> {
@@ -42,4 +45,11 @@ interface InvoiceRepository : JpaRepository<Invoice, UUID> {
     id: UUID,
     hospitalId: UUID?,
   ): Invoice?
+
+  // Serializes payment/credit mutations on one invoice so concurrent overpayment cannot pass.
+  @Lock(LockModeType.PESSIMISTIC_WRITE)
+  @Query("select i from Invoice i where i.id = :id")
+  fun findByIdForUpdate(
+    @Param("id") id: UUID,
+  ): Optional<Invoice>
 }

@@ -1,7 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Badge,
   Button,
@@ -334,7 +333,6 @@ export default function ConsultBoardPage() {
   const auth = useOptionalAuth();
   const permissions = auth?.user?.permissions ?? [];
   const canWriteEncounter = permissions.length === 0 || permissions.includes('encounter:write:encounter');
-  const router = useRouter();
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<PatientSummary[]>([]);
   const [searching, setSearching] = useState(false);
@@ -413,6 +411,10 @@ export default function ConsultBoardPage() {
   const [signPin, setSignPin] = useState('');
 
   const [completing, setCompleting] = useState(false);
+  const [followUpOpen, setFollowUpOpen] = useState(false);
+  const [followUpBusy, setFollowUpBusy] = useState(false);
+  const [followUpForm, setFollowUpForm] = useState({ followUpDate: '', followUpAdvice: '', slotId: '' });
+  const autoLoadedPatientRef = useRef<string | null>(null);
 
   // G5 + M1/M2 clinical safety context, order sets, CPOE CDS and audits.
   const [contextSummary, setContextSummary] = useState<ContextSummary | null>(null);
@@ -466,6 +468,23 @@ export default function ConsultBoardPage() {
   useEffect(() => {
     void loadOrderTemplates();
   }, [loadOrderTemplates]);
+
+  // Deep link from the patient chart: /consult?patientId=<id> loads the patient and resumes/starts the encounter.
+  useEffect(() => {
+    if (!isReady) return;
+    const linkedPatientId = new URLSearchParams(window.location.search).get('patientId');
+    if (!linkedPatientId || autoLoadedPatientRef.current === linkedPatientId) return;
+    autoLoadedPatientRef.current = linkedPatientId;
+    void (async () => {
+      try {
+        const patient = await apiFetch<PatientSummary>(`/patients/${encodeURIComponent(linkedPatientId)}`);
+        if (patient?.id) await startEncounter(patient);
+      } catch (e) {
+        setError(e instanceof Error ? e.message : 'Failed to load the linked patient');
+      }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [apiFetch, isReady]);
 
   useEffect(() => {
     if (selectedPatient?.id) {
@@ -1030,6 +1049,49 @@ export default function ConsultBoardPage() {
 
   const encounterActive = Boolean(encounterId) && detail?.encounter.status !== 'completed';
 
+  async function saveFollowUp() {
+    if (!encounterId) return;
+    const followUpDate = followUpForm.followUpDate;
+    const followUpAdvice = followUpForm.followUpAdvice.trim();
+    const slotId = followUpForm.slotId.trim();
+    if (!followUpDate && !followUpAdvice && !slotId) {
+      setError('Enter a follow-up date, advice or an appointment slot ID.');
+      return;
+    }
+    setFollowUpBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      // Backend contract: date/advice are stored by PATCH follow-up-plan; POST follow-up books a slotId.
+      if (followUpDate || followUpAdvice) {
+        await apiFetch(`/encounters/${encounterId}/follow-up-plan`, {
+          method: 'PATCH',
+          body: JSON.stringify({
+            followUpDate: followUpDate || undefined,
+            followUpAdvice: followUpAdvice || undefined,
+          }),
+        });
+      }
+      if (slotId) {
+        await apiFetch(`/encounters/${encounterId}/follow-up`, {
+          method: 'POST',
+          body: JSON.stringify({ slotId }),
+        });
+      }
+      setFollowUpOpen(false);
+      setFollowUpForm({ followUpDate: '', followUpAdvice: '', slotId: '' });
+      setNotice({
+        tone: 'success',
+        label: slotId ? 'Follow-up appointment booked' : 'Follow-up plan saved',
+      });
+      await loadDetail(encounterId);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to save the follow-up');
+    } finally {
+      setFollowUpBusy(false);
+    }
+  }
+
   async function saveProcedure() {
     if (!encounterId) return;
     setSavingProcedure(true);
@@ -1090,7 +1152,7 @@ export default function ConsultBoardPage() {
         actions={
           encounterActive ? (
             <>
-              <Button variant="outline" onClick={() => router.push('/appointments')}>
+              <Button variant="outline" onClick={() => { setError(null); setNotice(null); setFollowUpOpen(true); }}>
                 Book follow-up
               </Button>
               <Can anyOf="ipd:request:admission">
@@ -2454,6 +2516,53 @@ export default function ConsultBoardPage() {
             value={referralForm.reason}
             onChange={(e) => setReferralForm({ ...referralForm, reason: e.target.value })}
           />
+        </Stack>
+      </Modal>
+
+      <Modal
+        open={followUpOpen}
+        onClose={() => setFollowUpOpen(false)}
+        title="Book follow-up"
+        description={selectedPatient ? `${fullName(selectedPatient)} - MRN ${selectedPatient.mrn ?? '-'}` : undefined}
+        footer={
+          <>
+            <Button variant="outline" onClick={() => setFollowUpOpen(false)}>
+              {t('Cancel')}
+            </Button>
+            <Button loading={followUpBusy} onClick={() => void saveFollowUp()}>
+              Save follow-up
+            </Button>
+          </>
+        }
+      >
+        <Stack gap={12}>
+          {error ? <StatusIndicator tone="critical" label={error} /> : null}
+          <Input
+            label="Follow-up date"
+            type="date"
+            value={followUpForm.followUpDate}
+            onChange={(e) => setFollowUpForm({ ...followUpForm, followUpDate: e.target.value })}
+          />
+          <Input
+            label="Follow-up advice"
+            value={followUpForm.followUpAdvice}
+            onChange={(e) => setFollowUpForm({ ...followUpForm, followUpAdvice: e.target.value })}
+            placeholder="Review, reports, red-flag symptoms"
+          />
+          <Input
+            label="Appointment slot ID (optional)"
+            value={followUpForm.slotId}
+            onChange={(e) => setFollowUpForm({ ...followUpForm, slotId: e.target.value })}
+            placeholder="Slot UUID from scheduling"
+          />
+          <span style={{ fontSize: 12, color: 'var(--sq-fg-muted)' }}>
+            Date and advice are saved on the encounter. Enter a slot ID to also book the appointment, or
+            choose a slot in{' '}
+            <a href="/appointments" style={{ textDecoration: 'underline' }}>
+              Appointments
+            </a>
+            .
+          </span>
         </Stack>
       </Modal>
 

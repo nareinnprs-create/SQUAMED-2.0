@@ -128,4 +128,13 @@ describe('Button accessibility', () => {
     render(<Button type="submit">Submit</Button>);
     expect(screen.getByRole('button', { name: 'Submit' })).toHaveAttribute('type', 'submit');
   });
+
+  it('shows a pressed state while pointer is down and clears it on release', () => {
+    render(<Button>Save</Button>);
+    const button = screen.getByRole('button', { name: 'Save' });
+    fireEvent.pointerDown(button);
+    expect(button.style.transform).toBe('scale(0.98)');
+    fireEvent.pointerUp(button);
+    expect(button.style.transform).toBe('');
+  });
 });

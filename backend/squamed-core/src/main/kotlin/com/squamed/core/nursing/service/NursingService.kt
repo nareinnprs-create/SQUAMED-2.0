@@ -39,6 +39,7 @@ import com.squamed.core.nursing.api.PatientWorkloadView
 import com.squamed.core.nursing.api.RiskAssessmentCreateDto
 import com.squamed.core.nursing.api.RiskAssessmentView
 import com.squamed.core.nursing.api.RiskScaleDto
+import com.squamed.core.nursing.api.SchedulablePrescriptionView
 import com.squamed.core.nursing.api.VitalsCreateDto
 import com.squamed.core.nursing.api.VitalsView
 import com.squamed.core.nursing.domain.AssessmentTemplate
@@ -510,6 +511,36 @@ class NursingService(
   }
 
   // -- 04.02 eMAR: schedule from an active prescription, barcode-checked administration, omissions --
+
+  @Transactional(readOnly = true)
+  fun schedulablePrescriptions(
+    patientId: UUID?,
+    admissionId: UUID?,
+    hospitalId: UUID?,
+  ): List<SchedulablePrescriptionView> {
+    val resolvedPatientId =
+      if (admissionId != null) {
+        val admission =
+          admissionRepository.findById(admissionId).orElseThrow { IllegalArgumentException("ADMISSION_NOT_FOUND") }
+        if (hospitalId != null) requireSameHospital(hospitalId, admission.hospitalId)
+        if (patientId != null && patientId != admission.patientId) throw IllegalArgumentException("NURSING_PATIENT_ADMISSION_MISMATCH")
+        admission.patientId
+      } else {
+        patientId ?: throw IllegalArgumentException("NURSING_PATIENT_REQUIRED")
+      }
+    val patient =
+      patientRecordLookup.findById(resolvedPatientId).orElseThrow { IllegalArgumentException("PATIENT_NOT_FOUND") }
+    if (hospitalId != null && patient.hospitalId != null) requireSameHospital(hospitalId, patient.hospitalId)
+    return prescriptionRepository
+      .findByPatientId(resolvedPatientId)
+      .filter { it.status == "prescribed" || it.status == "active" }
+      .sortedByDescending { it.prescribedAt ?: it.createdAt ?: Instant.EPOCH }
+      .map { rx ->
+        val frequency = rx.frequency?.trim()?.uppercase()
+        val isPrn = frequency == "PRN" || rx.isPrn
+        SchedulablePrescriptionView.from(rx, isPrn, if (isPrn) null else frequency?.let { FREQUENCY_HOURS[it] })
+      }
+  }
 
   @Transactional
   fun scheduleMar(

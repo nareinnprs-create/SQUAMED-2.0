@@ -44,11 +44,15 @@ export function Button({
   style,
   onClick,
   onPointerDown,
+  onPointerUp,
+  onPointerCancel,
+  onPointerLeave,
   onFocus,
   onBlur,
   ...rest
 }: ButtonProps) {
   const [hovered, setHovered] = useState(false);
+  const [pressed, setPressed] = useState(false);
   const reduced = usePrefersReducedMotion();
   const {
     focusVisible,
@@ -68,7 +72,20 @@ export function Button({
       className={className}
       onPointerDown={(event) => {
         trackPointerDown();
+        if (!isDisabled) setPressed(true);
         onPointerDown?.(event);
+      }}
+      onPointerUp={(event) => {
+        setPressed(false);
+        onPointerUp?.(event);
+      }}
+      onPointerCancel={(event) => {
+        setPressed(false);
+        onPointerCancel?.(event);
+      }}
+      onPointerLeave={(event) => {
+        setPressed(false);
+        onPointerLeave?.(event);
       }}
       onFocus={(event) => {
         trackFocus();
@@ -99,12 +116,13 @@ export function Button({
         boxSizing: 'border-box',
         transition: reduced
           ? 'none'
-          : 'background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease, filter 150ms ease',
+          : 'background-color var(--sq-duration-fast, 150ms) var(--sq-ease-standard, ease), border-color var(--sq-duration-fast, 150ms) var(--sq-ease-standard, ease), box-shadow var(--sq-duration-fast, 150ms) var(--sq-ease-standard, ease), filter var(--sq-duration-fast, 150ms) var(--sq-ease-standard, ease), transform var(--sq-duration-fast, 150ms) var(--sq-ease-standard, ease)',
         ...variantStyles[variant],
         ...sizeStyles[size],
         ...(isDisabled ? { opacity: 0.6 } : null),
         ...(fullWidth ? { width: '100%' } : null),
         ...(hovered && !isDisabled ? { filter: 'brightness(0.95)' } : null),
+        ...(pressed && !isDisabled && !reduced ? { transform: 'scale(0.98)' } : null),
         ...(focusVisible ? { outline: '2px solid var(--sq-focus-ring)', outlineOffset: 2 } : null),
         ...style,
       }}

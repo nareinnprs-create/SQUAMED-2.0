@@ -16,6 +16,11 @@ interface DispensationRepository : JpaRepository<Dispensation, UUID> {
 
   fun findByPrescriptionId(prescriptionId: UUID): List<Dispensation>
 
+  fun findByHospitalIdAndPrescriptionNumberIgnoreCase(
+    hospitalId: UUID,
+    prescriptionNumber: String,
+  ): List<Dispensation>
+
   @Query("select d from Dispensation d where (:hid is null or d.hospitalId = :hid) and d.status = :status")
   fun findByStatus(
     @Param("hid") hospitalId: UUID?,

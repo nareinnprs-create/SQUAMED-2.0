@@ -153,6 +153,16 @@ class NursingController(
   ): ApiResponse<MarView> = ApiResponse.ok(nursingService.updateMarStatus(id, dto, principal.userId))
 
   // 04.02 eMAR: schedule from a prescription, barcode-checked administration, omissions.
+  @GetMapping("/mar/schedulable")
+  @RequiresPermission("nursing:read:nursing")
+  @Transactional(readOnly = true)
+  fun schedulableMarPrescriptions(
+    @RequestParam(name = "patientId", required = false) patientId: UUID?,
+    @RequestParam(name = "admissionId", required = false) admissionId: UUID?,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<List<SchedulablePrescriptionView>> =
+    ApiResponse.ok(nursingService.schedulablePrescriptions(patientId, admissionId, tenantResolver.pinOrDefault(principal, null)))
+
   @PostMapping("/mar/schedule")
   @ResponseStatus(HttpStatus.CREATED)
   @RequiresPermission("nursing:write:nursing")

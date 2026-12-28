@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useParams } from 'next/navigation'
+import { useParams, useRouter } from 'next/navigation'
 import {
   Badge,
   Button,
@@ -550,6 +550,7 @@ function renderVitalsGrid(vitals: VitalSign360) {
 
 export default function Patient360OverviewPage() {
   const params = useParams<{ id: string }>()
+  const router = useRouter()
   const id = params.id
   const { apiFetch, apiFetchRaw, isReady } = useApi()
   const [data, setData] = useState<Patient360View | null>(null)
@@ -697,7 +698,13 @@ export default function Patient360OverviewPage() {
           </span>
         }
         actions={
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+            <Button size="sm" onClick={() => router.push(`/consult?patientId=${encodeURIComponent(id)}`)}>
+              Start consultation
+            </Button>
+            <Button size="sm" variant="outline" onClick={() => router.push(`/patients/${id}/orders`)}>
+              Orders
+            </Button>
             <StatCard label="Encounters" value={data.totalEncounters} />
             <StatCard
               label="Open Tasks"

@@ -98,6 +98,22 @@ class WorkspaceCockpitServiceTest {
   }
 
   @Test
+  fun `seeded front desk and emergency roles get a role home department`() {
+    every { userAccessService.accessFor(userId) } returns
+      UserAccess(
+        roles = setOf("EMERGENCY_PHYSICIAN"),
+        permissions = setOf("emergency:read:emergency", "encounter:read:encounter", "worklist:read:worklist"),
+      )
+
+    val view = service.cockpit(userId, hospitalId)
+
+    val ids = view.modules.map { it.id }
+    assertTrue(ids.containsAll(listOf("emergency", "consult", "worklists")))
+    assertEquals("Emergency", view.department)
+    assertTrue(view.scope.locations.contains("EMERGENCY"))
+  }
+
+  @Test
   fun `no accessible modules falls back to dashboard landing path`() {
     val view = service.cockpit(userId, hospitalId)
 

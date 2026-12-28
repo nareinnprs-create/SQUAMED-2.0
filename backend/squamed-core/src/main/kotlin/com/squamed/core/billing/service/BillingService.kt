@@ -111,27 +111,14 @@ class BillingService(
     return method
   }
 
-  // 03.03: healthcare services are exempt; pharmacy goods 5%, devices 12%.
-  private fun defaultTaxCategory(category: String?): String =
-    when (category?.trim()?.uppercase()) {
-      "PHARMACY", "GOODS" -> "GOODS_GST_5"
-      "DEVICE", "DEVICES" -> "GOODS_GST_12"
-      else -> "EXEMPT_SERVICE"
-    }
-
-  private fun defaultHsn(taxCategory: String): String =
-    when (taxCategory) {
-      "GOODS_GST_5" -> "3004"
-      "GOODS_GST_12" -> "9018"
-      else -> "9993"
-    }
-
-  private fun taxRatePct(taxCategory: String): BigDecimal =
-    when (taxCategory) {
-      "GOODS_GST_5" -> BigDecimal("5")
-      "GOODS_GST_12" -> BigDecimal("12")
-      else -> BigDecimal.ZERO
-    }
+  private data class PricedCharge(
+    val charge: Charge,
+    val unitPrice: BigDecimal,
+    val rateCard: RateCard?,
+    val lineTotal: BigDecimal,
+    val taxCategory: String,
+    val hsnCode: String,
+  )
 
   @Transactional
   fun createTariff(dto: TariffDto): TariffDto {
@@ -216,13 +203,9 @@ class BillingService(
     val quantity = dto.quantity ?: 1
     if (quantity <= 0) throw IllegalArgumentException("CHARGE_QUANTITY_INVALID")
     if (unitPrice.compareTo(BigDecimal.ZERO) < 0) throw IllegalArgumentException("CHARGE_UNIT_PRICE_INVALID")
-    val taxCategory = dto.taxCategory?.trim()?.uppercase() ?: defaultTaxCategory(dto.category)
-    if (taxCategory !in setOf("EXEMPT_SERVICE", "GOODS_GST_5", "GOODS_GST_12")) {
-      throw IllegalArgumentException("TAX_CATEGORY_INVALID")
-    }
-    val tariffHsn =
-      dto.chargeCode
-        ?.let { code -> tariffItemRepository.findByCode(hospitalId, code).firstOrNull()?.hsnCode }
+    val tariff = dto.chargeCode?.let { code -> tariffItemRepository.findByCode(hospitalId, code).firstOrNull() }
+    val effectiveCategory = dto.category ?: tariff?.category
+    val taxCategory = GstRules.normalizeTaxCategory(dto.taxCategory, effectiveCategory, unitPrice)
     val charge =
       chargeRepository.save(
         Charge(
@@ -232,7 +215,7 @@ class BillingService(
           encounterId = dto.encounterId,
           chargeCode = dto.chargeCode,
           chargeName = dto.chargeName ?: throw IllegalArgumentException("CHARGE_NAME_REQUIRED"),
-          category = dto.category,
+          category = effectiveCategory,
           quantity = quantity,
           unitPriceInr = unitPrice,
           totalInr = unitPrice.multiply(BigDecimal.valueOf(quantity.toLong())),
@@ -245,7 +228,7 @@ class BillingService(
           entryReason = reason,
           packageVersionId = packageVersionId,
           taxCategory = taxCategory,
-          hsnCode = dto.hsnCode?.trim()?.ifBlank { null } ?: tariffHsn ?: defaultHsn(taxCategory),
+          hsnCode = dto.hsnCode?.trim()?.ifBlank { null } ?: GstRules.hsnFor(taxCategory, effectiveCategory, tariff?.hsnCode, dto.chargeCode),
         ),
       )
     return ChargeView.from(charge)
@@ -276,15 +259,50 @@ class BillingService(
     discountReason: String?,
     principal: SquamedPrincipal,
     hospitalId: UUID?,
+    encounterId: UUID? = null,
+    chargeIds: List<UUID>? = null,
   ): InvoiceDetailView {
-    if (visitId != null && invoiceRepository.findByVisitId(hospitalId, visitId).any { it.status == "unpaid" }) {
+    // Block any live invoice for the visit (unpaid, partial or paid), not just unpaid ones.
+    if (visitId != null && invoiceRepository.findByVisitId(hospitalId, visitId).any { it.status != "cancelled" }) {
       throw IllegalArgumentException("INVOICE_ALREADY_EXISTS")
     }
     val charges =
-      if (visitId != null) {
-        chargeRepository.findByVisitId(hospitalId, visitId).filter { it.status == "posted" }
-      } else {
-        chargeRepository.findByPatientId(hospitalId, patientId).filter { it.status == "posted" }
+      when {
+        !chargeIds.isNullOrEmpty() -> {
+          chargeIds.distinct().map { chargeId ->
+            val charge = chargeRepository.findById(chargeId).orElseThrow { IllegalArgumentException("CHARGE_NOT_FOUND") }
+            if (charge.patientId != patientId) throw IllegalArgumentException("CHARGE_PATIENT_MISMATCH")
+            if (hospitalId != null && charge.hospitalId != null && charge.hospitalId != hospitalId) {
+              throw IllegalArgumentException("CHARGE_NOT_FOUND")
+            }
+            if (visitId != null && charge.visitId != null && charge.visitId != visitId) {
+              throw IllegalArgumentException("CHARGE_SCOPE_MISMATCH")
+            }
+            if (encounterId != null && charge.encounterId != null && charge.encounterId != encounterId) {
+              throw IllegalArgumentException("CHARGE_SCOPE_MISMATCH")
+            }
+            if (charge.status != "posted") throw IllegalArgumentException("CHARGE_NOT_BILLABLE")
+            charge
+          }
+        }
+
+        visitId != null -> {
+          chargeRepository.findByVisitId(hospitalId, visitId).filter {
+            it.patientId == patientId && it.status == "posted" && (encounterId == null || it.encounterId == encounterId)
+          }
+        }
+
+        encounterId != null -> {
+          chargeRepository.findByEncounterIdOrderByPostedAtDesc(hospitalId, encounterId).filter {
+            it.patientId == patientId && it.status == "posted"
+          }
+        }
+
+        else -> {
+          chargeRepository.findByPatientId(hospitalId, patientId).filter {
+            it.status == "posted" && it.visitId == null && it.encounterId == null
+          }
+        }
       }
     if (charges.isEmpty()) {
       throw IllegalArgumentException("NO_CHARGES_TO_INVOICE")
@@ -298,12 +316,17 @@ class BillingService(
         val card =
           charge.chargeCode
             ?.let { code -> hid?.let { h -> rateCardRepository.findActive(h, payer, code).firstOrNull() } }
-        Triple(charge, card?.priceInr ?: charge.unitPriceInr, card)
+        val unit = card?.priceInr ?: charge.unitPriceInr
+        val lineTotal = unit.multiply(BigDecimal.valueOf(charge.quantity.toLong())).setScale(2, RoundingMode.HALF_UP)
+        val taxCategory = GstRules.effectiveTaxCategoryForCharge(charge.taxCategory, charge.category, unit, charge.chargeCode)
+        val hsnCode = GstRules.hsnFor(taxCategory, charge.category, charge.hsnCode, charge.chargeCode)
+        PricedCharge(charge, unit, card, lineTotal, taxCategory, hsnCode)
       }
     val now = Instant.now()
-    val subtotal = priced.fold(BigDecimal.ZERO) { acc, (charge, unit, _) -> acc.add(unit.multiply(BigDecimal.valueOf(charge.quantity.toLong()))) }
-    val discount = discountInr ?: BigDecimal.ZERO
+    val subtotal = priced.fold(BigDecimal.ZERO) { acc, line -> acc.add(line.lineTotal) }.setScale(2, RoundingMode.HALF_UP)
+    val discount = (discountInr ?: BigDecimal.ZERO).setScale(2, RoundingMode.HALF_UP)
     if (discount.compareTo(BigDecimal.ZERO) < 0) throw IllegalArgumentException("DISCOUNT_INVALID")
+    if (discount > subtotal) throw IllegalArgumentException("DISCOUNT_EXCEEDS_SUBTOTAL")
     val reason = discountReason?.trim()
     if (discount.compareTo(BigDecimal.ZERO) > 0) {
       if (reason.isNullOrEmpty()) throw IllegalArgumentException("DISCOUNT_REASON_REQUIRED")
@@ -317,31 +340,14 @@ class BillingService(
         throw IllegalArgumentException("DISCOUNT_APPROVAL_REQUIRED")
       }
     }
-    // 03.03: tax per HSN/category group; exempt services contribute a 0% line.
-    val taxGroups =
-      priced.groupBy { (charge, _, _) -> (charge.hsnCode ?: defaultHsn(charge.taxCategory)) to charge.taxCategory }
-    val taxLines =
-      taxGroups.map { (key, rows) ->
-        val taxable =
-          rows.fold(BigDecimal.ZERO) { acc, (charge, unit, _) ->
-            acc.add(unit.multiply(BigDecimal.valueOf(charge.quantity.toLong())))
-          }
-        val rate = taxRatePct(key.second)
-        TaxLine(
-          invoiceId = UUID.randomUUID(),
-          hsnCode = key.first,
-          taxCategory = key.second,
-          taxableInr = taxable,
-          ratePct = rate,
-          taxInr = taxable.multiply(rate).divide(BigDecimal("100"), 2, RoundingMode.HALF_UP),
-          isExempt = rate.compareTo(BigDecimal.ZERO) == 0,
-        )
-      }
-    val tax = taxLines.fold(BigDecimal.ZERO) { acc, line -> acc.add(line.taxInr) }
+    // 03.03: allocate discount across lines, then GST per HSN/category group on the discounted value.
+    val math =
+      InvoiceMath.calculate(
+        priced.map { InvoiceMath.TaxableLine(it.lineTotal, it.taxCategory, it.hsnCode) },
+        discount,
+      )
     val profile = hid?.let { hospitalTaxProfileRepository.findByHospitalId(it) }
-    val eInvoice =
-      profile?.eInvoiceThresholdInr?.let { subtotal.subtract(discount).add(tax).compareTo(it) >= 0 } ?: false
-    val total = subtotal.subtract(discount).add(tax).coerceAtLeast(BigDecimal.ZERO)
+    val eInvoice = profile?.eInvoiceThresholdInr?.let { math.totalInr.compareTo(it) >= 0 } ?: false
     val invoice =
       invoiceRepository.save(
         Invoice(
@@ -350,12 +356,12 @@ class BillingService(
           invoiceType = (invoiceType ?: "OP").uppercase(),
           patientId = patientId,
           invoiceNumber = nextInvoiceNumber(),
-          subtotalInr = subtotal,
-          discountInr = discount,
-          taxInr = tax,
-          totalInr = total,
+          subtotalInr = math.subtotalInr,
+          discountInr = math.discountInr,
+          taxInr = math.taxInr,
+          totalInr = math.totalInr,
           amountPaidInr = BigDecimal.ZERO,
-          amountDueInr = total,
+          amountDueInr = math.totalInr,
           status = "unpaid",
           currency = hid?.let { hospitalRepository.findById(it).map { h -> h.currency }.orElse("INR") } ?: "INR",
           payerClass = payer,
@@ -365,22 +371,33 @@ class BillingService(
         ),
       )
     val invoiceId = invoice.id ?: throw IllegalStateException("INVOICE_ID_MISSING")
-    taxLines.forEach {
-      it.invoiceId = invoiceId
-      taxLineRepository.save(it)
+    math.taxLines.forEach { line ->
+      taxLineRepository.save(
+        TaxLine(
+          invoiceId = invoiceId,
+          hsnCode = line.hsnCode,
+          taxCategory = line.taxCategory,
+          taxableInr = line.taxableInr,
+          ratePct = line.ratePct,
+          taxInr = line.taxInr,
+          isExempt = line.isExempt,
+        ),
+      )
     }
-    priced.forEach { (charge, unit, card) ->
+    priced.forEachIndexed { index, line ->
+      val charge = line.charge
       invoiceLineRepository.save(
         InvoiceLine(
           invoiceId = invoiceId,
           chargeId = charge.id,
           description = charge.chargeName,
           quantity = charge.quantity,
-          unitPriceInr = unit,
-          totalInr = unit.multiply(BigDecimal.valueOf(charge.quantity.toLong())),
+          unitPriceInr = line.unitPrice,
+          totalInr = line.lineTotal,
+          discountInr = math.lineDiscounts[index],
           basePriceInr = charge.unitPriceInr,
-          rateCardId = card?.id,
-          hsnCode = charge.hsnCode ?: defaultHsn(charge.taxCategory),
+          rateCardId = line.rateCard?.id,
+          hsnCode = line.hsnCode,
         ),
       )
       charge.status = "invoiced"
@@ -428,7 +445,10 @@ class BillingService(
     receivedBy: UUID? = null,
     hospitalId: UUID?,
   ): PaymentView {
-    val invoice = findInvoice(invoiceId, hospitalId)
+    // Row lock prevents two concurrent payments from both passing the due check.
+    val invoice =
+      invoiceRepository.findByIdForUpdate(invoiceId).orElseThrow { IllegalArgumentException("INVOICE_NOT_FOUND") }
+    requireSameHospital(hospitalId, invoice.hospitalId)
     if (invoice.status == "cancelled") throw IllegalArgumentException("INVOICE_CANCELLED")
     val method = normalizeMethod(dto.method)
     val amount = dto.amountInr ?: throw IllegalArgumentException("PAYMENT_AMOUNT_REQUIRED")
@@ -722,7 +742,9 @@ class BillingService(
     val deposit = depositRepository.findById(depositId).orElseThrow { IllegalArgumentException("DEPOSIT_NOT_FOUND") }
     requireSameHospital(hospitalId, deposit.hospitalId)
     if (deposit.status != "held") throw IllegalArgumentException("DEPOSIT_NOT_HELD")
-    val invoice = findInvoice(invoiceId, hospitalId)
+    val invoice =
+      invoiceRepository.findByIdForUpdate(invoiceId).orElseThrow { IllegalArgumentException("INVOICE_NOT_FOUND") }
+    requireSameHospital(hospitalId, invoice.hospitalId)
     if (invoice.patientId != deposit.patientId) throw IllegalArgumentException("DEPOSIT_PATIENT_MISMATCH")
     if (invoice.status == "cancelled") throw IllegalArgumentException("INVOICE_CANCELLED")
     val applied = deposit.amountInr.min(invoice.amountDueInr)

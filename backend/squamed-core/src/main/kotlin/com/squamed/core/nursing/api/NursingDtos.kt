@@ -1,5 +1,6 @@
 package com.squamed.core.nursing.api
 
+import com.squamed.core.encounter.domain.Prescription
 import com.squamed.core.nursing.domain.MedicationAdministrationRecord
 import com.squamed.core.nursing.domain.NursingAssessment
 import com.squamed.core.nursing.domain.NursingCarePlan
@@ -343,6 +344,44 @@ data class MarScheduleDto(
   val startAt: Instant? = null,
   val doses: Int? = null,
 )
+
+data class SchedulablePrescriptionView(
+  val prescriptionId: UUID?,
+  val patientId: UUID,
+  val encounterId: UUID?,
+  val drugName: String,
+  val dose: String?,
+  val route: String?,
+  val frequency: String?,
+  val frequencyCode: String?,
+  val isPrn: Boolean,
+  val intervalHours: Long?,
+  val status: String,
+  val prescribedBy: UUID?,
+  val prescribedAt: Instant?,
+) {
+  companion object {
+    fun from(
+      entity: Prescription,
+      isPrn: Boolean,
+      intervalHours: Long?,
+    ) = SchedulablePrescriptionView(
+      prescriptionId = entity.id,
+      patientId = entity.patientId,
+      encounterId = entity.encounterId,
+      drugName = entity.drugName,
+      dose = entity.dose,
+      route = entity.route,
+      frequency = entity.frequency,
+      frequencyCode = entity.frequencyCode,
+      isPrn = isPrn,
+      intervalHours = intervalHours,
+      status = entity.status,
+      prescribedBy = entity.prescribedBy,
+      prescribedAt = entity.prescribedAt,
+    )
+  }
+}
 
 data class MarAdministerDto(
   val patientBarcode: String? = null,

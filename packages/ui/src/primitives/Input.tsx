@@ -94,9 +94,12 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
             ...sizeStyle,
             paddingInlineStart: leftSlot ? 36 : (sizeStyle.paddingLeft as number),
             paddingInlineEnd: rightSlot ? 36 : (sizeStyle.paddingRight as number),
-            transition: 'border-color 150ms ease, box-shadow 150ms ease',
+            transition:
+              'border-color var(--sq-duration-fast, 150ms) var(--sq-ease-standard, ease), box-shadow var(--sq-duration-fast, 150ms) var(--sq-ease-standard, ease)',
             borderColor: showError ? 'var(--sq-critical)' : focused ? 'var(--sq-primary)' : 'var(--sq-border)',
-            boxShadow: focused ? '0 0 0 3px var(--sq-focus-ring)' : undefined,
+            boxShadow: focused
+              ? `0 0 0 1px ${showError ? 'var(--sq-critical)' : 'var(--sq-primary)'}, 0 0 0 4px color-mix(in srgb, var(--sq-focus-ring) 22%, transparent)`
+              : undefined,
             outline: 'none',
             ...(disabled ? { opacity: 0.6, cursor: 'not-allowed' } : null),
             ...style,

@@ -1,22 +1,5 @@
-'use client';
+import { redirect } from 'next/navigation';
 
-import { ContentPanel, PageHeader, StatusIndicator, t } from '@squamed/ui';
-import { useApi } from '../../../lib/use-api';
-import { FrontDeskWorkspace } from './workspace';
-
-export default function FrontDeskPage() {
-  const { apiFetch, isReady } = useApi();
-
-  if (!isReady) {
-    return (
-      <div style={{ padding: 24 }}>
-        <PageHeader title={t('Front Desk Counter')} description={t('Loading...')} />
-        <ContentPanel>
-          <StatusIndicator tone="information" label={t('Loading...')} />
-        </ContentPanel>
-      </div>
-    );
-  }
-
-  return <FrontDeskWorkspace apiFetch={apiFetch} />;
+export default function FrontDeskAliasPage() {
+  redirect('/reception');
 }

@@ -87,6 +87,64 @@ class WorklistService {
     return (query.singleResult as? Number)?.toLong() ?: 0L
   }
 
+  // -- doctor OPD -------------------------------------------------------------------------
+
+  fun doctorOpd(
+    hospitalId: UUID,
+    doctorId: UUID?,
+  ): List<WorklistItemView> {
+    val doctorClause = if (doctorId != null) " AND e.doctor_id = :doctorId" else ""
+    val sql =
+      """
+      SELECT e.id, e.patient_id, p.mrn,
+             coalesce(nullif(trim(concat_ws(' ', p.first_name, p.last_name)), ''), p.mrn, 'Unknown patient'),
+             e.encounter_type, e.status, e.reason, e.chief_complaint, e.started_at,
+             v.visit_number, v.status
+      FROM clinical.encounter e
+      LEFT JOIN patient.patient_record p ON p.id = e.patient_id
+      LEFT JOIN reception.visit_registration v ON v.id = e.visit_id
+      WHERE e.hospital_id = :hid
+        AND e.status = 'in-progress'
+        AND lower(coalesce(e.encounter_type, 'outpatient')) NOT IN ('inpatient', 'ipd')
+        $doctorClause
+      ORDER BY e.started_at ASC NULLS LAST
+      LIMIT 200
+      """.trimIndent()
+    val params = mutableMapOf<String, Any?>("hid" to hospitalId)
+    if (doctorId != null) params["doctorId"] = doctorId
+    return rows(sql, params).map { r ->
+      val patientId = uuid(r[1])
+      WorklistItemView(
+        id = str(r[0]) ?: "",
+        kind = "doctor-opd",
+        title = str(r[3]) ?: "Unknown patient",
+        subtitle = listOfNotNull(str(r[9])?.let { "Visit: $it" }, str(r[4]), str(r[6])).joinToString(" | "),
+        detail =
+          listOfNotNull(str(r[7])?.let { "Complaint: $it" }, str(r[8])?.let { "Started: $it" })
+            .joinToString(" | ")
+            .takeIf { it.isNotBlank() },
+        patientId = patientId,
+        patientName = str(r[3]),
+        mrn = str(r[2]),
+        status = str(r[5]),
+        reference = str(r[9]) ?: str(r[2]),
+        location = str(r[4]),
+        dueAt = instant(r[8]),
+        createdAt = instant(r[8]),
+        deepLink = "/consult",
+      )
+    }
+  }
+
+  fun doctorIdFor(
+    principal: SquamedPrincipal,
+    evaluator: SquamedPermissionEvaluator,
+  ): UUID? {
+    val isAdmin = evaluator.hasRole(principal, "SYSTEM_ADMIN") || evaluator.hasRole(principal, "HOSPITAL_ADMIN")
+    if (isAdmin) return null
+    return if (DOCTOR_ROLES.any { evaluator.hasRole(principal, it) }) principal.userId else null
+  }
+
   // -- front desk -------------------------------------------------------------------------
 
   fun frontDesk(hospitalId: UUID): List<WorklistItemView> {
@@ -507,8 +565,17 @@ class WorklistService {
     val (from, to) = dayWindow()
     val base = mapOf("hid" to hospitalId)
     val windowed = mapOf("hid" to hospitalId, "from" to from, "to" to to)
+    val doctorId = doctorIdFor(principal, evaluator)
+    val doctorClause = if (doctorId != null) " AND e.doctor_id = :doctorId" else ""
+    val doctorParams = if (doctorId != null) base + ("doctorId" to doctorId) else base
     val candidates =
       listOf(
+        SummaryCandidate("doctor-opd", "Doctor OPD", "encounter:read:encounter", "/worklists?tab=doctor-opd") {
+          count(
+            "SELECT count(*) FROM clinical.encounter e WHERE e.hospital_id = :hid AND e.status = 'in-progress' AND lower(coalesce(e.encounter_type, 'outpatient')) NOT IN ('inpatient', 'ipd')$doctorClause",
+            doctorParams,
+          )
+        },
         SummaryCandidate("front-desk", "Front desk today", "reception:read:visit", "/worklists?tab=front-desk") {
           count(
             "SELECT count(*) FROM reception.visit_registration v WHERE v.hospital_id = :hid AND v.registration_started_at >= :from AND v.registration_started_at < :to",
@@ -564,8 +631,28 @@ class WorklistService {
     val items =
       candidates
         .filter { evaluator.check(principal, it.permission) }
+        .sortedBy { if (doctorId != null && it.kind == "doctor-opd") 0 else 1 }
         .map { WorklistSummaryItem(it.kind, it.label, it.count(), it.href, it.permission) }
     return WorklistSummaryView(generatedAt = Instant.now(), worklists = items)
+  }
+
+  companion object {
+    private val DOCTOR_ROLES =
+      setOf(
+        "DOCTOR",
+        "SURGEON",
+        "ANAESTHESIOLOGIST",
+        "RMO",
+        "RESIDENT_DOCTOR",
+        "VISITING_CONSULTANT",
+        "EMERGENCY_PHYSICIAN",
+        "ICU_PHYSICIAN",
+        "PAEDIATRICIAN",
+        "OBSTETRICIAN",
+        "NEONATOLOGIST",
+        "ONCOLOGIST",
+        "NEPHROLOGIST",
+      )
   }
 
   private class SummaryCandidate(

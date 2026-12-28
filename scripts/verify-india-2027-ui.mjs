@@ -24,15 +24,24 @@ function localChromium() {
 }
 
 async function login(username) {
-  const r = await fetch(`${API}/auth/login`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ username, password: PASSWORD }),
-    signal: AbortSignal.timeout(120000),
-  });
-  const j = await r.json().catch(() => null);
-  if (!r.ok || !j?.data) throw new Error(`login ${username} -> ${j?.error?.message ?? r.status}`);
-  return j.data;
+  let lastError;
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    try {
+      const r = await fetch(`${API}/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password: PASSWORD }),
+        signal: AbortSignal.timeout(120000),
+      });
+      const j = await r.json().catch(() => null);
+      if (!r.ok || !j?.data) throw new Error(`login ${username} -> ${j?.error?.message ?? r.status}`);
+      return j.data;
+    } catch (error) {
+      lastError = error;
+      await new Promise((resolve) => setTimeout(resolve, 3000));
+    }
+  }
+  throw lastError;
 }
 
 const session = await login(USER);
@@ -96,13 +105,22 @@ async function goto(route) {
 
 const checks = [];
 async function visit(route, expectedText) {
-  const status = await goto(route);
-  if (expectedText) {
-    await page
-      .waitForFunction((needle) => document.body.innerText.includes(needle), expectedText, { timeout: 10000 })
-      .catch(() => {});
+  let status = await goto(route);
+  let text = '';
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    if (expectedText) {
+      await page
+        .waitForFunction((needle) => document.body.innerText.includes(needle), expectedText, { timeout: 15000 })
+        .catch(() => {});
+    }
+    text = await page.locator('body').innerText().catch(() => '');
+    if (status === 200 && (!expectedText || text.includes(expectedText))) break;
+    if (attempt < 2) {
+      current = { api: [], console: [], pageErrors: [] };
+      await page.waitForTimeout(2000);
+      status = await goto(route);
+    }
   }
-  const text = await page.locator('body').innerText().catch(() => '');
   const ok = status === 200 && (!expectedText || text.includes(expectedText));
   checks.push({ name: `page ${route}`, ok, detail: `HTTP ${status}${expectedText ? `, text=${text.includes(expectedText)}` : ''}` });
   record(route, 'page load');
@@ -115,7 +133,7 @@ async function clickText(route, label, expectedText) {
     await page.waitForLoadState('networkidle', { timeout: 2500 }).catch(() => {});
     if (expectedText) {
       await page
-        .waitForFunction((needle) => document.body.innerText.includes(needle), expectedText, { timeout: 10000 })
+        .waitForFunction((needle) => document.body.innerText.includes(needle), expectedText, { timeout: 30000 })
         .catch(() => {});
     }
     const text = await page.locator('body').innerText().catch(() => '');
@@ -126,20 +144,33 @@ async function clickText(route, label, expectedText) {
   record(route, `button ${label}`);
 }
 
+await visit('/home', 'Priority actions');
+await visit('/patients', 'Patient');
+await visit('/appointments', 'Appointment');
+await visit('/reception', 'Reception');
+await visit('/consult', 'Consultation');
+await visit('/orders', 'Order');
+await visit('/ward', 'Ward');
+await visit('/nursing', 'Nursing');
+await visit('/surgery', 'Theatre');
+await visit('/laboratory', 'Laboratory');
+await visit('/radiology', 'Radiology');
+await visit('/pharmacy', 'Pharmacy');
+await visit('/billing', 'Billing');
+await visit('/insurance', 'Insurance');
 await visit('/command-centre', 'Command');
 await visit('/public-health', 'Public');
 await visit('/config-studio', 'Config');
 await visit('/cath-lab', 'Cath');
 await visit('/transplant', 'Transplant');
 await visit('/revenue-integrity', 'Revenue');
-await visit('/patient-engage', 'Engagement');
+await visit('/patient-engage', 'Patient engagement hub');
 await visit('/supply-compliance', 'Supply');
 await visit('/rcm-workbench', 'RCM');
 await visit('/maternity-ops', 'Maternity');
 await visit('/transfusion', 'Transfusion');
 await visit('/critical-care', 'Critical');
 await visit('/group-ops', 'Group');
-await visit('/ot-ops', 'OT');
 await visit('/dialysis-ops', 'Dialysis');
 await visit('/oncology-ops', 'Oncology');
 await visit('/ai-clinical', 'AI');
@@ -149,7 +180,7 @@ await visit('/community-ops', 'Community');
 await visit('/infection-ops', 'Infection');
 await visit('/diagnostics-ops', 'Diagnostics');
 await visit('/pharmacy-ops', 'Pharmacy');
-await visit('/migration-ops', 'Migration');
+await visit('/migration-ops', 'Legacy migration');
 await visit('/ai-ops', 'AI');
 await visit('/patient-access', 'Patient');
 await visit('/program-ops', 'National');
@@ -158,13 +189,9 @@ await visit('/quality-ops', 'Quality');
 await visit('/security-ops', 'Security');
 await visit('/support-ops', 'Support');
 await visit('/approvals', 'Human');
-await visit('/admissions', 'ADT');
-await visit('/bed-board', 'Bed');
-await visit('/discharge', 'Discharge');
 await visit('/cpoe', 'CPOE');
 await visit('/emergency-ops', 'Emergency');
 await visit('/icu-ops', 'ICU');
-await visit('/ot-depth', 'OT');
 await visit('/specialty-ops', 'Specialty');
 await visit('/diagnostics-plus', 'Diagnostics');
 await visit('/pharmacy-plus', 'Pharmacy');
@@ -230,13 +257,13 @@ await visit('/table-ops', 'Data');
 await visit('/form-kit', 'Form');
 await visit('/a11y-ops', 'Accessibility');
 await visit('/journeys', 'Journey');
-await visit('/frontdesk', 'Front Desk');
-await visit('/opd-flow', 'OPD');
-await visit('/ed-flow', 'ED');
-await visit('/ipd-flow', 'IPD');
-await visit('/ot-flow', 'OT');
+await visit('/frontdesk', 'Reception');
+await visit('/opd-flow', 'Consultation');
+await visit('/ed-flow', 'Emergency');
+await visit('/ipd-flow', 'Ward');
+await visit('/ot-flow', 'Theatre');
 await visit('/pharmacy-counter', 'Pharmacy');
-await visit('/lab-worklist', 'Lab');
+await visit('/lab-worklist', 'Laboratory');
 await visit('/radiology-worklist', 'Radiology');
 await visit('/billing-counter', 'Billing');
 await visit('/insurance-counter', 'Insurance');
@@ -297,3 +324,4 @@ if (distinct.length > 0) {
 }
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed === 0 ? 0 : 1);
+

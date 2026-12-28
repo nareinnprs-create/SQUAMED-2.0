@@ -207,6 +207,8 @@ const NAV_PERMISSION: Record<string, string | string[]> = {
 
 export interface EntitledNavItem {
   id: string;
+  hidden?: boolean;
+  primary?: boolean;
 }
 
 /**
@@ -223,6 +225,8 @@ export function visibleNavItems<T extends EntitledNavItem>(
 ): T[] {
   const allowed = roles != null ? allowedNavIdsForRoles(roles) : null;
   return items.filter((item) => {
+    // The sidebar and grouped directory show only primary modules; legacy modules stay routable.
+    if (item.hidden || item.primary === false) return false;
     if (allowed !== null && !allowed.has(item.id)) return false;
     const feature = NAV_FEATURE[item.id];
     if (features !== null && feature !== undefined && !features.includes(feature)) return false;
@@ -244,9 +248,12 @@ export function landingPath<T extends EntitledNavItem & { href?: string }>(
   permissions: readonly string[] | null,
   roles: readonly string[] | null = null,
 ): string {
-  // A patient has no staff seat: their first screen is the portal, not a refused dashboard. Staff
-  // roles may also hold portal permissions (to link an account), so the role decides it.
-  if (roles?.includes('PATIENT')) return '/portal';
+  const codes = (roles ?? []).map((role) => role.trim().toUpperCase()).filter(Boolean);
+  // A patient or kiosk has no staff seat: their first screen is the portal or kiosk. Staff roles
+  // land on the role-aware home, which is always allowed for authenticated staff.
+  if (codes.includes('PATIENT')) return '/portal';
+  if (codes.includes('KIOSK')) return '/kiosk';
+  if (codes.length > 0) return '/home';
   const visible = visibleNavItems(items, null, permissions, roles);
   return visible.find((item) => item.href)?.href ?? '/dashboard';
 }
@@ -255,11 +262,42 @@ export function landingPath<T extends EntitledNavItem & { href?: string }>(
 const PUBLIC_PREFIXES = ['/portal', '/display', '/kiosk', '/offline', '/announcements'];
 
 /**
+ * Retired flow silos redirect to their canonical module. The route guard must not block the
+ * redirect for roles that held the old flow permission but not the canonical module's allowlist.
+ */
+export const RETIRED_PATH_REDIRECTS: Record<string, string> = {
+  '/frontdesk': '/reception',
+  '/opd-flow': '/consult',
+  '/ed-flow': '/emergency',
+  '/ipd-flow': '/ward',
+  '/ot-flow': '/surgery',
+  '/pharmacy-counter': '/pharmacy',
+  '/lab-worklist': '/laboratory',
+  '/radiology-worklist': '/radiology',
+  '/billing-counter': '/billing',
+  '/insurance-counter': '/insurance',
+  '/admissions': '/ward',
+  '/bed-board': '/ward',
+  '/discharge': '/ward',
+  '/ot-ops': '/surgery',
+  '/ot-depth': '/surgery',
+};
+
+export function retiredRedirectFor(pathname: string): string | null {
+  for (const [from, to] of Object.entries(RETIRED_PATH_REDIRECTS)) {
+    if (pathname === from) return to;
+    if (pathname.startsWith(`${from}/`)) return `${to}${pathname.slice(from.length)}`;
+  }
+  return null;
+}
+
+/**
  * The permission a path needs, from the same map the sidebar uses. Returns null for a path that is
  * public or not a module, so the guard only refuses what the menu would also hide.
  */
 export function permissionForPath(pathname: string): readonly string[] | null {
   if (PUBLIC_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`))) return null;
+  if (retiredRedirectFor(pathname) !== null) return null;
   const item = navItems.find(
     (candidate) => candidate.href && (pathname === candidate.href || pathname.startsWith(`${candidate.href}/`)),
   );
@@ -280,6 +318,8 @@ export function canAccessPath(
   roles?: readonly string[] | null,
 ): boolean {
   if (PUBLIC_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`))) return true;
+  // Retired flow routes render a server redirect, so never block them behind the new allowlist.
+  if (retiredRedirectFor(pathname) !== null) return true;
   const item = navItems.find(
     (candidate) => candidate.href && (pathname === candidate.href || pathname.startsWith(`${candidate.href}/`)),
   );

@@ -1,5 +1,6 @@
 package com.squamed.core.pharmacy.service
 
+import com.squamed.core.billing.service.GstRules
 import com.squamed.core.common.tenant.TenantResolver
 import com.squamed.core.common.tenant.requireSameHospital
 import com.squamed.core.encounter.repository.PrescriptionRepository
@@ -47,6 +48,7 @@ import com.squamed.core.pharmacy.repository.DispensationRepository
 import com.squamed.core.pharmacy.repository.DrugLicenceRepository
 import com.squamed.core.pharmacy.repository.FormularyEntryRepository
 import com.squamed.core.pharmacy.repository.IndentRepository
+import com.squamed.core.pharmacy.repository.OpdSaleRepository
 import com.squamed.core.pharmacy.repository.PharmacyStockRepository
 import com.squamed.core.pharmacy.repository.ReorderProposalRepository
 import com.squamed.core.pharmacy.repository.StockLedgerRepository
@@ -54,6 +56,7 @@ import com.squamed.core.pharmacy.repository.SubstitutionApprovalRepository
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.math.BigDecimal
+import java.math.RoundingMode
 import java.time.Instant
 import java.time.LocalDate
 import java.util.UUID
@@ -76,6 +79,8 @@ class PharmacyService(
   private val userProfileRepository: UserProfileRepository,
   private val drugLicenceRepository: DrugLicenceRepository,
   private val substitutionApprovalRepository: SubstitutionApprovalRepository,
+  private val billingLinkService: BillingLinkService,
+  private val opdSaleRepository: OpdSaleRepository,
 ) {
   // 02.06: near-expiry BLOCK window for dispensing (days).
   private val nearExpiryDays = 30L
@@ -250,7 +255,7 @@ class PharmacyService(
   ): PharmacyStock {
     val cutoff = LocalDate.now().plusDays(nearExpiryDays)
     return pharmacyStockRepository
-      .findByDrugId(drugId)
+      .findByDrugIdForUpdate(drugId)
       .filter {
         val expiry = it.expiryDate
         it.isActive &&
@@ -289,6 +294,7 @@ class PharmacyService(
     dispensedBy: UUID,
     hospitalId: UUID? = null,
   ): DispensationView {
+    if (dto.quantity <= 0) throw IllegalArgumentException("QUANTITY_POSITIVE_REQUIRED")
     // 02.06 audited substitution: reason is mandatory whenever a substitution is recorded.
     if ((dto.substitutedDrugId != null || dto.substitutedDrugName != null) && dto.substitutionReason.isNullOrBlank()) {
       throw IllegalArgumentException("SUBSTITUTION_REASON_REQUIRED")
@@ -297,13 +303,13 @@ class PharmacyService(
     val scannedStock =
       scannedCode?.let { code ->
         pharmacyStockRepository
-          .findAllForHospital(hospitalId)
+          .findByBarcodeForUpdate(hospitalId, code)
           .firstOrNull { it.isActive && it.barcode == code }
           ?: throw IllegalArgumentException("BARCODE_NOT_FOUND")
       }
     val requestedStock =
       dto.stockId?.let {
-        val s = pharmacyStockRepository.findById(it).orElseThrow { IllegalArgumentException("STOCK_NOT_FOUND") }
+        val s = pharmacyStockRepository.findByIdForUpdate(it).orElseThrow { IllegalArgumentException("STOCK_NOT_FOUND") }
         requireSameHospital(hospitalId, s.hospitalId) // 00.04 tenant sweep (D8)
         s
       }
@@ -373,8 +379,11 @@ class PharmacyService(
     }
     // 02.08 eMAR groundwork: never dispense past the prescribed quantity (partial dispenses sum up).
     // The rx row is locked so two concurrent dispenses cannot both pass the remaining-quantity check.
+    var rxEncounterId: UUID? = null
     if (dto.prescriptionId != null) {
       val rx = prescriptionRepository.findByIdForUpdate(dto.prescriptionId).orElseThrow { IllegalArgumentException("PRESCRIPTION_NOT_FOUND") }
+      if (rx.patientId != dto.patientId) throw IllegalArgumentException("PRESCRIPTION_PATIENT_MISMATCH")
+      rxEncounterId = rx.encounterId
       val prescribed = rx.quantity
       if (prescribed != null) {
         val already =
@@ -406,21 +415,31 @@ class PharmacyService(
         throw IllegalArgumentException("INSUFFICIENT_STOCK")
       }
     }
+    val billingHospitalId = hospitalId ?: stock?.hospitalId
+    val rxNumber = dto.prescriptionNumber?.trim()?.ifEmpty { null }
+    if (rxNumber != null && billingHospitalId != null) {
+      val sold =
+        opdSaleRepository
+          .findByHospitalIdAndPrescriptionNumberIgnoreCase(billingHospitalId, rxNumber)
+          .any { it.status != "RETURNED" }
+      if (sold) throw IllegalArgumentException("PRESCRIPTION_ALREADY_SOLD")
+    }
+    val unitPrice = (dto.unitPrice ?: stock?.unitPrice ?: BigDecimal.ZERO).setScale(2, RoundingMode.HALF_UP)
     val dispensation =
       dispensationRepository.save(
         Dispensation(
           hospitalId = hospitalId,
           prescriptionId = dto.prescriptionId,
           patientId = dto.patientId,
-          encounterId = dto.encounterId,
+          encounterId = dto.encounterId ?: rxEncounterId,
           drugId = effectiveDrugId,
           drugName = dto.drugName,
           quantity = dto.quantity,
           status = "dispensed",
           dispensedBy = dispensedBy,
           dispensedAt = Instant.now(),
-          unitPrice = dto.unitPrice ?: BigDecimal.ZERO,
-          totalPrice = (dto.unitPrice ?: BigDecimal.ZERO).multiply(BigDecimal.valueOf(dto.quantity.toLong())),
+          unitPrice = unitPrice,
+          totalPrice = unitPrice.multiply(BigDecimal.valueOf(dto.quantity.toLong())).setScale(2, RoundingMode.HALF_UP),
           notes = dto.notes,
           stockId = stock?.id,
           batchNumber = stock?.batchNumber, // 02.06 batch/expiry traceability on dispense
@@ -444,6 +463,38 @@ class PharmacyService(
       it.quantityOnHand -= dto.quantity
       val saved = pharmacyStockRepository.saveAndFlush(it)
       recordLedger(saved, "DISPENSE", -dto.quantity, "dispensation", dispensation.id, dto.notes, dispensedBy)
+    }
+    // Single pharmacy path: dispense posts the billing charge once (idempotent on dispensation id).
+    if (billingHospitalId != null) {
+      val dispensationId = dispensation.id ?: throw IllegalStateException("DISPENSATION_ID_MISSING")
+      val gstRate = stock?.gstRate ?: drug?.gstRate ?: BigDecimal("5.00")
+      val taxCategory = if (gstRate >= BigDecimal("12")) GstRules.GOODS_GST_12 else GstRules.GOODS_GST_5
+      val hsnCode =
+        stock?.hsnCode?.takeIf { it.isNotBlank() }
+          ?: drug?.hsnCode?.takeIf { it.isNotBlank() }
+          ?: GstRules.defaultHsn(taxCategory)
+      val billed =
+        billingLinkService.postCharge(
+          hospitalId = billingHospitalId,
+          patientId = dto.patientId,
+          encounterId = dto.encounterId ?: rxEncounterId,
+          chargeCode = drug?.code ?: stock?.drugCode,
+          chargeName = dto.drugName,
+          category = "PHARMACY",
+          quantity = dto.quantity,
+          unitPrice = unitPrice,
+          taxCategory = taxCategory,
+          hsnCode = hsnCode,
+          referenceType = "dispensation",
+          referenceId = dispensationId,
+          actorId = dispensedBy,
+          sourceEventId = dispensationId,
+        )
+      dispensation.chargeId = billed.chargeId
+      dispensation.invoiceId = billed.invoiceId
+      dispensation.billed = true
+      dispensation.billedAt = Instant.now()
+      dispensationRepository.save(dispensation)
     }
     if (controlled) {
       controlledRegisterRepository.save(

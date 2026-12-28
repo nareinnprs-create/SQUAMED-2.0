@@ -2,10 +2,11 @@
 /*
  * Mobile PWA shell service worker.
  * Precaches the /mobile-app shell + offline fallback; cache-first for static assets,
- * network-first for navigations (falling back to the cached shell or /offline), and
- * never caches non-GET API traffic. Bump VERSION to invalidate old caches on activate.
+ * network-first for navigations (falling back to the cached shell or /offline).
+ * Never caches /api/ responses or navigations (no PHI in CacheStorage).
+ * Bump VERSION to invalidate old caches on activate.
  */
-const VERSION = 'squamed-mobile-v2';
+const VERSION = 'squamed-mobile-v3';
 const SHELL_URL = '/mobile-app';
 const OFFLINE_URL = '/offline';
 const SHELL_ASSETS = [
@@ -16,27 +17,6 @@ const SHELL_ASSETS = [
   '/icons/icon-512.png',
   '/icons/icon-maskable-512.png',
 ];
-
-// H3.2: the read surfaces a ward keeps needing when the link drops. Everything else stays online-only.
-// PWA portal read surfaces are also cached so patients keep their appointments, bills and documents offline.
-const OFFLINE_READ = [
-  /\/api\/v1\/queue\/board$/,
-  /\/api\/v1\/nursing\/mar(\?.*)?$/,
-  /\/api\/v1\/encounters\/[^/]+\/notes$/,
-  /\/api\/v1\/patients(\?.*)?$/,
-  /\/api\/v1\/portal\/me$/,
-  /\/api\/v1\/portal\/appointments$/,
-  /\/api\/v1\/portal\/reports$/,
-  /\/api\/v1\/portal\/prescriptions$/,
-  /\/api\/v1\/portal\/bills$/,
-  /\/api\/v1\/portal\/notifications$/,
-  /\/api\/v1\/portal\/discharge$/,
-  /\/api\/v1\/portal\/careplans$/,
-  /\/api\/v1\/portal\/visitor-passes$/,
-  /\/api\/v1\/portal\/documents\/.*$/,
-  /\/api\/v1\/portal\/rights-charter(\?.*)?$/,
-];
-const API_CACHE = `${VERSION}-api`;
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -56,11 +36,31 @@ self.addEventListener('activate', (event) => {
       .then((keys) =>
         Promise.all(
           keys
-            .filter((key) => key !== VERSION && key !== API_CACHE)
+            .filter((key) => key !== VERSION)
             .map((key) => caches.delete(key)),
         ),
       )
       .then(() => self.clients.claim()),
+  );
+});
+
+// Logout / shared-device privacy: wipe every cache and acknowledge the sender.
+self.addEventListener('message', (event) => {
+  const data = event.data;
+  if (!data || data.type !== 'CLEAR_USER_CACHES') return;
+  event.waitUntil(
+    caches
+      .keys()
+      .then((keys) => Promise.all(keys.map((key) => caches.delete(key))))
+      .then(() => {
+        const reply = { type: 'USER_CACHES_CLEARED' };
+        if (event.source && typeof event.source.postMessage === 'function') {
+          event.source.postMessage(reply);
+        }
+        if (event.ports && event.ports[0]) {
+          event.ports[0].postMessage(reply);
+        }
+      }),
   );
 });
 
@@ -69,43 +69,13 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
 
   const url = new URL(request.url);
-  if (url.pathname.startsWith('/api')) {
-    // H3.2: a few read surfaces are cached so the ward can see the board and the MAR offline.
-    if (OFFLINE_READ.some((pattern) => pattern.test(url.pathname + url.search))) {
-      event.respondWith(
-        fetch(request)
-          .then((response) => {
-            if (response.ok) {
-              const copy = response.clone();
-              caches.open(API_CACHE).then((cache) => cache.put(request, copy));
-            }
-            return response;
-          })
-          .catch(async () => {
-            const cached = await caches.match(request);
-            if (!cached) return new Response(JSON.stringify({ error: { code: 'OFFLINE', message: 'No cached copy of this screen.' } }), {
-              status: 503,
-              headers: { 'Content-Type': 'application/json', 'x-squamed-cache': 'miss' },
-            });
-            const headers = new Headers(cached.headers);
-            headers.set('x-squamed-cache', 'offline');
-            return new Response(cached.body, { status: 200, headers });
-          }),
-      );
-    }
-    return; // other API traffic is never cached
-  }
+  // PHI boundary: API traffic is never read from or written to CacheStorage.
+  if (url.pathname.startsWith('/api')) return;
 
   if (request.mode === 'navigate') {
     event.respondWith(
       fetch(request)
-        .then((response) => {
-          if (response.ok) {
-            const copy = response.clone();
-            caches.open(VERSION).then((cache) => cache.put(request, copy));
-          }
-          return response;
-        })
+        .then((response) => response)
         .catch(async () => {
           const cached = await caches.match(request);
           if (cached) return cached;

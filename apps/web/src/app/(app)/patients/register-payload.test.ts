@@ -9,25 +9,53 @@ const full: RegistrationForm = {
   fatherName: '',
   spouseName: '',
   gender: 'female',
-  phone: '55123456',
-  qid: '',
+  phone: '9876543210',
   email: 'asha@x.local',
-  nationality: '',
-  city: 'Doha',
+  nationality: 'Indian',
+  city: 'Pune',
+  state: 'Maharashtra',
+  preferredLanguage: 'mr',
+  aadhaar: '1234 5678 9012',
+  pmjayId: 'PMJAY-001',
+  emergencyContactName: 'Ravi Rao',
+  emergencyContactPhone: '9876500000',
+  caregiverName: 'Meera Rao',
+  caregiverPhone: '9876511111',
 };
 
 describe('buildRegistrationPayload', () => {
-  it('sends identity fields for known patients and drops empty optionals', () => {
+  it('sends identity and India fields for known patients and drops empty optionals', () => {
     expect(buildRegistrationPayload(full, false, 'ABHA', '')).toEqual({
       firstName: 'Asha',
       lastName: 'Rao',
       dateOfBirth: '1990-05-05',
       gender: 'female',
-      phone: '55123456',
+      phone: '9876543210',
       email: 'asha@x.local',
-      city: 'Doha',
-      identifiers: undefined,
+      nationality: 'Indian',
+      city: 'Pune',
+      languagePreference: 'mr',
+      emergencyContactName: 'Ravi Rao',
+      emergencyContactPhone: '9876500000',
+      addresses: [
+        {
+          type: 'home',
+          city: 'Pune',
+          stateProvince: 'Maharashtra',
+          country: 'Indian',
+          isPrimary: true,
+        },
+      ],
+      contactPoints: [
+        { type: 'caregiver_name', value: 'Meera Rao', purpose: 'caregiver' },
+        { type: 'phone', value: '9876511111', purpose: 'caregiver', isPrimary: false },
+      ],
+      identifiers: [
+        { idType: 'AADHAAR', idValue: '123456789012' },
+        { idType: 'PMJAY', idValue: 'PMJAY-001' },
+      ],
     });
+    expect(buildRegistrationPayload(full, false, 'ABHA', '')['qid']).toBeUndefined();
   });
 
   it('unknown patients send only the flag, never identity fields', () => {
@@ -37,11 +65,37 @@ describe('buildRegistrationPayload', () => {
     expect(payload['dateOfBirth']).toBeUndefined();
   });
 
-  it('attaches a trimmed ABHA identifier only when a value is set', () => {
-    expect(buildRegistrationPayload(full, false, 'ABHA', ' 12345678901234 ')['identifiers']).toEqual([
+  it('attaches trimmed ABHA, Aadhaar and PM-JAY identifiers only when set', () => {
+    const payload = buildRegistrationPayload(full, false, 'ABHA', ' 12345678901234 ');
+    expect(payload['identifiers']).toEqual([
       { idType: 'ABHA', idValue: '12345678901234' },
+      { idType: 'AADHAAR', idValue: '123456789012' },
+      { idType: 'PMJAY', idValue: 'PMJAY-001' },
     ]);
-    expect(buildRegistrationPayload(full, false, 'ABHA', '   ')['identifiers']).toBeUndefined();
+    const empty = buildRegistrationPayload(
+      {
+        ...full,
+        aadhaar: '  ',
+        pmjayId: '',
+        city: '',
+        state: '',
+        caregiverName: '',
+        caregiverPhone: '',
+      },
+      false,
+      'ABHA',
+      '   ',
+    );
+    expect(empty['identifiers']).toBeUndefined();
+    expect(empty['addresses']).toBeUndefined();
+    expect(empty['contactPoints']).toBeUndefined();
+  });
+
+  it('maps an ABHA address identifier type unchanged', () => {
+    expect(buildRegistrationPayload(full, false, 'ABHA_ADDRESS', ' asha@abdm ')['identifiers']).toContainEqual({
+      idType: 'ABHA_ADDRESS',
+      idValue: 'asha@abdm',
+    });
   });
 });
 

@@ -1,5 +1,7 @@
 package com.squamed.core.laboratory.service
 
+import com.squamed.core.billing.service.ChargeCaptureService
+import com.squamed.core.billing.service.ChargeTestLine
 import com.squamed.core.common.tenant.requireSameHospital
 import com.squamed.core.events.DomainEvent
 import com.squamed.core.events.DomainEventPublisher
@@ -75,6 +77,7 @@ class LabService(
   private val collectionCenterRepository: LabCollectionCenterRepository,
   private val criticalResultCommunicationRepository: CriticalResultCommunicationRepository,
   private val handoffService: com.squamed.core.handoff.service.HandoffService,
+  private val chargeCaptureService: ChargeCaptureService,
 ) {
   /** Delta % change that blocks verification without an explicit override note (02.02 deviation closed in 02.03). */
   private val deltaBlockThresholdPct = 100.0
@@ -397,7 +400,10 @@ class LabService(
         recipientIds = emptyList(),
       ),
     )
-    // 02.08: the released order is a performed billable service; chunk-3 charge capture consumes it.
+    // 02.08: the released order is a performed billable service; capture synchronously and keep the
+    // event for the Kafka path. Both dedupe on referenceType/referenceId (lab-order/orderId).
+    val tests = labTestRequestRepository.findByLabOrderId(orderId)
+    val testLines = tests.map { ChargeTestLine(it.testCode, it.testName, 1) }
     eventPublisher.publish(
       DomainEvent(
         eventId = UUID.randomUUID(),
@@ -411,14 +417,26 @@ class LabService(
           mapOf(
             "orderNumber" to labOrder.orderNumber,
             "patientId" to labOrder.patientId.toString(),
+            "encounterId" to labOrder.encounterId?.toString(),
+            "postedBy" to releaseorId.toString(),
             "chargeCategory" to "LAB",
-            "tests" to
-              labTestRequestRepository.findByLabOrderId(orderId).map {
-                mapOf("testCode" to it.testCode, "testName" to it.testName, "quantity" to 1)
-              },
+            "tests" to tests.map { mapOf("testCode" to it.testCode, "testName" to it.testName, "quantity" to 1) },
           ),
         recipientIds = emptyList(),
       ),
+    )
+    chargeCaptureService.captureForEntity(
+      hospitalId = labOrder.hospitalId,
+      patientId = labOrder.patientId,
+      encounterId = labOrder.encounterId,
+      category = "LAB",
+      code = tests.firstOrNull()?.testCode,
+      name = tests.joinToString(", ") { it.testName }.ifBlank { "Lab order ${labOrder.orderNumber}" },
+      quantity = tests.size.coerceAtLeast(1),
+      tests = testLines,
+      referenceType = "lab-order",
+      referenceId = orderId,
+      postedBy = releaseorId,
     )
     return getOrderDetail(orderId)
   }

@@ -8,9 +8,10 @@ export interface GroupedNavPanelItem {
   id: string;
   label: string;
   href?: string;
+  section?: string;
 }
 
-/** Secondary collapsible directory of every module the role can reach. */
+/** Collapsible directory of the primary modules the role can reach, grouped by section. */
 export function GroupedNavPanel({
   items,
   activeHref,
@@ -20,13 +21,21 @@ export function GroupedNavPanel({
 }) {
   const [open, setOpen] = useState(false);
   const links = items.filter((item): item is GroupedNavPanelItem & { href: string } => Boolean(item.href));
-  const groups: GroupedNavGroup[] = [
-    {
-      groupCode: 'directory',
-      label: t('Modules'),
-      items: links.map((item) => ({ moduleId: item.id, label: item.label, href: item.href })),
-    },
-  ];
+  const bySection = new Map<string, GroupedNavGroup>();
+  for (const item of links) {
+    const label = item.section?.trim() || t('Modules');
+    const existing = bySection.get(label);
+    if (existing) {
+      existing.items.push({ moduleId: item.id, label: item.label, href: item.href });
+    } else {
+      bySection.set(label, {
+        groupCode: `section-${bySection.size}`,
+        label,
+        items: [{ moduleId: item.id, label: item.label, href: item.href }],
+      });
+    }
+  }
+  const groups = [...bySection.values()];
 
   return (
     <section aria-label={t('All modules')} style={{ marginBottom: 12 }}>

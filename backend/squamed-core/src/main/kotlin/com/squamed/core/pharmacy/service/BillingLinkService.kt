@@ -7,6 +7,7 @@ import com.squamed.core.billing.repository.ChargeRepository
 import com.squamed.core.billing.repository.InvoiceLineRepository
 import com.squamed.core.billing.repository.InvoiceRepository
 import com.squamed.core.billing.repository.TaxLineRepository
+import com.squamed.core.billing.service.GstRules
 import org.springframework.stereotype.Service
 import java.math.BigDecimal
 import java.math.RoundingMode
@@ -26,20 +27,6 @@ class BillingLinkService(
   private val invoiceLineRepository: InvoiceLineRepository,
   private val taxLineRepository: TaxLineRepository,
 ) {
-  private fun taxRate(taxCategory: String): BigDecimal =
-    when (taxCategory) {
-      "GOODS_GST_5" -> BigDecimal("5")
-      "GOODS_GST_12" -> BigDecimal("12")
-      else -> BigDecimal.ZERO
-    }
-
-  private fun defaultHsn(taxCategory: String): String =
-    when (taxCategory) {
-      "GOODS_GST_12" -> "9018"
-      "GOODS_GST_5" -> "3004"
-      else -> "9993"
-    }
-
   fun postCharge(
     hospitalId: UUID,
     patientId: UUID,
@@ -58,7 +45,9 @@ class BillingLinkService(
     sourceEventId: UUID? = null,
   ): BillingChargeResult {
     val eventId = sourceEventId ?: referenceId
-    val existing = chargeRepository.findBySourceEventId(eventId)
+    val existing =
+      chargeRepository.findBySourceEventId(eventId)
+        ?: chargeRepository.findFirstByReferenceTypeAndReferenceIdOrderByPostedAtAsc(referenceType, referenceId)
     if (existing != null) {
       return BillingChargeResult(existing.id ?: throw IllegalStateException("CHARGE_ID_MISSING"), null)
     }
@@ -86,20 +75,21 @@ class BillingLinkService(
           entryMode = "MANUAL",
           entryReason = "Auto-posted from $referenceType",
           taxCategory = taxCategory,
-          hsnCode = hsnCode?.trim()?.ifBlank { null } ?: defaultHsn(taxCategory),
+          hsnCode = hsnCode?.trim()?.ifBlank { null } ?: GstRules.defaultHsn(taxCategory),
         ),
       )
     val chargeId = charge.id ?: throw IllegalStateException("CHARGE_ID_MISSING")
-    val invoice =
+    val candidate =
       invoiceRepository
         .findByPatientId(hospitalId, patientId)
         .filter { it.status == "unpaid" || it.status == "partial" }
         .maxByOrNull { it.issuedAt }
+    val invoice = candidate?.id?.let { invoiceRepository.findByIdForUpdate(it).orElse(null) }
     if (invoice == null) {
       return BillingChargeResult(chargeId, null)
     }
     val invoiceId = invoice.id ?: return BillingChargeResult(chargeId, null)
-    val rate = taxRate(taxCategory)
+    val rate = GstRules.taxRatePct(taxCategory)
     val lineTaxable = charge.totalInr
     val tax = lineTaxable.multiply(rate).divide(BigDecimal("100"), 2, RoundingMode.HALF_UP)
     invoiceLineRepository.save(

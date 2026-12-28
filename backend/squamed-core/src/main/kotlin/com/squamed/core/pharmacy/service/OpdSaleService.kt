@@ -15,6 +15,7 @@ import com.squamed.core.pharmacy.domain.OpdSaleLine
 import com.squamed.core.pharmacy.domain.OpdSaleReturn
 import com.squamed.core.pharmacy.domain.PharmacyStock
 import com.squamed.core.pharmacy.domain.StockLedger
+import com.squamed.core.pharmacy.repository.DispensationRepository
 import com.squamed.core.pharmacy.repository.DrugLicenceRepository
 import com.squamed.core.pharmacy.repository.OpdCounterShiftRepository
 import com.squamed.core.pharmacy.repository.OpdSaleLineRepository
@@ -41,8 +42,29 @@ class OpdSaleService(
   private val licenceRepository: DrugLicenceRepository,
   private val billingLinkService: BillingLinkService,
   private val shiftCashupRepository: ShiftCashupRepository,
+  private val dispensationRepository: DispensationRepository,
 ) {
   private val paymentMethods = setOf("CASH", "CARD", "UPI", "CHEQUE", "DD", "CREDIT", "WALLET", "OTHER")
+
+  // FEFO batch selection with a row lock so concurrent sales cannot oversell the same batch.
+  private fun pickFefoStock(
+    drugId: UUID,
+    hospitalId: UUID,
+    quantity: Int,
+  ): PharmacyStock {
+    val today = LocalDate.now()
+    return stockRepository
+      .findByDrugIdForUpdate(drugId)
+      .filter {
+        val expiry = it.expiryDate
+        it.isActive &&
+          it.ward == null &&
+          it.hospitalId == hospitalId &&
+          it.quantityOnHand >= quantity &&
+          (expiry == null || expiry.isAfter(today))
+      }.minWithOrNull(compareBy({ it.expiryDate == null }, { it.expiryDate }))
+      ?: throw IllegalArgumentException("INSUFFICIENT_STOCK")
+  }
 
   private fun recordLedger(
     stock: PharmacyStock,
@@ -216,12 +238,22 @@ class OpdSaleService(
         ?.ifEmpty { null } ?: "CASH"
     if (method !in paymentMethods) throw IllegalArgumentException("PAYMENT_METHOD_INVALID")
     val counter = dto.counterName?.trim()?.ifEmpty { null } ?: "MAIN"
+    val rxNumber = dto.prescriptionNumber?.trim()?.ifEmpty { null }
+    if (rxNumber != null &&
+      dispensationRepository
+        .findByHospitalIdAndPrescriptionNumberIgnoreCase(hospitalId, rxNumber)
+        .any { it.status != "returned" && it.status != "cancelled" }
+    ) {
+      throw IllegalArgumentException("PRESCRIPTION_ALREADY_DISPENSED")
+    }
     val resolved =
       dto.lines.map { line ->
         val requestedStockId = line.stockId
         val stock =
           if (requestedStockId != null) {
-            val s = stockRepository.findByIdAndHospitalId(requestedStockId, hospitalId) ?: throw IllegalArgumentException("STOCK_NOT_FOUND")
+            val s =
+              stockRepository.findByIdAndHospitalIdForUpdate(requestedStockId, hospitalId)
+                ?: throw IllegalArgumentException("STOCK_NOT_FOUND")
             if (!line.barcode.isNullOrBlank() && !s.barcode.isNullOrBlank() && s.barcode != line.barcode.trim()) {
               throw IllegalArgumentException("BARCODE_MISMATCH")
             }
@@ -231,9 +263,11 @@ class OpdSaleService(
             s
           } else if (!line.barcode.isNullOrBlank()) {
             stockRepository
-              .findAllForHospital(hospitalId)
+              .findByHospitalIdAndBarcodeForUpdate(hospitalId, line.barcode.trim())
               .firstOrNull { it.isActive && it.barcode == line.barcode.trim() }
               ?: throw IllegalArgumentException("BARCODE_NOT_FOUND")
+          } else if (line.drugId != null) {
+            pickFefoStock(line.drugId, hospitalId, line.quantity)
           } else {
             throw IllegalArgumentException("STOCK_OR_BARCODE_REQUIRED")
           }
@@ -248,6 +282,12 @@ class OpdSaleService(
         }
         stock to line
       }
+    // Aggregate demand per locked batch so repeated lines on one stock cannot oversell it.
+    resolved.groupBy { it.first.id }.forEach { (_, rows) ->
+      val stock = rows.first().first
+      val demand = rows.sumOf { it.second.quantity }
+      if (stock.quantityOnHand < demand) throw IllegalArgumentException("INSUFFICIENT_STOCK")
+    }
     if (resolved.any { (stock, _) -> stock.schedule.uppercase() in setOf("H", "H1", "X") }) {
       requireValidLicence(hospitalId)
     }

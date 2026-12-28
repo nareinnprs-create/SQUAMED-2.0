@@ -34,6 +34,19 @@ class WorklistController(
     @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ApiResponse<WorklistSummaryView> = ApiResponse.ok(worklistService.summary(hospitalId(principal), principal, permissionEvaluator))
 
+  @GetMapping("/doctor-opd")
+  @RequiresPermission("encounter:read:encounter")
+  @Transactional(readOnly = true)
+  fun doctorOpd(
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<List<WorklistItemView>> =
+    ApiResponse.ok(
+      worklistService.doctorOpd(
+        hospitalId(principal),
+        worklistService.doctorIdFor(principal, permissionEvaluator),
+      ),
+    )
+
   @GetMapping("/front-desk")
   @RequiresPermission("reception:read:visit")
   @Transactional(readOnly = true)

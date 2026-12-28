@@ -1,3 +1,4 @@
+import { act } from 'react';
 import { describe, expect, it } from 'vitest';
 import { PharmacyWorkspace } from './workspace';
 import { clickButton, fixtureApi, flush, mount, textIncludes, typeInto } from '@/test-support/react-dom-test';
@@ -42,6 +43,8 @@ describe('PharmacyWorkspace', () => {
     const mounted = mount(<PharmacyWorkspace apiFetch={api.apiFetch} />);
     await flush();
     await flush();
+    await clickButton(mounted.container, 'Stock');
+    await flush();
     expect(textIncludes(mounted.container, 'Paracetamol')).toBe(true);
     expect(textIncludes(mounted.container, 'B1')).toBe(true);
 
@@ -54,6 +57,78 @@ describe('PharmacyWorkspace', () => {
     const body = JSON.parse(String(call?.options?.body));
     expect(body.quantityDelta).toBe(-2);
     expect(body.reason).toBe('damaged');
+    mounted.unmount();
+  });
+
+  it('opens on Dispensing and shows the billing result after a prescription dispense', async () => {
+    const api = fixtureApi((path, options) => {
+      const method = (options?.method ?? 'GET').toUpperCase();
+      if (path === '/pharmacy/dispensations' && method === 'POST') {
+        return { totalPrice: 40, billed: true, chargeId: 'ch1', invoiceId: 'inv1' };
+      }
+      if (path === '/patients?query=Asha') return [{ id: 'p1', firstName: 'Asha', lastName: 'Rao', mrn: 'MRN-1' }];
+      if (path.startsWith('/pharmacy/stock?search=Para')) {
+        return [
+          {
+            id: 's1',
+            drugId: 'd1',
+            drugName: 'Paracetamol',
+            drugCode: 'PARA-500',
+            batchNumber: 'B1',
+            expiryDate: '2027-01-01',
+            daysToExpiry: 200,
+            expiryStatus: 'OK',
+            quantityOnHand: 20,
+            reorderLevel: 5,
+            unitPrice: 2,
+            location: 'Main',
+            schedule: 'OTC',
+            isActive: true,
+          },
+        ];
+      }
+      return fixtures(path);
+    });
+    const mounted = mount(<PharmacyWorkspace apiFetch={api.apiFetch} />);
+    await flush();
+    await flush();
+    expect(textIncludes(mounted.container, 'Dispensing')).toBe(true);
+
+    await typeInto(mounted.container, 'Find patient', 'Asha');
+    await clickButton(mounted.container, 'Search');
+    await flush();
+    const patientButton = Array.from(mounted.container.querySelectorAll('button')).find((entry) =>
+      entry.textContent?.includes('Asha Rao'),
+    );
+    await act(async () => {
+      patientButton?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    });
+    await flush();
+    await typeInto(mounted.container, 'Drug lookup', 'Para');
+    const searchButtons = Array.from(mounted.container.querySelectorAll('button')).filter(
+      (entry) => entry.textContent?.trim() === 'Search',
+    );
+    await act(async () => {
+      searchButtons[searchButtons.length - 1]?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    });
+    await flush();
+    const drugButton = Array.from(mounted.container.querySelectorAll('button')).find((entry) =>
+      entry.textContent?.includes('Paracetamol'),
+    );
+    await act(async () => {
+      drugButton?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    });
+    await flush();
+    await typeInto(mounted.container, 'Quantity', '20');
+    await clickButton(mounted.container, 'Dispense');
+    await flush();
+    await flush();
+
+    expect(textIncludes(mounted.container, 'invoice inv1')).toBe(true);
+    const billingLink = Array.from(mounted.container.querySelectorAll('a')).find((entry) =>
+      entry.getAttribute('href')?.includes('/billing?patientId=p1&invoiceId=inv1'),
+    );
+    expect(billingLink).toBeTruthy();
     mounted.unmount();
   });
 });

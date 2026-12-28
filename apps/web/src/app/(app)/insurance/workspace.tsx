@@ -116,6 +116,7 @@ export function InsuranceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
   const [admissions, setAdmissions] = useState<Row[]>([]);
   const [deskStaff, setDeskStaff] = useState<Row[]>([]);
   const [dischargePacket, setDischargePacket] = useState<Row | null>(null);
+  const [admissionPacket, setAdmissionPacket] = useState<Row | null>(null);
   const [schemeRules, setSchemeRules] = useState<Row[]>([]);
   const [schemeRuleForm, setSchemeRuleForm] = useState({
     schemeCode: 'PMJAY',
@@ -541,6 +542,42 @@ export function InsuranceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
       await load();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to assemble discharge claim');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function loadAdmissionPacket() {
+    if (!claimForm.admissionId) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const data = await apiFetch<Row>(`/admissions/${encodeURIComponent(claimForm.admissionId)}/claim-packet`);
+      setAdmissionPacket(data ?? null);
+      setNotice(data ? 'Admission claim packet loaded' : 'No claim packet assembled yet');
+    } catch (e) {
+      setAdmissionPacket(null);
+      setError(e instanceof Error ? e.message : 'Failed to load admission claim packet');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function submitAdmissionPacket() {
+    if (!claimForm.admissionId) return;
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const result = await apiFetch<Row>(
+        `/admissions/${encodeURIComponent(claimForm.admissionId)}/claim-packet/submit`,
+        { method: 'POST', body: '{}' },
+      );
+      setAdmissionPacket(result ?? null);
+      setNotice(`Admission claim packet ${String(result?.status ?? 'SUBMITTED')}`);
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to submit admission claim packet');
     } finally {
       setBusy(false);
     }
@@ -1106,7 +1143,14 @@ export function InsuranceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
                 </Select>
               </div>
               <div style={{ width: 260 }}>
-                <Select label="Claim admission" value={claimForm.admissionId} onChange={(e) => setClaimForm({ ...claimForm, admissionId: e.target.value })}>
+                <Select
+                  label="Claim admission"
+                  value={claimForm.admissionId}
+                  onChange={(e) => {
+                    setClaimForm({ ...claimForm, admissionId: e.target.value });
+                    setAdmissionPacket(null);
+                  }}
+                >
                   <option value="">No admission link</option>
                   {admissions
                     .filter((row) => {
@@ -1167,8 +1211,42 @@ export function InsuranceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
               <Button variant="outline" disabled={busy || !claimForm.admissionId || !claimForm.policyId} onClick={() => void assembleAdmissionClaim()}>
                 Assemble discharge claim
               </Button>
+              <Button variant="outline" disabled={busy || !claimForm.admissionId} onClick={() => void loadAdmissionPacket()}>
+                Load admission claim packet
+              </Button>
+              <Button
+                disabled={
+                  busy ||
+                  !admissionPacket ||
+                  ['SUBMITTED', 'SETTLED'].includes(String(admissionPacket.status ?? '').toUpperCase())
+                }
+                onClick={() => void submitAdmissionPacket()}
+              >
+                Submit admission claim packet
+              </Button>
             </div>
           </Can>
+          {admissionPacket ? (
+            <div style={{ marginTop: 8 }}>
+              <StatusIndicator
+                tone={
+                  ['SUBMITTED', 'SETTLED'].includes(String(admissionPacket.status ?? '').toUpperCase())
+                    ? 'success'
+                    : String(admissionPacket.status ?? '').toUpperCase() === 'DRAFT'
+                      ? 'warning'
+                      : 'information'
+                }
+                label={`Admission claim packet ${String(admissionPacket.packetNumber ?? '')} - ${String(admissionPacket.status ?? '')}${
+                  admissionPacket.submittedAt ? ` (submitted ${String(admissionPacket.submittedAt)})` : ''
+                } - insurer ${formatInr(Number(admissionPacket.insurerShare ?? 0))}, patient ${formatInr(Number(admissionPacket.patientShare ?? 0))}`}
+              />
+              {String(admissionPacket.status ?? '').toUpperCase() === 'DRAFT' ? (
+                <span style={{ fontSize: 12, color: 'var(--sq-fg-muted)' }}>
+                  Assemble the claim packet in Ward discharge before submitting.
+                </span>
+              ) : null}
+            </div>
+          ) : null}
           {dischargePacket ? (
             <div style={{ marginTop: 10 }}>
               <Stack direction="row" gap={8} align="center">

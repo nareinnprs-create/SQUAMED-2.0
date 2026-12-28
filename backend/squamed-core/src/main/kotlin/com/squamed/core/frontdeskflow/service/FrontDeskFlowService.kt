@@ -197,7 +197,14 @@ class FrontDeskFlowService(
   ): FrontDeskFlowRegistrationDraftDto {
     val status = requireStatus(req.status, DRAFT_STATUSES, "FRONTDESKFLOW_DRAFT_STATUS_INVALID")
     val draft = draftRepository.findByIdAndHospitalId(id, hospitalId) ?: throw IllegalArgumentException("FRONTDESKFLOW_DRAFT_NOT_FOUND")
-    val patientId = req.patientId ?: draft.patientId
+    val patientId =
+      if (status == "REGISTERED") {
+        req.patientId
+          ?: draft.patientId
+          ?: throw IllegalArgumentException("FRONTDESKFLOW_PATIENT_REQUIRED")
+      } else {
+        req.patientId ?: draft.patientId
+      }
     if (patientId != null) findPatient(hospitalId, patientId)
     draft.status = status
     draft.patientId = patientId

@@ -59,6 +59,26 @@ export function PharmacyIndiaPanel({ apiFetch, tab }: { apiFetch: ApiFetch; tab:
   const [closeShiftId, setCloseShiftId] = useState<string | null>(null);
   const [closeCounted, setCloseCounted] = useState('');
   const [returnForm, setReturnForm] = useState({ saleId: '', lineId: '', quantity: '', reason: '', refundMethod: 'CASH' });
+  const [patientHasRxDispense, setPatientHasRxDispense] = useState(false);
+
+  useEffect(() => {
+    if (!saleForm.patientId) {
+      setPatientHasRxDispense(false);
+      return;
+    }
+    let cancelled = false;
+    void apiFetch<Row[]>(`/pharmacy/dispensations?patientId=${encodeURIComponent(saleForm.patientId)}`)
+      .then((rows) => {
+        if (cancelled) return;
+        setPatientHasRxDispense(asArray(rows).some((row) => Boolean(row.prescriptionId)));
+      })
+      .catch(() => {
+        if (!cancelled) setPatientHasRxDispense(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [apiFetch, saleForm.patientId]);
 
   // Regulatory
   const [licences, setLicences] = useState<Row[]>([]);
@@ -90,7 +110,7 @@ export function PharmacyIndiaPanel({ apiFetch, tab }: { apiFetch: ApiFetch; tab:
 
   const load = useCallback(async () => {
     try {
-      if (tab === 'OPD counter') {
+      if (tab === 'OPD retail sale' || tab === 'OPD counter') {
         const [s, r, sh] = await Promise.all([
           apiFetch<Row[]>('/pharmacy/opd-sales').catch(() => []),
           apiFetch<Row[]>('/pharmacy/opd-sales/returns').catch(() => []),
@@ -202,7 +222,7 @@ export function PharmacyIndiaPanel({ apiFetch, tab }: { apiFetch: ApiFetch; tab:
       {error ? <StatusIndicator tone="critical" label={error} /> : null}
       {notice ? <StatusIndicator tone="success" label={notice} /> : null}
 
-      {tab === 'OPD counter' ? (
+      {tab === 'OPD retail sale' || tab === 'OPD counter' ? (
         <Stack gap={14}>
           <Can anyOf="pharmacy:write:opd_sale">
             <Stack gap={8} style={{ border: '1px solid var(--sq-border)', borderRadius: 8, padding: 10 }}>
@@ -223,7 +243,16 @@ export function PharmacyIndiaPanel({ apiFetch, tab }: { apiFetch: ApiFetch; tab:
 
           <Can anyOf="pharmacy:write:opd_sale">
             <Stack gap={8} style={{ border: '1px solid var(--sq-border)', borderRadius: 8, padding: 10 }}>
-              <div style={{ fontWeight: 600 }}>New OPD sale / barcode dispense</div>
+              <div style={{ fontWeight: 600 }}>New OPD retail sale (walk-in / no prescription dispense)</div>
+              <span style={{ fontSize: 12, color: 'var(--sq-fg-muted)' }}>
+                For prescribed medicines dispensed against a prescription, use the Dispensing tab so the charge posts to billing.
+              </span>
+              {patientHasRxDispense ? (
+                <StatusIndicator
+                  tone="warning"
+                  label="This patient already has a prescription dispense. Use the Dispensing tab for prescribed medicines; OPD retail sale is disabled to avoid a duplicate charge."
+                />
+              ) : null}
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>
                 <div style={{ width: 260 }}>
                   <PatientField apiFetch={apiFetch} label="Patient (optional for billing link)" value={saleForm.patientId} onChange={(id) => setSaleForm({ ...saleForm, patientId: id })} />
@@ -332,7 +361,12 @@ export function PharmacyIndiaPanel({ apiFetch, tab }: { apiFetch: ApiFetch; tab:
                 <Button size="sm" variant="outline" onClick={() => setSaleLines([...saleLines, { stockId: '', barcode: '', quantity: '1', unitPrice: '' }])}>
                   Add line
                 </Button>
-                <Button size="sm" loading={busy} onClick={() => void createSale()}>
+                <Button
+                  size="sm"
+                  loading={busy}
+                  disabled={patientHasRxDispense}
+                  onClick={() => void createSale()}
+                >
                   Complete sale
                 </Button>
               </div>

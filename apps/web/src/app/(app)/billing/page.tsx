@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Badge,
   Button,
@@ -65,6 +65,22 @@ interface Charge {
   totalInr: number;
   status: string;
   postedAt: string | null;
+  visitId?: string | null;
+  encounterId?: string | null;
+}
+
+interface InvoiceVisitOption {
+  id: string;
+  visitNumber: string;
+  visitType: string;
+  status: string;
+}
+
+interface InvoiceEncounterOption {
+  encounterId: string;
+  date?: string | null;
+  type?: string | null;
+  reason?: string | null;
 }
 
 interface Tariff {
@@ -211,6 +227,15 @@ export default function BillingPage() {
   const [submittingInvoice, setSubmittingInvoice] = useState(false);
   const [discountInr, setDiscountInr] = useState('');
   const [discountReason, setDiscountReason] = useState('');
+  const [invoiceVisitId, setInvoiceVisitId] = useState('');
+  const [invoiceEncounterId, setInvoiceEncounterId] = useState('');
+  const [invoiceVisits, setInvoiceVisits] = useState<InvoiceVisitOption[]>([]);
+  const [invoiceEncounters, setInvoiceEncounters] = useState<InvoiceEncounterOption[]>([]);
+  const [activeVisitId, setActiveVisitId] = useState<string | null>(null);
+  const [activeVisitNumber, setActiveVisitNumber] = useState<string | null>(null);
+  const [invoiceCharges, setInvoiceCharges] = useState<Charge[]>([]);
+  const [invoiceContextLoading, setInvoiceContextLoading] = useState(false);
+  const deepLinkRef = useRef(false);
 
   const [detailOpen, setDetailOpen] = useState(false);
   const [detail, setDetail] = useState<InvoiceDetail | null>(null);
@@ -500,6 +525,85 @@ export default function BillingPage() {
     if (tab === 'Invoices') void loadInvoices();
   }, [tab, loadInvoices]);
 
+  // Deep links from pharmacy / lab / radiology: /billing?patientId=...&invoiceId=...
+  useEffect(() => {
+    if (!isReady || deepLinkRef.current) return;
+    deepLinkRef.current = true;
+    const params = new URLSearchParams(window.location.search);
+    const linkedPatientId = params.get('patientId');
+    const linkedInvoiceId = params.get('invoiceId');
+    if (!linkedPatientId && !linkedInvoiceId) return;
+    void (async () => {
+      if (linkedPatientId) {
+        try {
+          const linkedPatient = await apiFetch<PatientSummary>(`/patients/${encodeURIComponent(linkedPatientId)}`);
+          if (linkedPatient?.id) {
+            setChargePatient(linkedPatient);
+            setInvoicePatient(linkedPatient);
+          }
+        } catch (e) {
+          setError(e instanceof Error ? e.message : 'Failed to load the linked patient');
+        }
+      }
+      if (linkedInvoiceId) {
+        setTab('Invoices');
+        try {
+          const data = await apiFetch<InvoiceDetail>(`/billing/invoices/${encodeURIComponent(linkedInvoiceId)}`);
+          setDetail(data);
+          setPaymentAmount(data.invoice.amountDueInr ? String(data.invoice.amountDueInr) : '0');
+          setDetailOpen(true);
+        } catch (e) {
+          setError(e instanceof Error ? e.message : 'Failed to load the linked invoice');
+        }
+      }
+    })();
+  }, [apiFetch, isReady]);
+
+  // Invoice modal context: visit/encounter options and the posted charges that will be invoiced.
+  useEffect(() => {
+    if (!invoiceOpen || !invoicePatient) {
+      setInvoiceVisits([]);
+      setInvoiceEncounters([]);
+      setActiveVisitId(null);
+      setActiveVisitNumber(null);
+      setInvoiceCharges([]);
+      return;
+    }
+    let cancelled = false;
+    const patientId = encodeURIComponent(invoicePatient.id);
+    setInvoiceVisitId('');
+    setInvoiceEncounterId('');
+    setInvoiceContextLoading(true);
+    void Promise.all([
+      apiFetch<{
+        visits?: InvoiceVisitOption[];
+        encounters?: InvoiceEncounterOption[];
+      }>(`/patient360/${patientId}`).catch(() => null),
+      apiFetch<{ activeVisitId?: string | null; visitNumber?: string | null }>(
+        `/encounters/patient-context/${patientId}`,
+      ).catch(() => null),
+      apiFetch<Charge[]>(`/billing/charges?patientId=${patientId}`).catch(() => [] as Charge[]),
+    ])
+      .then(([view, context, charges]) => {
+        if (cancelled) return;
+        setInvoiceVisits(Array.isArray(view?.visits) ? view.visits : []);
+        setInvoiceEncounters(Array.isArray(view?.encounters) ? view.encounters : []);
+        setActiveVisitId(context?.activeVisitId ?? null);
+        setActiveVisitNumber(context?.visitNumber ?? null);
+        setInvoiceCharges(Array.isArray(charges) ? charges : []);
+        setError(null);
+      })
+      .catch((e) => {
+        if (!cancelled) setError(e instanceof Error ? e.message : 'Failed to load patient billing context');
+      })
+      .finally(() => {
+        if (!cancelled) setInvoiceContextLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [apiFetch, invoiceOpen, invoicePatient]);
+
   useEffect(() => {
     if (tab === 'Tariffs') void loadTariffs();
   }, [tab, loadTariffs]);
@@ -647,10 +751,19 @@ export default function BillingPage() {
     setError(null);
     setNotice(null);
     try {
+      const visibleCharges = invoiceCharges.filter(
+        (charge) =>
+          charge.status === 'posted' &&
+          (!invoiceVisitId || charge.visitId === invoiceVisitId) &&
+          (!invoiceEncounterId || charge.encounterId === invoiceEncounterId),
+      );
       const data = await apiFetch<InvoiceDetail>('/billing/invoices', {
         method: 'POST',
         body: JSON.stringify({
           patientId: invoicePatient.id,
+          visitId: invoiceVisitId || undefined,
+          encounterId: invoiceEncounterId || undefined,
+          chargeIds: visibleCharges.length > 0 ? visibleCharges.map((charge) => charge.id) : undefined,
           invoiceType,
           discountInr: discountInr.trim() !== '' ? Number(discountInr) : undefined,
           discountReason: discountReason.trim() || undefined,
@@ -1488,7 +1601,25 @@ export default function BillingPage() {
           ) : null}
 
           {chargePatient ? (
-            <StatusIndicator tone="success" label={`Patient: ${fullName(chargePatient)}`} />
+            <Stack direction="row" gap={8} align="center" wrap>
+              <StatusIndicator tone="success" label={`Patient: ${fullName(chargePatient)}`} />
+              <Can anyOf="billing:write:invoice">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={charges.length === 0}
+                  onClick={() => {
+                    setInvoicePatient(chargePatient);
+                    setInvoiceOpen(true);
+                  }}
+                >
+                  Create invoice from charges
+                </Button>
+              </Can>
+              <Button size="sm" variant="ghost" onClick={() => setTab('Invoices')}>
+                View invoices
+              </Button>
+            </Stack>
           ) : null}
 
           <ContentPanel>
@@ -2968,6 +3099,68 @@ export default function BillingPage() {
         <Stack gap={12}>
           {error ? <StatusIndicator tone="critical" label={error} /> : null}
           <StatusIndicator tone="success" label={invoicePatient ? fullName(invoicePatient) : 'No patient selected'} />
+          {invoiceContextLoading ? (
+            <StatusIndicator tone="information" label="Loading patient visits and posted charges..." />
+          ) : null}
+          <Select
+            label="Visit / encounter context"
+            value={invoiceVisitId ? `visit:${invoiceVisitId}` : invoiceEncounterId ? `encounter:${invoiceEncounterId}` : ''}
+            onChange={(e) => {
+              const value = e.target.value;
+              if (value.startsWith('visit:')) {
+                setInvoiceVisitId(value.slice(6));
+                setInvoiceEncounterId('');
+              } else if (value.startsWith('encounter:')) {
+                setInvoiceVisitId('');
+                setInvoiceEncounterId(value.slice(10));
+              } else {
+                setInvoiceVisitId('');
+                setInvoiceEncounterId('');
+              }
+            }}
+          >
+            <option value="">All posted charges for this patient</option>
+            {activeVisitId && !invoiceVisits.some((visit) => visit.id === activeVisitId) ? (
+              <option value={`visit:${activeVisitId}`}>
+                Active visit{activeVisitNumber ? ` ${activeVisitNumber}` : ''}
+              </option>
+            ) : null}
+            {invoiceVisits.map((visit) => (
+              <option key={visit.id} value={`visit:${visit.id}`}>
+                Visit {visit.visitNumber} - {visit.visitType} ({visit.status})
+              </option>
+            ))}
+            {invoiceEncounters.map((encounter) => (
+              <option key={encounter.encounterId} value={`encounter:${encounter.encounterId}`}>
+                Encounter {encounter.date ? formatIndianDateTime(encounter.date) : encounter.encounterId.slice(0, 8)}
+                {encounter.type ? ` - ${encounter.type}` : ''}
+                {encounter.reason ? ` - ${encounter.reason}` : ''}
+              </option>
+            ))}
+          </Select>
+          {(() => {
+            const visibleCharges = invoiceCharges.filter(
+              (charge) =>
+                charge.status === 'posted' &&
+                (!invoiceVisitId || charge.visitId === invoiceVisitId) &&
+                (!invoiceEncounterId || charge.encounterId === invoiceEncounterId),
+            );
+            const total = visibleCharges.reduce((sum, charge) => sum + (charge.totalInr ?? 0), 0);
+            return visibleCharges.length > 0 ? (
+              <span style={{ fontSize: 12, color: 'var(--sq-fg-muted)' }}>
+                {visibleCharges.length} posted charge(s) totalling {formatInr(total)} will be invoiced:{' '}
+                {visibleCharges
+                  .slice(0, 6)
+                  .map((charge) => charge.chargeName)
+                  .join(', ')}
+                {visibleCharges.length > 6 ? '...' : ''}
+              </span>
+            ) : (
+              <span style={{ fontSize: 12, color: 'var(--sq-fg-muted)' }}>
+                No posted charges match this context. Post charges first or choose a different visit/encounter.
+              </span>
+            );
+          })()}
           <Select label="Invoice type" value={invoiceType} onChange={(e) => setInvoiceType(e.target.value)}>
             <option value="OP">Outpatient (OP)</option>
             <option value="IP">Inpatient (IP)</option>

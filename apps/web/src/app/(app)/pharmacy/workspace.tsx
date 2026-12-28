@@ -29,9 +29,9 @@ import { PharmacyIndiaPanel } from './PharmacyIndiaPanel';
 
 type ApiFetch = <T>(path: string, options?: RequestInit) => Promise<T>;
 
-const TABS = ['Stock', 'Expiry alerts', 'Dispensing', 'Indents', 'GRN', 'Registers', 'OPD counter', 'Regulatory', 'Ward bins', 'Substitution approvals', 'Satellite stock', 'IPD orders', 'IV admixtures', 'NDPS register', 'Cold chain', 'Auto-reorder', 'Substitution', 'Rx audit', 'Analytics'];
+const TABS = ['Dispensing', 'Stock', 'Expiry alerts', 'Indents', 'GRN', 'Registers', 'OPD retail sale', 'Regulatory', 'Ward bins', 'Substitution approvals', 'Satellite stock', 'IPD orders', 'IV admixtures', 'NDPS register', 'Cold chain', 'Auto-reorder', 'Substitution', 'Rx audit', 'Analytics'];
 const DEPTH_TABS = new Set(['IPD orders', 'IV admixtures', 'NDPS register', 'Cold chain', 'Auto-reorder', 'Substitution', 'Rx audit', 'Analytics']);
-const INDIA_TABS = new Set(['OPD counter', 'Regulatory', 'Ward bins', 'Substitution approvals', 'Satellite stock']);
+const INDIA_TABS = new Set(['OPD retail sale', 'Regulatory', 'Ward bins', 'Substitution approvals', 'Satellite stock']);
 
 const dispenseStatusVariants: Record<string, BadgeVariant> = {
   dispensed: 'information',
@@ -95,6 +95,11 @@ interface Dispensation {
   schedule: string | null;
   dispensedAt: string | null;
   verifiedAt: string | null;
+  prescriptionId?: string | null;
+  chargeId?: string | null;
+  invoiceId?: string | null;
+  billed?: boolean;
+  billedAt?: string | null;
 }
 
 interface ExpiryAlerts {
@@ -205,7 +210,7 @@ function shortId(value: string | null | undefined): string {
 }
 
 export function PharmacyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
-  const [tab, setTab] = useState('Stock');
+  const [tab, setTab] = useState('Dispensing');
   const [stock, setStock] = useState<PharmacyStockView[]>([]);
   const [drugs, setDrugs] = useState<DrugOption[]>([]);
   const [authorizers, setAuthorizers] = useState<Authorizer[]>([]);
@@ -241,7 +246,13 @@ export function PharmacyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
   const [fefoOverrideReason, setFefoOverrideReason] = useState('');
   const [doctorApprovalId, setDoctorApprovalId] = useState('');
   const [patientApprovals, setPatientApprovals] = useState<Array<{ id: string; fromDrugName: string; toDrugName: string; status: string }>>([]);
-  const [dispensingResult, setDispensingResult] = useState<{ total: number } | null>(null);
+  const [dispensingResult, setDispensingResult] = useState<{
+    total: number;
+    patientId: string;
+    chargeId?: string | null;
+    invoiceId?: string | null;
+    billed?: boolean;
+  } | null>(null);
   const [dispensing, setDispensing] = useState(false);
 
   const [error, setError] = useState<string | null>(null);
@@ -570,7 +581,12 @@ export function PharmacyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
     setNotice(null);
     setDispensingResult(null);
     try {
-      const data = await apiFetch<{ totalPrice: number }>('/pharmacy/dispensations', {
+      const data = await apiFetch<{
+        totalPrice: number;
+        chargeId?: string | null;
+        invoiceId?: string | null;
+        billed?: boolean;
+      }>('/pharmacy/dispensations', {
         method: 'POST',
         body: JSON.stringify({
           patientId: selectedPatient.id,
@@ -591,7 +607,13 @@ export function PharmacyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
           doctorApprovalId: doctorApprovalId || undefined,
         }),
       });
-      setDispensingResult({ total: data.totalPrice });
+      setDispensingResult({
+        total: data.totalPrice,
+        patientId: selectedPatient.id,
+        chargeId: data.chargeId ?? null,
+        invoiceId: data.invoiceId ?? null,
+        billed: data.billed,
+      });
       setDispenseQty('');
       setNotes('');
       setSelectedStock(null);
@@ -787,17 +809,23 @@ export function PharmacyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
         title={t('Pharmacy')}
         description="Batch and expiry stock control, ward indents, GRN receiving, dispensing and statutory registers."
         actions={
-          <Can anyOf="pharmacy:write:stock">
-            <Button
-              size="sm"
-              onClick={() => {
-                setModalError(null);
-                setAddOpen(true);
-              }}
-            >
-              {t('Add stock batch')}
+          <>
+            <Button size="sm" onClick={() => setTab('Dispensing')}>
+              Dispense prescription
             </Button>
-          </Can>
+            <Can anyOf="pharmacy:write:stock">
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  setModalError(null);
+                  setAddOpen(true);
+                }}
+              >
+                {t('Add stock batch')}
+              </Button>
+            </Can>
+          </>
         }
       />
 
@@ -1240,7 +1268,34 @@ export function PharmacyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
               </div>
 
               {dispensingResult ? (
-                <StatusIndicator tone="success" label={`Dispensed - total ${formatInr(dispensingResult.total)}`} />
+                <Stack gap={4}>
+                  <StatusIndicator tone="success" label={`Dispensed - total ${formatInr(dispensingResult.total)}`} />
+                  <span style={{ fontSize: 12, color: 'var(--sq-fg-muted)' }}>
+                    {dispensingResult.invoiceId
+                      ? `Charge posted to invoice ${shortId(dispensingResult.invoiceId)}. `
+                      : dispensingResult.chargeId
+                        ? `Charge ${shortId(dispensingResult.chargeId)} posted to billing; invoice not issued yet. `
+                        : dispensingResult.billed === true
+                          ? 'Charge posted to billing. '
+                          : 'No billing charge was returned for this dispense; post or invoice it from Billing. '}
+                    <a
+                      href={`/billing?patientId=${encodeURIComponent(dispensingResult.patientId)}${
+                        dispensingResult.invoiceId ? `&invoiceId=${encodeURIComponent(dispensingResult.invoiceId)}` : ''
+                      }`}
+                      style={{ textDecoration: 'underline' }}
+                    >
+                      Open Billing {dispensingResult.invoiceId ? 'invoice' : 'charges'}
+                    </a>
+                  </span>
+                </Stack>
+              ) : null}
+              {selectedPatient ? (
+                <a
+                  href={`/billing?patientId=${encodeURIComponent(selectedPatient.id)}`}
+                  style={{ fontSize: 12, textDecoration: 'underline' }}
+                >
+                  Open this patient&apos;s billing charges / invoices
+                </a>
               ) : null}
             </Stack>
           </ContentPanel>

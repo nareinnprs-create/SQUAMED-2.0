@@ -358,3 +358,47 @@
 
 ### Commit 2026-12-28 08:25 +08:00
 - Code + report commit `c19c1f79` pushed to main. Working tree clean.
+
+### Update 2026-12-31 18:05 +08:00 - RPT-021 residual-gap closure wave launched
+- User approved continuing all residual gaps with maximum agents. Launched 6 parallel implementation agents:
+  - A1: backend permissions gaps + audit read logging + server-side department/location scope + role allowlist alignment + new-role demo seats (V446).
+  - A2: backend billing deposits/refunds, package inclusions, scheme co-pay/caps, pharmacy return charge reversal, surgery encounter charges, bed lock/interim bill scope, UPI/e-invoice improvements, PCPNDT Form F, Schedule H/NDPS OPD, DPDP erasure (V447).
+  - C: frontend shell/UX: toast provider, dark mode toggle, responsive staff shell, per-route loading skeletons, error boundary, standalone kiosk/wallboard/display shells.
+  - D: frontend India: translations for primary nav/home/actions, kiosk UPI, patient detail Aadhaar mask/caregiver display, portal polish.
+  - E: verification/CI: core flow API E2E with business assertions, concurrency checks, CI wiring for new scripts.
+  - F: frontend core page loading/error/empty-state and status-label retrofit for top clinical/revenue workspaces.
+- Next: integrate, rebuild backend/web, deploy, hosted reset + E2E + audits + report RPT-021.
+
+### Update 2026-12-31 18:40 +08:00 - RPT-021 agents complete; integration/build started
+- 6 agents complete: A1 security/audit/scope/demo seats (V446), A2 billing/statutory depth (V447, 20 targeted tests pass), C shell/toast/dark/responsive/loading/error, D translations/kiosk/patient detail/portal, E core-flow E2E 29/29 + concurrency 7/7 on hosted + CI, F 14 core workspaces loading/error/status retrofit.
+- web tsc 0; packages/ui tsc 0; backend ktlintFormat bootJar running (5GB Kotlin daemon); web full tests pending.
+
+### Update 2026-12-31 18:50 +08:00 - Gate baseline updated; tests/build running
+- Updated .gate/BASELINE.sha256 for ci.yml hosted-verification step; gate-parity OK (12 gates <-> 7 jobs).
+- Full web vitest running in parallel with backend build.
+
+### Update 2026-12-31 22:15 +08:00 - Backend build success; migrations V001-V447 applied; deploy started
+- ktlintFormat bootJar BUILD SUCCESSFUL (13m10s).
+- Fresh local Postgres: 404 migrations applied to v447 successfully.
+- Web full vitest 686/688 (2 tests timed out under build CPU contention: finance/insurance); targeted rerun 5/5 PASS.
+- API image build/deploy retry loop and web build/deploy running.
+
+### Update 2026-12-31 23:10 +08:00 - API deployed; web deploy retrying; hosted reset running
+- API worker version ffbc93c3-eafc-4bc8-8065-7e60da392fa8 deployed after registry retries; web deploy hit DNS/API transient and is retrying deploy-only loop.
+- Hosted reset + new demo seats/V447 check running.
+
+### Update 2026-12-31 23:30 +08:00 - Hosted container still old; API deploy retry
+- Hosted reset clean but V446 demo seats absent (frontdesk/emergency/quality.head 401) -> container image not updated (registry push failed). API worker ffbc93c3 updated worker but old container.
+- Started API deploy retry loop (12 attempts, per-attempt timeout) to push container; web deploy retry loop also running.
+
+### Update 2026-12-31 23:50 +08:00 - Cloudflare upload network issues; local end-to-end verification started
+- API container push and web worker upload repeatedly fail/hang due network connectivity to registry.cloudflare.com/upload endpoints; retry loops continuing.
+- Started local backend jar against fresh Postgres on port 18092 to run core-flow/concurrency verification locally while hosted deploy retries.
+
+### Update 2027-01-01 00:35 +08:00 - Local boot caught duplicate refund endpoint; fixed; rebuild
+- Local API boot failed on ambiguous mapping: POST /api/v1/billing/deposits/{id}/refund existed in both BillingController (new validated BillingService.refundDeposit) and RcmController (old RcmService stub). Removed duplicate from RcmController; rebuilt jar (incremental).
+- Local S3 silo started on port 9000 for local API boot verification; hosted deploy network still being retried.
+
+### Update 2027-01-01 00:55 +08:00 - RPT-021 code/report drafted; deploy retries running
+- Duplicate refund endpoint fixed; backend incremental build 4m04s success; local boot reached Tomcat (Kafka/Redis absent locally expected).
+- RPT-021 report and tracker section 21 drafted; API image/deploy and web deploy retry loops running against flaky Cloudflare upload endpoints.

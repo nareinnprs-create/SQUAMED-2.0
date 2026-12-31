@@ -31,6 +31,7 @@ import {
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 import { Can } from '@/components/can';
 import { PatientCardModal } from './PatientCardModal';
+import { formatGender } from './patient-display';
 
 interface PatientSummary {
   id: string;
@@ -221,7 +222,7 @@ export default function PatientsPage() {
                       </Stack>
                     </TableCell>
                     <TableCell>{patient.dateOfBirth}</TableCell>
-                    <TableCell>{patient.gender}</TableCell>
+                    <TableCell>{formatGender(patient.gender)}</TableCell>
                     <TableCell>{patient.phone ?? '-'}</TableCell>
                     <TableCell>
                       <Stack direction="row" gap={6}>

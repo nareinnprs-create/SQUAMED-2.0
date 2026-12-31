@@ -6,4 +6,6 @@ import java.util.UUID
 
 interface InvoiceLineRepository : JpaRepository<InvoiceLine, UUID> {
   fun findByInvoiceId(invoiceId: UUID): List<InvoiceLine>
+
+  fun findByChargeId(chargeId: UUID): List<InvoiceLine>
 }

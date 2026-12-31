@@ -4,6 +4,7 @@ import com.squamed.core.billing.api.CreditNoteRequestDto
 import com.squamed.core.billing.service.BillingService
 import com.squamed.core.common.tenant.TenantResolver
 import com.squamed.core.identity.security.SquamedPrincipal
+import com.squamed.core.identity.service.DepartmentScopeService
 import com.squamed.core.pharmacy.api.SatelliteDispenseRequestDto
 import com.squamed.core.pharmacy.api.SatelliteDispenseResult
 import com.squamed.core.pharmacy.api.SatelliteReturnResult
@@ -18,6 +19,7 @@ import com.squamed.core.pharmacy.repository.DispensationRepository
 import com.squamed.core.pharmacy.repository.PharmacyStockRepository
 import com.squamed.core.pharmacy.repository.StockLedgerRepository
 import com.squamed.core.pharmacy.repository.StockLocationRepository
+import org.springframework.security.access.AccessDeniedException
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.math.BigDecimal
@@ -35,16 +37,19 @@ class SatelliteStockService(
   private val billingLinkService: BillingLinkService,
   private val billingService: BillingService,
   private val tenantResolver: TenantResolver,
+  private val departmentScopeService: DepartmentScopeService,
 ) {
   @Transactional(readOnly = true)
   fun listLocations(): List<StockLocationView> = stockLocationRepository.findAllByOrderBySortOrderAscCodeAsc().map { StockLocationView.from(it) }
 
   @Transactional(readOnly = true)
   fun listStock(
+    principal: SquamedPrincipal,
     hospitalId: UUID,
     location: String?,
   ): List<SatelliteStockView> {
     val code = location?.trim()?.uppercase()?.ifEmpty { null } ?: "MAIN"
+    ensureLocationAccess(principal, code)
     return pharmacyStockRepository
       .findAllForHospital(hospitalId)
       .filter { it.hospitalId == hospitalId && matchesLocation(it, code) }
@@ -60,6 +65,8 @@ class SatelliteStockService(
     val hospitalId = tenantResolver.pinOrDefault(principal, null)
     val fromLocation = normalizeLocation(dto.fromLocation)
     val toLocation = normalizeLocation(dto.toLocation)
+    ensureLocationAccess(principal, fromLocation)
+    ensureLocationAccess(principal, toLocation)
     if (fromLocation == toLocation) throw IllegalArgumentException("TRANSFER_SAME_LOCATION")
     if (dto.quantity <= 0) throw IllegalArgumentException("QUANTITY_POSITIVE_REQUIRED")
     val source = pickFefoStock(hospitalId, fromLocation, dto.drugId, dto.drugName, dto.quantity)
@@ -117,6 +124,7 @@ class SatelliteStockService(
     val hospitalId = tenantResolver.pinOrDefault(principal, null)
     val patientId = dto.patientId ?: throw IllegalArgumentException("PATIENT_REQUIRED")
     val location = normalizeLocation(dto.location)
+    ensureLocationAccess(principal, location)
     if (location != "MAIN" && dto.encounterId == null) throw IllegalArgumentException("ENCOUNTER_REQUIRED")
     if (dto.quantity <= 0) throw IllegalArgumentException("QUANTITY_POSITIVE_REQUIRED")
     val stock = pickFefoStock(hospitalId, location, dto.drugId, dto.drugName, dto.quantity)
@@ -214,6 +222,7 @@ class SatelliteStockService(
     val stockId = dispensation.stockId ?: throw IllegalArgumentException("STOCK_NOT_FOUND")
     val stock = pharmacyStockRepository.findById(stockId).orElseThrow { IllegalArgumentException("STOCK_NOT_FOUND") }
     if (stock.hospitalId != hospitalId) throw IllegalArgumentException("STOCK_NOT_FOUND")
+    ensureLocationAccess(principal, stockLocationOf(stock))
     stock.quantityOnHand += qty
     stock.updatedBy = principal.userId
     val savedStock = pharmacyStockRepository.saveAndFlush(stock)
@@ -252,6 +261,23 @@ class SatelliteStockService(
 
   private fun normalizeLocation(location: String?): String =
     location?.trim()?.uppercase()?.ifEmpty { null } ?: throw IllegalArgumentException("LOCATION_REQUIRED")
+
+  private fun ensureLocationAccess(
+    principal: SquamedPrincipal,
+    location: String,
+  ) {
+    if (!departmentScopeService.canAccessLocation(principal.userId, location)) {
+      throw AccessDeniedException("LOCATION_ACCESS_DENIED")
+    }
+  }
+
+  private fun cleanLocation(value: String?): String? {
+    if (value == null) return null
+    val normalized = value.trim().uppercase()
+    return normalized.ifEmpty { null }
+  }
+
+  private fun stockLocationOf(stock: PharmacyStock): String = cleanLocation(stock.location) ?: cleanLocation(stock.ward) ?: "MAIN"
 
   private fun matchesLocation(
     stock: PharmacyStock,

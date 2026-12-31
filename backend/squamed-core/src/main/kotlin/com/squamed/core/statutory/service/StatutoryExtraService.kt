@@ -37,6 +37,8 @@ data class PcpndtCreateDto(
   val referredDoctorRegistration: String? = null,
   val clinicRegistration: String? = null,
   val priorScan: Boolean? = null,
+  val radiologyOrderId: UUID? = null,
+  val studyId: UUID? = null,
 )
 
 data class RadiationCreateDto(
@@ -136,6 +138,8 @@ class StatutoryExtraService(
   private val ndpsRepository: StatutoryNdpsRegisterRepository,
   private val fireRepository: FireSafetyRegisterRepository,
   private val organRepository: OrganDonationRegisterRepository,
+  private val radOrderRepository: com.squamed.core.radiology.repository.RadOrderRepository,
+  private val radiologyStudyRepository: com.squamed.core.radiology.repository.RadiologyStudyRepository,
 ) {
   @Transactional
   fun filePcpndt(
@@ -146,6 +150,24 @@ class StatutoryExtraService(
     val procedure = dto.procedureName?.trim()?.ifEmpty { null } ?: throw IllegalArgumentException("PCPNDT_PROCEDURE_REQUIRED")
     val indication = dto.indication?.trim()?.ifEmpty { null } ?: throw IllegalArgumentException("PCPNDT_INDICATION_REQUIRED")
     val referringDoctor = dto.referringDoctor?.trim()?.ifEmpty { null } ?: throw IllegalArgumentException("PCPNDT_REFERRING_DOCTOR_REQUIRED")
+    val study =
+      dto.studyId?.let { id ->
+        radiologyStudyRepository
+          .findById(id)
+          .orElseThrow { IllegalArgumentException("PCPNDT_STUDY_NOT_FOUND") }
+          .also { if (it.hospitalId != hospitalId) throw IllegalArgumentException("PCPNDT_STUDY_NOT_FOUND") }
+      }
+    val radiologyOrderId = dto.radiologyOrderId ?: study?.orderId
+    val order =
+      radiologyOrderId?.let { id ->
+        radOrderRepository
+          .findById(id)
+          .orElseThrow { IllegalArgumentException("PCPNDT_ORDER_NOT_FOUND") }
+          .also { if (it.hospitalId != hospitalId) throw IllegalArgumentException("PCPNDT_ORDER_NOT_FOUND") }
+      }
+    if (study != null && order != null && study.orderId != order.id) throw IllegalArgumentException("PCPNDT_STUDY_ORDER_MISMATCH")
+    val requiresFormF = PcpndtFormFRules.requiresFormF(order?.modality, procedure)
+    val formType = PcpndtFormFRules.normalizeFormType(dto.formType, requiresFormF)
     val registration =
       dto.registrationNumber?.trim()?.ifEmpty { null } ?: (
         "PCPNDT-" +
@@ -158,11 +180,7 @@ class StatutoryExtraService(
     return pcpndtRepository.save(
       PcpndtRegister(
         hospitalId = hospitalId,
-        formType =
-          dto.formType
-            ?.trim()
-            ?.uppercase()
-            ?.ifEmpty { null } ?: "FORM_F",
+        formType = formType,
         registrationNumber = registration,
         patientId = dto.patientId,
         patientName = dto.patientName?.trim()?.ifEmpty { null },
@@ -180,12 +198,20 @@ class StatutoryExtraService(
         clinicRegistration = dto.clinicRegistration?.trim()?.ifEmpty { null },
         priorScan = dto.priorScan ?: false,
         auditStatus = "PENDING",
+        radiologyOrderId = radiologyOrderId,
+        studyId = study?.id,
       ).also { it.createdBy = actorId },
     )
   }
 
   @Transactional(readOnly = true)
   fun pcpndt(hospitalId: UUID): List<PcpndtRegister> = pcpndtRepository.findByHospitalIdOrderByPerformedAtDesc(hospitalId)
+
+  @Transactional(readOnly = true)
+  fun pcpndtForOrder(
+    hospitalId: UUID,
+    radiologyOrderId: UUID,
+  ): List<PcpndtRegister> = pcpndtRepository.findByHospitalIdAndRadiologyOrderIdOrderByPerformedAtDesc(hospitalId, radiologyOrderId)
 
   @Transactional
   fun fileRadiation(

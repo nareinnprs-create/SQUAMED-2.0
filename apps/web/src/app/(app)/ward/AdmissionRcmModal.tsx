@@ -1,5 +1,7 @@
 'use client';
 
+import { statusLabel } from '@/lib/labels';
+
 import { useCallback, useEffect, useState } from 'react';
 import {
   Badge,
@@ -97,7 +99,7 @@ export function AdmissionRcmModal({
     try {
       const [rcm, opts] = await Promise.all([
         apiFetch<Row>(`/admissions/${admission.id}/rcm`),
-        apiFetch<Row>(`/admissions/rcm/options?patientId=${encodeURIComponent(admission.patientId)}`).catch(() => null),
+        apiFetch<Row>(`/admissions/rcm/options?patientId=${encodeURIComponent(admission.patientId)}`),
       ]);
       setSummary(rcm ?? null);
       setOptions(opts ?? null);
@@ -345,7 +347,7 @@ export function AdmissionRcmModal({
                     <div>Version ID: <strong>{str(packageLink.packageVersionId).slice(0, 8) || '-'}</strong></div>
                     <div>Price: <strong>{formatInr(packageLink.packagePrice)}</strong></div>
                     <div>Days: <strong>{str(packageLink.packageDays)}</strong></div>
-                    <div>Status: <Badge variant={packageLink.status === 'ACTIVE' ? 'success' : 'warning'}>{str(packageLink.status)}</Badge></div>
+                    <div>Status: <Badge variant={packageLink.status === 'ACTIVE' ? 'success' : 'warning'}>{statusLabel(str(packageLink.status))}</Badge></div>
                     <div>Allowed rooms: <strong>{str(packageLink.allowedRoomCategories) || '-'}</strong></div>
                     <div>Deviation: <strong>{formatInr(packageLink.deviationAmount)}</strong></div>
                     <div style={{ gridColumn: '1 / -1' }}>Inclusions: {str(packageLink.inclusions) || '-'}</div>
@@ -477,7 +479,7 @@ export function AdmissionRcmModal({
                         <TableCell>{formatInr(d.amount)}</TableCell>
                         <TableCell>{str(d.method)}</TableCell>
                         <TableCell>
-                          <Badge variant={str(d.status) === 'APPLIED' ? 'success' : 'warning'}>{str(d.status)}</Badge>
+                          <Badge variant={str(d.status) === 'APPLIED' ? 'success' : 'warning'}>{statusLabel(str(d.status))}</Badge>
                         </TableCell>
                         <TableCell>{d.appliedInvoiceId ? str(d.appliedInvoiceId).slice(0, 8) : '-'}</TableCell>
                         <TableCell>
@@ -867,7 +869,7 @@ export function AdmissionRcmModal({
                         <TableCell>{str(pass.relationship) || '-'}</TableCell>
                         <TableCell>{pass.validUntil ? formatIndianDateTime(pass.validUntil) : '-'}</TableCell>
                         <TableCell>
-                          <Badge variant={str(pass.status) === 'ACTIVE' ? 'warning' : 'neutral'}>{str(pass.status)}</Badge>
+                          <Badge variant={str(pass.status) === 'ACTIVE' ? 'warning' : 'neutral'}>{statusLabel(str(pass.status))}</Badge>
                         </TableCell>
                         <TableCell>
                           <Can anyOf="ipd:write:pass">

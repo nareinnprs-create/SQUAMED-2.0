@@ -216,7 +216,7 @@ function shortId(value: string | null | undefined): string {
 export function RadiologyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
   const [tab, setTab] = useState('Radiologist worklist');
   const [orders, setOrders] = useState<RadOrder[]>([]);
-  const [loadingOrders, setLoadingOrders] = useState(false);
+  const [loadingOrders, setLoadingOrders] = useState(true);
   const [critical, setCritical] = useState<CriticalFinding[]>([]);
   const [criticalStatus, setCriticalStatus] = useState('OPEN');
   const [templates, setTemplates] = useState<ReportTemplate[]>([]);
@@ -311,7 +311,7 @@ export function RadiologyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
         apiFetch<CriticalFinding[]>(
           criticalStatus === 'ALL' ? '/radiology/critical-findings' : `/radiology/critical-findings?status=${encodeURIComponent(criticalStatus)}`,
         ),
-        apiFetch<ReportTemplate[]>('/radiology/report-templates').catch(() => [] as ReportTemplate[]),
+        apiFetch<ReportTemplate[]>('/radiology/report-templates'),
       ]);
       setOrders(worklist ?? []);
       setCritical(findingsRows ?? []);
@@ -786,7 +786,14 @@ export function RadiologyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
         title={t('Radiology')}
         description={t('Modality worklist, structured reporting with templates, PACS links and critical finding acknowledgement.')}
       />
-      {error && <StatusIndicator tone="critical" label={error} />}
+      {error && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <StatusIndicator tone="critical" label={error} />
+          <Button size="sm" variant="outline" onClick={() => void load()}>
+            {t('Retry')}
+          </Button>
+        </div>
+      )}
       {notice && <StatusIndicator tone={notice.tone} label={notice.label} />}
 
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
@@ -814,9 +821,12 @@ export function RadiologyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
 
       {tab === 'Radiologist worklist' ? (
         <>
-          {loadingOrders ? <StatusIndicator tone="information" label="Loading radiology worklist..." /> : null}
+          {loadingOrders && orders.length > 0 ? <StatusIndicator tone="information" label="Loading radiology worklist..." /> : null}
           <ContentPanel>
             <h3 style={{ marginTop: 0 }}>Radiologist worklist</h3>
+            {loadingOrders && orders.length === 0 ? (
+              <StatusIndicator tone="information" label="Loading radiology worklist..." />
+            ) : (
             <Table>
               <TableHeader>
                 <TableRow>
@@ -875,11 +885,12 @@ export function RadiologyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
                 ))}
                 {orders.length === 0 && (
                   <TableRow>
-                    <TableCell>No imaging orders on the worklist.</TableCell>
+                    <TableCell>No imaging orders on the worklist yet.</TableCell>
                   </TableRow>
                 )}
               </TableBody>
             </Table>
+            )}
           </ContentPanel>
 
           {selected && (

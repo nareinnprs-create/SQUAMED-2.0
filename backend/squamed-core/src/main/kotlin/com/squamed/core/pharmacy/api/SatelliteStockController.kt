@@ -33,7 +33,7 @@ class SatelliteStockController(
   fun stock(
     @RequestParam(name = "location", required = false) location: String?,
     @AuthenticationPrincipal principal: SquamedPrincipal,
-  ): ApiResponse<List<SatelliteStockView>> = ApiResponse.ok(service.listStock(tenantResolver.pinOrDefault(principal, null), location))
+  ): ApiResponse<List<SatelliteStockView>> = ApiResponse.ok(service.listStock(principal, tenantResolver.pinOrDefault(principal, null), location))
 
   @PostMapping("/transfer")
   @RequiresPermission("pharmacy:transfer:satellite")

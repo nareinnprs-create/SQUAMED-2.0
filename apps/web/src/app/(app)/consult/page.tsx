@@ -25,6 +25,7 @@ import { useOptionalAuth } from '@squamed/auth';
 import { Can } from '@/components/can';
 import { StaffPicker, type StaffOption } from '@/components/staff-picker';
 import { useApi } from '../../../lib/use-api';
+import { statusLabel } from '@/lib/labels';
 import { IndiaClinicalPanel } from './IndiaClinicalPanel';
 import { PrescriptionPrintSheet, type PrescriptionPrint } from './PrescriptionPrintSheet';
 
@@ -445,23 +446,25 @@ export default function ConsultBoardPage() {
   const loadOrderTemplates = useCallback(async () => {
     try {
       const [sets, paths] = await Promise.all([
-        apiFetch<OrderSetTemplate[]>('/clinical-safety/order-sets').catch(() => [] as OrderSetTemplate[]),
-        apiFetch<PathwayTemplate[]>('/clinical-safety/pathways').catch(() => [] as PathwayTemplate[]),
+        apiFetch<OrderSetTemplate[]>('/clinical-safety/order-sets'),
+        apiFetch<PathwayTemplate[]>('/clinical-safety/pathways'),
       ]);
       setOrderSets(Array.isArray(sets) ? sets : []);
       setPathways(Array.isArray(paths) ? paths : []);
-    } catch {
+    } catch (e) {
       setOrderSets([]);
       setPathways([]);
+      setError(e instanceof Error ? e.message : 'Failed to load order sets');
     }
   }, [apiFetch]);
 
   const loadAudits = useCallback(async () => {
     try {
-      const rows = await apiFetch<AuditItem[]>('/clinical-safety/audits').catch(() => [] as AuditItem[]);
+      const rows = await apiFetch<AuditItem[]>('/clinical-safety/audits');
       setAudits(Array.isArray(rows) ? rows : []);
-    } catch {
+    } catch (e) {
       setAudits([]);
+      setError(e instanceof Error ? e.message : 'Failed to load audits');
     }
   }, [apiFetch]);
 
@@ -662,8 +665,9 @@ export default function ConsultBoardPage() {
     try {
       const data = await apiFetch<NoteTemplate[]>('/encounters/note-templates');
       setTemplates(data ?? []);
-    } catch {
+    } catch (e) {
       setTemplates([]);
+      setError(e instanceof Error ? e.message : 'Failed to load note templates');
     }
   }, [apiFetch]);
 
@@ -679,8 +683,11 @@ export default function ConsultBoardPage() {
     [apiFetch],
   );
 
+  const [loadingDetail, setLoadingDetail] = useState(false);
+
   const loadDetail = useCallback(
     async (id: string) => {
+      setLoadingDetail(true);
       try {
         const data = await apiFetch<EncounterDetail>(`/encounters/${id}`);
         setDetail(data);
@@ -688,6 +695,8 @@ export default function ConsultBoardPage() {
         if (data?.encounter?.patientId) void loadVitals(data.encounter.patientId);
       } catch (e) {
         setError(e instanceof Error ? e.message : 'Failed to load encounter');
+      } finally {
+        setLoadingDetail(false);
       }
     },
     [apiFetch, loadVitals],
@@ -716,7 +725,7 @@ export default function ConsultBoardPage() {
     setAllergyBlocked(false);
     try {
       // V164: one read gives the open encounter, the active visit/token and the ED triage.
-      const ctx = await apiFetch<PatientContext>(`/encounters/patient-context/${patient.id}`).catch(() => null);
+      const ctx = await apiFetch<PatientContext>(`/encounters/patient-context/${patient.id}`);
       setSelectedPatient(patient);
       setPatientCtx(ctx);
       if (ctx?.openEncounterId) {
@@ -1171,7 +1180,16 @@ export default function ConsultBoardPage() {
       />
 
       {notice ? <StatusIndicator tone={notice.tone} label={notice.label} /> : null}
-      {error ? <StatusIndicator tone="critical" label={error} /> : null}
+      {error ? (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <StatusIndicator tone="critical" label={error} />
+          {encounterId ? (
+            <Button size="sm" variant="outline" onClick={() => void loadDetail(encounterId)}>
+              {t('Retry')}
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
 
       {printData ? <PrescriptionPrintSheet printData={printData} onClose={() => setPrintData(null)} /> : null}
 
@@ -1236,6 +1254,12 @@ export default function ConsultBoardPage() {
         </>
       ) : null}
 
+      {loadingDetail && !detail ? (
+        <div style={{ marginTop: 16 }}>
+          <StatusIndicator tone="information" label="Loading encounter..." />
+        </div>
+      ) : null}
+
       {selectedPatient ? (
         <>
           <div style={{ height: 16 }} />
@@ -1256,7 +1280,7 @@ export default function ConsultBoardPage() {
             <span style={{ fontSize: 12, color: 'var(--sq-fg-muted)' }}>MRN {selectedPatient.mrn ?? '—'}</span>
             {detail ? (
               <Badge variant={detail.encounter.status === 'completed' ? 'success' : 'information'}>
-                {detail.encounter.status}
+                {statusLabel(detail.encounter.status)}
               </Badge>
             ) : null}
             {detail?.encounter.chiefComplaint ? (
@@ -1268,7 +1292,7 @@ export default function ConsultBoardPage() {
               <span style={{ fontSize: 12, color: 'var(--sq-fg-muted)' }}>
                 {patientCtx?.visitNumber ? `Visit ${patientCtx.visitNumber}` : ''}
                 {patientCtx?.activeToken
-                  ? ` · Token ${patientCtx.activeToken}${patientCtx.tokenQueueType ? ` (${patientCtx.tokenQueueType})` : ''} · ${patientCtx.tokenStatus ?? ''}`
+                  ? ` · Token ${patientCtx.activeToken}${patientCtx.tokenQueueType ? ` (${statusLabel(patientCtx.tokenQueueType)})` : ''} · ${statusLabel(patientCtx.tokenStatus)}`
                   : ''}
               </span>
             ) : null}
@@ -1339,7 +1363,7 @@ export default function ConsultBoardPage() {
                   <Stack gap={8}>
                     {detail.diagnoses.map((diagnosis) => (
                       <Badge key={diagnosis.id ?? `${diagnosis.code}-${diagnosis.name}`} variant="neutral">
-                        {diagnosis.code} · {diagnosis.name} ({diagnosis.type})
+                        {diagnosis.code} · {diagnosis.name} ({statusLabel(diagnosis.type)})
                       </Badge>
                     ))}
                   </Stack>
@@ -1521,12 +1545,12 @@ export default function ConsultBoardPage() {
                     ) : (
                       detail.orders.map((order) => (
                         <TableRow key={order.id ?? `${order.orderType}-${order.orderName}`}>
-                          <TableCell>{order.orderType}</TableCell>
+                          <TableCell>{statusLabel(order.orderType)}</TableCell>
                           <TableCell>{order.orderName}</TableCell>
                           <TableCell>{order.orderCode ?? '—'}</TableCell>
                           <TableCell>
                             <Badge variant={orderStatusVariants[order.status] ?? 'neutral'} size="sm">
-                              {order.status}
+                              {statusLabel(order.status)}
                             </Badge>
                             {order.linkedOrderId ? (
                               <Badge variant="success" size="sm">
@@ -1600,7 +1624,7 @@ export default function ConsultBoardPage() {
                           ) : null}
                         </div>
                         <Badge variant={rx.allergyStatus === 'warn_override' ? 'warning' : 'success'} size="sm">
-                          {rx.allergyStatus === 'warn_override' ? 'allergy override' : rx.status}
+                          {rx.allergyStatus === 'warn_override' ? 'allergy override' : statusLabel(rx.status)}
                         </Badge>
                       </div>
                     ))}
@@ -1643,7 +1667,7 @@ export default function ConsultBoardPage() {
                           <TableCell>{procedure.procedureCode ?? '—'}</TableCell>
                           <TableCell>
                             <Badge variant={procedure.status === 'completed' ? 'success' : 'warning'} size="sm">
-                              {procedure.status}
+                              {statusLabel(procedure.status)}
                             </Badge>
                           </TableCell>
                           <TableCell>{formatDateTime(procedure.performedAt)}</TableCell>
@@ -1683,10 +1707,10 @@ export default function ConsultBoardPage() {
                         </div>
                         <div style={{ marginTop: 4 }}>
                           <Badge variant={referral.urgency === 'urgent' ? 'warning' : 'neutral'} size="sm">
-                            {referral.urgency}
+                            {statusLabel(referral.urgency)}
                           </Badge>{' '}
                           <Badge variant="information" size="sm">
-                            {referral.status}
+                            {statusLabel(referral.status)}
                           </Badge>
                         </div>
                       </div>
@@ -1719,10 +1743,10 @@ export default function ConsultBoardPage() {
                         <TableRow key={problem.id ?? problem.description}>
                           <TableCell>{problem.code ?? '-'}</TableCell>
                           <TableCell>{problem.description}</TableCell>
-                          <TableCell>{problem.priority}</TableCell>
+                          <TableCell>{statusLabel(problem.priority)}</TableCell>
                           <TableCell>
                             <Badge variant={problem.status === 'active' ? 'warning' : 'success'} size="sm">
-                              {problem.status}
+                              {statusLabel(problem.status)}
                             </Badge>
                           </TableCell>
                           <TableCell>
@@ -1827,7 +1851,7 @@ export default function ConsultBoardPage() {
                           <TableCell>{row.doseNumber}</TableCell>
                           <TableCell>{row.dueDate}</TableCell>
                           <TableCell>{row.administeredDate ?? '-'}</TableCell>
-                          <TableCell>{row.status}</TableCell>
+                          <TableCell>{statusLabel(row.status)}</TableCell>
                         </TableRow>
                       ))}
                     </TableBody>
@@ -2001,12 +2025,12 @@ export default function ConsultBoardPage() {
                 {cdsResult ? (
                   <Stack gap={6}>
                     <div>
-                      Highest severity: <Badge variant={cdsResult.highestSeverity === 'BLOCK' ? 'critical' : cdsResult.highestSeverity === 'WARN' ? 'warning' : 'success'}>{cdsResult.highestSeverity}</Badge>
+                      Highest severity: <Badge variant={cdsResult.highestSeverity === 'BLOCK' ? 'critical' : cdsResult.highestSeverity === 'WARN' ? 'warning' : 'success'}>{statusLabel(cdsResult.highestSeverity)}</Badge>
                     </div>
                     {cdsResult.findings.map((finding, index) => (
                       <div key={`${finding.type}-${index}`}>
                         <Badge variant={finding.severity === 'BLOCK' ? 'critical' : 'warning'} size="sm">
-                          {finding.type}
+                          {statusLabel(finding.type)}
                         </Badge>{' '}
                         {finding.message}
                       </div>

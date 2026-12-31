@@ -449,21 +449,4 @@ class RcmController(
     @RequestParam(name = "to") to: Instant,
     @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ApiResponse<Map<String, Any?>> = ApiResponse.ok(rcmService.paymentReconSummary(principal.hospitalId, from, to))
-
-  @PostMapping("/deposits/{id}/refund")
-  @RequiresPermission("billing:approve:creditnote")
-  @Transactional
-  fun refundDeposit(
-    @PathVariable id: UUID,
-    @RequestBody(required = false) request: DepositRefundRequest?,
-    @AuthenticationPrincipal principal: SquamedPrincipal,
-  ): ApiResponse<DepositView> =
-    ApiResponse.ok(
-      rcmService.refundDeposit(
-        id,
-        request ?: DepositRefundRequest(),
-        principal,
-        tenantResolver.pinOrDefault(principal, null),
-      ),
-    )
 }

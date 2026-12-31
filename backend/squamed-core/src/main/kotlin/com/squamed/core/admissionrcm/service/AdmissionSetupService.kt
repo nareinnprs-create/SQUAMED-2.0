@@ -181,6 +181,13 @@ class AdmissionSetupService(
       }
     if (!pkg.isActive) throw IllegalArgumentException("PACKAGE_INACTIVE")
     if (pkg.hospitalId != null && pkg.hospitalId != admission.hospitalId) throw IllegalArgumentException("PACKAGE_NOT_FOUND")
+    val inclusionTokens =
+      com.squamed.core.billing.service.PackageBillingRules
+        .normalizeList(pkg.inclusions)
+    val exclusionTokens =
+      com.squamed.core.billing.service.PackageBillingRules
+        .normalizeList(pkg.exclusions)
+    if (inclusionTokens.any { it in exclusionTokens }) throw IllegalArgumentException("PACKAGE_INCLUSION_EXCLUSION_CONFLICT")
     val pkgId = pkg.id ?: throw IllegalStateException("PACKAGE_ID_MISSING")
     val versions = packageVersionRepository.findByPackageIdOrderByPackageVersionDesc(pkgId)
     val version =
@@ -274,6 +281,7 @@ class AdmissionSetupService(
             PostChargeDto(
               patientId = admission.patientId,
               hospitalId = admission.hospitalId,
+              admissionId = admissionId,
               chargeCode = "PACKAGE-${link.packageCode}",
               chargeName = "Package: ${link.packageName}",
               category = "package",

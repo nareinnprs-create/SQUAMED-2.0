@@ -122,6 +122,7 @@ class InsuranceService(
   private val billingService: BillingService,
   // Cross-domain read of the admission package owned by ipd (IDs/API only, no ipd edits).
   private val jdbcTemplate: org.springframework.jdbc.core.JdbcTemplate,
+  private val schemeRuleRepository: com.squamed.core.insurance.repository.SchemeRuleRepository,
 ) {
   companion object {
     private val PAYER_TYPES =
@@ -336,9 +337,21 @@ class InsuranceService(
             ?: throw IllegalStateException("CLAIM_CODING_REQUIRED")
         assignment.icdCodes
       } ?: icdCodesOverride?.trim()?.ifBlank { null } ?: admissionId?.let { dischargeIcdCodes(it) }
-    val total = lines.fold(BigDecimal.ZERO) { acc, line -> acc + line.totalInr }
+    val grossTotal = lines.fold(BigDecimal.ZERO) { acc, line -> acc + line.totalInr }
+    val schemeTerms = schemeTerms(hospitalId, policy)
+    val roomRent =
+      lines
+        .filter { it.description.lowercase().contains("room") }
+        .fold(BigDecimal.ZERO) { acc, line -> acc + line.totalInr }
+    val settlement =
+      SchemeSettlementCalculator.calculate(
+        grossInr = grossTotal,
+        roomRentInr = roomRent,
+        terms = schemeTerms,
+      )
+    val total = settlement.payableInr
     // H2.2: predict the denial before the payer does, from the facts the desk can still fix.
-    val risk = denialRisk(hospitalId, policy, icdCodes, total)
+    val risk = denialRisk(hospitalId, policy, icdCodes, grossTotal)
     val claim =
       claimRepository.save(
         Claim(
@@ -358,6 +371,8 @@ class InsuranceService(
           icdCodes = icdCodes,
           denialRisk = risk.score,
           totalAmount = total,
+          grossAmount = grossTotal,
+          patientShareAmount = settlement.patientShareInr,
         ).also { it.createdBy = actorId },
       )
     claimLineRepository.saveAll(
@@ -531,6 +546,35 @@ class InsuranceService(
     }
 
   private fun remainingCoverage(policy: InsurancePolicy): BigDecimal = policy.coverageLimit - approvedTotal(policy.id!!)
+
+  private fun schemeTerms(
+    hospitalId: UUID,
+    policy: InsurancePolicy,
+  ): SchemeSettlementCalculator.Terms {
+    val payer = payerRepository.findById(policy.payerId).orElse(null) ?: return SchemeSettlementCalculator.Terms()
+    val scheme =
+      payer.schemeCode
+        ?.trim()
+        ?.uppercase()
+        ?.ifBlank { null } ?: payer.payerType.trim().uppercase()
+    val today = LocalDate.now()
+    val rules =
+      schemeRuleRepository
+        .findByHospitalIdAndSchemeCodeOrderByStateCodeAscPackageCodeAsc(hospitalId, scheme)
+        .filter { rule ->
+          rule.isActive &&
+            (rule.effectiveFrom == null || !today.isBefore(rule.effectiveFrom)) &&
+            (rule.effectiveTo == null || !today.isAfter(rule.effectiveTo))
+        }
+    // Prefer a scheme-wide rule (no package/state restriction); fall back to the most specific active row.
+    val rule = rules.firstOrNull { it.packageCode == null && it.stateCode == null } ?: rules.firstOrNull() ?: return SchemeSettlementCalculator.Terms()
+    return SchemeSettlementCalculator.Terms(
+      coPayPct = rule.coPayPct,
+      deductibleInr = rule.deductibleInr,
+      subLimitInr = rule.subLimitInr,
+      roomRentCapInr = rule.roomRentCapInr,
+    )
+  }
 
   private fun history(
     claim: Claim,

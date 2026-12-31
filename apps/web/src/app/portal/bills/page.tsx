@@ -16,6 +16,7 @@ import {
 } from '@squamed/ui';
 import { useApi } from '@/lib/use-api';
 import { formatInr, formatIndianDate } from '@/lib/format-inr';
+import { humanizeStatus } from '../portal-display';
 
 interface Bill {
   id: string;
@@ -45,9 +46,11 @@ export default function PortalBills() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
     try {
+      setLoading(true);
       const [billRows, paymentRows] = await Promise.all([
         apiFetch<Bill[]>('/portal/bills'),
         apiFetch<PaymentRow[]>('/portal/payments').catch(() => []),
@@ -57,6 +60,8 @@ export default function PortalBills() {
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : t('Could not load bills'));
+    } finally {
+      setLoading(false);
     }
   }, [apiFetch, t]);
 
@@ -84,6 +89,7 @@ export default function PortalBills() {
       <PageHeader title={t('Bills')} description={t('What you owe, and paying it.')} />
       {error && <StatusIndicator tone="critical" label={error} />}
       {message && <StatusIndicator tone="success" label={message} />}
+      {loading && <StatusIndicator tone="information" label={t('Loading...')} />}
       <ContentPanel bordered>
         <Table>
           <TableHeader>
@@ -97,7 +103,7 @@ export default function PortalBills() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {bills.length === 0 && (
+            {!loading && bills.length === 0 && (
               <TableRow>
                 <TableCell colSpan={6}>{t('No bills.')}</TableCell>
               </TableRow>
@@ -108,7 +114,7 @@ export default function PortalBills() {
                 <TableCell>{b.issuedAt ? formatIndianDate(b.issuedAt) : '—'}</TableCell>
                 <TableCell>{money(b.totalInr)}</TableCell>
                 <TableCell>{money(b.amountDueInr)}</TableCell>
-                <TableCell>{b.status}</TableCell>
+                <TableCell>{t(humanizeStatus(b.status))}</TableCell>
                 <TableCell>
                   {Number(b.amountDueInr) > 0 && (
                     <Button disabled={busyId === b.id} onClick={() => void pay(b)}>
@@ -135,7 +141,7 @@ export default function PortalBills() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {payments.length === 0 && (
+            {!loading && payments.length === 0 && (
               <TableRow>
                 <TableCell colSpan={6}>{t('No payments yet.')}</TableCell>
               </TableRow>
@@ -145,9 +151,9 @@ export default function PortalBills() {
                 <TableCell>{p.invoiceNumber}</TableCell>
                 <TableCell>{p.receivedAt ? new Date(p.receivedAt).toLocaleString() : '-'}</TableCell>
                 <TableCell>{money(p.amountInr)}</TableCell>
-                <TableCell>{p.method}</TableCell>
+                <TableCell>{t(humanizeStatus(p.method))}</TableCell>
                 <TableCell>{p.reference ?? '-'}</TableCell>
-                <TableCell>{p.status}</TableCell>
+                <TableCell>{t(humanizeStatus(p.status))}</TableCell>
               </TableRow>
             ))}
           </TableBody>

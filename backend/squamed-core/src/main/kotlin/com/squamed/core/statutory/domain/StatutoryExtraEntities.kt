@@ -57,6 +57,10 @@ class PcpndtRegister(
   var auditedBy: UUID? = null,
   @Column(name = "audited_at")
   var auditedAt: Instant? = null,
+  @Column(name = "radiology_order_id")
+  var radiologyOrderId: UUID? = null,
+  @Column(name = "study_id")
+  var studyId: UUID? = null,
 ) : BaseEntity()
 
 /** H3: AERB / radiation safety register. */

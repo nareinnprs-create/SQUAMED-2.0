@@ -8,6 +8,8 @@ import com.squamed.core.handoff.api.HandoffSummaryView
 import com.squamed.core.handoff.api.HandoffView
 import com.squamed.core.handoff.domain.HandoffTask
 import com.squamed.core.handoff.repository.HandoffTaskRepository
+import com.squamed.core.identity.service.DepartmentScopeService
+import org.springframework.security.access.AccessDeniedException
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.Instant
@@ -17,6 +19,7 @@ import java.util.UUID
 class HandoffService(
   private val repository: HandoffTaskRepository,
   private val eventPublisher: DomainEventPublisher,
+  private val departmentScopeService: DepartmentScopeService,
 ) {
   private val priorities = setOf("ROUTINE", "URGENT", "STAT")
 
@@ -122,6 +125,7 @@ class HandoffService(
     actorId: UUID,
   ): HandoffView {
     val task = requireTask(id, hospitalId)
+    ensureDepartmentAccess(task, actorId)
     require(task.status == "PENDING") { "HANDOFF_NOT_PENDING" }
     task.status = "ACCEPTED"
     task.acceptedBy = actorId
@@ -140,6 +144,7 @@ class HandoffService(
     dto: HandoffRejectDto,
   ): HandoffView {
     val task = requireTask(id, hospitalId)
+    ensureDepartmentAccess(task, actorId)
     require(task.status == "PENDING") { "HANDOFF_NOT_PENDING" }
     require(dto.reason.isNotBlank()) { "REJECTION_REASON_REQUIRED" }
     task.status = "REJECTED"
@@ -159,6 +164,7 @@ class HandoffService(
     actorId: UUID,
   ): HandoffView {
     val task = requireTask(id, hospitalId)
+    ensureDepartmentAccess(task, actorId)
     require(task.status == "ACCEPTED") { "HANDOFF_NOT_ACCEPTED" }
     task.status = "COMPLETED"
     task.completedBy = actorId
@@ -190,6 +196,15 @@ class HandoffService(
     id: UUID,
     hospitalId: UUID,
   ): HandoffTask = repository.findByIdAndHospitalId(id, hospitalId) ?: throw IllegalArgumentException("HANDOFF_NOT_FOUND")
+
+  private fun ensureDepartmentAccess(
+    task: HandoffTask,
+    actorId: UUID,
+  ) {
+    if (!departmentScopeService.canAccessDepartment(actorId, task.targetDepartment, task.hospitalId)) {
+      throw AccessDeniedException("HANDOFF_TARGET_DEPARTMENT_FORBIDDEN")
+    }
+  }
 
   private fun publish(
     task: HandoffTask,

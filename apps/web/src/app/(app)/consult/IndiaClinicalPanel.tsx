@@ -1,5 +1,7 @@
 'use client';
 
+import { statusLabel } from '@/lib/labels';
+
 import { useCallback, useEffect, useState } from 'react';
 import { Badge, Button, ContentPanel, Input, Select, Stack, StatusIndicator, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, Textarea } from '@squamed/ui';
 import { Can } from '@/components/can';
@@ -652,7 +654,7 @@ export function IndiaClinicalPanel({ apiFetch, patientId, patientName, patientMr
                   <TableCell>{row.immediateCause}</TableCell>
                   <TableCell>{row.mlcNumber ?? '-'}</TableCell>
                   <TableCell>
-                    <Badge variant={row.status === 'final' ? 'success' : 'warning'}>{row.status}</Badge>
+                    <Badge variant={row.status === 'final' ? 'success' : 'warning'}>{statusLabel(row.status)}</Badge>
                   </TableCell>
                   <TableCell>
                     {row.status !== 'final' && row.id ? (
@@ -977,7 +979,7 @@ export function IndiaClinicalPanel({ apiFetch, patientId, patientName, patientMr
                   <TableCell>{row.targetPercent ?? '-'}</TableCell>
                   <TableCell>
                     <Badge variant={row.status === 'MET' ? 'success' : row.status === 'NO_DATA' ? 'neutral' : 'warning'} size="sm">
-                      {row.status}
+                      {statusLabel(row.status)}
                     </Badge>
                   </TableCell>
                 </TableRow>

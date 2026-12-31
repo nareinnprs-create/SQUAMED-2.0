@@ -26,6 +26,7 @@ import com.squamed.core.identity.service.SsoStartView
 import jakarta.servlet.http.HttpServletRequest
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
+import org.springframework.security.access.prepost.PreAuthorize
 import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
@@ -336,11 +337,13 @@ class IdentitySecurityController(
   ): ApiResponse<SecurityPolicyView> = ApiResponse.ok(policyService.upsert(req, tenantResolver.pin(principal, req.hospitalId), principal.userId))
 
   @GetMapping("/sessions")
+  @PreAuthorize("isAuthenticated()")
   fun sessions(
     @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ApiResponse<List<SessionView>> = ApiResponse.ok(securityService.sessions(principal.userId, principal.sessionId))
 
   @DeleteMapping("/sessions/{id}")
+  @PreAuthorize("isAuthenticated()")
   fun revokeSession(
     @PathVariable id: UUID,
     @AuthenticationPrincipal principal: SquamedPrincipal,
@@ -350,6 +353,7 @@ class IdentitySecurityController(
   }
 
   @PostMapping("/sessions/revoke-others")
+  @PreAuthorize("isAuthenticated()")
   fun revokeOtherSessions(
     @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ApiResponse<Map<String, Int>> = ApiResponse.ok(mapOf("revoked" to securityService.revokeOtherSessions(principal.userId, principal.sessionId)))
@@ -361,6 +365,7 @@ class IdentitySecurityController(
   ): ApiResponse<List<BreakGlassView>> = ApiResponse.ok(securityService.breakGlassRequests(tenantResolver.pin(principal, null)))
 
   @PostMapping("/break-glass")
+  @PreAuthorize("isAuthenticated()")
   fun requestBreakGlass(
     @RequestBody req: BreakGlassRequestDto,
     @AuthenticationPrincipal principal: SquamedPrincipal,
@@ -393,6 +398,7 @@ class IdentitySecurityController(
   ): ApiResponse<BreakGlassView> = ApiResponse.ok(securityService.revokeBreakGlass(id, principal.hospitalId, principal.userId))
 
   @PostMapping("/break-glass/{id}/redeem")
+  @PreAuthorize("isAuthenticated()")
   fun redeem(
     @PathVariable id: UUID,
     request: HttpServletRequest,

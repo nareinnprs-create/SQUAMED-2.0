@@ -302,7 +302,10 @@ export function PharmacyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
   >([]);
   const [grnNotes, setGrnNotes] = useState('');
 
+  const [loading, setLoading] = useState(true);
+
   const loadStock = useCallback(async () => {
+    setLoading(true);
     try {
       const query = search.trim() ? `?search=${encodeURIComponent(search)}` : '';
       const data = await apiFetch<PharmacyStockView[]>(`/pharmacy/stock${query}`);
@@ -310,6 +313,8 @@ export function PharmacyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to load stock');
+    } finally {
+      setLoading(false);
     }
   }, [apiFetch, search]);
 
@@ -372,10 +377,16 @@ export function PharmacyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
   useEffect(() => {
     void apiFetch<DrugOption[]>('/master-data/drugs?size=200&active=true')
       .then((rows) => setDrugs(rows ?? []))
-      .catch(() => setDrugs([]));
+      .catch((e: Error) => {
+        setDrugs([]);
+        setError(e.message || 'Failed to load drugs');
+      });
     void apiFetch<Authorizer[]>('/pharmacy/authorizers')
       .then((rows) => setAuthorizers(rows ?? []))
-      .catch(() => setAuthorizers([]));
+      .catch((e: Error) => {
+        setAuthorizers([]);
+        setError(e.message || 'Failed to load authorizers');
+      });
   }, [apiFetch]);
 
   useEffect(() => {
@@ -397,7 +408,10 @@ export function PharmacyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
       `/pharmacy/substitution-approvals?patientId=${encodeURIComponent(selectedPatient.id)}&status=APPROVED`,
     )
       .then((rows) => setPatientApprovals(Array.isArray(rows) ? rows : []))
-      .catch(() => setPatientApprovals([]));
+      .catch((e: Error) => {
+        setPatientApprovals([]);
+        setError(e.message || 'Failed to load substitution approvals');
+      });
   }, [apiFetch, selectedPatient]);
 
   useEffect(() => {
@@ -412,8 +426,11 @@ export function PharmacyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
         const rows = (view?.encounters ?? []).flatMap((e) => e.prescriptions ?? []);
         setPatientPrescriptions(rows.filter((rx) => rx.status !== 'cancelled'));
       })
-      .catch(() => {
-        if (!cancelled) setPatientPrescriptions([]);
+      .catch((e: Error) => {
+        if (!cancelled) {
+          setPatientPrescriptions([]);
+          setError(e.message || 'Failed to load patient prescriptions');
+        }
       });
     return () => {
       cancelled = true;
@@ -830,7 +847,25 @@ export function PharmacyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
       />
 
       {notice ? <StatusIndicator tone={notice.tone} label={notice.label} /> : null}
-      {error ? <StatusIndicator tone="critical" label={error} /> : null}
+      {error ? (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <StatusIndicator tone="critical" label={error} />
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => {
+              if (tab === 'Expiry alerts') void loadExpiry();
+              else if (tab === 'Indents') void loadIndents();
+              else if (tab === 'GRN') void loadPurchaseOrders();
+              else if (tab === 'Registers') void loadRegisters();
+              else if (tab === 'Dispensing') void loadDispensations();
+              else void loadStock();
+            }}
+          >
+            {t('Retry')}
+          </Button>
+        </div>
+      ) : null}
 
       <div style={{ height: 16 }} />
 
@@ -884,6 +919,9 @@ export function PharmacyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
             </a>
           </Stack>
           <ContentPanel>
+            {loading && stock.length === 0 ? (
+              <StatusIndicator tone="information" label="Loading stock..." />
+            ) : (
             <Table>
               <TableHeader>
                 <TableRow>
@@ -902,7 +940,7 @@ export function PharmacyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
               <TableBody>
                 {stock.length === 0 ? (
                   <TableRow>
-                    <TableCell>{t('No stock items.')}</TableCell>
+                    <TableCell>{search.trim() ? t('No stock items match this search.') : t('No stock items yet.')}</TableCell>
                   </TableRow>
                 ) : (
                   stock.map((item) => (
@@ -973,6 +1011,7 @@ export function PharmacyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
                 )}
               </TableBody>
             </Table>
+            )}
           </ContentPanel>
         </Stack>
       ) : null}
@@ -1252,7 +1291,7 @@ export function PharmacyWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
                     <option value="">None</option>
                     {patientApprovals.map((a) => (
                       <option key={a.id} value={a.id}>
-                        {a.fromDrugName} to {a.toDrugName} ({a.status})
+                        {a.fromDrugName} to {a.toDrugName} ({statusLabel(a.status)})
                       </option>
                     ))}
                   </Select>

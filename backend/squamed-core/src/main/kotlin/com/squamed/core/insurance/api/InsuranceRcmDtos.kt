@@ -84,6 +84,10 @@ data class SchemeRuleRequest(
   val effectiveTo: LocalDate? = null,
   val isActive: Boolean = true,
   val notes: String? = null,
+  val coPayPct: BigDecimal? = null,
+  val deductibleInr: BigDecimal? = null,
+  val subLimitInr: BigDecimal? = null,
+  val roomRentCapInr: BigDecimal? = null,
 )
 
 data class SchemeRuleView(
@@ -98,6 +102,10 @@ data class SchemeRuleView(
   val effectiveTo: LocalDate?,
   val isActive: Boolean,
   val notes: String?,
+  val coPayPct: BigDecimal = BigDecimal.ZERO,
+  val deductibleInr: BigDecimal = BigDecimal.ZERO,
+  val subLimitInr: BigDecimal? = null,
+  val roomRentCapInr: BigDecimal? = null,
 )
 
 data class AdmissionClaimAssembleRequest(

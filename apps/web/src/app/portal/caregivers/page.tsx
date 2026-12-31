@@ -18,6 +18,7 @@ import {
   useI18n,
 } from '@squamed/ui';
 import { useApi } from '@/lib/use-api';
+import { humanizeStatus } from '../portal-display';
 
 interface Caregiver {
   id: string;
@@ -40,13 +41,17 @@ export default function PortalCaregivers() {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
     try {
+      setLoading(true);
       setRows((await apiFetch<Caregiver[]>('/portal/caregivers')) ?? []);
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : t('Could not load caregivers'));
+    } finally {
+      setLoading(false);
     }
   }, [apiFetch, t]);
 
@@ -115,6 +120,7 @@ export default function PortalCaregivers() {
       <PageHeader title={t('Family & caregivers')} description={t('Invite a family member or caregiver to access your portal.')} />
       {error && <StatusIndicator tone="critical" label={error} />}
       {notice && <StatusIndicator tone="success" label={notice} />}
+      {loading && <StatusIndicator tone="information" label={t('Loading...')} />}
 
       <ContentPanel bordered>
         <Table>
@@ -130,7 +136,7 @@ export default function PortalCaregivers() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {rows.length === 0 && (
+            {!loading && rows.length === 0 && (
               <TableRow>
                 <TableCell colSpan={7}>{t('No caregivers added yet.')}</TableCell>
               </TableRow>
@@ -138,12 +144,12 @@ export default function PortalCaregivers() {
             {rows.map((row) => (
               <TableRow key={row.id}>
                 <TableCell>{row.name}</TableCell>
-                <TableCell>{row.relation}</TableCell>
+                <TableCell>{t(humanizeStatus(row.relation))}</TableCell>
                 <TableCell>{row.phone || row.email || '-'}</TableCell>
-                <TableCell>{row.accessLevel}</TableCell>
+                <TableCell>{t(humanizeStatus(row.accessLevel))}</TableCell>
                 <TableCell>
                   <Badge variant={row.status === 'ACTIVE' ? 'success' : row.status === 'REVOKED' ? 'critical' : 'warning'}>
-                    {row.status}
+                    {t(humanizeStatus(row.status))}
                   </Badge>
                 </TableCell>
                 <TableCell>{row.status === 'INVITED' ? <code>{row.inviteCode}</code> : '-'}</TableCell>

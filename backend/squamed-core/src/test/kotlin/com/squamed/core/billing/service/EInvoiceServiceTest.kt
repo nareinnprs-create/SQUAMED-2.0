@@ -95,9 +95,28 @@ class EInvoiceServiceTest {
 
     val payload = service.generate(hospitalId, invoiceId)
     assertEquals("1.1", payload["Version"])
+    assertNotNull(payload["TranDtls"])
+    assertNotNull(payload["DocDtls"])
+    @Suppress("UNCHECKED_CAST")
+    val seller = payload["SellerDtls"] as Map<String, Any?>
+    assertEquals("27AABCS1429B1Z1", seller["Gstin"])
+    assertNotNull(seller["LglNm"])
+    assertNotNull(seller["Stcd"])
+    @Suppress("UNCHECKED_CAST")
+    val buyer = payload["BuyerDtls"] as Map<String, Any?>
+    assertEquals("27", buyer["Pos"])
     @Suppress("UNCHECKED_CAST")
     val items = payload["ItemList"] as List<Map<String, Any?>>
     assertEquals("3004", items.first()["HsnCd"])
+    assertEquals("NOS", items.first()["Unit"])
+    assertEquals(BigDecimal("1000.00"), items.first()["AssAmt"])
+    assertNotNull(items.first()["CgstAmt"])
+    assertNotNull(items.first()["SgstAmt"])
+    @Suppress("UNCHECKED_CAST")
+    val totals = payload["ValDtls"] as Map<String, Any?>
+    assertEquals(BigDecimal("1050.00"), totals["TotInvVal"])
+    assertNotNull(totals["AssVal"])
+    assertTrue(service.signPayload(payload)["Signature"].toString().startsWith("SANDBOX-UNSIGNED-"))
 
     val submission = service.send(hospitalId, invoiceId, "sandbox", null)
     assertEquals("SANDBOX_ACKNOWLEDGED", submission.status)

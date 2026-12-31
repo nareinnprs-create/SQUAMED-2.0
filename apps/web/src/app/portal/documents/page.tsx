@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Badge, Button, ContentPanel, PageHeader, Select, StatusIndicator, useI18n } from '@squamed/ui';
 import { useApi } from '@/lib/use-api';
 import { PrintDocument, type PrintDocumentData } from '@/components/print';
+import { humanizeStatus } from '../portal-display';
 
 interface PaymentRow {
   id: string;
@@ -203,7 +204,9 @@ export default function PortalDocuments() {
                 <div key={pass.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 10, alignItems: 'center', flexWrap: 'wrap', fontSize: 13 }}>
                   <span style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
                     <strong>{pass.passNumber}</strong> {pass.visitorName}
-                    <Badge variant={pass.status === 'active' ? 'success' : pass.status === 'expired' ? 'critical' : 'neutral'}>{pass.status}</Badge>
+                    <Badge variant={pass.status === 'active' ? 'success' : pass.status === 'expired' ? 'critical' : 'neutral'}>
+                      {t(humanizeStatus(pass.status))}
+                    </Badge>
                   </span>
                   <Button size="sm" variant="outline" loading={busy === `pass-${pass.id}`} onClick={() => void loadPass(pass.id)}>
                     {t('Print pass')}

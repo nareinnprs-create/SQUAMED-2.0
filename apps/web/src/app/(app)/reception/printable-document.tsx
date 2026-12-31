@@ -1,5 +1,7 @@
 'use client';
 
+import { statusLabel } from '@/lib/labels';
+
 import { useEffect, useState, type ReactNode } from 'react';
 import QRCode from 'qrcode';
 import { Button, Modal } from '@squamed/ui';
@@ -358,7 +360,7 @@ export function PrintableDocumentModal({
                 <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 4 }}>Referral</div>
                 <Field label="Referral no." value={referral.referralNumber} />
                 <Field label="Referral date" value={formatIndianDate(referral.referralDate)} />
-                <Field label="Status" value={referral.status} />
+                <Field label="Status" value={statusLabel(referral.status)} />
               </>
             ) : null}
             {doctor ? (
@@ -391,7 +393,7 @@ export function PrintableDocumentModal({
           <Section title="Consultation receipt">
             <div>Receipt number: <strong>{receipt.receiptNumber}</strong></div>
             <div>Amount: <strong>{formatInr(receipt.amountInr)}</strong> ({receipt.mode})</div>
-            <div>Status: {receipt.status}</div>
+            <div>Status: {statusLabel(receipt.status)}</div>
             <div>Issued at: {receipt.issuedAt ? formatIndianDateTime(receipt.issuedAt) : '-'}</div>
             {visit ? (
               <div style={{ marginTop: 6 }}>
@@ -428,8 +430,8 @@ export function PrintableDocumentModal({
                       <tr key={`${inv.orderName}-${idx}`}>
                         <td>{inv.orderType}</td>
                         <td>{inv.orderName}{inv.orderCode ? ` (${inv.orderCode})` : ''}{inv.instructions ? ` · ${inv.instructions}` : ''}</td>
-                        <td>{inv.priority}</td>
-                        <td>{inv.status}</td>
+                        <td>{statusLabel(inv.priority)}</td>
+                        <td>{statusLabel(inv.status)}</td>
                       </tr>
                     ))}
                   </tbody>

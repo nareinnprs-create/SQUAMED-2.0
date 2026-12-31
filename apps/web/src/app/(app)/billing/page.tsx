@@ -20,6 +20,7 @@ import {
   t,
 } from '@squamed/ui';
 import type { BadgeVariant, StatusTone } from '@squamed/ui';
+import { statusLabel } from '@/lib/labels';
 import { Can } from '@/components/can';
 import { DataTable } from '@/components/data-table';
 import { formatInr, formatIndianDateTime, localDate } from '@/lib/format-inr';
@@ -197,6 +198,7 @@ export default function BillingPage() {
 
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
+  const [loading, setLoading] = useState(false);
 
   const [chargePatient, setChargePatient] = useState<PatientSummary | null>(null);
   const [charges, setCharges] = useState<Charge[]>([]);
@@ -386,28 +388,35 @@ export default function BillingPage() {
 
   const loadCharges = useCallback(async () => {
     if (!isReady || !chargePatient) return;
+    setLoading(true);
     try {
       const data = await apiFetch<Charge[]>(`/billing/charges?patientId=${encodeURIComponent(chargePatient.id)}`);
       setCharges(data ?? []);
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to load charges');
+    } finally {
+      setLoading(false);
     }
   }, [apiFetch, isReady, chargePatient]);
 
   const loadInvoices = useCallback(async () => {
     if (!isReady || !invoicePatient) return;
+    setLoading(true);
     try {
       const data = await apiFetch<InvoiceView[]>(`/billing/invoices?patientId=${encodeURIComponent(invoicePatient.id)}`);
       setInvoices(data ?? []);
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to load invoices');
+    } finally {
+      setLoading(false);
     }
   }, [apiFetch, isReady, invoicePatient]);
 
   const loadTariffs = useCallback(async () => {
     if (!isReady) return;
+    setLoading(true);
     try {
       const query = tariffSearch.trim() ? `?search=${encodeURIComponent(tariffSearch)}` : '';
       const data = await apiFetch<Tariff[]>(`/billing/tariffs${query}`);
@@ -415,6 +424,8 @@ export default function BillingPage() {
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to load tariffs');
+    } finally {
+      setLoading(false);
     }
   }, [apiFetch, isReady, tariffSearch]);
 
@@ -423,8 +434,9 @@ export default function BillingPage() {
     try {
       const data = await apiFetch<PackageOption[]>('/billing/packages');
       setPackages(Array.isArray(data) ? data : []);
-    } catch {
+    } catch (e) {
       setPackages([]);
+      setError(e instanceof Error ? e.message : 'Failed to load packages');
     }
   }, [apiFetch, isReady]);
 
@@ -441,8 +453,8 @@ export default function BillingPage() {
     if (!isReady) return;
     try {
       const [rules, payouts] = await Promise.all([
-        apiFetch<Row[]>('/billing/doctor-share-rules').catch(() => [] as Row[]),
-        apiFetch<Row[]>('/billing/doctor-payouts').catch(() => [] as Row[]),
+        apiFetch<Row[]>('/billing/doctor-share-rules'),
+        apiFetch<Row[]>('/billing/doctor-payouts'),
       ]);
       setDoctorRules(asRows(rules));
       setDoctorPayouts(asRows(payouts));
@@ -455,11 +467,11 @@ export default function BillingPage() {
     if (!isReady) return;
     try {
       const [hsn, eway, matrix, irp, invoices] = await Promise.all([
-        apiFetch<Row[]>(`/billing/compliance/hsn-sac${hsnQuery.trim() ? `?query=${encodeURIComponent(hsnQuery.trim())}` : ''}`).catch(() => [] as Row[]),
-        apiFetch<Row[]>('/billing/eway-bills').catch(() => [] as Row[]),
-        apiFetch<Row[]>('/billing/refund-approval-matrix').catch(() => [] as Row[]),
-        apiFetch<Row>('/billing/compliance/irp-status').catch(() => null),
-        apiFetch<Row[]>('/billing/invoices').catch(() => [] as Row[]),
+        apiFetch<Row[]>(`/billing/compliance/hsn-sac${hsnQuery.trim() ? `?query=${encodeURIComponent(hsnQuery.trim())}` : ''}`),
+        apiFetch<Row[]>('/billing/eway-bills'),
+        apiFetch<Row[]>('/billing/refund-approval-matrix'),
+        apiFetch<Row>('/billing/compliance/irp-status'),
+        apiFetch<Row[]>('/billing/invoices'),
       ]);
       setHsnCodes(asRows(hsn));
       setEwayBills(asRows(eway));
@@ -475,10 +487,10 @@ export default function BillingPage() {
     if (!isReady) return;
     try {
       const [cashupRows, reconRows, handoverRows, staffRows] = await Promise.all([
-        apiFetch<Row[]>('/billing/cashups').catch(() => [] as Row[]),
-        apiFetch<Row[]>('/billing/recon/statements').catch(() => [] as Row[]),
-        apiFetch<Row[]>('/billing/cashier-handovers').catch(() => [] as Row[]),
-        apiFetch<Row[]>('/billing/counter-staff').catch(() => [] as Row[]),
+        apiFetch<Row[]>('/billing/cashups'),
+        apiFetch<Row[]>('/billing/recon/statements'),
+        apiFetch<Row[]>('/billing/cashier-handovers'),
+        apiFetch<Row[]>('/billing/counter-staff'),
       ]);
       setCashups(asRows(cashupRows));
       setReconStatements(asRows(reconRows));
@@ -493,15 +505,15 @@ export default function BillingPage() {
     if (!isReady) return;
     try {
       const [agingRow, followRows, reminderRows] = await Promise.all([
-        apiFetch<Row>('/billing/credit/aging').catch(() => null),
-        apiFetch<Row[]>('/billing/credit/follow-ups').catch(() => [] as Row[]),
-        apiFetch<Row[]>('/billing/credit/reminders').catch(() => [] as Row[]),
+        apiFetch<Row>('/billing/credit/aging'),
+        apiFetch<Row[]>('/billing/credit/follow-ups'),
+        apiFetch<Row[]>('/billing/credit/reminders'),
       ]);
       setCreditAging(agingRow && typeof agingRow === 'object' ? (agingRow as Row) : null);
       setCreditFollowUps(asRows(followRows));
       setCreditReminders(asRows(reminderRows));
       if (creditPatient) {
-        const ledger = await apiFetch<Row>(`/billing/credit/ledger?patientId=${encodeURIComponent(creditPatient.id)}`).catch(() => null);
+        const ledger = await apiFetch<Row>(`/billing/credit/ledger?patientId=${encodeURIComponent(creditPatient.id)}`);
         setCreditLedger(ledger && typeof ledger === 'object' ? (ledger as Row) : null);
       }
     } catch (e) {
@@ -578,11 +590,11 @@ export default function BillingPage() {
       apiFetch<{
         visits?: InvoiceVisitOption[];
         encounters?: InvoiceEncounterOption[];
-      }>(`/patient360/${patientId}`).catch(() => null),
+      }>(`/patient360/${patientId}`),
       apiFetch<{ activeVisitId?: string | null; visitNumber?: string | null }>(
         `/encounters/patient-context/${patientId}`,
-      ).catch(() => null),
-      apiFetch<Charge[]>(`/billing/charges?patientId=${patientId}`).catch(() => [] as Charge[]),
+      ),
+      apiFetch<Charge[]>(`/billing/charges?patientId=${patientId}`),
     ])
       .then(([view, context, charges]) => {
         if (cancelled) return;
@@ -826,11 +838,11 @@ export default function BillingPage() {
     const updated = await apiFetch<InvoiceDetail>(`/billing/invoices/${invoiceId}`);
     setDetail(updated);
     setPaymentAmount(updated.invoice.amountDueInr ? String(updated.invoice.amountDueInr) : '0');
-    const refundList = await apiFetch<Refund[]>('/billing/refunds').catch(() => [] as Refund[]);
+    const refundList = await apiFetch<Refund[]>('/billing/refunds');
     setRefunds(Array.isArray(refundList) ? refundList.filter((row) => row.invoiceId === invoiceId) : []);
     const [splitRows, auditRows] = await Promise.all([
-      apiFetch<Row[]>(`/billing/invoices/${invoiceId}/split-billing`).catch(() => [] as Row[]),
-      apiFetch<Row[]>(`/billing/invoices/${invoiceId}/final-audit`).catch(() => [] as Row[]),
+      apiFetch<Row[]>(`/billing/invoices/${invoiceId}/split-billing`),
+      apiFetch<Row[]>(`/billing/invoices/${invoiceId}/final-audit`),
     ]);
     setSplitAllocations(asRows(splitRows));
     setFinalAudits(asRows(auditRows));
@@ -854,7 +866,7 @@ export default function BillingPage() {
     try {
       const data = await refreshDetail(invoice.id);
       setPaymentMethod('card');
-      const submissions = await apiFetch<Row[]>(`/billing/invoices/${invoice.id}/e-invoice/submissions`).catch(() => [] as Row[]);
+      const submissions = await apiFetch<Row[]>(`/billing/invoices/${invoice.id}/e-invoice/submissions`);
       setEInvoiceSubmissions(Array.isArray(submissions) ? submissions : []);
       void data;
     } catch (e) {
@@ -964,7 +976,7 @@ export default function BillingPage() {
         body: JSON.stringify({ mode }),
       });
       setNotice({ tone: String(result.status ?? '') === 'FAILED' ? 'critical' : 'success', label: `E-invoice ${mode} submission: ${String(result.status ?? 'sent')}` });
-      const submissions = await apiFetch<Row[]>(`/billing/invoices/${detail.invoice.id}/e-invoice/submissions`).catch(() => [] as Row[]);
+      const submissions = await apiFetch<Row[]>(`/billing/invoices/${detail.invoice.id}/e-invoice/submissions`);
       setEInvoiceSubmissions(Array.isArray(submissions) ? submissions : []);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to send e-invoice');
@@ -1516,7 +1528,23 @@ export default function BillingPage() {
       />
 
       {notice ? <StatusIndicator tone={notice.tone} label={notice.label} /> : null}
-      {error ? <StatusIndicator tone="critical" label={error} /> : null}
+      {error ? (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <StatusIndicator tone="critical" label={error} />
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => {
+              if (tab === 'Charges') void loadCharges();
+              else if (tab === 'Invoices') void loadInvoices();
+              else if (tab === 'Tariffs') void loadTariffs();
+              else void loadPackages();
+            }}
+          >
+            {t('Retry')}
+          </Button>
+        </div>
+      ) : null}
 
       <div style={{ height: 16 }} />
 
@@ -1623,6 +1651,9 @@ export default function BillingPage() {
           ) : null}
 
           <ContentPanel>
+            {loading && charges.length === 0 ? (
+              <StatusIndicator tone="information" label="Loading charges..." />
+            ) : (
             <Table>
               <TableHeader>
                 <TableRow>
@@ -1639,7 +1670,9 @@ export default function BillingPage() {
               <TableBody>
                 {charges.length === 0 ? (
                   <TableRow>
-                    <TableCell>No charges for this patient.</TableCell>
+                    <TableCell>
+                      {chargePatient ? 'No charges for this patient yet.' : 'Search for a patient to view charges.'}
+                    </TableCell>
                   </TableRow>
                 ) : (
                   charges.map((c) => (
@@ -1653,7 +1686,7 @@ export default function BillingPage() {
                       <TableCell>{formatInr(c.unitPriceInr)}</TableCell>
                       <TableCell>{formatInr(c.totalInr)}</TableCell>
                       <TableCell>
-                        <Badge variant="neutral">{c.status}</Badge>
+                        <Badge variant="neutral">{statusLabel(c.status)}</Badge>
                       </TableCell>
                       <TableCell>{c.postedAt ? formatIndianDateTime(c.postedAt) : '—'}</TableCell>
                     </TableRow>
@@ -1661,6 +1694,7 @@ export default function BillingPage() {
                 )}
               </TableBody>
             </Table>
+            )}
           </ContentPanel>
         </Stack>
       ) : null}
@@ -1724,6 +1758,9 @@ export default function BillingPage() {
           ) : null}
 
           <ContentPanel>
+            {loading && invoices.length === 0 ? (
+              <StatusIndicator tone="information" label="Loading invoices..." />
+            ) : (
             <Table>
               <TableHeader>
                 <TableRow>
@@ -1739,7 +1776,9 @@ export default function BillingPage() {
               <TableBody>
                 {invoices.length === 0 ? (
                   <TableRow>
-                    <TableCell>No invoices for this patient.</TableCell>
+                    <TableCell>
+                      {invoicePatient ? 'No invoices for this patient yet.' : 'Search for a patient to view invoices.'}
+                    </TableCell>
                   </TableRow>
                 ) : (
                   invoices.map((inv) => (
@@ -1751,7 +1790,7 @@ export default function BillingPage() {
                       <TableCell>{formatInr(inv.amountPaidInr)}</TableCell>
                       <TableCell>{formatInr(inv.amountDueInr)}</TableCell>
                       <TableCell>
-                        <Badge variant={invoiceStatusVariants[inv.status] ?? 'neutral'}>{inv.status}</Badge>
+                        <Badge variant={invoiceStatusVariants[inv.status] ?? 'neutral'}>{statusLabel(inv.status)}</Badge>
                       </TableCell>
                       <TableCell>{inv.issuedAt ? formatIndianDateTime(inv.issuedAt) : '—'}</TableCell>
                       <TableCell>
@@ -1764,6 +1803,7 @@ export default function BillingPage() {
                 )}
               </TableBody>
             </Table>
+            )}
           </ContentPanel>
         </Stack>
       ) : null}
@@ -2172,7 +2212,7 @@ export default function BillingPage() {
                     <option value="">Select invoice</option>
                     {invoices.map((invoice) => (
                       <option key={invoice.id} value={invoice.id}>
-                        {invoice.invoiceNumber} — {formatInr(invoice.totalInr)} ({invoice.status})
+                        {invoice.invoiceNumber} — {formatInr(invoice.totalInr)} ({statusLabel(invoice.status)})
                       </option>
                     ))}
                   </Select>
@@ -2267,9 +2307,9 @@ export default function BillingPage() {
                       <TableCell>{formatInr(Number(row.tdsAmountInr ?? 0))}</TableCell>
                       <TableCell>{formatInr(Number(row.gstAmountInr ?? 0))}</TableCell>
                       <TableCell>{formatInr(Number(row.netPayoutInr ?? 0))}</TableCell>
-                      <TableCell>{String(row.sourceType ?? 'MANUAL')}</TableCell>
+                      <TableCell>{statusLabel(String(row.sourceType ?? 'MANUAL'))}</TableCell>
                       <TableCell>
-                        <Badge variant="neutral">{String(row.status ?? '')}</Badge>
+                        <Badge variant="neutral">{statusLabel(String(row.status ?? ''))}</Badge>
                       </TableCell>
                       <TableCell>
                         <Can anyOf={['billing:manage:payout', 'billing:approve:creditnote']}>
@@ -2617,7 +2657,7 @@ export default function BillingPage() {
                     <option value="">Select statement</option>
                     {reconStatements.map((row) => (
                       <option key={String(row.id)} value={String(row.id)}>
-                        {String(row.method ?? '')} — {String(row.status ?? '')} ({formatInr(Number(row.varianceInr ?? 0))})
+                        {statusLabel(String(row.method ?? ''))} — {statusLabel(String(row.status ?? ''))} ({formatInr(Number(row.varianceInr ?? 0))})
                       </option>
                     ))}
                   </Select>
@@ -2652,9 +2692,9 @@ export default function BillingPage() {
                     <TableRow key={String(row.id)}>
                       <TableCell>{formatInr(Number(row.cashHandedInr ?? 0))}</TableCell>
                       <TableCell>
-                        <Badge variant="neutral">{String(row.status ?? '')}</Badge>
+                        <Badge variant="neutral">{statusLabel(String(row.status ?? ''))}</Badge>
                       </TableCell>
-                      <TableCell>{String(row.note ?? '—')}</TableCell>
+                      <TableCell>{String(row.note ?? '-')}</TableCell>
                       <TableCell>
                         {row.status === 'PENDING' ? (
                           <Can anyOf="billing:collect:payment">
@@ -2676,7 +2716,7 @@ export default function BillingPage() {
                     <option value="">No shift link</option>
                     {cashups.map((row) => (
                       <option key={String(row.id)} value={String(row.id)}>
-                        {String(row.id)} — {String(row.status ?? '')}
+                        {String(row.id)} — {statusLabel(String(row.status ?? ''))}
                       </option>
                     ))}
                   </Select>
@@ -2852,7 +2892,7 @@ export default function BillingPage() {
                       <option value="">Select follow-up</option>
                       {creditFollowUps.map((row) => (
                         <option key={String(row.id)} value={String(row.id)}>
-                          {String(row.status ?? '')} — {String(row.nextFollowUpDate ?? '—')} ({formatInr(Number(row.promisedAmountInr ?? 0))})
+                          {statusLabel(String(row.status ?? ''))} — {String(row.nextFollowUpDate ?? '—')} ({formatInr(Number(row.promisedAmountInr ?? 0))})
                         </option>
                       ))}
                     </Select>
@@ -2937,7 +2977,7 @@ export default function BillingPage() {
                     creditReminders.map((row) => (
                       <TableRow key={String(row.id)}>
                         <TableCell>{String(row.channel ?? '')}</TableCell>
-                        <TableCell>{String(row.status ?? '')}</TableCell>
+                        <TableCell>{statusLabel(String(row.status ?? ''))}</TableCell>
                         <TableCell>{String(row.dueDate ?? '—')}</TableCell>
                         <TableCell>{String(row.message ?? '')}</TableCell>
                         <TableCell>
@@ -3127,7 +3167,7 @@ export default function BillingPage() {
             ) : null}
             {invoiceVisits.map((visit) => (
               <option key={visit.id} value={`visit:${visit.id}`}>
-                Visit {visit.visitNumber} - {visit.visitType} ({visit.status})
+                Visit {visit.visitNumber} - {statusLabel(visit.visitType)} ({statusLabel(visit.status)})
               </option>
             ))}
             {invoiceEncounters.map((encounter) => (
@@ -3186,7 +3226,7 @@ export default function BillingPage() {
         open={detailOpen}
         onClose={() => setDetailOpen(false)}
         title={detail ? `Invoice ${detail.invoice.invoiceNumber}` : 'Invoice'}
-        description={detail ? `${detail.invoice.status}` : undefined}
+        description={detail ? statusLabel(detail.invoice.status) : undefined}
         size="lg"
         footer={null}
       >
@@ -3197,7 +3237,7 @@ export default function BillingPage() {
               <span>{t('Total')} <strong>{formatInr(detail.invoice.totalInr)}</strong></span>
               <span>{t('Paid')} <strong>{formatInr(detail.invoice.amountPaidInr)}</strong></span>
               <span>{t('Due')} <strong>{formatInr(detail.invoice.amountDueInr)}</strong></span>
-              <Badge variant={invoiceStatusVariants[detail.invoice.status] ?? 'neutral'}>{detail.invoice.status}</Badge>
+              <Badge variant={invoiceStatusVariants[detail.invoice.status] ?? 'neutral'}>{statusLabel(detail.invoice.status)}</Badge>
               {detail.invoice.eInvoiceRequired ? <Badge variant="warning">E-invoice required</Badge> : null}
               <Button
                 size="sm"
@@ -3371,7 +3411,7 @@ export default function BillingPage() {
                       <TableRow key={refund.id}>
                         <TableCell>{formatInr(refund.amountInr)}</TableCell>
                         <TableCell>{refund.reason}</TableCell>
-                        <TableCell>{refund.status}</TableCell>
+                        <TableCell>{statusLabel(refund.status)}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
@@ -3418,7 +3458,7 @@ export default function BillingPage() {
                           <option value="">Select payment</option>
                           {detail.payments.map((payment) => (
                             <option key={payment.id} value={payment.id}>
-                              {payment.method} — {formatInr(payment.amountInr)} ({payment.status ?? 'completed'})
+                              {statusLabel(payment.method)} — {formatInr(payment.amountInr)} ({statusLabel(payment.status ?? 'completed')})
                             </option>
                           ))}
                         </Select>
@@ -3613,7 +3653,7 @@ export default function BillingPage() {
                     {eInvoiceSubmissions.map((submission, index) => (
                       <TableRow key={String(submission.id ?? index)}>
                         <TableCell>{String(submission.mode ?? '')}</TableCell>
-                        <TableCell>{String(submission.status ?? '')}</TableCell>
+                        <TableCell>{statusLabel(String(submission.status ?? ''))}</TableCell>
                         <TableCell>{String(submission.irn ?? '—')}</TableCell>
                         <TableCell>{String(submission.ackNo ?? '—')}</TableCell>
                       </TableRow>

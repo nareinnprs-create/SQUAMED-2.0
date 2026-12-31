@@ -15,6 +15,10 @@ class Admission(
   var hospitalId: UUID,
   @Column(name = "patient_id", nullable = false)
   var patientId: UUID,
+  @Column(name = "encounter_id")
+  var encounterId: UUID? = null,
+  @Column(name = "visit_id")
+  var visitId: UUID? = null,
   @Column(name = "admission_type", nullable = false, length = 30)
   var admissionType: String = "elective",
   @Column(name = "status", nullable = false, length = 20)

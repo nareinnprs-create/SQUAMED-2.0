@@ -68,6 +68,10 @@ class SchemeRuleService(
       effectiveTo = entity.effectiveTo,
       isActive = entity.isActive,
       notes = entity.notes,
+      coPayPct = entity.coPayPct,
+      deductibleInr = entity.deductibleInr,
+      subLimitInr = entity.subLimitInr,
+      roomRentCapInr = entity.roomRentCapInr,
     )
 
   private fun submissionView(entity: PortalSubmission): PortalSubmissionView =
@@ -145,6 +149,14 @@ class SchemeRuleService(
     if (request.rateCeilingInr != null && request.rateCeilingInr.signum() < 0) {
       throw IllegalArgumentException("SCHEME_RATE_CEILING_INVALID")
     }
+    val coPay = request.coPayPct?.setScale(2, RoundingMode.HALF_UP) ?: BigDecimal.ZERO
+    if (coPay.signum() < 0 || coPay > BigDecimal("100")) throw IllegalArgumentException("SCHEME_COPAY_INVALID")
+    val deductible = request.deductibleInr?.setScale(2, RoundingMode.HALF_UP) ?: BigDecimal.ZERO
+    if (deductible.signum() < 0) throw IllegalArgumentException("SCHEME_DEDUCTIBLE_INVALID")
+    if (request.subLimitInr != null && request.subLimitInr.signum() < 0) throw IllegalArgumentException("SCHEME_SUBLIMIT_INVALID")
+    if (request.roomRentCapInr != null && request.roomRentCapInr.signum() < 0) {
+      throw IllegalArgumentException("SCHEME_ROOM_RENT_CAP_INVALID")
+    }
     if (request.effectiveFrom != null && request.effectiveTo != null && request.effectiveTo.isBefore(request.effectiveFrom)) {
       throw IllegalArgumentException("SCHEME_RULE_DATES_INVALID")
     }
@@ -175,6 +187,10 @@ class SchemeRuleService(
     entity.effectiveFrom = request.effectiveFrom
     entity.effectiveTo = request.effectiveTo
     entity.isActive = request.isActive
+    entity.coPayPct = coPay
+    entity.deductibleInr = deductible
+    entity.subLimitInr = request.subLimitInr?.setScale(2, RoundingMode.HALF_UP)
+    entity.roomRentCapInr = request.roomRentCapInr?.setScale(2, RoundingMode.HALF_UP)
     entity.notes =
       request.notes
         ?.trim()

@@ -53,7 +53,7 @@ describe('IndiaEmergencyProtocolsPanel', () => {
     expect(textIncludes(mounted.container, 'Anti-snake venom (ASV) 10 vials IV')).toBe(true);
     expect(textIncludes(mounted.container, 'ICU for respiratory failure.')).toBe(true);
     expect(textIncludes(mounted.container, 'Bitten on right foot')).toBe(true);
-    expect(textIncludes(mounted.container, 'ACTIVE')).toBe(true);
+    expect(textIncludes(mounted.container, 'Active')).toBe(true);
     mounted.unmount();
   });
 

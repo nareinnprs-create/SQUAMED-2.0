@@ -24,6 +24,7 @@ import {
 } from '@squamed/ui';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 import { useApi } from '@/lib/use-api';
+import { statusLabel } from '@/lib/labels';
 import { Can } from '@/components/can';
 import { DoctorPicker } from '@/components/doctor-picker';
 import { OtEquipmentPanel } from './OtEquipmentPanel';
@@ -227,7 +228,7 @@ export default function AppointmentsPage() {
   const { apiFetch, isReady } = useApi();
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [statusFilter, setStatusFilter] = useState('all');
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const [modalOpen, setModalOpen] = useState(false);
@@ -476,7 +477,14 @@ export default function AppointmentsPage() {
         }
       />
 
-      {error ? <StatusIndicator tone="critical" label={error} /> : null}
+      {error ? (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <StatusIndicator tone="critical" label={error} />
+          <Button size="sm" variant="outline" onClick={() => void loadAppointments()}>
+            {t('Retry')}
+          </Button>
+        </div>
+      ) : null}
 
       <Stack gap={16}>
         <ContentPanel>
@@ -503,9 +511,11 @@ export default function AppointmentsPage() {
               <option value="cancelled">{t('Cancelled')}</option>
               <option value="no-show">No-show</option>
             </Select>
-            {loading ? <StatusIndicator tone="neutral" label="Loading&hellip;" /> : null}
           </div>
 
+          {loading && appointments.length === 0 ? (
+            <StatusIndicator tone="information" label="Loading appointments..." />
+          ) : (
           <Table>
             <TableHeader>
               <TableRow>
@@ -520,18 +530,18 @@ export default function AppointmentsPage() {
             <TableBody>
               {appointments.length === 0 ? (
                 <TableRow>
-                  <TableCell>{t('No appointments found.')}</TableCell>
+                  <TableCell>{statusFilter === 'all' ? t('No appointments yet.') : t('No appointments match this filter.')}</TableCell>
                 </TableRow>
               ) : (
                 appointments.map((appointment) => (
                   <TableRow key={appointment.id ?? 'row'}>
                     <TableCell>{formatDateTime(appointment.scheduledStart)}</TableCell>
-                    <TableCell>{appointment.type ?? '-'}</TableCell>
+                    <TableCell>{statusLabel(appointment.type ?? '-')}</TableCell>
                     <TableCell>
-                      <Badge variant={statusVariant(appointment.status)}>{appointment.status ?? '-'}</Badge>
+                      <Badge variant={statusVariant(appointment.status)}>{statusLabel(appointment.status ?? '-')}</Badge>
                     </TableCell>
                     <TableCell>
-                      <Badge variant="information">{appointment.priority ?? '-'}</Badge>
+                      <Badge variant="information">{statusLabel(appointment.priority ?? '-')}</Badge>
                     </TableCell>
                     <TableCell>{appointment.reason || '-'}</TableCell>
                     <TableCell>
@@ -570,6 +580,7 @@ export default function AppointmentsPage() {
               )}
             </TableBody>
           </Table>
+          )}
         </ContentPanel>
       </Stack>
 
@@ -583,7 +594,16 @@ export default function AppointmentsPage() {
             <Button variant="outline" onClick={closeModal}>
               {t('Cancel')}
             </Button>
-            <Button loading={submitting} onClick={() => void createAppointment()}>
+            <Button
+              loading={submitting}
+              disabled={
+                !selectedPatient ||
+                !form.doctorId.trim() ||
+                !form.date ||
+                (slots.length > 0 ? !selectedSlotId : !form.time)
+              }
+              onClick={() => void createAppointment()}
+            >
               Create appointment
             </Button>
           </>

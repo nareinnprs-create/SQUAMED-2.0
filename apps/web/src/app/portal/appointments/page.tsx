@@ -17,6 +17,7 @@ import {
   useI18n,
 } from '@squamed/ui';
 import { useApi } from '@/lib/use-api';
+import { humanizeStatus } from '../portal-display';
 
 interface Appointment {
   id: string;
@@ -50,9 +51,11 @@ export default function PortalAppointments() {
   const [reschedulingId, setReschedulingId] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
     try {
+      setLoading(true);
       const [appts, docs] = await Promise.all([
         apiFetch<Appointment[]>('/portal/appointments'),
         apiFetch<Doctor[]>('/portal/doctors'),
@@ -62,6 +65,8 @@ export default function PortalAppointments() {
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : t('Could not load appointments'));
+    } finally {
+      setLoading(false);
     }
   }, [apiFetch, t]);
 
@@ -133,6 +138,7 @@ export default function PortalAppointments() {
       <PageHeader title={t('Appointments')} description={t('Your bookings, and the slots you can still take.')} />
       {error && <StatusIndicator tone="critical" label={error} />}
       {message && <StatusIndicator tone="success" label={message} />}
+      {loading && <StatusIndicator tone="information" label={t('Loading...')} />}
 
       <ContentPanel bordered>
         <Table>
@@ -145,7 +151,7 @@ export default function PortalAppointments() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {appointments.length === 0 && (
+            {!loading && appointments.length === 0 && (
               <TableRow>
                 <TableCell colSpan={4}>{t('No appointments yet.')}</TableCell>
               </TableRow>
@@ -153,8 +159,8 @@ export default function PortalAppointments() {
             {appointments.map((a) => (
               <TableRow key={a.id}>
                 <TableCell>{a.scheduledStart ? new Date(a.scheduledStart).toLocaleString() : '-'}</TableCell>
-                <TableCell>{a.appointmentType ?? t('Consultation')}</TableCell>
-                <TableCell>{a.status}</TableCell>
+                <TableCell>{a.appointmentType ? t(humanizeStatus(a.appointmentType)) : t('Consultation')}</TableCell>
+                <TableCell>{t(humanizeStatus(a.status))}</TableCell>
                 <TableCell>
                   {!['cancelled', 'completed', 'no-show'].includes(String(a.status).toLowerCase()) && (
                     <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>

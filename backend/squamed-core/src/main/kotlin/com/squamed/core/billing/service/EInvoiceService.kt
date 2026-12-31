@@ -63,19 +63,24 @@ class EInvoiceService(
         val rate = rateByHsn[hsn] ?: BigDecimal.ZERO
         val taxable = line.totalInr.setScale(2, RoundingMode.HALF_UP)
         val tax = taxable.multiply(rate).divide(BigDecimal("100"), 2, RoundingMode.HALF_UP)
+        val halfTax = if (tax.signum() > 0) tax.divide(BigDecimal("2"), 2, RoundingMode.HALF_UP) else BigDecimal.ZERO
         mapOf(
           "SlNo" to (index + 1).toString(),
           "PrdDesc" to line.description,
           "IsServc" to if (hsn.startsWith("99")) "Y" else "N",
           "HsnCd" to hsn,
           "Qty" to line.quantity,
-          "UnitPrice" to line.unitPriceInr,
+          "Unit" to if (hsn.startsWith("99")) "OTH" else "NOS",
+          "UnitPrice" to line.unitPriceInr.setScale(2, RoundingMode.HALF_UP),
           "TotAmt" to taxable,
+          "Discount" to BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP),
+          "PreAssAmt" to taxable,
           "GstRt" to rate,
           "AssAmt" to taxable,
-          "CgstAmt" to if (tax.signum() > 0) tax.divide(BigDecimal("2"), 2, RoundingMode.HALF_UP) else BigDecimal.ZERO,
-          "SgstAmt" to if (tax.signum() > 0) tax.divide(BigDecimal("2"), 2, RoundingMode.HALF_UP) else BigDecimal.ZERO,
+          "CgstAmt" to halfTax,
+          "SgstAmt" to halfTax,
           "IgstAmt" to BigDecimal.ZERO,
+          "CesAmt" to BigDecimal.ZERO,
           "TotItemVal" to taxable.add(tax),
         )
       }
@@ -84,6 +89,8 @@ class EInvoiceService(
     val cgst = taxTotal.divide(BigDecimal("2"), 2, RoundingMode.HALF_UP)
     val sgst = taxTotal.subtract(cgst)
     val issued = invoice.issuedAt.atZone(ZoneOffset.UTC)
+    val sellerLegalName = hospital?.legalName ?: hospital?.name ?: "Hospital"
+    val buyerName = patient?.let { listOfNotNull(it.firstName, it.lastName).joinToString(" ").trim() } ?: "Patient"
     return mapOf(
       "Version" to "1.1",
       "TranDtls" to mapOf("TaxSch" to "GST", "SupTyp" to "B2C", "RegRev" to "N", "IgstOnIntra" to "N"),
@@ -96,19 +103,26 @@ class EInvoiceService(
       "SellerDtls" to
         mapOf(
           "Gstin" to (profile?.gstin ?: ""),
-          "LglNm" to (hospital?.legalName ?: hospital?.name ?: "Hospital"),
+          "LglNm" to sellerLegalName,
+          "TrdNm" to (hospital?.name ?: sellerLegalName),
           "Addr1" to (hospital?.addressLine1 ?: hospital?.city ?: ""),
+          "Addr2" to (hospital?.addressLine2 ?: ""),
           "Loc" to (hospital?.city ?: ""),
           "Pin" to (hospital?.postalCode ?: ""),
           "Stcd" to (profile?.stateCode ?: ""),
+          "Phno" to (hospital?.phone ?: ""),
+          "Em" to (hospital?.email ?: ""),
         ),
       "BuyerDtls" to
         mapOf(
-          "Nm" to (patient?.let { listOfNotNull(it.firstName, it.lastName).joinToString(" ") } ?: "Patient"),
+          "Gstin" to "URP",
+          "LglNm" to buyerName,
           "Pos" to (profile?.stateCode ?: ""),
           "Addr1" to (patient?.addressLine1 ?: patient?.city ?: ""),
+          "Addr2" to (patient?.addressLine2 ?: ""),
           "Loc" to (patient?.city ?: ""),
           "Pin" to (patient?.postalCode ?: ""),
+          "Stcd" to (profile?.stateCode ?: ""),
         ),
       "ItemList" to items,
       "ValDtls" to
@@ -117,9 +131,28 @@ class EInvoiceService(
           "CgstVal" to cgst,
           "SgstVal" to sgst,
           "IgstVal" to BigDecimal.ZERO,
+          "CesVal" to BigDecimal.ZERO,
+          "Discount" to invoice.discountInr.setScale(2, RoundingMode.HALF_UP),
+          "RndOffAmt" to BigDecimal.ZERO,
           "TotInvVal" to invoice.totalInr.setScale(2, RoundingMode.HALF_UP),
+          "TotInvValFc" to invoice.totalInr.setScale(2, RoundingMode.HALF_UP),
         ),
     )
+  }
+
+  /**
+   * Signing hook: a live GSP/IRP integration replaces this placeholder with the IRP-signed payload
+   * (JWS/QR signature). Sandbox mode keeps a deterministic unsigned marker so the request stays auditable.
+   */
+  fun signPayload(payload: Map<String, Any?>): Map<String, Any?> {
+    val canonical = objectMapper.writeValueAsString(payload)
+    val digest =
+      MessageDigest
+        .getInstance("SHA-256")
+        .digest(canonical.toByteArray())
+        .joinToString("") { "%02x".format(it.toInt() and 0xff) }
+        .uppercase()
+    return payload + ("Signature" to "SANDBOX-UNSIGNED-$digest")
   }
 
   fun irpStatus(): Map<String, Any?> =
@@ -149,7 +182,7 @@ class EInvoiceService(
       invoiceRepository.findById(invoiceId).orElseThrow { IllegalArgumentException("INVOICE_NOT_FOUND") }
     require(invoice.hospitalId == hospitalId) { "INVOICE_NOT_FOUND" }
     val payload = generate(hospitalId, invoiceId)
-    val requestJson = objectMapper.valueToTree<JsonNode>(payload)
+    val requestJson = objectMapper.valueToTree<JsonNode>(signPayload(payload))
     val profile = taxProfileRepository.findByHospitalId(hospitalId)
     val now = Instant.now()
     if (resolvedMode == "irp") {

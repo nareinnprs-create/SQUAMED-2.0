@@ -763,3 +763,26 @@ Squamed 2.0 currently has breadth and working slices (verified satellite pharmac
 
 **Honest status:** Phase 0/1 delivered; Phase 2 core flow/money/stock fixes delivered as slice; Phase 3/4 buildable parts delivered (offline privacy, registration fields, motion shell) but server-side department enforcement/RLS, full statutory billing (IRN/UPI/package/scheme), translations, full legacy workspace retrofit, deeper role-flow/concurrency tests remain. External closure HELD: Apollo SOP/clinical/UAT, live credentials/certification, India hosting/DR, VAPT/DPDP audit, migration/dual-run, training/hypercare. Not Apollo-ready.
 
+---
+
+## 21. Delivery update - 2027-01-01 RPT-021 residual-gap closure
+
+**Approval:** all residual gaps approved with maximum agents; external closure held.  
+**Versions:** API/Web final deploy pending Cloudflare network retries (prior API container V445, prior Web `008388c9-7869-49aa-8e62-e385ead59d10`); local migrations V001-V447 (404), backend build green.
+
+| Delivered slice | Tracker IDs touched | Evidence | Status |
+|---|---|---|---|
+| Permission coverage + authenticated guards + sensitive read audit | FND-01, GAP-04 | `PermissionCoverageTest`, `AuditAspectReadTest`, `SensitiveReadAudit` | Implemented |
+| Server-side department/location scope (handoffs, satellite stock) | GAP-04, FND-01 | `DepartmentScopeService`, scope tests | Implemented slice; RLS/all services pending |
+| Backend role allowlist alignment + V446 demo seats (70 seats) | MISS-02, PAT-08 | `WorkspaceCockpitService`, `V446`, `seed-demo-users.ps1`, `demo-logins.ts`, `docs/demo-accounts.json` | Implemented |
+| Billing deposits/refunds, package rules, scheme co-pay/caps, surgery context, bed lock/interim scope | REV-01, REV-04, REV-09, OPS-02 | `DepositMath`, `PackageBillingRules`, `SchemeSettlementCalculator`, `SurgeryChargeContextResolver`, `InterimBillScope`, V447; 20 tests | Implemented slice |
+| Pharmacy returns charge reversal, OPD prescription guard, Schedule H/NDPS OPD | IND-11, REV-03, REG-06 | `BillingLinkService.reverseCharge`, `OpdSaleService`, `schedule_h_register`; V447 | Implemented slice |
+| UPI intent builder, e-invoice GST payload/signing hook, PCPNDT Form F USG link, DPDP erasure, Aadhaar mask helper | REG-06, REG-15, REG-02, GAP-04 | `UpiIntentBuilder`, `EInvoiceService`, `PcpndtFormFRules`, `DpdpService`, `AadhaarMask` | Implemented slice |
+| Shell toast/theme/responsive/loading/error/standalone kiosk-wallboard | QSR-10, FND-11 | layout/theme/shell tests; 16 loading.tsx; error boundary | Implemented shell-level |
+| Translations hi/ta + 10 locales, kiosk payment selector, patient mask/caregiver, portal polish | REG-02, FND-11, PAT-08 | i18n 42/42; kiosk/patient/portal tests | Implemented slice |
+| Core-flow E2E 29/29 + concurrency 7/7 + CI hosted steps | QSR-07, REV-01, IND-11 | `verify-india-2027-core-flows.mjs`, `verify-india-2027-concurrency.mjs`, `.github/workflows/ci.yml`, `.gate/BASELINE.sha256` | Verified on prior hosted API; rerun after final deploy |
+| 14 core workspaces loading/error/status retrofit | QSR-10, FND-11 | targeted tests + tsc 0 | Implemented slice |
+
+**Verification:** backend bootJar green (13m10s; 4m04s incremental); local 404 migrations to v447; A2 targeted tests 20/20; packages/ui 96/96 + i18n 42/42; auth 3/3; web tsc 0; web full 686/688 (2 build-contention timeouts, targeted 5/5); hosted core flows 29/29 + concurrency 7/7 (prior deploy). Final hosted deploy/verification pending Cloudflare registry/upload network recovery.
+
+**Honest status:** RPT-021 buildable residual gaps implemented in code and locally built; hosted final deploy not yet confirmed due Cloudflare upload failures. Remaining depth: RLS/all-service scope, backend Aadhaar read masking, kiosk UPI/OTP backend contract, full legacy workspace retrofit, print/statutory runtime translations, external closure. Not Apollo-ready.

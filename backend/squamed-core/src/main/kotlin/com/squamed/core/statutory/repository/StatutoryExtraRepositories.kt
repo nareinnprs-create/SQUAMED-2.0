@@ -16,6 +16,11 @@ interface PcpndtRegisterRepository : JpaRepository<PcpndtRegister, UUID> {
     id: UUID,
     hospitalId: UUID,
   ): PcpndtRegister?
+
+  fun findByHospitalIdAndRadiologyOrderIdOrderByPerformedAtDesc(
+    hospitalId: UUID,
+    radiologyOrderId: UUID,
+  ): List<PcpndtRegister>
 }
 
 interface RadiationRegisterRepository : JpaRepository<RadiationRegister, UUID> {

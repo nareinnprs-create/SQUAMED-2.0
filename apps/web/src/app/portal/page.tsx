@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { Card, CardContent, StatusIndicator, useI18n } from '@squamed/ui';
 import { useApi } from '@/lib/use-api';
 import { formatInr, formatIndianDateTime } from '@/lib/format-inr';
+import { humanizeStatus } from './portal-display';
 
 interface Me {
   mrn: string;
@@ -42,11 +43,13 @@ export default function PortalHome() {
   const [bills, setBills] = useState<Bill[]>([]);
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     if (!isReady) return;
     void (async () => {
       try {
+        setLoading(true);
         const [profile, appts, billList, notes] = await Promise.all([
           apiFetch<Me>('/portal/me'),
           apiFetch<Appointment[]>('/portal/appointments'),
@@ -60,6 +63,8 @@ export default function PortalHome() {
         setError(null);
       } catch (e) {
         setError(e instanceof Error ? e.message : t('Could not load your portal'));
+      } finally {
+        setLoading(false);
       }
     })();
   }, [apiFetch, isReady, t]);
@@ -81,6 +86,7 @@ export default function PortalHome() {
       </div>
 
       {error && <StatusIndicator tone="critical" label={error} />}
+      {loading && <StatusIndicator tone="information" label={t('Loading...')} />}
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 16 }}>
         <Card>
@@ -92,7 +98,7 @@ export default function PortalHome() {
                   {formatIndianDateTime(upcoming.scheduledStart as string)}
                 </div>
                 <div style={{ fontSize: 13, color: 'var(--sq-fg-muted)', marginTop: 4 }}>
-                  {upcoming.appointmentType ?? t('Consultation')} · {upcoming.status}
+                  {t(humanizeStatus(upcoming.appointmentType))} · {t(humanizeStatus(upcoming.status))}
                 </div>
               </>
             ) : (

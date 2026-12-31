@@ -18,6 +18,7 @@ import {
   useI18n,
 } from '@squamed/ui';
 import { useApi } from '@/lib/use-api';
+import { humanizeStatus } from '../portal-display';
 
 interface Reminder {
   id: string;
@@ -36,13 +37,17 @@ export default function PortalReminders() {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
     try {
+      setLoading(true);
       setRows((await apiFetch<Reminder[]>('/portal/reminders')) ?? []);
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : t('Could not load reminders'));
+    } finally {
+      setLoading(false);
     }
   }, [apiFetch, t]);
 
@@ -94,6 +99,7 @@ export default function PortalReminders() {
       <PageHeader title={t('Reminders')} description={t('Medication, appointment and test reminders.')} />
       {error && <StatusIndicator tone="critical" label={error} />}
       {notice && <StatusIndicator tone="success" label={notice} />}
+      {loading && <StatusIndicator tone="information" label={t('Loading...')} />}
 
       <ContentPanel bordered>
         <Table>
@@ -108,7 +114,7 @@ export default function PortalReminders() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {rows.length === 0 && (
+            {!loading && rows.length === 0 && (
               <TableRow>
                 <TableCell colSpan={6}>{t('No reminders yet.')}</TableCell>
               </TableRow>
@@ -117,11 +123,11 @@ export default function PortalReminders() {
               <TableRow key={row.id}>
                 <TableCell>{row.title}</TableCell>
                 <TableCell>{new Date(row.remindAt).toLocaleString()}</TableCell>
-                <TableCell>{row.channel}</TableCell>
-                <TableCell>{row.category}</TableCell>
+                <TableCell>{t(humanizeStatus(row.channel))}</TableCell>
+                <TableCell>{t(humanizeStatus(row.category))}</TableCell>
                 <TableCell>
                   <Badge variant={row.status === 'DISMISSED' ? 'neutral' : row.status === 'DONE' ? 'success' : 'information'}>
-                    {row.status}
+                    {t(humanizeStatus(row.status))}
                   </Badge>
                 </TableCell>
                 <TableCell>

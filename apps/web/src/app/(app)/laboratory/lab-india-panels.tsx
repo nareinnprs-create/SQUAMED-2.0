@@ -508,8 +508,8 @@ export function LabCollectionPanel({
   const load = useCallback(async () => {
     try {
       const [centerRows, workRows] = await Promise.all([
-        apiFetch<CollectionCenter[]>('/lab/collection-centers').catch(() => [] as CollectionCenter[]),
-        canCollect ? apiFetch<LabOrderLite[]>('/lab/phlebotomy/worklist').catch(() => [] as LabOrderLite[]) : Promise.resolve([] as LabOrderLite[]),
+        apiFetch<CollectionCenter[]>('/lab/collection-centers'),
+        canCollect ? apiFetch<LabOrderLite[]>('/lab/phlebotomy/worklist') : Promise.resolve([] as LabOrderLite[]),
       ]);
       setCenters(Array.isArray(centerRows) ? centerRows : []);
       setWorklist(Array.isArray(workRows) ? workRows : []);
@@ -761,7 +761,7 @@ export function LabReferralsPanel({
 
   const load = useCallback(async () => {
     try {
-      const rows = await apiFetch<ReferralRow[]>('/lab/referrals').catch(() => [] as ReferralRow[]);
+      const rows = await apiFetch<ReferralRow[]>('/lab/referrals');
       setReferrals(Array.isArray(rows) ? rows : []);
       setError(null);
     } catch (e) {
@@ -1056,10 +1056,10 @@ export function LabCompliancePanel({
   const load = useCallback(async () => {
     try {
       const [n, e, a, tr] = await Promise.all([
-        apiFetch<NablRow[]>('/lab/compliance/nabl').catch(() => [] as NablRow[]),
-        apiFetch<EqasRow[]>('/lab/compliance/eqas').catch(() => [] as EqasRow[]),
-        apiFetch<AmcRow[]>('/lab/compliance/amc').catch(() => [] as AmcRow[]),
-        apiFetch<TraceabilityRow[]>('/lab/compliance/traceability').catch(() => [] as TraceabilityRow[]),
+        apiFetch<NablRow[]>('/lab/compliance/nabl'),
+        apiFetch<EqasRow[]>('/lab/compliance/eqas'),
+        apiFetch<AmcRow[]>('/lab/compliance/amc'),
+        apiFetch<TraceabilityRow[]>('/lab/compliance/traceability'),
       ]);
       setNabl(Array.isArray(n) ? n : []);
       setEqas(Array.isArray(e) ? e : []);
@@ -1584,10 +1584,10 @@ export function LabSynopticPanel({
   const load = useCallback(async () => {
     try {
       const [tpl, rep, spec, cult] = await Promise.all([
-        apiFetch<SynopticTemplate[]>('/lab/synoptic/templates').catch(() => [] as SynopticTemplate[]),
-        apiFetch<SynopticReport[]>('/lab/synoptic/reports').catch(() => [] as SynopticReport[]),
-        apiFetch<Array<{ id: string; accessionNo: string; patientId: string; specimenType: string; site: string | null }>>('/lab/pathology/specimens').catch(() => []),
-        apiFetch<Array<{ id: string; labOrderId: string; specimenType: string; organismName: string | null }>>('/lab/micro/cultures').catch(() => []),
+        apiFetch<SynopticTemplate[]>('/lab/synoptic/templates'),
+        apiFetch<SynopticReport[]>('/lab/synoptic/reports'),
+        apiFetch<Array<{ id: string; accessionNo: string; patientId: string; specimenType: string; site: string | null }>>('/lab/pathology/specimens'),
+        apiFetch<Array<{ id: string; labOrderId: string; specimenType: string; organismName: string | null }>>('/lab/micro/cultures'),
       ]);
       setTemplates(Array.isArray(tpl) ? tpl : []);
       setReports(Array.isArray(rep) ? rep : []);
@@ -1931,7 +1931,7 @@ export function LabCriticalPanel({
   const load = useCallback(async () => {
     try {
       const query = statusFilter === 'ALL' ? '' : `?status=${encodeURIComponent(statusFilter)}`;
-      const data = await apiFetch<CriticalResultRow[]>(`/lab/critical-results${query}`).catch(() => [] as CriticalResultRow[]);
+      const data = await apiFetch<CriticalResultRow[]>(`/lab/critical-results${query}`);
       setRows(Array.isArray(data) ? data : []);
       setError(null);
     } catch (e) {
@@ -2255,7 +2255,7 @@ export function LabConnectorPanel({
 
   const load = useCallback(async () => {
     try {
-      const data = await apiFetch<AnalyzerStatus>('/lab/analyzer/status').catch(() => null);
+      const data = await apiFetch<AnalyzerStatus>('/lab/analyzer/status');
       setStatus(data && typeof data === 'object' ? data : null);
     } catch (e) {
       setError(errorText(e, 'Failed to load analyzer status'));
@@ -2343,7 +2343,7 @@ export function LabConnectorPanel({
       <ContentPanel>
         <Stack direction="row" gap={8} align="center" wrap>
           <h3 style={{ margin: 0 }}>Analyzer connector status</h3>
-          <Badge variant={status?.mode === 'LIVE' ? 'success' : 'information'}>{status?.mode ?? 'SANDBOX'}</Badge>
+          <Badge variant={status?.mode === 'LIVE' ? 'success' : 'information'}>{statusLabel(status?.mode ?? 'SANDBOX')}</Badge>
           <Badge variant={status?.enabled ? 'success' : 'warning'}>{status?.enabled ? 'Inbound enabled' : 'Inbound disabled'}</Badge>
           <Badge variant={status?.sandboxFallback ? 'information' : 'neutral'}>Sandbox fallback</Badge>
           <Button size="sm" variant="outline" onClick={() => void load()}>

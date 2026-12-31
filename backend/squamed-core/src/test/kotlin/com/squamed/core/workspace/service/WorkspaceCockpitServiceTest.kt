@@ -40,8 +40,9 @@ class WorkspaceCockpitServiceTest {
     val view = service.cockpit(userId, hospitalId)
 
     val ids = view.modules.map { it.id }
-    assertTrue(ids.containsAll(listOf("pharmacy", "procurement", "master-data", "patients", "billing")))
+    assertTrue(ids.containsAll(listOf("home", "pharmacy", "procurement", "master-data", "patients", "billing")))
     assertFalse(ids.contains("emergency"))
+    assertFalse(ids.contains("settings"))
     assertEquals("Pharmacy", view.department)
     assertTrue(view.scope.locations.contains("MAIN"))
     assertTrue(view.scope.locations.size > 1)
@@ -59,8 +60,9 @@ class WorkspaceCockpitServiceTest {
     val view = service.cockpit(userId, hospitalId)
 
     val ids = view.modules.map { it.id }
-    assertTrue(ids.containsAll(listOf("nursing", "emergency")))
+    assertTrue(ids.containsAll(listOf("home", "nursing", "emergency")))
     assertFalse(ids.contains("billing"))
+    assertFalse(ids.contains("settings"))
     assertEquals("Nursing", view.department)
   }
 
@@ -75,9 +77,10 @@ class WorkspaceCockpitServiceTest {
     val view = service.cockpit(userId, hospitalId)
 
     val ids = view.modules.map { it.id }
-    assertTrue(ids.containsAll(listOf("patients", "laboratory", "audit")))
+    assertTrue(ids.containsAll(listOf("home", "patients", "laboratory", "audit")))
     assertFalse(ids.contains("developer"))
     assertFalse(ids.contains("platform-ops"))
+    assertFalse(ids.contains("settings"))
   }
 
   @Test
@@ -108,7 +111,7 @@ class WorkspaceCockpitServiceTest {
     val view = service.cockpit(userId, hospitalId)
 
     val ids = view.modules.map { it.id }
-    assertTrue(ids.containsAll(listOf("emergency", "consult", "worklists")))
+    assertTrue(ids.containsAll(listOf("home", "emergency", "consult", "worklists")))
     assertEquals("Emergency", view.department)
     assertTrue(view.scope.locations.contains("EMERGENCY"))
   }
@@ -119,5 +122,71 @@ class WorkspaceCockpitServiceTest {
 
     assertTrue(view.modules.isEmpty())
     assertEquals("/dashboard", view.landingPath)
+  }
+
+  @Test
+  fun `every V443 seeded role is mapped to canonical modules and never exposes settings`() {
+    val v443Roles =
+      listOf(
+        "AI_GOVERNANCE_OFFICER",
+        "AMBULANCE_EMT",
+        "ASHA",
+        "BIOMEDICAL_ENGINEER",
+        "BLOOD_BANK_TECHNICIAN",
+        "CISO",
+        "COMMUNITY_HEALTH_WORKER",
+        "DIALYSIS_TECHNICIAN",
+        "DIETITIAN",
+        "DOCTOR",
+        "DPO",
+        "EMERGENCY_NURSE",
+        "EMERGENCY_PHYSICIAN",
+        "FINANCE_MANAGER",
+        "FRONT_DESK",
+        "HOUSEKEEPING_SUPERVISOR",
+        "HR_ADMIN",
+        "ICU_MANAGER",
+        "ICU_NURSE",
+        "ICU_PHYSICIAN",
+        "IT_ADMIN",
+        "KITCHEN_STAFF",
+        "LABOUR_ROOM_NURSE",
+        "NABH",
+        "NABH_COORDINATOR",
+        "NEONATOLOGIST",
+        "NEPHROLOGIST",
+        "NURSE",
+        "OBSTETRICIAN",
+        "ONCOLOGIST",
+        "ONCOLOGY_NURSE",
+        "OT_NURSE",
+        "PAEDIATRICIAN",
+        "PROGRAM_COORDINATOR",
+        "PROGRAM_MANAGER",
+        "QMS_OFFICER",
+        "QUALITY_HEAD",
+        "RECEPTIONIST",
+        "SECURITY_OFFICER",
+        "TRANSPLANT_COORDINATOR",
+        "WARD_MANAGER",
+        "WARD_NURSE",
+      )
+    v443Roles.forEach { role ->
+      every { userAccessService.accessFor(userId) } returns UserAccess(setOf(role), setOf("*:*:*"))
+      val view = service.cockpit(userId, hospitalId)
+      val ids = view.modules.map { it.id }
+      assertTrue(ids.contains("home"), "$role should get home")
+      assertFalse(ids.contains("settings"), "$role must not expose settings")
+      assertFalse(ids.contains("announcements"), "$role must not expose dead announcements")
+      assertTrue(ids.size < 150, "$role fell back to the full module catalog (${ids.size})")
+    }
+  }
+
+  @Test
+  fun `admin retains settings module`() {
+    every { userAccessService.accessFor(userId) } returns UserAccess(setOf("HOSPITAL_ADMIN"), setOf("*:*:*"))
+    val ids = service.cockpit(userId, hospitalId).modules.map { it.id }
+    assertTrue(ids.contains("settings"))
+    assertFalse(ids.contains("platform-ops"))
   }
 }

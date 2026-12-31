@@ -1,5 +1,7 @@
 'use client';
 
+import { statusLabel } from '@/lib/labels';
+
 import { useCallback, useEffect, useState } from 'react';
 import {
   Badge,
@@ -124,7 +126,7 @@ export function ExternalReferralPanel({ apiFetch }: { apiFetch: ApiFetch }) {
         const list = data?.departments;
         setDepartments(Array.isArray(list) ? list : []);
       })
-      .catch(() => setDepartments([]));
+      .catch((e: Error) => { setDepartments([]); setError(e.message || 'Failed to load departments'); });
   }, [apiFetch]);
 
   const loadCommissions = useCallback(
@@ -380,7 +382,7 @@ export function ExternalReferralPanel({ apiFetch }: { apiFetch: ApiFetch }) {
               <option value="all">All</option>
               {REFERRAL_STATUSES.map((status) => (
                 <option key={status} value={status}>
-                  {status}
+                  {statusLabel(status)}
                 </option>
               ))}
             </Select>
@@ -439,7 +441,7 @@ export function ExternalReferralPanel({ apiFetch }: { apiFetch: ApiFetch }) {
                               : 'warning'
                       }
                     >
-                      {referral.status}
+                      {statusLabel(referral.status)}
                     </Badge>
                   </TableCell>
                   <TableCell>
@@ -464,7 +466,7 @@ export function ExternalReferralPanel({ apiFetch }: { apiFetch: ApiFetch }) {
                         >
                           {REFERRAL_STATUSES.map((status) => (
                             <option key={status} value={status}>
-                              {status}
+                              {statusLabel(status)}
                             </option>
                           ))}
                         </Select>

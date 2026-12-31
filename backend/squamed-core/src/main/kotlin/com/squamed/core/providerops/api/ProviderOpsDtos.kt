@@ -210,6 +210,8 @@ data class UpiQrRequest(
   val patientId: UUID? = null,
   val invoiceRef: String? = null,
   val amountInr: BigDecimal? = null,
+  val upiId: String? = null,
+  val payeeName: String? = null,
 )
 
 data class UpiQrStatusRequest(

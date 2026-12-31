@@ -10,7 +10,6 @@ import {
   Grid,
   GridItem,
   PageHeader,
-  Spinner,
   Stack,
   StatusIndicator,
 } from '@squamed/ui'
@@ -18,6 +17,8 @@ import { usePermission } from '@squamed/auth'
 import { useApi } from '../../../lib/use-api'
 import { formatInr } from '../../../lib/format-inr'
 import { DashboardWorklists } from '@/components/worklists/dashboard-worklists'
+import { PageSkeleton } from '@/components/ux/page-skeleton'
+import { statusLabel } from '@/lib/labels'
 import { AnalyticsExpansion } from './analytics-expansion'
 
 interface NameCount {
@@ -233,7 +234,7 @@ function DistributionBar({
             }}
           >
             <span style={{ width: 8, height: 8, borderRadius: 2, backgroundColor: colorFor(item.name, index) }} />
-            {item.name} → {item.count}
+            {statusLabel(item.name)} → {item.count}
           </span>
         ))}
       </div>
@@ -318,18 +319,18 @@ export default function DashboardPage() {
   )
 
   if (!isReady || (loading && !data)) {
-    return (
-      <div style={{ padding: 24, display: 'flex', alignItems: 'center', gap: 12 }}>
-        <Spinner size="sm" />
-        <span style={{ fontSize: 14, color: 'var(--sq-fg-muted)' }}>Loading analytics…</span>
-      </div>
-    )
+    return <PageSkeleton />
   }
 
   if (error) {
     return (
       <div style={{ padding: 24 }}>
-        <StatusIndicator tone="critical" label={error} />
+        <Stack direction="row" gap={8} align="center" wrap>
+          <StatusIndicator tone="critical" label={error} />
+          <Button size="sm" variant="outline" onClick={() => void load()}>
+            {t('Retry')}
+          </Button>
+        </Stack>
       </div>
     )
   }

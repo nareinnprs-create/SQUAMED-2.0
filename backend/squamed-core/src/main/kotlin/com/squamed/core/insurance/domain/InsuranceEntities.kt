@@ -109,6 +109,10 @@ class Claim(
   var denialRisk: Int = 0,
   @Column(name = "settled_amount", precision = 12, scale = 2)
   var settledAmount: BigDecimal? = null,
+  @Column(name = "gross_amount", precision = 12, scale = 2)
+  var grossAmount: BigDecimal? = null,
+  @Column(name = "patient_share_amount", nullable = false, precision = 12, scale = 2)
+  var patientShareAmount: BigDecimal = BigDecimal.ZERO,
   @Column(name = "status", nullable = false, length = 20)
   var status: String = "ASSEMBLED",
   @Column(name = "submitted_at")

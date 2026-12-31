@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Badge, Button, ContentPanel, PageHeader, StatusIndicator, useI18n } from '@squamed/ui';
 import { useApi } from '@/lib/use-api';
 import { PrintDocument, QrCode, type PrintDocumentData } from '@/components/print';
+import { humanizeStatus } from '../portal-display';
 
 interface PassRow {
   id: string;
@@ -25,14 +26,18 @@ export default function PortalPasses() {
   const [doc, setDoc] = useState<PrintDocumentData | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
     try {
+      setLoading(true);
       const data = await apiFetch<PassRow[]>('/portal/visitor-passes');
       setRows(Array.isArray(data) ? data : []);
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : t('Could not load attendant passes'));
+    } finally {
+      setLoading(false);
     }
   }, [apiFetch, t]);
 
@@ -59,8 +64,9 @@ export default function PortalPasses() {
         description={t('Visitor and attendant passes linked to your admission, with QR for hospital gate entry and exit.')}
       />
       {error && <StatusIndicator tone="critical" label={error} />}
+      {loading && <StatusIndicator tone="information" label={t('Loading...')} />}
       <ContentPanel bordered>
-        {rows.length === 0 ? (
+        {!loading && rows.length === 0 ? (
           <p style={{ margin: 0, color: 'var(--sq-fg-muted)', fontSize: 13 }}>
             {t('No attendant passes yet. Reception issues a pass when an attendant is registered.')}
           </p>
@@ -84,7 +90,9 @@ export default function PortalPasses() {
                   <div style={{ display: 'grid', gap: 4, fontSize: 13 }}>
                     <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
                       <strong>{row.passNumber}</strong>
-                      <Badge variant={row.status === 'active' ? 'success' : row.status === 'expired' ? 'critical' : 'neutral'}>{row.status}</Badge>
+                      <Badge variant={row.status === 'active' ? 'success' : row.status === 'expired' ? 'critical' : 'neutral'}>
+                        {t(humanizeStatus(row.status))}
+                      </Badge>
                     </div>
                     <div>{row.visitorName} ({row.relation})</div>
                     {row.validUntil ? <div>{t('Valid until')}: {new Date(row.validUntil).toLocaleString()}</div> : null}

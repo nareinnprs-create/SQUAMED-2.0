@@ -303,10 +303,11 @@ export function RadiologyContrastPanel({
         return;
       }
       try {
-        const data = await apiFetch<ContrastConsent | null>(`/radiology/orders/${id}/contrast-consent`).catch(() => null);
+        const data = await apiFetch<ContrastConsent | null>(`/radiology/orders/${id}/contrast-consent`);
         setConsent(data && typeof data === 'object' ? data : null);
-      } catch {
+      } catch (e) {
         setConsent(null);
+        setError(errorText(e, 'Failed to load contrast consent'));
       }
     },
     [apiFetch],
@@ -487,8 +488,8 @@ export function RadiologyAerbPanel({
   const load = useCallback(async () => {
     try {
       const [l, e] = await Promise.all([
-        apiFetch<AerbLicence[]>('/radiology/aerb/licences').catch(() => [] as AerbLicence[]),
-        apiFetch<AerbEquipment[]>('/radiology/aerb/equipment').catch(() => [] as AerbEquipment[]),
+        apiFetch<AerbLicence[]>('/radiology/aerb/licences'),
+        apiFetch<AerbEquipment[]>('/radiology/aerb/equipment'),
       ]);
       setLicences(Array.isArray(l) ? l : []);
       setEquipment(Array.isArray(e) ? e : []);
@@ -737,9 +738,9 @@ export function RadiologyTeleradPanel({
   const load = useCallback(async () => {
     try {
       const [cred, pay, assign] = await Promise.all([
-        apiFetch<TeleradCredential[]>('/radiology/teleradiology/credentials').catch(() => [] as TeleradCredential[]),
-        apiFetch<TeleradPayout[]>('/radiology/teleradiology/payouts').catch(() => [] as TeleradPayout[]),
-        apiFetch<TeleradAssignmentLite[]>('/radiology/teleradiology/assignments').catch(() => [] as TeleradAssignmentLite[]),
+        apiFetch<TeleradCredential[]>('/radiology/teleradiology/credentials'),
+        apiFetch<TeleradPayout[]>('/radiology/teleradiology/payouts'),
+        apiFetch<TeleradAssignmentLite[]>('/radiology/teleradiology/assignments'),
       ]);
       setCredentials(Array.isArray(cred) ? cred : []);
       setPayouts(Array.isArray(pay) ? pay : []);
@@ -1064,7 +1065,7 @@ export function RadiologyConnectorPanel({
 
   const load = useCallback(async () => {
     try {
-      const data = await apiFetch<ConnectorStatus>('/radiology/connectors/status').catch(() => null);
+      const data = await apiFetch<ConnectorStatus>('/radiology/connectors/status');
       setStatus(data && typeof data === 'object' ? data : null);
     } catch (e) {
       setError(errorText(e, 'Failed to load connector status'));
@@ -1271,7 +1272,7 @@ export function RadiologyCriticalPanel({
   const load = useCallback(async () => {
     try {
       const query = statusFilter === 'ALL' ? '' : `?status=${encodeURIComponent(statusFilter)}`;
-      const data = await apiFetch<CriticalFindingRow[]>(`/radiology/critical-findings${query}`).catch(() => [] as CriticalFindingRow[]);
+      const data = await apiFetch<CriticalFindingRow[]>(`/radiology/critical-findings${query}`);
       setRows(Array.isArray(data) ? data : []);
       setError(null);
     } catch (e) {

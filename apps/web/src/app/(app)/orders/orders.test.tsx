@@ -1,5 +1,7 @@
+import { act } from 'react';
 import { describe, expect, it } from 'vitest';
 import {
+  OrdersWorkspace,
   PlaceOrderForm,
   buildOrderPayload,
   flattenOrders,
@@ -263,6 +265,44 @@ describe('PlaceOrderForm', () => {
     await flush();
 
     expect(errors).toEqual(['ENCOUNTER_NOT_FOUND']);
+    mounted.unmount();
+  });
+});
+
+describe('OrdersWorkspace', () => {
+  it('shows humanized statuses and retries after a load error', async () => {
+    let fail = true;
+    const api = fixtureApi((path) => {
+      if (path.startsWith('/patients?')) return [{ id: 'p1', mrn: 'M-1', firstName: 'Sara', lastName: 'Ali' }];
+      if (path === '/patient360/p1') {
+        if (fail) throw new Error('ORDERS_DOWN');
+        return {
+          encounters: [
+            encounter({ status: 'in_progress', orders: [order({ status: 'in_progress' })] }),
+          ],
+        };
+      }
+      return {};
+    });
+    const mounted = mount(<OrdersWorkspace apiFetch={api.apiFetch} />);
+    await typeInto(mounted.container, 'Find patient', 'Sara');
+    await clickButton(mounted.container, 'Search');
+    await flush();
+    const patientButton = Array.from(mounted.container.querySelectorAll('button')).find((entry) =>
+      entry.textContent?.includes('Sara Ali'),
+    );
+    await act(async () => {
+      patientButton?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    });
+    await flush();
+    await flush();
+    expect(textIncludes(mounted.container, 'ORDERS_DOWN')).toBe(true);
+    fail = false;
+    await clickButton(mounted.container, 'Retry');
+    await flush();
+    await flush();
+    expect(textIncludes(mounted.container, 'In Progress')).toBe(true);
+    expect(textIncludes(mounted.container, 'in_progress')).toBe(false);
     mounted.unmount();
   });
 });

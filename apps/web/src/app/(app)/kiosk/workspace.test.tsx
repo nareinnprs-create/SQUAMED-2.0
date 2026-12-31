@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { checkInBody, errorText, KioskWorkspace } from './workspace';
-import { clickButton, fixtureApi, flush, mount, textIncludes, typeInto } from '@/test-support/react-dom-test';
+import { chooseOption, clickButton, fixtureApi, flush, mount, textIncludes, typeInto } from '@/test-support/react-dom-test';
 
 // qrcode's browser build needs canvas (absent in jsdom); the data URL itself is not under test. // test-fixture
 vi.mock('qrcode', () => ({ // test-fixture
@@ -93,6 +93,45 @@ describe('KioskWorkspace check-in', () => {
     expect(mounted.container.querySelector('#kiosk-slip')).toBeNull();
     mounted.unmount();
   });
+
+  it('offers UPI with a clear unavailable message and shows privacy copy and step labels', async () => {
+    const fixture = fixtureApi(() => slip);
+    const mounted = mount(<KioskWorkspace apiFetch={fixture.apiFetch} hospitalId="h1" />);
+    await flush();
+
+    expect(textIncludes(mounted.container, 'Step 1 of 2: Identify yourself')).toBe(true);
+    expect(textIncludes(mounted.container, 'Your details are used only for this check-in')).toBe(true);
+    await chooseOption(mounted.container, 'Payment method', 'UPI');
+    expect(textIncludes(mounted.container, 'UPI payment is not available at this kiosk yet')).toBe(true);
+
+    await typeInto(mounted.container, 'ABHA number', '90123456789012');
+    await clickButton(mounted.container, 'Get token');
+    await flush();
+    expect(textIncludes(mounted.container, 'Step 2 of 2: Your token')).toBe(true);
+    expect(textIncludes(mounted.container, 'Your queue token')).toBe(true);
+    mounted.unmount();
+  });
+
+  it('shows a loading label while check-in is in flight', async () => {
+    let resolveCheckIn: (value: typeof slip) => void = () => {};
+    const pending = new Promise<typeof slip>((resolve) => {
+      resolveCheckIn = resolve;
+    });
+    const fixture = fixtureApi(() => pending);
+    const mounted = mount(<KioskWorkspace apiFetch={fixture.apiFetch} hospitalId="h1" />);
+    await flush();
+
+    await typeInto(mounted.container, 'ABHA number', '90123456789012');
+    await clickButton(mounted.container, 'Get token');
+    await flush();
+    expect(textIncludes(mounted.container, 'Checking in...')).toBe(true);
+
+    resolveCheckIn(slip);
+    await flush();
+    await flush();
+    expect(textIncludes(mounted.container, 'C-01')).toBe(true);
+    mounted.unmount();
+  });
 });
 
 describe('KioskWorkspace departments tab', () => {
@@ -124,6 +163,19 @@ describe('KioskWorkspace departments tab', () => {
 
     expect(fixture.calls).toEqual([]); // no hospital id → no fetch
     expect(textIncludes(mounted.container, 'Hospital not linked yet')).toBe(true);
+    mounted.unmount();
+  });
+
+  it('shows an error state when the department guide cannot load', async () => {
+    const fixture = fixtureApi(() => {
+      throw new Error('HOSPITAL_CONTEXT_REQUIRED');
+    });
+    const mounted = mount(<KioskWorkspace apiFetch={fixture.apiFetch} hospitalId="h1" />);
+    await flush();
+
+    await clickButton(mounted.container, 'Departments');
+    await flush();
+    expect(textIncludes(mounted.container, 'not linked to a hospital')).toBe(true);
     mounted.unmount();
   });
 });

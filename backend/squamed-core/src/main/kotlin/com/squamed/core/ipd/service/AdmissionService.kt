@@ -127,6 +127,8 @@ class AdmissionService(
         Admission(
           hospitalId = hospitalId,
           patientId = patientId,
+          encounterId = dto.encounterId,
+          visitId = dto.visitId,
           admissionType = admissionType,
           status = "admitted",
           bedId = bed.id,
@@ -705,15 +707,16 @@ class AdmissionService(
       return true
     }
     if (requestedBedId != null) {
-      val bed = bedRepository.findById(requestedBedId).orElseThrow { IllegalArgumentException("ADMISSION_BED_NOT_FOUND") }
+      val bed = bedRepository.findByIdForUpdate(requestedBedId).orElseThrow { IllegalArgumentException("ADMISSION_BED_NOT_FOUND") }
+      if (bed.hospitalId != hospitalId) throw IllegalArgumentException("ADMISSION_BED_NOT_FOUND")
       if (bed.status != "available") throw IllegalArgumentException("ADMISSION_BED_NOT_AVAILABLE")
       if (!allowed(bed)) throw IllegalArgumentException("ADMISSION_BED_RULE_VIOLATION")
       return bed
     }
     val candidates =
       bedRepository
-        .findByStatus("available")
-        .filter { bed -> bed.hospitalId == hospitalId && allowed(bed) }
+        .findByHospitalIdAndStatusForUpdate(hospitalId, "available")
+        .filter { bed -> allowed(bed) }
     val bed = if (wardId != null) candidates.firstOrNull { it.wardId == wardId } else candidates.firstOrNull()
     return bed ?: throw IllegalArgumentException("ADMISSION_NO_BED_AVAILABLE")
   }
@@ -808,6 +811,7 @@ class AdmissionService(
         PostChargeDto(
           patientId = admission.patientId,
           hospitalId = admission.hospitalId,
+          admissionId = admissionId,
           chargeCode = roomCode,
           chargeName = "IPD room charge (${bed?.type ?: "standard"})",
           category = "room",
@@ -867,10 +871,24 @@ class AdmissionService(
         "state_scheme" -> "state_scheme"
         else -> "general"
       }
-    val issued = billingService.issueInvoice(admission.patientId, null, "IP", null, payerClass, null, principal, admission.hospitalId)
+    val links = admissionBillingLinkRepository.findByAdmissionIdOrderByCreatedAtDesc(admissionId)
+    val chargeIds = InterimBillScope.chargeIds(admissionId, links)
+    if (chargeIds.isEmpty()) throw IllegalArgumentException("NO_CHARGES_TO_INVOICE")
+    val issued =
+      billingService.issueInvoice(
+        patientId = admission.patientId,
+        visitId = null,
+        invoiceType = "IP",
+        discountInr = null,
+        payerClass = payerClass,
+        discountReason = null,
+        principal = principal,
+        hospitalId = admission.hospitalId,
+        chargeIds = chargeIds,
+      )
     val invoiceId = issued.invoice.id
     if (invoiceId != null) {
-      admissionBillingLinkRepository.findByAdmissionIdOrderByCreatedAtDesc(admissionId).filter { it.invoiceId == null }.forEach {
+      links.filter { it.invoiceId == null && it.chargeId in chargeIds }.forEach {
         it.invoiceId = invoiceId
         it.updatedBy = principal.userId
         admissionBillingLinkRepository.save(it)
@@ -931,6 +949,7 @@ class AdmissionService(
           PostChargeDto(
             patientId = admission.patientId,
             hospitalId = admission.hospitalId,
+            admissionId = admissionId,
             chargeCode = "ROOM-${room.code ?: room.id}",
             chargeName = "Room rent deviation (${room.type})",
             category = "room",
@@ -964,6 +983,8 @@ class AdmissionService(
       billingService.postCharge(
         PostChargeDto(
           patientId = admission.patientId,
+          hospitalId = admission.hospitalId,
+          admissionId = admissionId,
           chargeCode = "ROOM-${room.code ?: room.id}",
           chargeName = "Room rent (${room.type})",
           category = "room",

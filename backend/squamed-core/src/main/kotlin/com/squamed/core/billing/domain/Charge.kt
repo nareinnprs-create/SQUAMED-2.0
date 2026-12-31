@@ -17,6 +17,8 @@ class Charge(
   var visitId: UUID? = null,
   @Column(name = "encounter_id")
   var encounterId: UUID? = null,
+  @Column(name = "admission_id")
+  var admissionId: UUID? = null,
   @Column(name = "patient_id", nullable = false)
   var patientId: UUID,
   @Column(name = "charge_code", length = 50)

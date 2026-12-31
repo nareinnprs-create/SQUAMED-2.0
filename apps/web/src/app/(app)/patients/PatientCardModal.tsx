@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import { Button, Modal, StatusIndicator } from '@squamed/ui';
 import { formatIndianDate, formatIndianDateTime } from '@/lib/format-inr';
+import { formatCardIdentifier, formatGender } from './patient-display';
 
 type ApiFetch = <T>(path: string, options?: RequestInit) => Promise<T>;
 
@@ -20,7 +21,6 @@ interface PatientCardView {
   phone?: string | null;
   address?: string | null;
   city?: string | null;
-  qid?: string | null;
   fatherName?: string | null;
   spouseName?: string | null;
   identifiers?: string[];
@@ -191,12 +191,12 @@ export function PatientCardModal({
               <div style={{ fontSize: 11, textTransform: 'uppercase', color: '#444' }}>Patient card</div>
               <div style={{ fontSize: 18, fontWeight: 800, margin: '4px 0' }}>{card.name}</div>
               <div><strong>MRN:</strong> {card.mrn}</div>
-              <div><strong>Age / Sex:</strong> {[card.ageYears != null ? `${card.ageYears} yrs` : null, card.gender].filter(Boolean).join(' / ') || '-'}</div>
+              <div><strong>Age / Sex:</strong> {[card.ageYears != null ? `${card.ageYears} yrs` : null, formatGender(card.gender)].filter(Boolean).join(' / ') || '-'}</div>
               <div><strong>DOB:</strong> {card.dateOfBirth ? formatIndianDate(card.dateOfBirth) : '-'}</div>
               <div><strong>Blood group:</strong> {card.bloodGroup ?? '-'}</div>
               <div><strong>Phone:</strong> {card.phone ?? '-'}</div>
               <div><strong>Address:</strong> {card.address ?? '-'}</div>
-              <div><strong>ABHA / ID:</strong> {(card.identifiers ?? []).join(', ') || card.qid || '-'}</div>
+              <div><strong>ABHA / ID:</strong> {(card.identifiers ?? []).map(formatCardIdentifier).join(', ') || '-'}</div>
             </div>
             <div style={{ textAlign: 'center', flexShrink: 0 }}>
               {qrUrl ? (

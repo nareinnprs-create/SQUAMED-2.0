@@ -63,6 +63,8 @@ class ProviderOpsService(
   private val patientRecordRepository: PatientRecordRepository,
   private val domainEventPublisher: DomainEventPublisher,
   private val objectMapper: ObjectMapper,
+  private val configDocumentRepository: com.squamed.core.hospitalconfig.repository.ConfigDocumentRepository,
+  private val hospitalRepository: com.squamed.core.hospitalconfig.repository.HospitalRepository,
 ) {
   companion object {
     val PROVIDER_TYPES = setOf("WHATSAPP", "DLT", "UPI", "ABHA", "IVR", "SMS", "PAYMENT")
@@ -524,7 +526,42 @@ class ProviderOpsService(
         ?.trim()
         ?.take(120)
         ?.ifEmpty { null }
-    val upiUri = "upi://pay?pa=qa@upi&pn=Squamed&am=${amount.toPlainString()}&cu=INR&tn=${invoice.orEmpty()}"
+    val hospital = hospitalRepository.findById(hospitalId).orElse(null)
+    val paymentConfig =
+      listOf("upi", "payments")
+        .mapNotNull { type -> configDocumentRepository.findFirstByHospitalIdAndTypeOrderByDocumentVersionDesc(hospitalId, type)?.content }
+        .firstOrNull()
+    val configVpa =
+      listOf("upiId", "upiVpa", "vpa")
+        .firstNotNullOfOrNull { key ->
+          paymentConfig
+            ?.get(key)
+            ?.takeIf { !it.isNull }
+            ?.asText()
+            ?.trim()
+            ?.ifEmpty { null }
+        }
+    val vpa =
+      req.upiId
+        ?.trim()
+        ?.ifEmpty { null }
+        ?: configVpa
+        ?: System.getProperty("squamed.upi.id")?.trim()?.ifEmpty { null }
+        ?: System.getenv("SQUAMED_UPI_ID")?.trim()?.ifEmpty { null }
+        ?: UpiIntentBuilder.SANDBOX_VPA
+    val payeeName =
+      req.payeeName
+        ?.trim()
+        ?.ifEmpty { null }
+        ?: paymentConfig
+          ?.get("payeeName")
+          ?.takeIf { !it.isNull }
+          ?.asText()
+          ?.trim()
+          ?.ifEmpty { null }
+        ?: hospital?.name
+        ?: "Squamed Hospital"
+    val upiUri = UpiIntentBuilder.build(vpa = vpa, payeeName = payeeName, amountInr = amount, note = invoice, ref = invoice)
     val saved =
       upiQrRepository.save(
         UpiQr(

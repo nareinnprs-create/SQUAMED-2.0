@@ -22,6 +22,8 @@ import {
 import type { BadgeVariant } from '@squamed/ui';
 import { useOptionalAuth } from '@squamed/auth';
 import { Can } from '@/components/can';
+import { statusLabel } from '@/lib/labels';
+import { PageSkeleton } from '@/components/ux/page-skeleton';
 import { StaffPicker, type StaffOption } from '@/components/staff-picker';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 import { formatInr, formatIndianDateTime } from '@/lib/format-inr';
@@ -120,13 +122,15 @@ export function WardWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [rcmTarget, setRcmTarget] = useState<Admission | null>(null);
+  const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
+    setLoading(true);
     try {
       const [board, active, openRequests] = await Promise.all([
-        apiFetch<BedRow[]>('/beds/board').catch(() => [] as BedRow[]),
-        apiFetch<Admission[]>('/admissions?status=admitted').catch(() => [] as Admission[]),
-        apiFetch<AdmissionRequest[]>('/admissions/requests?status=requested').catch(() => [] as AdmissionRequest[]),
+        apiFetch<BedRow[]>('/beds/board'),
+        apiFetch<Admission[]>('/admissions?status=admitted'),
+        apiFetch<AdmissionRequest[]>('/admissions/requests?status=requested'),
       ]);
       setBeds(board ?? []);
       setAdmissions(active ?? []);
@@ -134,6 +138,8 @@ export function WardWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to load the ward');
+    } finally {
+      setLoading(false);
     }
   }, [apiFetch]);
 
@@ -404,10 +410,10 @@ export function WardWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
     const patientId = dischargeTarget.patientId;
     let cancelled = false;
     void Promise.all([
-      apiFetch<OptionRow>(`/admissions/${id}/claim-packet`).catch(() => null),
-      apiFetch<OptionRow>(`/admissions/${id}/final-bill/reconciliation`).catch(() => null),
-      apiFetch<OptionRow>(`/admissions/${id}/discharge-exception`).catch(() => null),
-      apiFetch<OptionRow[]>(`/billing/invoices?patientId=${encodeURIComponent(patientId)}`).catch(() => [] as OptionRow[]),
+      apiFetch<OptionRow>(`/admissions/${id}/claim-packet`),
+      apiFetch<OptionRow>(`/admissions/${id}/final-bill/reconciliation`),
+      apiFetch<OptionRow>(`/admissions/${id}/discharge-exception`),
+      apiFetch<OptionRow[]>(`/billing/invoices?patientId=${encodeURIComponent(patientId)}`),
     ]).then(([packetData, reconData, exceptionData, invoiceData]) => {
       if (cancelled) return;
       setClaimPacket(packetData ?? null);
@@ -439,6 +445,8 @@ export function WardWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
         handoverIdProof: String(exceptionRow.bodyHandoverIdProof || ''),
         handoverAt: exceptionRow.bodyHandoverAt ? String(exceptionRow.bodyHandoverAt).slice(0, 16) : '',
       });
+    }).catch((e: Error) => {
+      if (!cancelled) setError(e.message || 'Failed to load discharge details');
     });
     return () => {
       cancelled = true;
@@ -519,7 +527,7 @@ export function WardWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
       setNotice('Interim bill issued');
       const invoiceData = await apiFetch<OptionRow[]>(
         `/billing/invoices?patientId=${encodeURIComponent(dischargeTarget.patientId)}`,
-      ).catch(() => [] as OptionRow[]);
+      );
       setDischargeInvoices(Array.isArray(invoiceData) ? invoiceData : []);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to issue the interim bill');
@@ -736,6 +744,14 @@ export function WardWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
   const riskDischargeTypes = ['against_advice', 'dama', 'lama', 'absconded'];
   const deathDischargeTypes = ['deceased', 'death', 'brought_dead'];
 
+  if (loading && beds.length === 0 && admissions.length === 0 && requests.length === 0) {
+    return (
+      <div style={{ padding: 24 }}>
+        <PageSkeleton />
+      </div>
+    );
+  }
+
   return (
     <div style={{ padding: 24 }}>
       <PageHeader
@@ -753,14 +769,21 @@ export function WardWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
         }
       />
 
-      {error ? <StatusIndicator tone="critical" label={error} /> : null}
+      {error ? (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <StatusIndicator tone="critical" label={error} />
+          <Button size="sm" variant="outline" onClick={() => void load()}>
+            {t('Retry')}
+          </Button>
+        </div>
+      ) : null}
       {notice ? <StatusIndicator tone="success" label={notice} /> : null}
 
       <Stack gap={16}>
         <ContentPanel>
           <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>{t('Bed board')}</h2>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 10 }}>
-            {beds.length === 0 ? <span style={{ fontSize: 13, color: 'var(--sq-fg-muted)' }}>{t('No beds configured.')}</span> : null}
+            {beds.length === 0 ? <span style={{ fontSize: 13, color: 'var(--sq-fg-muted)' }}>{t('No beds configured yet.')}</span> : null}
             {beds.map((bed) => (
               <div
                 key={bed.bedId}
@@ -768,7 +791,7 @@ export function WardWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <strong>{bed.label}</strong>
-                  <Badge variant={bedTone(bed.status)}>{bed.status}</Badge>
+                  <Badge variant={bedTone(bed.status)}>{statusLabel(bed.status)}</Badge>
                 </div>
                 <div style={{ fontSize: 13, minHeight: 18 }}>{bed.patientId ? patientLabel(bed.patientId, bed.patientName) : '-'}</div>
                 <Can anyOf="ipd:write:admission">
@@ -804,7 +827,7 @@ export function WardWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
                   <TableRow key={request.id}>
                     <TableCell>{patientLabel(request.patientId, request.patientName)}</TableCell>
                     <TableCell>{request.reason ?? '—'}</TableCell>
-                    <TableCell>{request.priority}</TableCell>
+                    <TableCell>{statusLabel(request.priority)}</TableCell>
                     <TableCell>
                       <Select
                         label={t('Bed')}
@@ -857,16 +880,16 @@ export function WardWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
             <TableBody>
               {admissions.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={9}>{t('No patients admitted.')}</TableCell>
+                  <TableCell colSpan={9}>{t('No patients admitted yet.')}</TableCell>
                 </TableRow>
               ) : null}
               {admissions.map((admission) => (
                 <TableRow key={admission.id}>
                   <TableCell>{patientLabel(admission.patientId, admission.patientName)}</TableCell>
-                  <TableCell>{admission.admissionType}</TableCell>
+                  <TableCell>{statusLabel(admission.admissionType)}</TableCell>
                   <TableCell>{beds.find((b) => b.bedId === admission.bedId)?.label ?? '—'}</TableCell>
                   <TableCell>
-                    {admission.payerType ?? 'cash'}
+                    {statusLabel(admission.payerType ?? 'cash')}
                     {admission.payerName ? ` · ${admission.payerName}` : ''}
                   </TableCell>
                   <TableCell>{admission.packageCode ?? '—'}</TableCell>
@@ -1249,7 +1272,7 @@ export function WardWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
               </Can>
               {claimPacket ? (
                 <span style={{ fontSize: 12, color: 'var(--sq-fg-muted)' }}>
-                  {String(claimPacket.packetNumber)} · {String(claimPacket.status)}
+                  {String(claimPacket.packetNumber)} · {statusLabel(String(claimPacket.status))}
                   {claimPacket.submittedAt ? ` (submitted ${formatIndianDateTime(claimPacket.submittedAt)})` : ''} · gross{' '}
                   {formatInr(claimPacket.grossAmount)} · insurer {formatInr(claimPacket.insurerShare)} · patient{' '}
                   {formatInr(claimPacket.patientShare)}

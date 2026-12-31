@@ -24,6 +24,8 @@ import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 import { Can } from '@/components/can';
 import { PatientPicker, type PatientOption } from '@/components/patient-picker';
 import { StaffPicker, type StaffOption } from '@/components/staff-picker';
+import { statusLabel } from '@/lib/labels';
+import { PageSkeleton } from '@/components/ux/page-skeleton';
 
 interface MarRow {
   id: string;
@@ -192,19 +194,21 @@ export function NursingWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
   const [earlyWarnings, setEarlyWarnings] = useState<EarlyWarningRow[]>([]);
   const [bundles, setBundles] = useState<BundleRow[]>([]);
   const [workload, setWorkload] = useState<WorkloadRow[]>([]);
+  const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
+    setLoading(true);
     try {
       const [meds, obs, handoverList, assessmentList, planList, pumps, ews, bundleList, loadRows] = await Promise.all([
-        apiFetch<MarRow[]>('/nursing/mar').catch(() => [] as MarRow[]),
-        apiFetch<VitalsRow[]>('/nursing/vitals').catch(() => [] as VitalsRow[]),
-        apiFetch<HandoverRow[]>('/nursing/handovers').catch(() => [] as HandoverRow[]),
-        apiFetch<AssessmentRow[]>('/nursing/assessments').catch(() => [] as AssessmentRow[]),
-        apiFetch<CarePlanRow[]>('/nursing/careplans').catch(() => [] as CarePlanRow[]),
-        apiFetch<PumpRecord[]>('/nursing/infusions/pump').catch(() => [] as PumpRecord[]),
-        apiFetch<EarlyWarningRow[]>('/nursing/early-warning').catch(() => [] as EarlyWarningRow[]),
-        apiFetch<BundleRow[]>('/nursing/bundles').catch(() => [] as BundleRow[]),
-        apiFetch<WorkloadRow[]>('/nursing/workload').catch(() => [] as WorkloadRow[]),
+        apiFetch<MarRow[]>('/nursing/mar'),
+        apiFetch<VitalsRow[]>('/nursing/vitals'),
+        apiFetch<HandoverRow[]>('/nursing/handovers'),
+        apiFetch<AssessmentRow[]>('/nursing/assessments'),
+        apiFetch<CarePlanRow[]>('/nursing/careplans'),
+        apiFetch<PumpRecord[]>('/nursing/infusions/pump'),
+        apiFetch<EarlyWarningRow[]>('/nursing/early-warning'),
+        apiFetch<BundleRow[]>('/nursing/bundles'),
+        apiFetch<WorkloadRow[]>('/nursing/workload'),
       ]);
       setMar(Array.isArray(meds) ? meds : []);
       setVitals(Array.isArray(obs) ? obs : []);
@@ -218,6 +222,8 @@ export function NursingWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to load the nursing workspace');
+    } finally {
+      setLoading(false);
     }
   }, [apiFetch]);
 
@@ -279,13 +285,13 @@ export function NursingWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
     setLoadingScheduleRx(true);
     const patientId = encodeURIComponent(schedulePatient.id);
     void Promise.all([
-      apiFetch<SchedulablePrescription[]>(`/nursing/mar/schedulable?patientId=${patientId}`).catch(() => null),
+      apiFetch<SchedulablePrescription[]>(`/nursing/mar/schedulable?patientId=${patientId}`),
       apiFetch<{ encounters?: Array<{ prescriptions?: SchedulablePrescription[] }> }>(
         `/patient360/${patientId}`,
-      ).catch(() => null),
+      ),
       apiFetch<Array<{ id: string }>>(
         `/admissions?patientId=${patientId}&status=admitted`,
-      ).catch(() => [] as Array<{ id: string }>),
+      ),
     ])
       .then(([schedulable, view, activeAdmissions]) => {
         if (cancelled) return;
@@ -683,6 +689,14 @@ export function NursingWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
   const visibleMar = marPatient ? mar.filter((row) => row.patientId === marPatient.id) : mar;
   const patientLabel = (patientId: string) => names[patientId] ?? patientId.slice(0, 8);
 
+  if (loading && mar.length === 0 && vitals.length === 0 && handovers.length === 0) {
+    return (
+      <div style={{ padding: 24 }}>
+        <PageSkeleton />
+      </div>
+    );
+  }
+
   return (
     <div style={{ padding: 24 }}>
       <PageHeader
@@ -703,7 +717,14 @@ export function NursingWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
         }
       />
 
-      {error ? <StatusIndicator tone="critical" label={error} /> : null}
+      {error ? (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <StatusIndicator tone="critical" label={error} />
+          <Button size="sm" variant="outline" onClick={() => void load()}>
+            {t('Retry')}
+          </Button>
+        </div>
+      ) : null}
       {notice ? <StatusIndicator tone="success" label={notice} /> : null}
 
       <Stack gap={16}>
@@ -754,7 +775,7 @@ export function NursingWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
               {visibleMar.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={7}>
-                    {marPatient ? 'No medication scheduled for this patient.' : 'No medication scheduled.'}
+                    {marPatient ? 'No medication scheduled for this patient yet.' : 'No medication scheduled yet.'}
                   </TableCell>
                 </TableRow>
               ) : null}
@@ -768,7 +789,7 @@ export function NursingWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
                   <TableCell>{row.route ?? '—'}</TableCell>
                   <TableCell>{row.scheduledAt ? new Date(row.scheduledAt).toLocaleString() : '—'}</TableCell>
                   <TableCell>
-                    <Badge variant={marTone(row.status)}>{row.status}</Badge>
+                    <Badge variant={marTone(row.status)}>{statusLabel(row.status)}</Badge>
                   </TableCell>
                   <TableCell>
                     {row.status === 'scheduled' ? (
@@ -885,7 +906,7 @@ export function NursingWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
               {carePlans.slice(0, 5).map((c) => (
                 <div key={c.id} style={{ borderTop: '1px solid var(--sq-border)', paddingTop: 8 }}>
                   <div style={{ fontSize: 14 }}>
-                    {c.title} <span style={{ color: 'var(--sq-fg-muted)' }}>({c.status})</span>
+                    {c.title} <span style={{ color: 'var(--sq-fg-muted)' }}>({statusLabel(c.status)})</span>
                   </div>
                   <div style={{ fontSize: 13, color: 'var(--sq-fg-muted)' }}>{c.goal ?? c.problem ?? '—'}</div>
                 </div>
@@ -920,7 +941,7 @@ export function NursingWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
                   <TableCell>{row.drugName}</TableCell>
                   <TableCell>{row.rateMlPerHour ?? '-'}</TableCell>
                   <TableCell>
-                    <Badge variant={row.status === 'running' ? 'information' : 'neutral'}>{row.status}</Badge>
+                    <Badge variant={row.status === 'running' ? 'information' : 'neutral'}>{statusLabel(row.status)}</Badge>
                   </TableCell>
                   <TableCell>
                     {row.status === 'running' ? (
@@ -970,7 +991,7 @@ export function NursingWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
                 <div key={row.id} style={{ borderTop: '1px solid var(--sq-border)', paddingTop: 6, fontSize: 13 }}>
                   {patientLabel(row.patientId)} - {row.scoreType} {row.score}{' '}
                   <Badge variant={row.riskLevel === 'high' ? 'critical' : row.riskLevel === 'medium' ? 'warning' : 'success'} size="sm">
-                    {row.riskLevel}
+                    {statusLabel(row.riskLevel)}
                   </Badge>
                 </div>
               ))}
@@ -999,7 +1020,7 @@ export function NursingWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
                   <div style={{ fontSize: 13 }}>
                     {patientLabel(row.patientId)} - {row.triggerType}{' '}
                     <Badge variant={row.status === 'completed' ? 'success' : 'warning'} size="sm">
-                      {row.status}
+                      {statusLabel(row.status)}
                     </Badge>
                   </div>
                   <div style={{ fontSize: 12, color: 'var(--sq-fg-muted)' }}>{row.checklist.join(' | ')}</div>
@@ -1038,7 +1059,7 @@ export function NursingWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
                     <TableCell>{row.activeCarePlans}</TableCell>
                     <TableCell>{row.latestNewsScore ?? '-'}</TableCell>
                     <TableCell>
-                      <Badge variant={row.acuityLevel === 'high' ? 'critical' : row.acuityLevel === 'medium' ? 'warning' : 'success'}>{row.acuityLevel}</Badge>
+                      <Badge variant={row.acuityLevel === 'high' ? 'critical' : row.acuityLevel === 'medium' ? 'warning' : 'success'}>{statusLabel(row.acuityLevel)}</Badge>
                     </TableCell>
                   </TableRow>
                 ))}
@@ -1236,7 +1257,7 @@ export function NursingWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
               <option value="">Select prescription</option>
               {schedulePrescriptions.map((rx) => (
                 <option key={rx.id ?? rx.drugName} value={rx.id ?? ''}>
-                  {rx.drugName} {rx.dose ?? ''} {rx.frequencyCode ?? rx.frequency ?? ''} ({rx.status})
+                  {rx.drugName} {rx.dose ?? ''} {rx.frequencyCode ?? rx.frequency ?? ''} ({statusLabel(rx.status)})
                 </option>
               ))}
             </Select>

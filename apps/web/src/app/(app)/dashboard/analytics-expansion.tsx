@@ -20,6 +20,7 @@ export function AnalyticsExpansion({
   canReadTwin?: boolean;
 }) {
   const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [quality, setQuality] = useState<Row | null>(null);
@@ -29,12 +30,14 @@ export function AnalyticsExpansion({
   const [horizon, setHorizon] = useState('24');
 
   const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
     try {
       const [q, p, b, f] = await Promise.all([
-        apiFetch<Row>('/analytics/quality-dashboard').catch(() => null),
-        apiFetch<Row>('/analytics/population-health').catch(() => null),
-        apiFetch<Row>('/analytics/group-benchmarking').catch(() => null),
-        canReadTwin ? apiFetch<Row | null>('/twin/forecast/latest').catch(() => null) : Promise.resolve(null),
+        apiFetch<Row>('/analytics/quality-dashboard'),
+        apiFetch<Row>('/analytics/population-health'),
+        apiFetch<Row>('/analytics/group-benchmarking'),
+        canReadTwin ? apiFetch<Row | null>('/twin/forecast/latest') : Promise.resolve(null),
       ]);
       setQuality(q);
       setPopulation(p);
@@ -42,6 +45,8 @@ export function AnalyticsExpansion({
       setForecast(f);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to load expanded analytics');
+    } finally {
+      setLoading(false);
     }
   }, [apiFetch, canReadTwin]);
 
@@ -70,7 +75,17 @@ export function AnalyticsExpansion({
 
   return (
     <Stack gap={16}>
-      {error ? <StatusIndicator tone="critical" label={error} /> : null}
+      {loading && !quality && !population && !benchmark ? (
+        <StatusIndicator tone="information" label="Loading expanded analytics..." />
+      ) : null}
+      {error ? (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <StatusIndicator tone="critical" label={error} />
+          <Button size="sm" variant="outline" onClick={() => void load()}>
+            Retry
+          </Button>
+        </div>
+      ) : null}
       {notice ? <StatusIndicator tone="success" label={notice} /> : null}
 
       <ContentPanel>

@@ -46,7 +46,7 @@ describe('NursingWorkspace', () => {
     await flush();
 
     expect(textIncludes(mounted.container, 'Amoxicillin')).toBe(true);
-    expect(textIncludes(mounted.container, 'scheduled')).toBe(true);
+    expect(textIncludes(mounted.container, 'Scheduled')).toBe(true);
     mounted.unmount();
   });
 

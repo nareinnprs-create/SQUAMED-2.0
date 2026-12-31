@@ -12,6 +12,7 @@ import {
   useI18n,
 } from '@squamed/ui';
 import { useApi } from '@/lib/use-api';
+import { humanizeStatus } from '../portal-display';
 
 interface IntlCase {
   id: string;
@@ -60,13 +61,17 @@ export default function PortalInternational() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
     try {
+      setLoading(true);
       setRows((await apiFetch<IntlCase[]>('/portal/international-desk')) ?? []);
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : t('Could not load international desk cases'));
+    } finally {
+      setLoading(false);
     }
   }, [apiFetch, t]);
 
@@ -113,6 +118,7 @@ export default function PortalInternational() {
       />
       {error && <StatusIndicator tone="critical" label={error} />}
       {notice && <StatusIndicator tone="success" label={notice} />}
+      {loading && <StatusIndicator tone="information" label={t('Loading...')} />}
 
       <ContentPanel bordered>
         <h2 style={{ margin: '0 0 12px', fontSize: 17 }}>{t('Request coordinator support')}</h2>
@@ -202,7 +208,7 @@ export default function PortalInternational() {
 
       <ContentPanel bordered>
         <h2 style={{ margin: '0 0 12px', fontSize: 17 }}>{t('Your requests')}</h2>
-        {rows.length === 0 && <p style={{ margin: 0, color: 'var(--sq-fg-muted)' }}>{t('No requests yet.')}</p>}
+        {!loading && rows.length === 0 && <p style={{ margin: 0, color: 'var(--sq-fg-muted)' }}>{t('No requests yet.')}</p>}
         <div style={{ display: 'grid', gap: 12 }}>
           {rows.map((row) => (
             <div key={row.id} style={{ borderTop: '1px solid var(--sq-border)', paddingTop: 10 }}>
@@ -210,9 +216,11 @@ export default function PortalInternational() {
                 <strong>
                   {row.country} - {row.language}
                 </strong>
-                <Badge variant={row.status === 'CLOSED' ? 'neutral' : 'information'}>{row.status}</Badge>
+                <Badge variant={row.status === 'CLOSED' ? 'neutral' : 'information'}>{t(humanizeStatus(row.status))}</Badge>
                 {row.interpreterNeeded && <Badge variant="warning">{t('Interpreter')}</Badge>}
-                {row.visaSupportNeeded && <Badge variant="information">{t('Visa')}: {row.visaStatus ?? 'REQUESTED'}</Badge>}
+                {row.visaSupportNeeded && (
+                  <Badge variant="information">{t('Visa')}: {t(humanizeStatus(row.visaStatus ?? 'REQUESTED'))}</Badge>
+                )}
                 {row.airportPickupRequired && <Badge variant="neutral">{t('Airport pickup')}</Badge>}
                 {row.packageEstimateNeeded && (
                   <Badge variant={row.packageEstimateInr ? 'success' : 'warning'}>
@@ -220,7 +228,9 @@ export default function PortalInternational() {
                   </Badge>
                 )}
                 {row.recordsStatus && row.recordsStatus !== 'NOT_REQUESTED' && (
-                  <Badge variant={row.recordsStatus === 'SHARED' ? 'success' : 'warning'}>{t('Records')}: {row.recordsStatus}</Badge>
+                  <Badge variant={row.recordsStatus === 'SHARED' ? 'success' : 'warning'}>
+                    {t('Records')}: {t(humanizeStatus(row.recordsStatus))}
+                  </Badge>
                 )}
               </div>
               {row.translatorLanguage && (

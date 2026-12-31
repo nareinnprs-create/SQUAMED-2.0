@@ -9,12 +9,15 @@ import com.squamed.core.pharmacy.api.OpdSaleView
 import com.squamed.core.pharmacy.api.OpdShiftCloseDto
 import com.squamed.core.pharmacy.api.OpdShiftOpenDto
 import com.squamed.core.pharmacy.api.OpdShiftView
+import com.squamed.core.pharmacy.domain.ControlledRegisterEntry
 import com.squamed.core.pharmacy.domain.OpdCounterShift
 import com.squamed.core.pharmacy.domain.OpdSale
 import com.squamed.core.pharmacy.domain.OpdSaleLine
 import com.squamed.core.pharmacy.domain.OpdSaleReturn
 import com.squamed.core.pharmacy.domain.PharmacyStock
+import com.squamed.core.pharmacy.domain.ScheduleHRegisterEntry
 import com.squamed.core.pharmacy.domain.StockLedger
+import com.squamed.core.pharmacy.repository.ControlledRegisterRepository
 import com.squamed.core.pharmacy.repository.DispensationRepository
 import com.squamed.core.pharmacy.repository.DrugLicenceRepository
 import com.squamed.core.pharmacy.repository.OpdCounterShiftRepository
@@ -22,7 +25,10 @@ import com.squamed.core.pharmacy.repository.OpdSaleLineRepository
 import com.squamed.core.pharmacy.repository.OpdSaleRepository
 import com.squamed.core.pharmacy.repository.OpdSaleReturnRepository
 import com.squamed.core.pharmacy.repository.PharmacyStockRepository
+import com.squamed.core.pharmacy.repository.ScheduleHRegisterRepository
 import com.squamed.core.pharmacy.repository.StockLedgerRepository
+import com.squamed.core.statutory.domain.NdpsRegister
+import com.squamed.core.statutory.repository.StatutoryNdpsRegisterRepository
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.math.BigDecimal
@@ -43,6 +49,9 @@ class OpdSaleService(
   private val billingLinkService: BillingLinkService,
   private val shiftCashupRepository: ShiftCashupRepository,
   private val dispensationRepository: DispensationRepository,
+  private val controlledRegisterRepository: ControlledRegisterRepository,
+  private val scheduleHRegisterRepository: ScheduleHRegisterRepository,
+  private val ndpsRegisterRepository: StatutoryNdpsRegisterRepository,
 ) {
   private val paymentMethods = setOf("CASH", "CARD", "UPI", "CHEQUE", "DD", "CREDIT", "WALLET", "OTHER")
 
@@ -239,10 +248,26 @@ class OpdSaleService(
     if (method !in paymentMethods) throw IllegalArgumentException("PAYMENT_METHOD_INVALID")
     val counter = dto.counterName?.trim()?.ifEmpty { null } ?: "MAIN"
     val rxNumber = dto.prescriptionNumber?.trim()?.ifEmpty { null }
+    val prescriptionId = dto.prescriptionId
     if (rxNumber != null &&
-      dispensationRepository
-        .findByHospitalIdAndPrescriptionNumberIgnoreCase(hospitalId, rxNumber)
-        .any { it.status != "returned" && it.status != "cancelled" }
+      (
+        dispensationRepository
+          .findByHospitalIdAndPrescriptionNumberIgnoreCase(hospitalId, rxNumber)
+          .any { it.status != "returned" && it.status != "cancelled" } ||
+          saleRepository
+            .findByHospitalIdAndPrescriptionNumberIgnoreCase(hospitalId, rxNumber)
+            .any { it.status != "RETURNED" }
+      )
+    ) {
+      throw IllegalArgumentException("PRESCRIPTION_ALREADY_DISPENSED")
+    }
+    if (prescriptionId != null &&
+      (
+        dispensationRepository
+          .findByPrescriptionId(prescriptionId)
+          .any { it.status != "returned" && it.status != "cancelled" } ||
+          saleRepository.findByHospitalIdAndPrescriptionId(hospitalId, prescriptionId).any { it.status != "RETURNED" }
+      )
     ) {
       throw IllegalArgumentException("PRESCRIPTION_ALREADY_DISPENSED")
     }
@@ -275,7 +300,7 @@ class OpdSaleService(
         if (stock.quantityOnHand < line.quantity) throw IllegalArgumentException("INSUFFICIENT_STOCK")
         if (stock.expiryDate != null && !stock.expiryDate!!.isAfter(LocalDate.now())) throw IllegalArgumentException("NEAR_EXPIRY_BLOCK")
         val schedule = stock.schedule.uppercase()
-        if (schedule in setOf("H", "H1", "X")) {
+        if (OpdSaleComplianceRules.requiresPrescription(schedule)) {
           val hasDetails =
             !dto.prescriptionNumber.isNullOrBlank() && !dto.prescriberName.isNullOrBlank() && !dto.prescriberRegNo.isNullOrBlank()
           if (!hasDetails) throw IllegalArgumentException("PRESCRIPTION_REQUIRED_FOR_SCHEDULE")
@@ -288,8 +313,13 @@ class OpdSaleService(
       val demand = rows.sumOf { it.second.quantity }
       if (stock.quantityOnHand < demand) throw IllegalArgumentException("INSUFFICIENT_STOCK")
     }
-    if (resolved.any { (stock, _) -> stock.schedule.uppercase() in setOf("H", "H1", "X") }) {
+    if (resolved.any { (stock, _) -> OpdSaleComplianceRules.requiresPrescription(stock.schedule.uppercase()) }) {
       requireValidLicence(hospitalId)
+    }
+    val saleSchedules = resolved.map { (stock, _) -> stock.schedule.uppercase() }
+    val requiresSecondAuthorizer = OpdSaleComplianceRules.requiresSecondAuthorizer(saleSchedules)
+    if (requiresSecondAuthorizer && dto.secondAuthorizerId == null) {
+      throw IllegalArgumentException("SECOND_AUTHORIZER_REQUIRED")
     }
     val shift = openOrGetShift(hospitalId, counter, dto.shiftId, actorId)
     val count = saleRepository.findByHospitalIdOrderByCreatedAtDesc(hospitalId).size
@@ -304,6 +334,7 @@ class OpdSaleService(
         patientName = dto.patientName?.trim()?.ifEmpty { null },
         phone = dto.phone?.trim()?.ifEmpty { null },
         prescriptionNumber = dto.prescriptionNumber?.trim()?.ifEmpty { null },
+        prescriptionId = prescriptionId,
         prescriberName = dto.prescriberName?.trim()?.ifEmpty { null },
         prescriberRegNo = dto.prescriberRegNo?.trim()?.ifEmpty { null },
         saleType = saleType,
@@ -350,6 +381,67 @@ class OpdSaleService(
       stock.updatedBy = actorId
       val savedStock = stockRepository.saveAndFlush(stock)
       recordLedger(savedStock, "DISPENSE", -qty, "opd_sale", saleId, "OPD sale $receiptNumber", actorId)
+      val lineSchedule = savedLine.schedule.uppercase()
+      if (OpdSaleComplianceRules.requiresRegister(lineSchedule)) {
+        val now = Instant.now()
+        scheduleHRegisterRepository.save(
+          ScheduleHRegisterEntry(
+            hospitalId = hospitalId,
+            saleId = saleId,
+            saleLineId = savedLine.id,
+            drugId = savedLine.drugId,
+            drugName = savedLine.drugName,
+            batchNumber = savedLine.batchNumber,
+            schedule = lineSchedule,
+            quantity = qty,
+            patientId = dto.patientId,
+            patientName = dto.patientName?.trim()?.ifEmpty { null },
+            prescriptionNumber = rxNumber,
+            prescriberName = dto.prescriberName?.trim()?.ifEmpty { null },
+            prescriberRegNo = dto.prescriberRegNo?.trim()?.ifEmpty { null },
+            dispensedBy = actorId,
+            secondAuthorizerId = dto.secondAuthorizerId,
+            dispensedAt = now,
+          ).also { it.createdBy = actorId },
+        )
+        if (lineSchedule in OpdSaleComplianceRules.CONTROLLED_SCHEDULES) {
+          controlledRegisterRepository.save(
+            ControlledRegisterEntry(
+              hospitalId = hospitalId,
+              dispensationId = null,
+              drugId = savedLine.drugId,
+              drugName = savedLine.drugName,
+              batchNumber = savedLine.batchNumber,
+              quantity = qty,
+              dispensedBy = actorId,
+              secondAuthorizerId = dto.secondAuthorizerId ?: throw IllegalArgumentException("SECOND_AUTHORIZER_REQUIRED"),
+              occurredAt = now,
+              schedule = lineSchedule,
+              patientId = dto.patientId,
+            ),
+          )
+        }
+        if (lineSchedule == "NDPS") {
+          ndpsRegisterRepository.save(
+            NdpsRegister(
+              hospitalId = hospitalId,
+              drugName = savedLine.drugName,
+              batchNumber = savedLine.batchNumber,
+              transactionType = "DISPENSING",
+              quantityIn = BigDecimal.ZERO,
+              quantityOut = BigDecimal.valueOf(qty.toLong()),
+              balance = BigDecimal.ZERO,
+              patientId = dto.patientId,
+              prescriber = dto.prescriberName?.trim()?.ifEmpty { null },
+              witnessName = dto.secondAuthorizerId?.toString(),
+              recordedAt = now,
+              notes = "OPD sale $receiptNumber",
+              prescriptionNo = rxNumber,
+              patientName = dto.patientName?.trim()?.ifEmpty { null },
+            ).also { it.createdBy = actorId },
+          )
+        }
+      }
     }
     val discount = dto.discount ?: BigDecimal.ZERO
     if (discount.signum() < 0) throw IllegalArgumentException("DISCOUNT_INVALID")
@@ -466,6 +558,15 @@ class OpdSaleService(
     }
     returnRow.refundAmount = refund
     val saved = returnRepository.save(returnRow)
+    if (sale.chargeId != null && refund.signum() > 0) {
+      billingLinkService.reverseCharge(
+        chargeId = sale.chargeId,
+        amountInr = refund,
+        reason = dto.reason.trim(),
+        actorId = actorId,
+        hospitalId = hospitalId,
+      )
+    }
     val allReturned = lines.all { it.returnedQuantity >= it.quantity }
     sale.status = if (allReturned) "RETURNED" else "PARTIAL_RETURN"
     sale.updatedBy = actorId

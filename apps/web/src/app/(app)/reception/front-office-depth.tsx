@@ -1,5 +1,7 @@
 'use client';
 
+import { statusLabel } from '@/lib/labels';
+
 import { useCallback, useEffect, useState } from 'react';
 import {
   Badge,
@@ -328,7 +330,7 @@ function VisitorPassesPanel({ apiFetch }: { apiFetch: ApiFetch }) {
                 </TableCell>
                 <TableCell>
                   <Badge variant={pass.status === 'active' ? 'success' : pass.status === 'revoked' ? 'critical' : 'neutral'}>
-                    {pass.status}
+                    {statusLabel(pass.status)}
                   </Badge>
                 </TableCell>
                 <TableCell>{pass.validUntil ? formatIndianDateTime(pass.validUntil) : '-'}</TableCell>
@@ -898,7 +900,7 @@ function AbhaPanel({ apiFetch }: { apiFetch: ApiFetch }) {
                 <TableCell>{link.abhaNumber ?? '-'}</TableCell>
                 <TableCell>{link.abhaAddress ?? '-'}</TableCell>
                 <TableCell>
-                  <Badge variant={link.status === 'LINKED' ? 'success' : 'neutral'}>{link.status}</Badge>
+                  <Badge variant={link.status === 'LINKED' ? 'success' : 'neutral'}>{statusLabel(link.status)}</Badge>
                 </TableCell>
                 <TableCell>{link.mode}</TableCell>
                 <TableCell>{link.verifiedAt ? formatIndianDateTime(link.verifiedAt) : '-'}</TableCell>
@@ -962,8 +964,8 @@ function StatutoryPanel({ apiFetch }: { apiFetch: ApiFetch }) {
     setError(null);
     try {
       const [b, d] = await Promise.all([
-        apiFetch<BirthRow[]>('/statutory/births').catch(() => []),
-        apiFetch<DeathRow[]>('/statutory/deaths').catch(() => []),
+        apiFetch<BirthRow[]>('/statutory/births'),
+        apiFetch<DeathRow[]>('/statutory/deaths'),
       ]);
       setBirths(b ?? []);
       setDeaths(d ?? []);

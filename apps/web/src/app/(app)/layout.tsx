@@ -1,8 +1,9 @@
 'use client';
 
 import { useRouter, usePathname } from 'next/navigation';
-import { useEffect, useState } from 'react';
-import { AppShell, useI18n } from '@squamed/ui';
+import { Suspense, useEffect, useState } from 'react';
+import { AppShell, ToastProvider, useI18n } from '@squamed/ui';
+import { PageSkeleton } from '@/components/ux/page-skeleton';
 import { useAuth } from '@squamed/auth';
 import { HospitalSelector } from '@/components/shell/hospital-selector';
 import { UniversalSearch } from '@/components/shell/universal-search';
@@ -92,8 +93,21 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     onClick: () => router.push(item.href ?? `/${item.id}`),
   }));
 
+  // Kiosk / waiting-room display / wallboard are full-screen surfaces: same auth guard and
+  // providers, no staff chrome.
+  const isStandalone = ['/kiosk', '/display', '/wallboard'].some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+  );
+  if (isStandalone) {
+    return (
+      <ToastProvider>
+        <div className="sq-standalone-surface">{children}</div>
+      </ToastProvider>
+    );
+  }
+
   return (
-    <>
+    <ToastProvider>
       <SkipLink />
       <AppShell
         navItems={navWithSpaNav}
@@ -115,10 +129,12 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <AlertToaster />
         <PatientContextBar />
         <GroupedNavPanel items={navWithSpaNav} activeHref={pathname} />
-        <RequireModule>{children}</RequireModule>
+        <Suspense fallback={<PageSkeleton />}>
+          <RequireModule>{children}</RequireModule>
+        </Suspense>
         <CommandBar />
         <ShellHotkeys />
       </AppShell>
-    </>
+    </ToastProvider>
   );
 }

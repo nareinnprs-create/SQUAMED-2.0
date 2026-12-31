@@ -25,6 +25,7 @@ import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 import { useApi } from '@/lib/use-api';
 import { useShellStore } from '@/lib/shell-store';
 import { Can } from '@/components/can';
+import { statusLabel } from '@/lib/labels';
 import { formatInr, formatIndianDateTime } from '@/lib/format-inr';
 import { FrontOfficeDepth } from './front-office-depth';
 import { CasePaperModal, FeeRulesPanel, OpdCounterWorkspace } from './opd-counter-workspace';
@@ -280,7 +281,7 @@ export default function ReceptionPage() {
   const setVisitContext = useShellStore((state) => state.setVisit);
   const [visits, setVisits] = useState<Visit[]>([]);
   const [statusFilter, setStatusFilter] = useState('all');
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const [modalOpen, setModalOpen] = useState(false);
@@ -399,7 +400,10 @@ export default function ReceptionPage() {
     if (!isReady) return;
     void apiFetch<Array<{ id: string; name: string }>>('/queue/doctors')
       .then((list) => setDoctors(Array.isArray(list) ? list : []))
-      .catch(() => setDoctors([]));
+      .catch((e: Error) => {
+        setDoctors([]);
+        setError(e.message || 'Failed to load doctors');
+      });
   }, [apiFetch, isReady]);
 
   useEffect(() => {
@@ -631,7 +635,14 @@ export default function ReceptionPage() {
         }
       />
 
-      {error ? <StatusIndicator tone="critical" label={error} /> : null}
+      {error ? (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <StatusIndicator tone="critical" label={error} />
+          <Button size="sm" variant="outline" onClick={() => void loadVisits()}>
+            {t('Retry')}
+          </Button>
+        </div>
+      ) : null}
 
       <Stack gap={16}>
         <Can anyOf="reception:read:visit">
@@ -668,7 +679,7 @@ export default function ReceptionPage() {
                   <TableRow key={row.id}>
                     <TableCell>{row.patientId.slice(0, 8)}</TableCell>
                     <TableCell>{row.reason ?? '—'}</TableCell>
-                    <TableCell>{row.priority}</TableCell>
+                    <TableCell>{statusLabel(row.priority)}</TableCell>
                     <TableCell>{row.createdAt ? formatIndianDateTime(row.createdAt) : '—'}</TableCell>
                     <TableCell>
                       <Can anyOf="ipd:write:admission">
@@ -731,9 +742,11 @@ export default function ReceptionPage() {
               <option value="completed">{t('Completed')}</option>
               <option value="cancelled">{t('Cancelled')}</option>
             </Select>
-            {loading ? <StatusIndicator tone="neutral" label="Loading&hellip;" /> : null}
           </div>
 
+          {loading && visits.length === 0 ? (
+            <StatusIndicator tone="information" label="Loading visits..." />
+          ) : (
           <Table>
             <TableHeader>
               <TableRow>
@@ -749,7 +762,7 @@ export default function ReceptionPage() {
             <TableBody>
               {visits.length === 0 ? (
                 <TableRow>
-                  <TableCell>No visits registered today.</TableCell>
+                  <TableCell>{statusFilter === 'all' ? 'No visits registered yet.' : 'No visits match this filter.'}</TableCell>
                 </TableRow>
               ) : (
                 visits.map((visit) => (
@@ -757,9 +770,9 @@ export default function ReceptionPage() {
                     <TableCell>{visit.visitNumber}</TableCell>
                     <TableCell>{visit.patientName ?? shortId(visit.patientId)}</TableCell>
                     <TableCell>
-                      <Badge variant={statusVariant(visit.status)}>{visit.status}</Badge>
+                      <Badge variant={statusVariant(visit.status)}>{statusLabel(visit.status)}</Badge>
                     </TableCell>
-                    <TableCell>{visit.priority}</TableCell>
+                    <TableCell>{statusLabel(visit.priority)}</TableCell>
                     <TableCell>{visit.reason || '-'}</TableCell>
                     <TableCell>{formatDateTime(visit.registeredAt ?? visit.createdAt)}</TableCell>
                     <TableCell>
@@ -827,6 +840,7 @@ export default function ReceptionPage() {
               )}
             </TableBody>
           </Table>
+          )}
         </ContentPanel>
       </Stack>
 
@@ -843,7 +857,7 @@ export default function ReceptionPage() {
               <Button variant="outline" onClick={closeModal}>
                 {t('Cancel')}
               </Button>
-              <Button loading={submitting} onClick={() => void registerVisit()}>
+              <Button loading={submitting} disabled={!selectedPatient} onClick={() => void registerVisit()}>
                 {t('Register walk-in')}
               </Button>
             </>
@@ -1016,7 +1030,7 @@ export default function ReceptionPage() {
                       {pass.visitorName} ({pass.relation})
                     </TableCell>
                     <TableCell>
-                      <Badge variant={pass.status === 'active' ? 'success' : 'neutral'}>{pass.status}</Badge>
+                      <Badge variant={pass.status === 'active' ? 'success' : 'neutral'}>{statusLabel(pass.status)}</Badge>
                     </TableCell>
                     <TableCell>
                       {pass.status === 'active' ? (
@@ -1095,7 +1109,7 @@ export default function ReceptionPage() {
                       {formatInr(receipt.amountInr)} ({receipt.mode})
                     </TableCell>
                     <TableCell>
-                      <Badge variant={receipt.status === 'issued' ? 'success' : 'critical'}>{receipt.status}</Badge>
+                      <Badge variant={receipt.status === 'issued' ? 'success' : 'critical'}>{statusLabel(receipt.status)}</Badge>
                     </TableCell>
                     <TableCell>
                       {receipt.status === 'issued' ? (

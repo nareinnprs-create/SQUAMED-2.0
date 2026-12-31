@@ -1,5 +1,7 @@
 'use client';
 
+import { statusLabel } from '@/lib/labels';
+
 import { useCallback, useEffect, useState } from 'react';
 import { Badge, Button, ContentPanel, Input, Select, Stack, StatusIndicator, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@squamed/ui';
 import { Can } from '@/components/can';
@@ -43,8 +45,8 @@ export function OtEquipmentPanel({ apiFetch }: { apiFetch: ApiFetch }) {
   const load = useCallback(async () => {
     try {
       const [ot, eq] = await Promise.all([
-        apiFetch<Row[]>('/schedules/ot').catch(() => []),
-        apiFetch<Row[]>('/schedules/equipment').catch(() => []),
+        apiFetch<Row[]>('/schedules/ot'),
+        apiFetch<Row[]>('/schedules/equipment'),
       ]);
       setSchedules(asArray(ot));
       setBookings(asArray(eq));
@@ -190,7 +192,7 @@ export function OtEquipmentPanel({ apiFetch }: { apiFetch: ApiFetch }) {
                   <TableCell>{String(row.patientId).slice(0, 8)}</TableCell>
                   <TableCell>{row.scheduledStartAt ? new Date(row.scheduledStartAt).toLocaleString() : '-'}</TableCell>
                   <TableCell>
-                    <Badge variant={row.status === 'COMPLETED' ? 'success' : row.status === 'IN_PROGRESS' ? 'warning' : row.status === 'CANCELLED' ? 'critical' : 'information'}>{row.status}</Badge>
+                    <Badge variant={row.status === 'COMPLETED' ? 'success' : row.status === 'IN_PROGRESS' ? 'warning' : row.status === 'CANCELLED' ? 'critical' : 'information'}>{statusLabel(row.status)}</Badge>
                   </TableCell>
                   <TableCell>
                     <Can anyOf="scheduling:write:schedule">
@@ -296,7 +298,7 @@ export function OtEquipmentPanel({ apiFetch }: { apiFetch: ApiFetch }) {
                   <TableCell>{row.bookedFrom ? new Date(row.bookedFrom).toLocaleString() : '-'}</TableCell>
                   <TableCell>{row.bookedUntil ? new Date(row.bookedUntil).toLocaleString() : '-'}</TableCell>
                   <TableCell>
-                    <Badge variant={row.status === 'RETURNED' ? 'success' : row.status === 'IN_USE' ? 'warning' : row.status === 'CANCELLED' ? 'critical' : 'information'}>{row.status}</Badge>
+                    <Badge variant={row.status === 'RETURNED' ? 'success' : row.status === 'IN_USE' ? 'warning' : row.status === 'CANCELLED' ? 'critical' : 'information'}>{statusLabel(row.status)}</Badge>
                   </TableCell>
                   <TableCell>
                     <Can anyOf="scheduling:write:schedule">

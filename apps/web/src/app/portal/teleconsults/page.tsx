@@ -19,6 +19,7 @@ import {
   useI18n,
 } from '@squamed/ui';
 import { useApi } from '@/lib/use-api';
+import { humanizeStatus } from '../portal-display';
 
 interface Consult {
   id: string;
@@ -46,15 +47,19 @@ export default function PortalTeleconsults() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
     try {
+      setLoading(true);
       const data = await apiFetch<{ consults: Consult[]; requests: RequestRow[] }>('/portal/teleconsults');
       setConsults(data?.consults ?? []);
       setRequests(data?.requests ?? []);
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : t('Could not load teleconsults'));
+    } finally {
+      setLoading(false);
     }
   }, [apiFetch, t]);
 
@@ -90,6 +95,7 @@ export default function PortalTeleconsults() {
       <PageHeader title={t('Teleconsult')} description={t('Video, audio or chat consultations from home.')} />
       {error && <StatusIndicator tone="critical" label={error} />}
       {notice && <StatusIndicator tone="success" label={notice} />}
+      {loading && <StatusIndicator tone="information" label={t('Loading...')} />}
 
       <ContentPanel bordered>
         <h2 style={{ margin: '0 0 12px', fontSize: 17 }}>{t('Your consultations')}</h2>
@@ -104,7 +110,7 @@ export default function PortalTeleconsults() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {consults.length === 0 && (
+            {!loading && consults.length === 0 && (
               <TableRow>
                 <TableCell colSpan={5}>{t('No teleconsults scheduled yet.')}</TableCell>
               </TableRow>
@@ -112,11 +118,11 @@ export default function PortalTeleconsults() {
             {consults.map((row) => (
               <TableRow key={row.id}>
                 <TableCell>{new Date(row.scheduledAt).toLocaleString()}</TableCell>
-                <TableCell>{row.consultType}</TableCell>
-                <TableCell>{row.mode}</TableCell>
+                <TableCell>{t(humanizeStatus(row.consultType))}</TableCell>
+                <TableCell>{t(humanizeStatus(row.mode))}</TableCell>
                 <TableCell>
                   <Badge variant={row.status === 'COMPLETED' ? 'success' : row.status === 'CANCELLED' ? 'critical' : 'information'}>
-                    {row.status}
+                    {t(humanizeStatus(row.status))}
                   </Badge>
                 </TableCell>
                 <TableCell>{row.meetingRef || '-'}</TableCell>
@@ -167,13 +173,13 @@ export default function PortalTeleconsults() {
 
       <ContentPanel bordered>
         <h2 style={{ margin: '0 0 12px', fontSize: 17 }}>{t('Your requests')}</h2>
-        {requests.length === 0 && <p style={{ margin: 0, color: 'var(--sq-fg-muted)' }}>{t('No requests yet.')}</p>}
+        {!loading && requests.length === 0 && <p style={{ margin: 0, color: 'var(--sq-fg-muted)' }}>{t('No requests yet.')}</p>}
         <div style={{ display: 'grid', gap: 10 }}>
           {requests.map((row) => (
             <div key={row.id} style={{ borderTop: '1px solid var(--sq-border)', paddingTop: 10 }}>
               <div style={{ fontWeight: 600 }}>{row.reason}</div>
               <div style={{ fontSize: 12, color: 'var(--sq-fg-muted)', marginTop: 4 }}>
-                {row.mode} · {row.status}
+                {t(humanizeStatus(row.mode))} · {t(humanizeStatus(row.status))}
                 {row.preferredAt ? ` · ${new Date(row.preferredAt).toLocaleString()}` : ''}
               </div>
             </div>

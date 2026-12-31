@@ -306,7 +306,7 @@ export function LaboratoryWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
   const [status, setStatus] = useState('all');
   const [resultStatus, setResultStatus] = useState('all');
   const [orders, setOrders] = useState<LabOrderView[]>([]);
-  const [loadingOrders, setLoadingOrders] = useState(false);
+  const [loadingOrders, setLoadingOrders] = useState(true);
   const [catalog, setCatalog] = useState<TestCatalogItem[]>([]);
   const [ranges, setRanges] = useState<ReferenceRange[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -500,13 +500,22 @@ export function LaboratoryWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
   useEffect(() => {
     void apiFetch<TestCatalogItem[]>('/master-data/lab-tests?size=200&active=true')
       .then((rows) => setCatalog(rows ?? []))
-      .catch(() => setCatalog([]));
+      .catch((e: Error) => {
+        setCatalog([]);
+        setError(e.message || 'Failed to load lab test catalog');
+      });
     void apiFetch<{ enabled: boolean; supportedMessages: string[] }>('/lab/analyzer/config')
       .then((cfg) => setHl7Config(cfg))
-      .catch(() => setHl7Config(null));
+      .catch((e: Error) => {
+        setHl7Config(null);
+        setError(e.message || 'Failed to load analyzer configuration');
+      });
     void apiFetch<CollectionCenterOption[]>('/lab/collection-centers')
       .then((rows) => setCollectionCenters(Array.isArray(rows) ? rows : []))
-      .catch(() => setCollectionCenters([]));
+      .catch((e: Error) => {
+        setCollectionCenters([]);
+        setError(e.message || 'Failed to load collection centers');
+      });
   }, [apiFetch]);
 
   useEffect(() => {
@@ -1184,7 +1193,14 @@ export function LaboratoryWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
       />
 
       {notice ? <StatusIndicator tone={notice.tone} label={notice.label} /> : null}
-      {error ? <StatusIndicator tone="critical" label={error} /> : null}
+      {error ? (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <StatusIndicator tone="critical" label={error} />
+          <Button size="sm" variant="outline" onClick={() => void loadOrders()}>
+            {t('Retry')}
+          </Button>
+        </div>
+      ) : null}
 
       <div style={{ height: 16 }} />
 
@@ -1238,9 +1254,12 @@ export function LaboratoryWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
               {t('Refresh')}
             </Button>
           </Stack>
-          {loadingOrders ? <StatusIndicator tone="information" label="Loading lab orders..." /> : null}
+          {loadingOrders && orders.length > 0 ? <StatusIndicator tone="information" label="Loading lab orders..." /> : null}
 
           <ContentPanel>
+            {loadingOrders && orders.length === 0 ? (
+              <StatusIndicator tone="information" label="Loading lab orders..." />
+            ) : (
             <Table>
               <TableHeader>
                 <TableRow>
@@ -1255,7 +1274,9 @@ export function LaboratoryWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
               <TableBody>
                 {orders.length === 0 ? (
                   <TableRow>
-                    <TableCell>No lab orders match these filters.</TableCell>
+                    <TableCell>
+                      {status === 'all' && resultStatus === 'all' ? 'No lab orders yet.' : 'No lab orders match these filters.'}
+                    </TableCell>
                   </TableRow>
                 ) : (
                   orders.map((o) => (
@@ -1295,6 +1316,7 @@ export function LaboratoryWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
                 )}
               </TableBody>
             </Table>
+            )}
           </ContentPanel>
         </Stack>
       ) : null}

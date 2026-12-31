@@ -1,5 +1,6 @@
 package com.squamed.core.workspace.service
 
+import com.squamed.core.identity.service.DepartmentScopeService
 import com.squamed.core.identity.service.UserAccessService
 import com.squamed.core.workspace.api.CockpitActionView
 import com.squamed.core.workspace.api.CockpitModuleView
@@ -61,7 +62,7 @@ class WorkspaceCockpitService(
         }
 
     val department = departmentFor(roleCodes)
-    val locations = locationsFor(roleCodes)
+    val locations = locationsFor(roleCodes, access.locations)
     return CockpitView(
       roleCodes = roleCodes,
       hospitalId = hospitalId,
@@ -85,7 +86,9 @@ class WorkspaceCockpitService(
     if (roles.isEmpty()) return emptySet()
     // An unknown role falls back to permission filtering only.
     if (roles.any { it !in ROLE_MODULES }) return ALL_MODULE_IDS
-    return roles.flatMap { ROLE_MODULES[it].orEmpty() }.toSet()
+    val allowed = roles.flatMap { ROLE_MODULES[it].orEmpty() }.toMutableSet()
+    if (roles.none { it == "PATIENT" || it == "KIOSK" }) allowed.add("home")
+    return allowed
   }
 
   private fun departmentFor(roles: List<String>): String {
@@ -93,57 +96,13 @@ class WorkspaceCockpitService(
     return DEPARTMENT_BY_ROLE[first] ?: first.replace('_', ' ').lowercase().replaceFirstChar { it.uppercase() }
   }
 
-  private fun locationsFor(roles: List<String>): List<String> {
+  private fun locationsFor(
+    roles: List<String>,
+    accessLocations: Set<String>,
+  ): List<String> {
     val locations = linkedSetOf<String>()
-    roles.forEach { role ->
-      when {
-        role in PHARMACY_ROLES -> {
-          locations.addAll(
-            listOf(
-              "MAIN",
-              "EMERGENCY",
-              "OT",
-              "ICU",
-              "DIALYSIS",
-              "ONCOLOGY_DAYCARE",
-              "CATH_LAB",
-              "LABOUR_ROOM",
-              "NICU",
-              "WARD",
-              "CSSD",
-            ),
-          )
-        }
-
-        role == "ANAESTHESIOLOGIST" -> {
-          locations.addAll(listOf("OT", "ICU"))
-        }
-
-        role in setOf("SURGEON", "OT_TECHNICIAN", "CSSD_TECHNICIAN") -> {
-          locations.add("OT")
-        }
-
-        role in setOf("ICU_NURSE", "INTENSIVIST") || role.contains("ICU") -> {
-          locations.add("ICU")
-        }
-
-        role in setOf("RMO", "RESIDENT_DOCTOR", "EMERGENCY_PHYSICIAN", "AMBULANCE_EMT") || role.contains("EMERGENCY") -> {
-          locations.add("EMERGENCY")
-        }
-
-        role == "SECURITY_OFFICER" -> {
-          locations.addAll(listOf("MAIN", "EMERGENCY"))
-        }
-
-        role.contains("OT_") -> {
-          locations.add("OT")
-        }
-
-        else -> {
-          Unit
-        }
-      }
-    }
+    locations.addAll(DepartmentScopeService.locationsForRoles(roles))
+    locations.addAll(accessLocations)
     if (locations.isEmpty()) locations.add("MAIN")
     return locations.toList()
   }
@@ -171,6 +130,7 @@ class WorkspaceCockpitService(
   companion object {
     private val MODULES =
       listOf(
+        ModuleDef("home", "Home", "/home"),
         ModuleDef("dashboard", "Dashboard", "/dashboard", listOf("report:read:report")),
         ModuleDef("worklists", "Worklists", "/worklists", listOf("worklist:read:worklist")),
         ModuleDef("handoffs", "Handoffs", "/handoffs", listOf("workflow:read:handoff")),
@@ -365,33 +325,10 @@ class WorkspaceCockpitService(
 
     private val ALL_MODULE_IDS = MODULES.map { it.id }.toSet()
 
-    private val READ_ONLY_MODULES =
-      ALL_MODULE_IDS -
-        setOf(
-          "workflow",
-          "integrations",
-          "developer",
-          "marketplace",
-          "ai",
-          "scribe",
-          "procurement",
-          "hospital-config",
-          "onboarding",
-          "platform-ops",
-          "settings",
-          "config-studio",
-          "revenue-integrity",
-          "patient-engage",
-          "supply-compliance",
-          "rcm-workbench",
-          "group-ops",
-        )
+    private val HOSPITAL_ADMIN_MODULES = ALL_MODULE_IDS - setOf("platform-ops", "developer", "marketplace")
 
-    private val ADMIN_MODULES = ALL_MODULE_IDS
-
-    private val CLINICAL_MODULES =
+    private val DOCTOR_MODULES =
       setOf(
-        "dashboard",
         "worklists",
         "handoffs",
         "public-health",
@@ -459,43 +396,40 @@ class WorkspaceCockpitService(
         "ai-execution",
         "scan-ops",
         "telehealth",
+        "opd-flow",
+        "ed-flow",
+        "ipd-flow",
+        "ot-flow",
+        "lab-worklist",
+        "radiology-worklist",
+        "pharmacy-counter",
+        "journeys",
         "patients",
+        "appointments",
+        "consult",
+        "orders",
         "ward",
         "nursing",
+        "emergency",
+        "laboratory",
+        "radiology",
+        "pharmacy",
         "surgery",
         "icu",
         "maternity",
         "paediatrics",
         "dialysis",
         "oncology",
-        "blood-bank",
-        "therapy",
-        "emergency",
-        "consult",
-        "orders",
-        "laboratory",
-        "radiology",
-        "pharmacy",
-        "appointments",
-        "queue",
-        "wallboard",
         "telemedicine",
-        "imaging-ai",
-        "tasks",
-        "communication",
         "ai",
         "scribe",
-        "settings",
-        "announcements",
+        "communication",
       )
-
-    private val DOCTOR_MODULES =
-      CLINICAL_MODULES + setOf("blood-bank", "downtime")
 
     private val NURSE_MODULES =
       setOf(
-        "dashboard",
         "worklists",
+        "handoffs",
         "public-health",
         "cath-lab",
         "transplant",
@@ -545,6 +479,13 @@ class WorkspaceCockpitService(
         "live-push",
         "scan-ops",
         "telehealth",
+        "opd-flow",
+        "ed-flow",
+        "ipd-flow",
+        "ot-flow",
+        "lab-worklist",
+        "pharmacy-counter",
+        "journeys",
         "patients",
         "ward",
         "nursing",
@@ -552,56 +493,42 @@ class WorkspaceCockpitService(
         "laboratory",
         "radiology",
         "pharmacy",
-        "queue",
-        "consult",
-        "orders",
-        "appointments",
-        "wallboard",
+        "surgery",
+        "icu",
         "maternity",
         "paediatrics",
-        "icu",
+        "dialysis",
+        "oncology",
         "blood-bank",
-        "therapy",
-        "tasks",
         "communication",
-        "ai",
-        "scribe",
-        "settings",
-        "announcements",
+        "tasks",
       )
 
-    private val PHARMACY_MODULES =
+    private val PHARMACIST_MODULES =
       setOf(
-        "dashboard",
         "worklists",
         "handoffs",
-        "patients",
         "pharmacy",
-        "procurement",
         "supply-compliance",
         "pharmacy-ops",
         "pharmacy-plus",
         "supply-plus",
+        "blood-bank-plus",
         "approvals",
+        "dialysis-plus",
+        "vendor-depth",
+        "procurement",
         "master-data",
+        "patients",
         "billing",
-        "orders",
-        "ward",
-        "laboratory",
-        "radiology",
-        "emergency",
-        "oncology",
-        "tasks",
         "communication",
-        "ai",
-        "scribe",
-        "settings",
-        "announcements",
       )
+
+    private val PHARMACY_ASSISTANT_MODULES =
+      setOf("worklists", "handoffs", "pharmacy", "patients", "billing", "communication")
 
     private val BILLING_MODULES =
       setOf(
-        "dashboard",
         "worklists",
         "handoffs",
         "revenue-integrity",
@@ -609,73 +536,354 @@ class WorkspaceCockpitService(
         "rcm-workbench",
         "payer-ops",
         "approvals",
+        "rcm-depth",
+        "finance-ext",
+        "erp-adapter",
         "patients",
-        "billing",
         "reception",
-        "pharmacy",
-        "insurance",
-        "appointments",
         "queue",
-        "tasks",
+        "billing",
+        "insurance",
+        "pharmacy",
         "communication",
-        "settings",
-        "announcements",
       )
 
     private val TPA_MODULES =
       setOf(
-        "dashboard",
         "worklists",
         "handoffs",
         "revenue-integrity",
         "rcm-workbench",
+        "patients",
         "insurance",
         "billing",
-        "patients",
-        "appointments",
-        "tasks",
         "communication",
-        "settings",
-        "announcements",
       )
 
-    private val RECEPTION_MODULES =
+    private val FRONT_OFFICE_MODULES =
       setOf(
-        "dashboard",
         "worklists",
         "handoffs",
         "patient-engage",
+        "patient-access",
         "patient-plus",
+        "provider-ops",
+        "scan-ops",
+        "frontdesk",
+        "billing-counter",
+        "insurance-counter",
         "admissions",
         "bed-board",
         "discharge",
         "patients",
+        "appointments",
         "reception",
         "queue",
-        "appointments",
         "emergency",
         "billing",
-        "pharmacy",
-        "wallboard",
-        "insurance",
-        "tasks",
         "communication",
-        "settings",
-        "announcements",
       )
+
+    private val LAB_MODULES =
+      setOf(
+        "worklists",
+        "handoffs",
+        "patients",
+        "laboratory",
+        "transfusion",
+        "blood-bank-plus",
+        "diagnostics-ops",
+        "diagnostics-plus",
+        "orders",
+        "communication",
+        "tasks",
+      )
+
+    private val RADIOLOGY_MODULES =
+      setOf(
+        "worklists",
+        "handoffs",
+        "patients",
+        "radiology",
+        "diagnostics-ops",
+        "diagnostics-plus",
+        "orders",
+        "communication",
+        "tasks",
+      )
+
+    private val QUALITY_MODULES =
+      setOf(
+        "worklists",
+        "patients",
+        "public-health",
+        "quality",
+        "licence-ops",
+        "mrd-ops",
+        "quality-ops",
+        "security-ops",
+        "infection-control",
+        "infection-ops",
+        "diagnostics-ops",
+        "diagnostics-plus",
+        "approvals",
+        "facilities-ops",
+        "compliance-plus",
+        "security-plus",
+        "clinical-pathways",
+        "consent-center",
+        "resilience-ops",
+        "security-console",
+        "interop-cert",
+        "clinical-content",
+        "ops-runner",
+        "sandbox-runner",
+        "locales-plus",
+        "a11y-ops",
+        "consent-engine",
+        "abac-engine",
+        "reliability-ops",
+        "workflow-engine",
+        "rules-engine",
+        "audit",
+        "communication",
+        "tasks",
+      )
+
+    private val VIEWER_MODULES =
+      setOf(
+        "worklists",
+        "handoffs",
+        "command-centre",
+        "public-health",
+        "patients",
+        "appointments",
+        "reception",
+        "queue",
+        "emergency",
+        "laboratory",
+        "radiology",
+        "pharmacy",
+        "billing",
+        "ward",
+        "nursing",
+        "surgery",
+        "icu",
+        "maternity",
+        "paediatrics",
+        "dialysis",
+        "oncology",
+        "blood-bank",
+        "insurance",
+        "finance",
+        "quality",
+        "audit",
+        "communication",
+        "telemedicine",
+      )
+
+    private val READ_ONLY_MODULES = VIEWER_MODULES
+
+    private val ADMIN_MODULES = ALL_MODULE_IDS
 
     private val ROLE_MODULES: Map<String, Set<String>> =
       mapOf(
         "SYSTEM_ADMIN" to ADMIN_MODULES,
-        "HOSPITAL_ADMIN" to ADMIN_MODULES,
-        "DEPARTMENT_ADMIN" to ADMIN_MODULES,
-        "CEO" to ADMIN_MODULES,
-        "CFO" to ADMIN_MODULES,
-        "CMO" to ADMIN_MODULES,
-        "COO" to ADMIN_MODULES,
-        "GROUP_ADMIN" to ADMIN_MODULES,
-        "GROUP_AUDITOR" to ADMIN_MODULES,
+        "HOSPITAL_ADMIN" to HOSPITAL_ADMIN_MODULES,
+        "DEPARTMENT_ADMIN" to
+          setOf(
+            "dashboard",
+            "worklists",
+            "handoffs",
+            "command-centre",
+            "public-health",
+            "config-studio",
+            "cath-lab",
+            "transplant",
+            "revenue-integrity",
+            "patient-engage",
+            "supply-compliance",
+            "rcm-workbench",
+            "maternity-ops",
+            "transfusion",
+            "critical-care",
+            "group-ops",
+            "patients",
+            "appointments",
+            "reception",
+            "queue",
+            "consult",
+            "orders",
+            "ward",
+            "billing",
+            "communication",
+            "workflow",
+            "hr",
+            "master-data",
+            "hospital-config",
+            "audit",
+            "quality",
+            "tasks",
+            "settings",
+            "role-cockpits",
+          ),
+        "GROUP_ADMIN" to
+          setOf(
+            "dashboard",
+            "worklists",
+            "command-centre",
+            "group-ops",
+            "patients",
+            "group",
+            "bi",
+            "finance",
+            "audit",
+            "hospital-config",
+            "master-data",
+            "communication",
+          ),
+        "GROUP_AUDITOR" to
+          setOf(
+            "dashboard",
+            "worklists",
+            "command-centre",
+            "group-ops",
+            "patients",
+            "group",
+            "bi",
+            "finance",
+            "audit",
+            "billing",
+            "communication",
+          ),
+        "CEO" to
+          setOf(
+            "dashboard",
+            "worklists",
+            "command-centre",
+            "group-ops",
+            "patients",
+            "bi",
+            "group",
+            "finance",
+            "audit",
+            "quality",
+            "hospital-config",
+            "master-data",
+            "communication",
+          ),
+        "CFO" to
+          setOf(
+            "dashboard",
+            "worklists",
+            "command-centre",
+            "group-ops",
+            "patients",
+            "bi",
+            "finance",
+            "billing",
+            "audit",
+            "group",
+            "communication",
+          ),
+        "CMO" to
+          setOf(
+            "dashboard",
+            "worklists",
+            "handoffs",
+            "command-centre",
+            "public-health",
+            "cath-lab",
+            "transplant",
+            "revenue-integrity",
+            "patient-engage",
+            "supply-compliance",
+            "rcm-workbench",
+            "maternity-ops",
+            "transfusion",
+            "critical-care",
+            "group-ops",
+            "ot-ops",
+            "dialysis-ops",
+            "oncology-ops",
+            "ai-clinical",
+            "mrd-ops",
+            "licence-ops",
+            "patients",
+            "bi",
+            "audit",
+            "quality",
+            "laboratory",
+            "radiology",
+            "pharmacy",
+            "consult",
+            "orders",
+            "ward",
+            "nursing",
+            "emergency",
+            "surgery",
+            "icu",
+            "maternity",
+            "paediatrics",
+            "dialysis",
+            "oncology",
+            "blood-bank",
+            "therapy",
+            "telemedicine",
+            "communication",
+          ),
+        "COO" to
+          setOf(
+            "dashboard",
+            "worklists",
+            "handoffs",
+            "command-centre",
+            "public-health",
+            "config-studio",
+            "cath-lab",
+            "transplant",
+            "revenue-integrity",
+            "patient-engage",
+            "supply-compliance",
+            "rcm-workbench",
+            "maternity-ops",
+            "transfusion",
+            "critical-care",
+            "group-ops",
+            "ot-ops",
+            "dialysis-ops",
+            "oncology-ops",
+            "ai-clinical",
+            "mrd-ops",
+            "licence-ops",
+            "patients",
+            "bi",
+            "audit",
+            "quality",
+            "finance",
+            "hospital-config",
+            "master-data",
+            "procurement",
+            "workflow",
+            "hr",
+            "kitchen",
+            "cssd",
+            "communication",
+          ),
         "READ_ONLY_VIEWER" to READ_ONLY_MODULES,
+        "DOCTOR" to DOCTOR_MODULES,
+        "SURGEON" to DOCTOR_MODULES,
+        "RMO" to DOCTOR_MODULES,
+        "RESIDENT_DOCTOR" to DOCTOR_MODULES,
+        "VISITING_CONSULTANT" to DOCTOR_MODULES,
+        "EMERGENCY_PHYSICIAN" to DOCTOR_MODULES,
+        "ICU_PHYSICIAN" to DOCTOR_MODULES,
+        "PAEDIATRICIAN" to DOCTOR_MODULES,
+        "OBSTETRICIAN" to DOCTOR_MODULES,
+        "NEONATOLOGIST" to DOCTOR_MODULES,
+        "ONCOLOGIST" to DOCTOR_MODULES,
+        "NEPHROLOGIST" to DOCTOR_MODULES,
+        "ANAESTHESIOLOGIST" to (DOCTOR_MODULES + "blood-bank"),
         "NURSE" to NURSE_MODULES,
         "WARD_NURSE" to NURSE_MODULES,
         "EMERGENCY_NURSE" to NURSE_MODULES,
@@ -684,79 +892,92 @@ class WorkspaceCockpitService(
         "LABOUR_ROOM_NURSE" to NURSE_MODULES,
         "ONCOLOGY_NURSE" to NURSE_MODULES,
         "DIALYSIS_TECHNICIAN" to NURSE_MODULES,
-        "WARD_MANAGER" to (NURSE_MODULES + setOf("workforce-plus")),
-        "ICU_MANAGER" to (NURSE_MODULES + setOf("device-ops")),
-        "INFECTION_CONTROL_NURSE" to (NURSE_MODULES + setOf("infection-control", "quality")),
-        "DOCTOR" to DOCTOR_MODULES,
-        "EMERGENCY_PHYSICIAN" to DOCTOR_MODULES,
-        "ICU_PHYSICIAN" to DOCTOR_MODULES,
-        "PAEDIATRICIAN" to DOCTOR_MODULES,
-        "OBSTETRICIAN" to DOCTOR_MODULES,
-        "NEONATOLOGIST" to DOCTOR_MODULES,
-        "ONCOLOGIST" to DOCTOR_MODULES,
-        "NEPHROLOGIST" to DOCTOR_MODULES,
-        "SURGEON" to (DOCTOR_MODULES + setOf("surgery")),
-        "ANAESTHESIOLOGIST" to (DOCTOR_MODULES + setOf("surgery", "icu")),
-        "RMO" to DOCTOR_MODULES,
-        "RESIDENT_DOCTOR" to DOCTOR_MODULES,
-        "VISITING_CONSULTANT" to DOCTOR_MODULES,
-        "DIETITIAN" to
+        "WARD_MANAGER" to (NURSE_MODULES + "workforce-plus"),
+        "ICU_MANAGER" to (NURSE_MODULES + "device-ops"),
+        "INFECTION_CONTROL_NURSE" to (QUALITY_MODULES + setOf("ward", "nursing", "emergency", "laboratory")),
+        "PHARMACIST" to PHARMACIST_MODULES,
+        "PHARMACY_ASSISTANT" to PHARMACY_ASSISTANT_MODULES,
+        "CASHIER" to BILLING_MODULES,
+        "BILLING_STAFF" to BILLING_MODULES,
+        "BILLING_SUPERVISOR" to (BILLING_MODULES + setOf("finance", "audit")),
+        "FINANCE_MANAGER" to
           setOf(
-            "dashboard",
-            "kitchen",
-            "ward",
+            "worklists",
             "patients",
-            "worklists",
-            "support-ops",
-            "tasks",
+            "billing",
+            "insurance",
+            "finance",
+            "audit",
+            "bi",
+            "group",
             "communication",
-            "settings",
-            "announcements",
           ),
-        "QUALITY_HEAD" to
+        "TPA_INSURANCE_DESK" to TPA_MODULES,
+        "RECEPTIONIST" to FRONT_OFFICE_MODULES,
+        "FRONT_DESK" to FRONT_OFFICE_MODULES,
+        "CONTACT_CENTRE_AGENT" to
+          setOf("worklists", "patients", "appointments", "reception", "queue", "communication"),
+        "ADMISSION_DISCHARGE_DESK" to
+          setOf("worklists", "patients", "ward", "reception", "queue", "billing", "insurance", "communication"),
+        "PATIENT_EXPERIENCE_OFFICER" to
+          setOf("worklists", "patients", "appointments", "reception", "queue", "cx", "communication", "tasks"),
+        "LAB_TECHNICIAN" to LAB_MODULES,
+        "PATHOLOGIST" to (LAB_MODULES + "quality"),
+        "PHLEBOTOMIST" to LAB_MODULES,
+        "RADIOLOGIST" to RADIOLOGY_MODULES,
+        "RADIOLOGY_TECHNICIAN" to RADIOLOGY_MODULES,
+        "THERAPIST" to
+          setOf("worklists", "patients", "appointments", "consult", "orders", "therapy", "communication", "tasks"),
+        "MEDICAL_CODER" to setOf("worklists", "patients", "orders", "coding", "communication", "tasks"),
+        "MRD_OFFICER" to setOf("worklists", "patients", "coding", "mrd-ops", "quality", "audit", "communication", "tasks"),
+        "HR_ADMIN" to setOf("worklists", "hr", "master-data", "audit", "communication", "tasks"),
+        "PROCUREMENT_OFFICER" to
+          setOf("worklists", "procurement", "pharmacy", "master-data", "finance", "communication"),
+        "CSSD_TECHNICIAN" to setOf("worklists", "surgery", "cssd", "communication", "tasks"),
+        "OT_TECHNICIAN" to
+          setOf("worklists", "patients", "ward", "nursing", "surgery", "cssd", "communication", "tasks"),
+        "FACILITIES_OFFICER" to
+          setOf("worklists", "hospital-config", "master-data", "quality", "communication", "tasks"),
+        "BIOMEDICAL_ENGINEER" to
+          setOf("worklists", "hospital-config", "master-data", "quality", "communication", "tasks"),
+        "KITCHEN_STAFF" to setOf("worklists", "kitchen", "patients", "ward", "communication", "tasks"),
+        "QMS_OFFICER" to QUALITY_MODULES,
+        "QUALITY_HEAD" to QUALITY_MODULES,
+        "NABH" to QUALITY_MODULES,
+        "NABH_COORDINATOR" to QUALITY_MODULES,
+        "DPO" to
           setOf(
-            "dashboard",
+            "worklists",
+            "patients",
             "quality",
             "quality-ops",
-            "licence-ops",
-            "compliance-plus",
-            "security-plus",
+            "security-ops",
+            "ai-governance",
+            "patient-access",
             "audit",
-            "infection-control",
-            "worklists",
-            "tasks",
             "communication",
-            "settings",
-            "announcements",
+            "tasks",
           ),
-        "NABH" to
+        "SECURITY_OFFICER" to setOf("worklists", "patients", "reception", "emergency", "communication", "tasks"),
+        "AMBULANCE_EMT" to setOf("worklists", "patients", "emergency", "communication", "tasks"),
+        "HOUSEKEEPING_SUPERVISOR" to
+          setOf("worklists", "ward", "hospital-config", "quality", "communication", "tasks"),
+        "TRANSPLANT_COORDINATOR" to
           setOf(
-            "dashboard",
-            "quality",
-            "quality-ops",
-            "licence-ops",
-            "compliance-plus",
-            "audit",
             "worklists",
-            "tasks",
+            "patients",
+            "ward",
+            "surgery",
+            "icu",
+            "consult",
+            "orders",
+            "laboratory",
+            "blood-bank",
             "communication",
-            "settings",
-            "announcements",
-          ),
-        "NABH_COORDINATOR" to
-          setOf(
-            "dashboard",
-            "quality",
-            "quality-ops",
-            "licence-ops",
-            "compliance-plus",
-            "audit",
-            "worklists",
             "tasks",
-            "communication",
-            "settings",
-            "announcements",
           ),
+        "BLOOD_BANK_TECHNICIAN" to
+          setOf("worklists", "patients", "blood-bank", "laboratory", "orders", "communication", "tasks"),
         "IT_ADMIN" to
           setOf(
             "dashboard",
@@ -773,8 +994,6 @@ class WorkspaceCockpitService(
             "worklists",
             "tasks",
             "communication",
-            "settings",
-            "announcements",
           ),
         "CISO" to
           setOf(
@@ -790,8 +1009,6 @@ class WorkspaceCockpitService(
             "worklists",
             "tasks",
             "communication",
-            "settings",
-            "announcements",
           ),
         "AI_GOVERNANCE_OFFICER" to
           setOf(
@@ -806,8 +1023,6 @@ class WorkspaceCockpitService(
             "worklists",
             "tasks",
             "communication",
-            "settings",
-            "announcements",
           ),
         "PROGRAM_COORDINATOR" to
           setOf(
@@ -819,8 +1034,6 @@ class WorkspaceCockpitService(
             "worklists",
             "tasks",
             "communication",
-            "settings",
-            "announcements",
           ),
         "PROGRAM_MANAGER" to
           setOf(
@@ -832,8 +1045,6 @@ class WorkspaceCockpitService(
             "worklists",
             "tasks",
             "communication",
-            "settings",
-            "announcements",
           ),
         "ASHA" to
           setOf(
@@ -845,8 +1056,6 @@ class WorkspaceCockpitService(
             "worklists",
             "tasks",
             "communication",
-            "settings",
-            "announcements",
           ),
         "COMMUNITY_HEALTH_WORKER" to
           setOf(
@@ -858,277 +1067,13 @@ class WorkspaceCockpitService(
             "worklists",
             "tasks",
             "communication",
-            "settings",
-            "announcements",
           ),
-        "PHARMACIST" to PHARMACY_MODULES,
-        "PHARMACY_ASSISTANT" to PHARMACY_MODULES,
-        "CASHIER" to BILLING_MODULES,
-        "BILLING_STAFF" to BILLING_MODULES,
-        "BILLING_SUPERVISOR" to (BILLING_MODULES + setOf("finance")),
-        "FINANCE_MANAGER" to
-          setOf(
-            "dashboard",
-            "worklists",
-            "billing",
-            "finance",
-            "insurance",
-            "group",
-            "bi",
-            "audit",
-            "procurement",
-            "patients",
-            "tasks",
-            "communication",
-            "settings",
-            "announcements",
-          ),
-        "TPA_INSURANCE_DESK" to TPA_MODULES,
-        "RECEPTIONIST" to RECEPTION_MODULES,
-        "FRONT_DESK" to RECEPTION_MODULES,
-        "CONTACT_CENTRE_AGENT" to
-          setOf(
-            "dashboard",
-            "appointments",
-            "reception",
-            "patients",
-            "queue",
-            "communication",
-            "tasks",
-            "settings",
-            "announcements",
-          ),
-        "PATIENT_EXPERIENCE_OFFICER" to
-          setOf(
-            "dashboard",
-            "cx",
-            "patients",
-            "communication",
-            "appointments",
-            "tasks",
-            "settings",
-            "announcements",
-          ),
-        "LAB_TECHNICIAN" to
-          setOf(
-            "dashboard",
-            "worklists",
-            "patients",
-            "laboratory",
-            "ward",
-            "consult",
-            "orders",
-            "tasks",
-            "communication",
-            "settings",
-            "announcements",
-          ),
-        "PHLEBOTOMIST" to
-          setOf(
-            "dashboard",
-            "worklists",
-            "patients",
-            "laboratory",
-            "ward",
-            "tasks",
-            "communication",
-            "settings",
-            "announcements",
-          ),
-        "PATHOLOGIST" to
-          setOf(
-            "dashboard",
-            "worklists",
-            "patients",
-            "laboratory",
-            "ward",
-            "consult",
-            "orders",
-            "tasks",
-            "communication",
-            "settings",
-            "announcements",
-          ),
-        "RADIOLOGIST" to
-          setOf(
-            "dashboard",
-            "worklists",
-            "patients",
-            "radiology",
-            "imaging-ai",
-            "consult",
-            "orders",
-            "tasks",
-            "communication",
-            "settings",
-            "announcements",
-          ),
-        "RADIOLOGY_TECHNICIAN" to
-          setOf(
-            "dashboard",
-            "worklists",
-            "patients",
-            "radiology",
-            "imaging-ai",
-            "consult",
-            "orders",
-            "tasks",
-            "communication",
-            "settings",
-            "announcements",
-          ),
-        "THERAPIST" to
-          setOf(
-            "dashboard",
-            "worklists",
-            "patients",
-            "therapy",
-            "appointments",
-            "consult",
-            "orders",
-            "tasks",
-            "communication",
-            "ai",
-            "scribe",
-            "settings",
-            "announcements",
-          ),
-        "MEDICAL_CODER" to
-          setOf(
-            "dashboard",
-            "worklists",
-            "patients",
-            "coding",
-            "consult",
-            "orders",
-            "tasks",
-            "communication",
-            "settings",
-            "announcements",
-          ),
-        "MRD_OFFICER" to
-          setOf(
-            "dashboard",
-            "worklists",
-            "patients",
-            "coding",
-            "audit",
-            "quality",
-            "tasks",
-            "communication",
-            "settings",
-            "announcements",
-          ),
-        "HR_ADMIN" to
-          setOf(
-            "dashboard",
-            "hr",
-            "worklists",
-            "master-data",
-            "tasks",
-            "communication",
-            "settings",
-            "announcements",
-          ),
-        "PROCUREMENT_OFFICER" to
-          setOf(
-            "dashboard",
-            "procurement",
-            "master-data",
-            "finance",
-            "pharmacy",
-            "tasks",
-            "communication",
-            "settings",
-            "announcements",
-          ),
-        "CSSD_TECHNICIAN" to
-          setOf(
-            "dashboard",
-            "cssd",
-            "surgery",
-            "worklists",
-            "tasks",
-            "communication",
-            "settings",
-            "announcements",
-          ),
-        "KITCHEN_STAFF" to
-          setOf(
-            "dashboard",
-            "kitchen",
-            "ward",
-            "patients",
-            "worklists",
-            "tasks",
-            "communication",
-            "settings",
-            "announcements",
-          ),
-        "QMS_OFFICER" to
-          setOf(
-            "dashboard",
-            "quality",
-            "audit",
-            "infection-control",
-            "worklists",
-            "tasks",
-            "communication",
-            "settings",
-            "announcements",
-          ),
-        "FACILITIES_OFFICER" to
-          setOf(
-            "dashboard",
-            "hospital-config",
-            "platform-ops",
-            "downtime",
-            "tasks",
-            "communication",
-            "settings",
-            "announcements",
-          ),
-        "OT_TECHNICIAN" to
-          setOf(
-            "dashboard",
-            "surgery",
-            "cssd",
-            "worklists",
-            "tasks",
-            "communication",
-            "settings",
-            "announcements",
-          ),
-        "BLOOD_BANK_TECHNICIAN" to
-          setOf(
-            "dashboard",
-            "blood-bank",
-            "worklists",
-            "patients",
-            "laboratory",
-            "tasks",
-            "communication",
-            "settings",
-            "announcements",
-          ),
-        "ADMISSION_DISCHARGE_DESK" to
-          setOf(
-            "dashboard",
-            "worklists",
-            "patients",
-            "ward",
-            "reception",
-            "queue",
-            "appointments",
-            "billing",
-            "tasks",
-            "communication",
-            "settings",
-            "announcements",
-          ),
+        "DIETITIAN" to
+          setOf("dashboard", "kitchen", "ward", "patients", "worklists", "support-ops", "tasks", "communication"),
+        "AI_AGENT" to setOf("ai", "communication", "tasks"),
+        "KIOSK" to emptySet(),
+        "PATIENT" to emptySet(),
       )
-
-    private val PHARMACY_ROLES = setOf("PHARMACIST", "PHARMACY_ASSISTANT")
 
     private val DEPARTMENT_BY_ROLE: Map<String, String> =
       mapOf(

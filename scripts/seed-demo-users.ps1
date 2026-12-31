@@ -141,7 +141,24 @@ $accounts = @(
   @{ Local = 'nabh'; Role = 'NABH_COORDINATOR'; Name = 'Shweta'; Surname = 'Nair'; Dept = 'NABH coordination'; Title = 'NABH Coordinator'; SeatCode = 'NABH_COORDINATOR' },
   @{ Local = 'infection.control'; Role = 'INFECTION_CONTROL_NURSE'; Name = 'Divya'; Surname = 'Pillai'; Dept = 'Infection control'; Title = 'Infection Control Nurse'; SeatCode = 'INFECTION_CONTROL_NURSE' },
   @{ Local = 'transplant'; Role = 'TRANSPLANT_COORDINATOR'; Name = 'Sameer'; Surname = 'Joshi'; Dept = 'Transplant coordination'; Title = 'Transplant Coordinator'; SeatCode = 'TRANSPLANT_COORDINATOR' },
-  @{ Local = 'bloodbank'; Role = 'BLOOD_BANK_TECHNICIAN'; Name = 'Kavita'; Surname = 'Rane'; Dept = 'Blood bank'; Title = 'Blood Bank Technician'; SeatCode = 'BLOOD_BANK_TECHNICIAN' }
+  @{ Local = 'bloodbank'; Role = 'BLOOD_BANK_TECHNICIAN'; Name = 'Kavita'; Surname = 'Rane'; Dept = 'Blood bank'; Title = 'Blood Bank Technician'; SeatCode = 'BLOOD_BANK_TECHNICIAN' },
+  # India 2027 department seats (V443): front desk, emergency, ICU, ward, OT, paediatrics, obstetrics,
+  # neonatology, oncology, nephrology, nutrition, dialysis and quality leadership.
+  @{ Local = 'frontdesk'; Role = 'FRONT_DESK'; Name = 'Meera'; Surname = 'Joshi'; Dept = 'Front desk' },
+  @{ Local = 'emergency'; Role = 'EMERGENCY_PHYSICIAN'; Name = 'Rohan'; Surname = 'Deshmukh'; Dept = 'Emergency' },
+  @{ Local = 'emergency.nurse'; Role = 'EMERGENCY_NURSE'; Name = 'Sneha'; Surname = 'Patil'; Dept = 'Emergency nursing' },
+  @{ Local = 'icu'; Role = 'ICU_PHYSICIAN'; Name = 'Aditya'; Surname = 'Kulkarni'; Dept = 'Critical care' },
+  @{ Local = 'icu.nurse'; Role = 'ICU_NURSE'; Name = 'Pooja'; Surname = 'Shinde'; Dept = 'Critical care nursing' },
+  @{ Local = 'ward.nurse'; Role = 'WARD_NURSE'; Name = 'Anjali'; Surname = 'More'; Dept = 'Ward nursing' },
+  @{ Local = 'ot.nurse'; Role = 'OT_NURSE'; Name = 'Kavya'; Surname = 'Nair'; Dept = 'Operation theatre' },
+  @{ Local = 'paediatrician'; Role = 'PAEDIATRICIAN'; Name = 'Nikhil'; Surname = 'Rao'; Dept = 'Paediatrics' },
+  @{ Local = 'obstetrician'; Role = 'OBSTETRICIAN'; Name = 'Shruti'; Surname = 'Iyer'; Dept = 'Obstetrics & gynaecology' },
+  @{ Local = 'neonatologist'; Role = 'NEONATOLOGIST'; Name = 'Amol'; Surname = 'Deshpande'; Dept = 'Neonatology' },
+  @{ Local = 'oncologist'; Role = 'ONCOLOGIST'; Name = 'Ritu'; Surname = 'Sharma'; Dept = 'Oncology' },
+  @{ Local = 'nephrologist'; Role = 'NEPHROLOGIST'; Name = 'Sameer'; Surname = 'Khan'; Dept = 'Nephrology' },
+  @{ Local = 'dietitian'; Role = 'DIETITIAN'; Name = 'Neha'; Surname = 'Kamble'; Dept = 'Clinical nutrition' },
+  @{ Local = 'dialysis.tech'; Role = 'DIALYSIS_TECHNICIAN'; Name = 'Vikas'; Surname = 'Pawar'; Dept = 'Dialysis' },
+  @{ Local = 'quality.head'; Role = 'QUALITY_HEAD'; Name = 'Madhavi'; Surname = 'Kulkarni'; Dept = 'Quality and safety' }
 )
 
 $rows = @()

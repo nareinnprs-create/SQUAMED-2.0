@@ -54,4 +54,8 @@ class Deposit(
   var appliedInvoiceId: UUID? = null,
   @Column(name = "applied_at")
   var appliedAt: Instant? = null,
+  @Column(name = "applied_amount_qar", nullable = false, precision = 12, scale = 2)
+  var appliedAmountInr: BigDecimal = BigDecimal.ZERO,
+  @Column(name = "refunded_amount_qar", nullable = false, precision = 12, scale = 2)
+  var refundedAmountInr: BigDecimal = BigDecimal.ZERO,
 ) : BaseEntity()

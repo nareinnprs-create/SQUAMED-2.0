@@ -151,7 +151,7 @@ describe('InsuranceWorkspace', () => {
     await flush();
     const submit = fixture.calls.find((call) => call.path === '/admissions/a1/claim-packet/submit');
     expect(submit?.options?.method).toBe('POST');
-    expect(textIncludes(mounted.container, 'SUBMITTED')).toBe(true);
+    expect(textIncludes(mounted.container, 'Submitted')).toBe(true);
     mounted.unmount();
   });
 });

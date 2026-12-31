@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Badge, Button, ContentPanel, PageHeader, StatusIndicator, useI18n } from '@squamed/ui';
 import { useApi } from '@/lib/use-api';
+import { humanizeStatus } from '../portal-display';
 
 interface PortalNotification {
   id: string;
@@ -67,9 +68,11 @@ export default function PortalNotifications() {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
     try {
+      setLoading(true);
       const [notifications, prefs, status, subs, meta] = await Promise.all([
         apiFetch<PortalNotification[]>('/portal/notifications'),
         apiFetch<PreferenceRow[]>('/portal/notification-preferences').catch(() => []),
@@ -85,6 +88,8 @@ export default function PortalNotifications() {
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : t('Could not load notifications'));
+    } finally {
+      setLoading(false);
     }
   }, [apiFetch, t]);
 
@@ -204,9 +209,10 @@ export default function PortalNotifications() {
       <PageHeader title={t('Notifications')} description={t('Appointment reminders, results and messages.')} />
       {error && <StatusIndicator tone="critical" label={error} />}
       {notice && <StatusIndicator tone="success" label={notice} />}
+      {loading && <StatusIndicator tone="information" label={t('Loading...')} />}
 
       <ContentPanel bordered>
-        {rows.length === 0 && <p style={{ margin: 0, color: 'var(--sq-fg-muted)' }}>{t('Nothing to read.')}</p>}
+        {!loading && rows.length === 0 && <p style={{ margin: 0, color: 'var(--sq-fg-muted)' }}>{t('Nothing to read.')}</p>}
         <div style={{ display: 'grid', gap: 12 }}>
           {rows.map((n) => (
             <div
@@ -225,7 +231,7 @@ export default function PortalNotifications() {
                 <div style={{ fontWeight: n.readAt ? 400 : 600 }}>{n.title}</div>
                 {n.body && <p style={{ margin: '4px 0 0', fontSize: 14 }}>{n.body}</p>}
                 <div style={{ fontSize: 12, color: 'var(--sq-fg-muted)', marginTop: 4 }}>
-                  {n.type}
+                  {t(humanizeStatus(n.type))}
                   {n.createdAt ? ` · ${new Date(n.createdAt).toLocaleString()}` : ''}
                 </div>
               </div>
@@ -258,7 +264,7 @@ export default function PortalNotifications() {
               {CATEGORIES.map((category) => (
                 <tr key={category}>
                   <th scope="row" style={{ textAlign: 'left', padding: '8px 6px', fontWeight: 500 }}>
-                    {t(category)}
+                    {t(humanizeStatus(category))}
                   </th>
                   {CHANNELS.map((channel) => {
                     const on = preferenceFor(category, channel);

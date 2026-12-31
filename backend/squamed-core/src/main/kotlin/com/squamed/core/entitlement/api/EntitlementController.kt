@@ -8,6 +8,7 @@ import com.squamed.core.entitlement.service.EntitlementView
 import com.squamed.core.entitlement.service.PlanView
 import com.squamed.core.identity.security.RequiresPermission
 import com.squamed.core.identity.security.SquamedPrincipal
+import org.springframework.security.access.prepost.PreAuthorize
 import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PostMapping
@@ -56,6 +57,7 @@ class EntitlementController(
   // may read their own tenant's branding - requiring a plan permission made the header say
   // 'Unknown hospital' for every non-admin role.
   @GetMapping("/brand")
+  @PreAuthorize("isAuthenticated()")
   fun brand(
     @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ApiResponse<BrandView> = ApiResponse.ok(entitlementService.brand(tenantResolver.pinOrDefault(principal, null)))

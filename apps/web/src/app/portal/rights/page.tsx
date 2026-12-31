@@ -21,6 +21,7 @@ import {
 import { useApi } from '@/lib/use-api';
 import { Can } from '@/components/can';
 import { PrintDocument, type PrintDocumentData } from '@/components/print';
+import { humanizeStatus } from '../portal-display';
 
 interface Grievance {
   id: string;
@@ -97,9 +98,11 @@ export default function PortalRights() {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
     try {
+      setLoading(true);
       const [charterDoc, grievanceRows, recordRows, dpdpRows, criteriaRows, pageRows] = await Promise.all([
         apiFetch<PrintDocumentData>(`/portal/rights-charter?lang=${encodeURIComponent(locale)}`).catch(() => null),
         apiFetch<Grievance[]>('/portal/grievances').catch(() => []),
@@ -117,6 +120,8 @@ export default function PortalRights() {
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : t('Could not load rights and requests'));
+    } finally {
+      setLoading(false);
     }
   }, [apiFetch, locale, t]);
 
@@ -215,6 +220,7 @@ export default function PortalRights() {
       />
       {error && <StatusIndicator tone="critical" label={error} />}
       {notice && <StatusIndicator tone="success" label={notice} />}
+      {loading && <StatusIndicator tone="information" label={t('Loading...')} />}
 
       {charter ? <PrintDocument doc={charter} /> : null}
 
@@ -271,7 +277,7 @@ export default function PortalRights() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {grievances.length === 0 && (
+            {!loading && grievances.length === 0 && (
               <TableRow>
                 <TableCell colSpan={6}>{t('No grievances submitted.')}</TableCell>
               </TableRow>
@@ -280,10 +286,12 @@ export default function PortalRights() {
               <TableRow key={row.id}>
                 <TableCell>{row.grievanceNumber}</TableCell>
                 <TableCell>{row.subject}</TableCell>
-                <TableCell>{row.severity}</TableCell>
+                <TableCell>{t(humanizeStatus(row.severity))}</TableCell>
                 <TableCell>
                   <Badge variant={row.status === 'RESOLVED' ? 'success' : row.overdue || row.status === 'ESCALATED' ? 'critical' : 'warning'}>
-                    {row.overdue ? `${row.status} (SLA breached)` : row.status}
+                    {row.overdue
+                      ? `${t(humanizeStatus(row.status))} (${t('SLA breached')})`
+                      : t(humanizeStatus(row.status))}
                   </Badge>
                 </TableCell>
                 <TableCell>{formatDate(row.slaDueAt)}</TableCell>
@@ -351,7 +359,7 @@ export default function PortalRights() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {records.length === 0 && (
+            {!loading && records.length === 0 && (
               <TableRow>
                 <TableCell colSpan={7}>{t('No medical records requests yet.')}</TableCell>
               </TableRow>
@@ -362,9 +370,11 @@ export default function PortalRights() {
                 <TableCell>{row.recordsRequested}</TableCell>
                 <TableCell>INR {Number(row.feeInr).toFixed(2)}</TableCell>
                 <TableCell>
-                  <Badge variant={row.paymentStatus === 'PAID' || row.paymentStatus === 'WAIVED' ? 'success' : 'warning'}>{row.paymentStatus}</Badge>
+                  <Badge variant={row.paymentStatus === 'PAID' || row.paymentStatus === 'WAIVED' ? 'success' : 'warning'}>
+                    {t(humanizeStatus(row.paymentStatus))}
+                  </Badge>
                 </TableCell>
-                <TableCell>{row.status}</TableCell>
+                <TableCell>{t(humanizeStatus(row.status))}</TableCell>
                 <TableCell>{formatDate(row.dueAt)}</TableCell>
                 <TableCell>
                   {row.paymentStatus === 'PENDING' && row.status !== 'REJECTED' && (
@@ -421,17 +431,19 @@ export default function PortalRights() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {dpdp.length === 0 && (
+            {!loading && dpdp.length === 0 && (
               <TableRow>
                 <TableCell colSpan={5}>{t('No privacy requests yet.')}</TableCell>
               </TableRow>
             )}
             {dpdp.map((row) => (
               <TableRow key={row.id}>
-                <TableCell>{row.requestType}</TableCell>
+                <TableCell>{t(humanizeStatus(row.requestType))}</TableCell>
                 <TableCell>{row.details}</TableCell>
                 <TableCell>
-                  <Badge variant={row.status === 'COMPLETED' ? 'success' : row.overdue ? 'critical' : 'warning'}>{row.status}</Badge>
+                  <Badge variant={row.status === 'COMPLETED' ? 'success' : row.overdue ? 'critical' : 'warning'}>
+                    {t(humanizeStatus(row.status))}
+                  </Badge>
                 </TableCell>
                 <TableCell>{row.response ?? '-'}</TableCell>
                 <TableCell>{formatDate(row.dueAt)}</TableCell>
@@ -450,7 +462,7 @@ export default function PortalRights() {
           <div style={{ display: 'grid', gap: 6, marginBottom: 14 }}>
             {pages.map((page) => (
               <div key={page.route} style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', fontSize: 13 }}>
-                <Badge variant={page.status === 'PASSED' ? 'success' : 'warning'}>{page.status}</Badge>
+                <Badge variant={page.status === 'PASSED' ? 'success' : 'warning'}>{t(humanizeStatus(page.status))}</Badge>
                 <code>{page.route}</code>
                 <span style={{ color: 'var(--sq-fg-muted)' }}>{page.surface}</span>
                 {page.notes ? <span>{page.notes}</span> : null}
@@ -465,7 +477,7 @@ export default function PortalRights() {
               {criteria.map((row) => (
                 <div key={row.criterion} style={{ fontSize: 13 }}>
                   <strong>{row.criterion}</strong> ({row.level}) - {row.title}{' '}
-                  <Badge variant={row.status === 'IMPLEMENTED' ? 'success' : 'warning'}>{row.status}</Badge>
+                  <Badge variant={row.status === 'IMPLEMENTED' ? 'success' : 'warning'}>{t(humanizeStatus(row.status))}</Badge>
                 </div>
               ))}
             </div>

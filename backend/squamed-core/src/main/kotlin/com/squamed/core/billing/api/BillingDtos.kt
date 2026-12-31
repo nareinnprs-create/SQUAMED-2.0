@@ -41,6 +41,7 @@ data class PostChargeDto(
   val patientId: UUID? = null,
   val visitId: UUID? = null,
   val encounterId: UUID? = null,
+  val admissionId: UUID? = null,
   val chargeCode: String? = null,
   val chargeName: String? = null,
   val category: String? = null,
@@ -65,6 +66,7 @@ data class ChargeView(
   val encounterId: UUID?,
   val patientId: UUID,
   val chargeCode: String?,
+  val admissionId: UUID? = null,
   val chargeName: String,
   val category: String?,
   val quantity: Int,
@@ -94,6 +96,7 @@ data class ChargeView(
         encounterId = entity.encounterId,
         patientId = entity.patientId,
         chargeCode = entity.chargeCode,
+        admissionId = entity.admissionId,
         chargeName = entity.chargeName,
         category = entity.category,
         quantity = entity.quantity,
@@ -399,6 +402,11 @@ data class DepositApplyDto(
   val invoiceId: UUID,
 )
 
+data class DepositRefundDto(
+  val amountInr: java.math.BigDecimal,
+  val reason: String,
+)
+
 data class DepositView(
   val id: UUID?,
   val hospitalId: UUID,
@@ -411,6 +419,9 @@ data class DepositView(
   val receivedAt: Instant,
   val appliedInvoiceId: UUID?,
   val appliedAt: Instant?,
+  val appliedAmountInr: java.math.BigDecimal = java.math.BigDecimal.ZERO,
+  val refundedAmountInr: java.math.BigDecimal = java.math.BigDecimal.ZERO,
+  val remainingAmountInr: java.math.BigDecimal = java.math.BigDecimal.ZERO,
 ) {
   companion object {
     fun from(entity: com.squamed.core.billing.domain.Deposit) =
@@ -426,6 +437,12 @@ data class DepositView(
         entity.receivedAt,
         entity.appliedInvoiceId,
         entity.appliedAt,
+        entity.appliedAmountInr,
+        entity.refundedAmountInr,
+        entity.amountInr
+          .subtract(entity.appliedAmountInr)
+          .subtract(entity.refundedAmountInr)
+          .coerceAtLeast(java.math.BigDecimal.ZERO),
       )
   }
 }

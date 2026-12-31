@@ -4,6 +4,7 @@ import com.squamed.core.common.api.ApiResponse
 import com.squamed.core.identity.security.SquamedPrincipal
 import com.squamed.core.identity.service.DeviceRegistryService
 import org.springframework.http.ResponseEntity
+import org.springframework.security.access.prepost.PreAuthorize
 import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
@@ -22,12 +23,14 @@ class DeviceController(
   private val deviceRegistryService: DeviceRegistryService,
 ) {
   @GetMapping
+  @PreAuthorize("isAuthenticated()")
   fun listDevices(
     @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ResponseEntity<ApiResponse<List<DeviceRegistryService.DeviceView>>> =
     ResponseEntity.ok(ApiResponse.ok(deviceRegistryService.listDevices(principal.userId)))
 
   @DeleteMapping("/{deviceId}")
+  @PreAuthorize("isAuthenticated()")
   fun revokeDevice(
     @AuthenticationPrincipal principal: SquamedPrincipal,
     @PathVariable deviceId: UUID,

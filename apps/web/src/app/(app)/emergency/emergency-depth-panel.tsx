@@ -1,5 +1,7 @@
 'use client';
 
+import { statusLabel } from '@/lib/labels';
+
 import { useCallback, useEffect, useState } from 'react';
 import {
   Badge,
@@ -153,24 +155,24 @@ export function EmergencyDepthPanel({ apiFetch, apiFetchRaw }: { apiFetch: ApiFe
       const [
         r, enc, t, m, e, l, bd, pr, pa, sa, eq, amb, emt, dsp, ca, wv, wl, lk,
       ] = await Promise.all([
-        apiFetch<Registration[]>('/emergency/registrations').catch(() => [] as Registration[]),
-        apiFetch<EdEncounter[]>('/ops/ed/encounters').catch(() => [] as EdEncounter[]),
-        apiFetch<Trauma[]>('/emergency/trauma-registry').catch(() => [] as Trauma[]),
-        apiFetch<Mci[]>('/emergency/mass-casualty').catch(() => [] as Mci[]),
-        apiFetch<Ems[]>('/emergency/ems-handovers').catch(() => [] as Ems[]),
-        apiFetch<Mlc[]>('/emergency/mlc-records').catch(() => [] as Mlc[]),
-        apiFetch<BroughtDead[]>('/emergency/brought-dead').catch(() => [] as BroughtDead[]),
-        apiFetch<Protocol[]>('/emergency/protocols').catch(() => [] as Protocol[]),
-        apiFetch<unknown[]>('/emergency/protocol-applications').catch(() => [] as unknown[]),
-        apiFetch<StockAlert[]>('/emergency/protocols/stock-alerts').catch(() => [] as StockAlert[]),
-        apiFetch<EquipmentCheck[]>('/emergency/equipment-checks').catch(() => [] as EquipmentCheck[]),
-        apiFetch<Ambulance[]>('/emergency/ambulances').catch(() => [] as Ambulance[]),
-        apiFetch<Emt[]>('/emergency/emts').catch(() => [] as Emt[]),
-        apiFetch<Dispatch[]>('/emergency/ambulance-dispatches').catch(() => [] as Dispatch[]),
-        apiFetch<Cashless[]>('/emergency/cashless-authorizations').catch(() => [] as Cashless[]),
-        apiFetch<Waiver[]>('/emergency/deposit-waivers').catch(() => [] as Waiver[]),
-        apiFetch<WorklistRow[]>('/emergency/activation-worklist').catch(() => [] as WorklistRow[]),
-        apiFetch<Lookups>('/emergency/lookups').catch(() => EMPTY_LOOKUPS),
+        apiFetch<Registration[]>('/emergency/registrations'),
+        apiFetch<EdEncounter[]>('/ops/ed/encounters'),
+        apiFetch<Trauma[]>('/emergency/trauma-registry'),
+        apiFetch<Mci[]>('/emergency/mass-casualty'),
+        apiFetch<Ems[]>('/emergency/ems-handovers'),
+        apiFetch<Mlc[]>('/emergency/mlc-records'),
+        apiFetch<BroughtDead[]>('/emergency/brought-dead'),
+        apiFetch<Protocol[]>('/emergency/protocols'),
+        apiFetch<unknown[]>('/emergency/protocol-applications'),
+        apiFetch<StockAlert[]>('/emergency/protocols/stock-alerts'),
+        apiFetch<EquipmentCheck[]>('/emergency/equipment-checks'),
+        apiFetch<Ambulance[]>('/emergency/ambulances'),
+        apiFetch<Emt[]>('/emergency/emts'),
+        apiFetch<Dispatch[]>('/emergency/ambulance-dispatches'),
+        apiFetch<Cashless[]>('/emergency/cashless-authorizations'),
+        apiFetch<Waiver[]>('/emergency/deposit-waivers'),
+        apiFetch<WorklistRow[]>('/emergency/activation-worklist'),
+        apiFetch<Lookups>('/emergency/lookups'),
       ]);
       setRegistrations(asList<Registration>(r));
       setEncounters(asList<EdEncounter>(enc));
@@ -740,7 +742,7 @@ export function EmergencyDepthPanel({ apiFetch, apiFetchRaw }: { apiFetch: ApiFe
                 {worklist.map((w) => (
                   <TableRow key={w.id}>
                     <TableCell>{patientLabel(w.patientId)}</TableCell><TableCell>{w.actionType}</TableCell>
-                    <TableCell><Badge variant={w.status === 'completed' ? 'success' : w.status === 'failed' ? 'critical' : 'warning'}>{w.status}</Badge></TableCell>
+                    <TableCell><Badge variant={w.status === 'completed' ? 'success' : w.status === 'failed' ? 'critical' : 'warning'}>{statusLabel(w.status)}</Badge></TableCell>
                     <TableCell>{w.referenceId ? w.referenceId.slice(0, 8) : '—'}</TableCell><TableCell>{fmt(w.triggeredAt)}</TableCell>
                     <TableCell>{w.errorMessage ?? w.notes ?? '—'}</TableCell>
                   </TableRow>
@@ -762,7 +764,7 @@ export function EmergencyDepthPanel({ apiFetch, apiFetchRaw }: { apiFetch: ApiFe
                   <TableCell>{m.incidentCode} — {m.title}</TableCell><TableCell>{fmt(m.declaredAt)}</TableCell>
                   <TableCell>{[m.commandLead, m.triageZone].filter(Boolean).join(' / ') || '—'}</TableCell>
                   <TableCell>{m.totalCasualties}</TableCell><TableCell>{m.redCount} / {m.yellowCount} / {m.greenCount} / {m.blackCount}</TableCell>
-                  <TableCell><Badge variant={m.status === 'active' ? 'critical' : 'success'}>{m.status}</Badge></TableCell>
+                  <TableCell><Badge variant={m.status === 'active' ? 'critical' : 'success'}>{statusLabel(m.status)}</Badge></TableCell>
                   <TableCell>
                     <Can anyOf="emergency:write:emergency">
                       {m.status === 'active' ? (
@@ -811,7 +813,7 @@ export function EmergencyDepthPanel({ apiFetch, apiFetchRaw }: { apiFetch: ApiFe
                   <TableCell>{fmt(e.eta)} / {fmt(e.handoverAt)}</TableCell>
                   <TableCell>{e.prehospitalVitals ?? '—'}{e.gcs != null ? ` (GCS ${e.gcs})` : ''}</TableCell>
                   <TableCell>{e.interventions ?? '—'}</TableCell>
-                  <TableCell><Badge variant={e.status === 'received' ? 'success' : 'information'}>{e.status}</Badge></TableCell>
+                  <TableCell><Badge variant={e.status === 'received' ? 'success' : 'information'}>{statusLabel(e.status)}</Badge></TableCell>
                   <TableCell>
                     <Can anyOf="emergency:write:emergency">
                       {e.status !== 'received' ? (
@@ -848,7 +850,7 @@ export function EmergencyDepthPanel({ apiFetch, apiFetchRaw }: { apiFetch: ApiFe
                 {ambulances.map((a) => (
                   <TableRow key={a.id}>
                     <TableCell>{a.vehicleNumber}</TableCell><TableCell>{a.callSign ?? '—'} · {a.type}</TableCell>
-                    <TableCell><Badge variant={a.status === 'available' ? 'success' : 'warning'}>{a.status}</Badge></TableCell>
+                    <TableCell><Badge variant={a.status === 'available' ? 'success' : 'warning'}>{statusLabel(a.status)}</Badge></TableCell>
                     <TableCell>{[a.driverName, a.driverPhone].filter(Boolean).join(' / ') || '—'}</TableCell>
                     <TableCell>{a.lastLocationLabel ?? '—'}{a.lastLat != null ? ` (${a.lastLat}, ${a.lastLng})` : ''} {fmt(a.lastLocationAt)}</TableCell>
                   </TableRow>
@@ -877,7 +879,7 @@ export function EmergencyDepthPanel({ apiFetch, apiFetchRaw }: { apiFetch: ApiFe
                 {emts.map((x) => (
                   <TableRow key={x.id}>
                     <TableCell>{x.fullName}</TableCell><TableCell>{x.role}</TableCell><TableCell>{x.certificationNo ?? '—'}</TableCell>
-                    <TableCell>{x.phone ?? '—'}</TableCell><TableCell><Badge variant={x.status === 'active' ? 'success' : 'neutral'}>{x.status}</Badge></TableCell>
+                    <TableCell>{x.phone ?? '—'}</TableCell><TableCell><Badge variant={x.status === 'active' ? 'success' : 'neutral'}>{statusLabel(x.status)}</Badge></TableCell>
                     <TableCell>{ambulanceLabel(x.ambulanceId)}</TableCell>
                   </TableRow>
                 ))}
@@ -915,7 +917,7 @@ export function EmergencyDepthPanel({ apiFetch, apiFetchRaw }: { apiFetch: ApiFe
                   <TableCell>{ambulanceLabel(d.ambulanceId)} / {emtLabel(d.emtLeadId)}</TableCell>
                   <TableCell>{patientLabel(d.patientId)}</TableCell>
                   <TableCell>{d.pickupLocation ?? '—'} → {d.dropLocation ?? '—'}</TableCell>
-                  <TableCell><Badge variant={['handover', 'arrived'].includes(d.status) ? 'success' : d.status === 'cancelled' ? 'neutral' : 'warning'}>{d.status}</Badge></TableCell>
+                  <TableCell><Badge variant={['handover', 'arrived'].includes(d.status) ? 'success' : d.status === 'cancelled' ? 'neutral' : 'warning'}>{statusLabel(d.status)}</Badge></TableCell>
                   <TableCell>{d.trackingLabel ?? '—'}{d.currentLat != null ? ` (${d.currentLat}, ${d.currentLng})` : ''}<div style={{ fontSize: 11, color: 'var(--sq-fg-muted)' }}>{fmt(d.lastPingAt)}</div></TableCell>
                   <TableCell>{d.handoverId ? 'Received' : 'Pending'}</TableCell>
                 </TableRow>
@@ -1001,7 +1003,7 @@ export function EmergencyDepthPanel({ apiFetch, apiFetchRaw }: { apiFetch: ApiFe
                   <TableCell>{[m.firNumber, m.informedOfficer].filter(Boolean).join(' / ') || '—'}<div style={{ fontSize: 11, color: 'var(--sq-fg-muted)' }}>{m.firCopyFileName ? `FIR copy: ${m.firCopyFileName}` : 'No FIR copy'}</div></TableCell>
                   <TableCell>{m.ageEstimationYears != null ? `${m.ageEstimationYears} y` : '—'}{m.ageEstimationBasis ? ` · ${m.ageEstimationBasis}` : ''}</TableCell>
                   <TableCell>{fmt(m.informedAt)}</TableCell>
-                  <TableCell><Badge variant={m.status === 'closed' ? 'success' : 'warning'}>{m.status}</Badge></TableCell>
+                  <TableCell><Badge variant={m.status === 'closed' ? 'success' : 'warning'}>{statusLabel(m.status)}</Badge></TableCell>
                   <TableCell>
                     <Can anyOf="emergency:read:emergency">
                       <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
@@ -1222,7 +1224,7 @@ export function EmergencyDepthPanel({ apiFetch, apiFetchRaw }: { apiFetch: ApiFe
                   <TableCell>{a.alertType.replace('_', ' ')}</TableCell>
                   <TableCell>{a.drugName ?? '—'}</TableCell>
                   <TableCell>{a.quantityOnHand} / {a.reorderLevel}</TableCell>
-                  <TableCell><Badge variant={a.status === 'acknowledged' ? 'success' : 'critical'}>{a.status}</Badge></TableCell>
+                  <TableCell><Badge variant={a.status === 'acknowledged' ? 'success' : 'critical'}>{statusLabel(a.status)}</Badge></TableCell>
                   <TableCell>
                     <Can anyOf="emergency:write:emergency">
                       {a.status !== 'acknowledged' ? (
@@ -1242,7 +1244,7 @@ export function EmergencyDepthPanel({ apiFetch, apiFetchRaw }: { apiFetch: ApiFe
               {equipmentChecks.map((c) => (
                 <TableRow key={c.id}>
                   <TableCell>{c.equipmentName}</TableCell><TableCell>{c.equipmentType.replace('_', ' ')}{c.location ? ` · ${c.location}` : ''}</TableCell>
-                  <TableCell><Badge variant={c.overdue || c.status !== 'ok' ? 'critical' : 'success'}>{c.overdue ? 'overdue' : c.status}</Badge></TableCell>
+                  <TableCell><Badge variant={c.overdue || c.status !== 'ok' ? 'critical' : 'success'}>{statusLabel(c.overdue ? 'overdue' : c.status)}</Badge></TableCell>
                   <TableCell>{fmt(c.checkedAt)}</TableCell><TableCell>{fmt(c.nextDueAt)}</TableCell>
                   <TableCell>{[c.findings, c.correctiveAction].filter(Boolean).join(' / ') || c.checklistItems || '—'}</TableCell>
                 </TableRow>
@@ -1283,7 +1285,7 @@ export function EmergencyDepthPanel({ apiFetch, apiFetchRaw }: { apiFetch: ApiFe
                   <TableCell>{c.schemeType}{c.schemeName ? ` — ${c.schemeName}` : ''}</TableCell>
                   <TableCell>{[c.packageCode, c.packageName, c.beneficiaryId].filter(Boolean).join(' / ') || '—'}</TableCell>
                   <TableCell>₹{c.requestedAmountInr}{c.approvedAmountInr != null ? ` / ₹${c.approvedAmountInr}` : ''}</TableCell>
-                  <TableCell><Badge variant={c.status === 'approved' ? 'success' : c.status === 'rejected' ? 'critical' : 'warning'}>{c.status}</Badge></TableCell>
+                  <TableCell><Badge variant={c.status === 'approved' ? 'success' : c.status === 'rejected' ? 'critical' : 'warning'}>{statusLabel(c.status)}</Badge></TableCell>
                   <TableCell>
                     <Can anyOf="emergency:write:emergency">
                       {c.status === 'requested' || c.status === 'queried' ? (
@@ -1308,7 +1310,7 @@ export function EmergencyDepthPanel({ apiFetch, apiFetchRaw }: { apiFetch: ApiFe
                   <TableCell>{patientLabel(w.patientId)}</TableCell>
                   <TableCell>{w.waiverType}{w.reason ? ` — ${w.reason}` : ''}</TableCell>
                   <TableCell>₹{w.amountInr}</TableCell>
-                  <TableCell><Badge variant={w.status === 'approved' ? 'success' : w.status === 'rejected' ? 'critical' : 'warning'}>{w.status}</Badge></TableCell>
+                  <TableCell><Badge variant={w.status === 'approved' ? 'success' : w.status === 'rejected' ? 'critical' : 'warning'}>{statusLabel(w.status)}</Badge></TableCell>
                   <TableCell>
                     <Can anyOf="emergency:write:emergency">
                       {w.status === 'requested' ? (

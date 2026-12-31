@@ -11,6 +11,8 @@ import java.util.UUID
 data class AdmissionCreateDto(
   val hospitalId: UUID? = null,
   val patientId: UUID? = null,
+  val encounterId: UUID? = null,
+  val visitId: UUID? = null,
   val admissionType: String? = null,
   val bedId: UUID? = null,
   val wardId: UUID? = null,

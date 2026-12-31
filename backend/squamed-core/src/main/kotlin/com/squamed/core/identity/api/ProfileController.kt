@@ -3,6 +3,7 @@ package com.squamed.core.identity.api
 import com.squamed.core.common.api.ApiResponse
 import com.squamed.core.identity.repository.UserProfileRepository
 import com.squamed.core.identity.security.SquamedPrincipal
+import org.springframework.security.access.prepost.PreAuthorize
 import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.transaction.annotation.Transactional
 import org.springframework.web.bind.annotation.GetMapping
@@ -28,6 +29,7 @@ class ProfileController(
   private val profileRepository: UserProfileRepository,
 ) {
   @GetMapping("/me")
+  @PreAuthorize("isAuthenticated()")
   @Transactional(readOnly = true)
   fun mine(
     @AuthenticationPrincipal principal: SquamedPrincipal,
@@ -43,6 +45,7 @@ class ProfileController(
   }
 
   @PatchMapping("/me")
+  @PreAuthorize("isAuthenticated()")
   @Transactional
   fun updateMine(
     @RequestBody dto: ProfileCredentialsDto,

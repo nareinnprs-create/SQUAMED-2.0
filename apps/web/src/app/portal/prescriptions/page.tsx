@@ -15,6 +15,7 @@ import {
   useI18n,
 } from '@squamed/ui';
 import { useApi } from '@/lib/use-api';
+import { humanizeStatus } from '../portal-display';
 
 interface Prescription {
   id?: string | null;
@@ -34,9 +35,11 @@ export default function PortalPrescriptions() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
 
   const load = async () => {
     try {
+      setLoading(true);
       const [prescriptions, serviceRequests] = await Promise.all([
         apiFetch<Prescription[]>('/portal/prescriptions'),
         apiFetch<Array<{ id: string; requestType: string; details: string | null; status: string }>>('/portal/service-requests').catch(() => []),
@@ -46,6 +49,8 @@ export default function PortalPrescriptions() {
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : t('Could not load prescriptions'));
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -75,6 +80,7 @@ export default function PortalPrescriptions() {
       <PageHeader title={t('Prescriptions')} description={t('What has been prescribed for you, and its state.')} />
       {error && <StatusIndicator tone="critical" label={error} />}
       {message && <StatusIndicator tone="success" label={message} />}
+      {loading && <StatusIndicator tone="information" label={t('Loading...')} />}
       <ContentPanel bordered>
         <Table>
           <TableHeader>
@@ -88,7 +94,7 @@ export default function PortalPrescriptions() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {rows.length === 0 && (
+            {!loading && rows.length === 0 && (
               <TableRow>
                 <TableCell colSpan={6}>{t('No prescriptions on record.')}</TableCell>
               </TableRow>
@@ -99,7 +105,7 @@ export default function PortalPrescriptions() {
                 <TableCell>{p.dose ?? '-'}</TableCell>
                 <TableCell>{p.frequency ?? '-'}</TableCell>
                 <TableCell>{p.route ?? '-'}</TableCell>
-                <TableCell>{p.status}</TableCell>
+                <TableCell>{t(humanizeStatus(p.status))}</TableCell>
                 <TableCell>
                   {p.id && (
                     <Button size="sm" variant="outline" disabled={busyId === p.id} onClick={() => void requestRefill(p.id as string)}>
@@ -118,8 +124,8 @@ export default function PortalPrescriptions() {
           <div style={{ display: 'grid', gap: 8 }}>
             {requests.map((r) => (
               <div key={r.id} style={{ fontSize: 13, display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
-                <span>{r.details ?? r.requestType}</span>
-                <span>{r.status}</span>
+                <span>{r.details ?? t(humanizeStatus(r.requestType))}</span>
+                <span>{t(humanizeStatus(r.status))}</span>
               </div>
             ))}
           </div>

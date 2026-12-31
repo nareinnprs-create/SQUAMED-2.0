@@ -28,32 +28,19 @@ class AuditAspect(
     val request = attributes?.request
     val response = attributes?.response
 
-    // 00.10 is a write-path interceptor (ADR-15): reads (GET/HEAD) skip the audit path entirely.
-    if (request?.method?.uppercase(Locale.ROOT) in setOf("GET", "HEAD")) return joinPoint.proceed()
+    val method = request?.method?.uppercase(Locale.ROOT)
+    val readAudit = SensitiveReadAudit.isSensitiveRead(method, request?.requestURI)
+    // 00.10 is a write-path interceptor (ADR-15); only sensitive clinical/financial GET/HEAD reads
+    // are added to the audit trail so health/docs and other noisy reads are never recorded.
+    if (method in setOf("GET", "HEAD") && !readAudit) return joinPoint.proceed()
 
     val controllerName = joinPoint.signature.declaringType.simpleName
     val methodName = joinPoint.signature.name
 
     val entityType =
-      joinPoint.args
-        .filterNotNull()
-        .filterNot { it.javaClass.simpleName == "SquamedPrincipal" }
-        .firstOrNull {
-          it.javaClass.`package`
-            ?.name
-            ?.startsWith("com.squamed.core") == true
-        }?.javaClass
-        ?.simpleName
-        ?: controllerName.removeSuffix("Controller").ifEmpty { controllerName }
-
-    val entityId =
-      joinPoint.args
-        .filterIsInstance<UUID>()
-        .firstOrNull()
-        ?.toString()
-
-    val requestPayload =
-      serialize(
+      if (readAudit) {
+        SensitiveReadAudit.entityType(request?.requestURI) ?: controllerName.removeSuffix("Controller").ifEmpty { controllerName }
+      } else {
         joinPoint.args
           .filterNotNull()
           .filterNot { it.javaClass.simpleName == "SquamedPrincipal" }
@@ -61,8 +48,33 @@ class AuditAspect(
             it.javaClass.`package`
               ?.name
               ?.startsWith("com.squamed.core") == true
-          },
-      )
+          }?.javaClass
+          ?.simpleName
+          ?: controllerName.removeSuffix("Controller").ifEmpty { controllerName }
+      }
+
+    val entityId =
+      joinPoint.args
+        .filterIsInstance<UUID>()
+        .firstOrNull()
+        ?.toString()
+        ?: if (readAudit) SensitiveReadAudit.entityId(request?.requestURI) else null
+
+    val requestPayload =
+      if (readAudit) {
+        null
+      } else {
+        serialize(
+          joinPoint.args
+            .filterNotNull()
+            .filterNot { it.javaClass.simpleName == "SquamedPrincipal" }
+            .firstOrNull {
+              it.javaClass.`package`
+                ?.name
+                ?.startsWith("com.squamed.core") == true
+            },
+        )
+      }
 
     var result: Any? = null
     var responseStatus = response?.status
@@ -75,9 +87,9 @@ class AuditAspect(
       responseStatus = if (current != null && current >= 400) current else 500
       throw e
     } finally {
-      val responsePayload = serialize(result)
+      val responsePayload = if (readAudit) null else serialize(result)
       auditRecorder.record(
-        action = methodName,
+        action = if (readAudit) "read" else methodName,
         entityType = entityType,
         entityId = entityId,
         ipAddress = request?.remoteAddr,

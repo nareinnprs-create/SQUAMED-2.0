@@ -13,6 +13,7 @@ import {
   useI18n,
 } from '@squamed/ui';
 import { useApi } from '@/lib/use-api';
+import { humanizeStatus } from '../portal-display';
 
 interface Loyalty {
   points: number;
@@ -73,7 +74,7 @@ export default function PortalFeedback() {
             <div style={{ fontSize: 13, color: 'var(--sq-fg-muted)' }}>{t('Loyalty points')}</div>
             <div style={{ fontSize: 24, fontWeight: 600 }}>{loyalty?.points ?? 0}</div>
           </div>
-          <Badge variant="information">{loyalty?.tier ?? 'BRONZE'}</Badge>
+          <Badge variant="information">{t(humanizeStatus(loyalty?.tier ?? 'BRONZE'))}</Badge>
         </div>
         {(loyalty?.ledger?.length ?? 0) > 0 && (
           <div style={{ marginTop: 12, display: 'grid', gap: 6 }}>

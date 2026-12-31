@@ -1,5 +1,7 @@
 'use client';
 
+import { statusLabel } from '@/lib/labels';
+
 import { useCallback, useEffect, useState } from 'react';
 import { Badge, Button, ContentPanel, Input, Select, Stack, StatusIndicator, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@squamed/ui';
 import { Can } from '@/components/can';
@@ -60,8 +62,8 @@ export function PharmacyDepthPanel({ apiFetch, tab }: { apiFetch: ApiFetch; tab:
       if (tab === 'Cold chain') setCold(asArray(await apiFetch<Row[]>('/pharmacy/cold-chain')));
       if (tab === 'Auto-reorder') {
         const [r, p] = await Promise.all([
-          apiFetch<Row[]>('/pharmacy/auto-reorder/rules').catch(() => []),
-          apiFetch<Row[]>('/pharmacy/reorder-proposals').catch(() => []),
+          apiFetch<Row[]>('/pharmacy/auto-reorder/rules'),
+          apiFetch<Row[]>('/pharmacy/reorder-proposals'),
         ]);
         setRules(asArray(r));
         setProposals(asArray(p));
@@ -70,10 +72,10 @@ export function PharmacyDepthPanel({ apiFetch, tab }: { apiFetch: ApiFetch; tab:
       if (tab === 'Rx audit') setAudits(asArray(await apiFetch<Row[]>('/pharmacy/prescription-audits')));
       if (tab === 'Analytics') {
         const [c, e, s, v] = await Promise.all([
-          apiFetch<Row[]>('/pharmacy/analytics/consumption').catch(() => []),
-          apiFetch<Row>('/pharmacy/analytics/expiry-risk').catch(() => null),
-          apiFetch<Row[]>('/pharmacy/analytics/auto-reorder-suggestions').catch(() => []),
-          apiFetch<Row[]>('/pharmacy/analytics/vendor-performance').catch(() => []),
+          apiFetch<Row[]>('/pharmacy/analytics/consumption'),
+          apiFetch<Row>('/pharmacy/analytics/expiry-risk'),
+          apiFetch<Row[]>('/pharmacy/analytics/auto-reorder-suggestions'),
+          apiFetch<Row[]>('/pharmacy/analytics/vendor-performance'),
         ]);
         setConsumption(asArray(c));
         setExpiryRisk(e && typeof e === 'object' && !Array.isArray(e) ? e : null);
@@ -242,7 +244,7 @@ export function PharmacyDepthPanel({ apiFetch, tab }: { apiFetch: ApiFetch; tab:
                   </TableCell>
                   <TableCell>{row.quantity}</TableCell>
                   <TableCell>
-                    <Badge variant={row.status === 'DISPENSED' ? 'success' : row.status === 'VERIFIED' ? 'information' : row.status === 'CANCELLED' ? 'critical' : 'warning'}>{row.status}</Badge>
+                    <Badge variant={row.status === 'DISPENSED' ? 'success' : row.status === 'VERIFIED' ? 'information' : row.status === 'CANCELLED' ? 'critical' : 'warning'}>{statusLabel(row.status)}</Badge>
                   </TableCell>
                   <TableCell>
                     <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
@@ -369,7 +371,7 @@ export function PharmacyDepthPanel({ apiFetch, tab }: { apiFetch: ApiFetch; tab:
                   </TableCell>
                   <TableCell>{row.additives ?? '-'}</TableCell>
                   <TableCell>
-                    <Badge variant={row.status === 'DISPENSED' ? 'success' : row.status === 'CHECKED' ? 'information' : 'warning'}>{row.status}</Badge>
+                    <Badge variant={row.status === 'DISPENSED' ? 'success' : row.status === 'CHECKED' ? 'information' : 'warning'}>{statusLabel(row.status)}</Badge>
                   </TableCell>
                   <TableCell>
                     <div style={{ display: 'flex', gap: 6 }}>
@@ -578,7 +580,7 @@ export function PharmacyDepthPanel({ apiFetch, tab }: { apiFetch: ApiFetch; tab:
                     {row.temperatureC}°C ({row.minC}–{row.maxC})
                   </TableCell>
                   <TableCell>
-                    <Badge variant={row.status === 'ALERT' ? 'critical' : 'success'}>{row.status}</Badge>
+                    <Badge variant={row.status === 'ALERT' ? 'critical' : 'success'}>{statusLabel(row.status)}</Badge>
                   </TableCell>
                   <TableCell>{row.correctiveAction ?? '-'}</TableCell>
                   <TableCell>{row.recordedAt ? new Date(row.recordedAt).toLocaleString() : '-'}</TableCell>
@@ -684,7 +686,7 @@ export function PharmacyDepthPanel({ apiFetch, tab }: { apiFetch: ApiFetch; tab:
                 <TableRow key={row.id}>
                   <TableCell>{row.drugName}</TableCell>
                   <TableCell>{row.requestedQuantity}</TableCell>
-                  <TableCell>{row.status}</TableCell>
+                  <TableCell>{statusLabel(row.status)}</TableCell>
                   <TableCell>{row.note ?? '-'}</TableCell>
                 </TableRow>
               ))}
@@ -856,7 +858,7 @@ export function PharmacyDepthPanel({ apiFetch, tab }: { apiFetch: ApiFetch; tab:
                   </TableCell>
                   <TableCell>{row.finding}</TableCell>
                   <TableCell>
-                    <Badge variant={row.status === 'RESOLVED' ? 'success' : row.status === 'ESCALATED' ? 'critical' : 'warning'}>{row.status}</Badge>
+                    <Badge variant={row.status === 'RESOLVED' ? 'success' : row.status === 'ESCALATED' ? 'critical' : 'warning'}>{statusLabel(row.status)}</Badge>
                   </TableCell>
                   <TableCell>{row.auditedAt ? new Date(row.auditedAt).toLocaleString() : '-'}</TableCell>
                   <TableCell>

@@ -82,3 +82,8 @@ export function useTheme(): ThemeContextValue {
   }
   return ctx;
 }
+
+/** For shell chrome rendered in isolation (tests, previews) outside the root ThemeProvider. */
+export function useOptionalTheme(): ThemeContextValue | undefined {
+  return useContext(ThemeContext);
+}

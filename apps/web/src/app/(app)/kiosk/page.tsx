@@ -25,7 +25,7 @@ export default function KioskPage() {
           description={t('Check in with ABHA, ABHA address or mobile number and print your queue token.')}
         />
         <ContentPanel>
-          <StatusIndicator tone="information" label="Loading kiosk..." />
+          <StatusIndicator tone="information" label={t('Loading kiosk...')} />
         </ContentPanel>
       </div>
     );

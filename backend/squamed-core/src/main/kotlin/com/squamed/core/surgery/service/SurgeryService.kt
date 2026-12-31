@@ -71,6 +71,8 @@ class SurgeryService(
   private val patientRecordRepository: com.squamed.core.patient.repository.PatientRecordRepository,
   private val handoffService: com.squamed.core.handoff.service.HandoffService,
   private val chargeCaptureService: ChargeCaptureService,
+  private val admissionRepository: com.squamed.core.ipd.repository.AdmissionRepository,
+  private val encounterRepository: com.squamed.core.encounter.repository.EncounterRepository,
 ) {
   private fun scheduleView(schedule: SurgerySchedule): SurgeryScheduleView {
     val patientName =
@@ -578,12 +580,29 @@ class SurgeryService(
 
   private fun String.snakeToKebab(): String = this.replace("_", "-")
 
+  private fun resolveChargeContext(schedule: SurgerySchedule): SurgeryChargeContext {
+    val admission = schedule.admissionId?.let { admissionRepository.findById(it).orElse(null) }
+    val encounter =
+      admission?.encounterId?.let { encounterRepository.findById(it).orElse(null) }
+        ?: encounterRepository
+          .findByPatientId(schedule.patientId)
+          .filter { it.hospitalId == null || it.hospitalId == schedule.hospitalId }
+          .maxByOrNull { it.startedAt ?: Instant.EPOCH }
+    return SurgeryChargeContextResolver.resolve(
+      schedulePatientId = schedule.patientId,
+      scheduleAdmissionId = schedule.admissionId,
+      admission = admission,
+      encounter = encounter,
+    )
+  }
+
   private fun captureProcedureCharge(
     schedule: SurgerySchedule,
     actorId: UUID,
   ) {
     val scheduleId = schedule.id ?: return
     val code = schedule.procedureCode ?: schedule.procedureName
+    val context = resolveChargeContext(schedule)
     eventPublisher.publish(
       DomainEvent(
         eventId = UUID.randomUUID(),
@@ -596,8 +615,11 @@ class SurgeryService(
         payload =
           mapOf(
             "orderNumber" to (schedule.bookingNumber ?: scheduleId.toString()),
-            "patientId" to schedule.patientId.toString(),
+            "patientId" to context.patientId.toString(),
             "postedBy" to actorId.toString(),
+            "admissionId" to context.admissionId?.toString(),
+            "encounterId" to context.encounterId?.toString(),
+            "visitId" to context.visitId?.toString(),
             "chargeCategory" to "PROCEDURE",
             "tests" to listOf(mapOf("testCode" to code, "testName" to schedule.procedureName, "quantity" to 1)),
           ),
@@ -606,7 +628,10 @@ class SurgeryService(
     )
     chargeCaptureService.captureForEntity(
       hospitalId = schedule.hospitalId,
-      patientId = schedule.patientId,
+      patientId = context.patientId,
+      visitId = context.visitId,
+      encounterId = context.encounterId,
+      admissionId = context.admissionId,
       category = "PROCEDURE",
       code = code,
       name = schedule.procedureName,
@@ -707,6 +732,7 @@ class SurgeryService(
     // consumable is its own charge reference so multiple consumables on one schedule do not collide.
     val consumableId = saved.id ?: throw IllegalStateException("SURGERY_CONSUMABLE_ID_MISSING")
     val code = schedule.procedureCode ?: dto.name.trim()
+    val context = resolveChargeContext(schedule)
     eventPublisher.publish(
       DomainEvent(
         eventId = eventId,
@@ -719,8 +745,11 @@ class SurgeryService(
         payload =
           mapOf(
             "orderNumber" to (schedule.bookingNumber ?: scheduleId.toString()),
-            "patientId" to schedule.patientId.toString(),
+            "patientId" to context.patientId.toString(),
             "postedBy" to actorId.toString(),
+            "admissionId" to context.admissionId?.toString(),
+            "encounterId" to context.encounterId?.toString(),
+            "visitId" to context.visitId?.toString(),
             "chargeCategory" to "PROCEDURE",
             "tests" to listOf(mapOf("testCode" to code, "testName" to dto.name.trim(), "quantity" to dto.quantity)),
           ),
@@ -729,7 +758,10 @@ class SurgeryService(
     )
     chargeCaptureService.captureForEntity(
       hospitalId = schedule.hospitalId,
-      patientId = schedule.patientId,
+      patientId = context.patientId,
+      visitId = context.visitId,
+      encounterId = context.encounterId,
+      admissionId = context.admissionId,
       category = "PROCEDURE",
       code = code,
       name = dto.name.trim(),

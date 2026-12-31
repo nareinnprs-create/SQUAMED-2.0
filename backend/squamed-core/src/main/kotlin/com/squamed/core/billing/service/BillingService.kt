@@ -6,6 +6,7 @@ import com.squamed.core.billing.api.CashupView
 import com.squamed.core.billing.api.ChargeView
 import com.squamed.core.billing.api.CreditNoteRequestDto
 import com.squamed.core.billing.api.CreditNoteView
+import com.squamed.core.billing.api.DepositRefundDto
 import com.squamed.core.billing.api.DepositRequestDto
 import com.squamed.core.billing.api.DepositView
 import com.squamed.core.billing.api.EstimateRequestDto
@@ -97,6 +98,8 @@ class BillingService(
   private val permissionEvaluator: SquamedPermissionEvaluator,
   private val notificationEventService: com.squamed.core.notification.service.NotificationEventService,
   private val objectMapper: com.fasterxml.jackson.databind.ObjectMapper,
+  private val admissionBillingLinkRepository: com.squamed.core.admissionrcm.repository.AdmissionBillingLinkRepository,
+  private val admissionPackageRepository: com.squamed.core.admissionrcm.repository.AdmissionPackageRepository,
 ) {
   private val payerClasses = setOf("general", "cghs", "esic", "tpa", "corporate", "pmjay", "state_scheme")
   private val discountApprovalThresholdPct = BigDecimal("10")
@@ -213,6 +216,7 @@ class BillingService(
           patientId = patientId,
           visitId = dto.visitId,
           encounterId = dto.encounterId,
+          admissionId = dto.admissionId,
           chargeCode = dto.chargeCode,
           chargeName = dto.chargeName ?: throw IllegalArgumentException("CHARGE_NAME_REQUIRED"),
           category = effectiveCategory,
@@ -307,12 +311,69 @@ class BillingService(
     if (charges.isEmpty()) {
       throw IllegalArgumentException("NO_CHARGES_TO_INVOICE")
     }
+    // Package rules: included charges net to zero, excluded charges stay off the invoice, and an
+    // unapproved deviation from the package inclusions/exclusions is blocked.
+    val billableCharges =
+      charges.filter { charge ->
+        val link = charge.id?.let { admissionBillingLinkRepository.findByChargeId(it).firstOrNull() } ?: return@filter true
+        val pkg =
+          admissionPackageRepository.findFirstByAdmissionIdAndStatusOrderBySelectedAtDesc(link.admissionId, "ACTIVE")
+            ?: return@filter true
+        val disposition =
+          PackageBillingRules.classify(
+            chargeName = charge.chargeName,
+            chargeCode = charge.chargeCode,
+            category = charge.category,
+            inclusions = pkg.inclusions,
+            exclusions = pkg.exclusions,
+            deviationApproved = link.deviation,
+            deviationAllowed = pkg.deviationAllowed,
+          )
+        when (disposition) {
+          PackageBillingRules.Disposition.INCLUDED -> {
+            charge.status = "included"
+            chargeRepository.save(charge)
+            false
+          }
+
+          PackageBillingRules.Disposition.EXCLUDED -> {
+            charge.status = "excluded"
+            chargeRepository.save(charge)
+            false
+          }
+
+          PackageBillingRules.Disposition.DEVIATION -> {
+            throw IllegalArgumentException("PACKAGE_DEVIATION_BLOCKED")
+          }
+
+          PackageBillingRules.Disposition.ALLOWED -> {
+            val hasRules =
+              PackageBillingRules.normalizeList(pkg.inclusions).isNotEmpty() ||
+                PackageBillingRules.normalizeList(pkg.exclusions).isNotEmpty()
+            val packageHeader =
+              charge.category?.trim()?.lowercase() == "package" ||
+                charge.chargeCode
+                  .orEmpty()
+                  .uppercase()
+                  .startsWith("PACKAGE-")
+            if (hasRules && !packageHeader && !link.deviation) {
+              link.deviation = true
+              link.updatedBy = principal.userId
+              admissionBillingLinkRepository.save(link)
+            }
+            true
+          }
+        }
+      }
+    if (billableCharges.isEmpty()) {
+      throw IllegalArgumentException("NO_CHARGES_TO_INVOICE")
+    }
     val payer = (payerClass ?: "general").lowercase()
     if (payer !in payerClasses) throw IllegalArgumentException("PAYER_CLASS_INVALID")
-    val hid = charges.firstNotNullOfOrNull { it.hospitalId } ?: hospitalId
+    val hid = billableCharges.firstNotNullOfOrNull { it.hospitalId } ?: hospitalId
     // 03.02: rate cards reprice each line for the payer class; the captured base price is kept.
     val priced =
-      charges.map { charge ->
+      billableCharges.map { charge ->
         val card =
           charge.chargeCode
             ?.let { code -> hid?.let { h -> rateCardRepository.findActive(h, payer, code).firstOrNull() } }
@@ -747,7 +808,16 @@ class BillingService(
     requireSameHospital(hospitalId, invoice.hospitalId)
     if (invoice.patientId != deposit.patientId) throw IllegalArgumentException("DEPOSIT_PATIENT_MISMATCH")
     if (invoice.status == "cancelled") throw IllegalArgumentException("INVOICE_CANCELLED")
-    val applied = deposit.amountInr.min(invoice.amountDueInr)
+    if (invoice.amountDueInr.signum() <= 0) throw IllegalArgumentException("INVOICE_NOTHING_DUE")
+    val application =
+      DepositMath.apply(
+        amountInr = deposit.amountInr,
+        alreadyAppliedInr = deposit.appliedAmountInr,
+        refundedInr = deposit.refundedAmountInr,
+        invoiceDueInr = invoice.amountDueInr,
+      )
+    if (application.appliedInr.signum() <= 0) throw IllegalArgumentException("DEPOSIT_NOTHING_TO_APPLY")
+    val applied = application.appliedInr
     val amountPaid = invoice.amountPaidInr.add(applied)
     val amountDue = invoice.totalInr.subtract(amountPaid).coerceAtLeast(BigDecimal.ZERO)
     invoice.amountPaidInr = amountPaid
@@ -759,9 +829,35 @@ class BillingService(
         else -> invoice.status
       }
     invoiceRepository.save(invoice)
-    deposit.status = "applied"
+    deposit.appliedAmountInr = deposit.appliedAmountInr.add(applied)
+    deposit.status = application.status
     deposit.appliedInvoiceId = invoiceId
     deposit.appliedAt = Instant.now()
+    return DepositView.from(depositRepository.save(deposit))
+  }
+
+  @Transactional
+  fun refundDeposit(
+    depositId: UUID,
+    dto: DepositRefundDto,
+    hospitalId: UUID?,
+  ): DepositView {
+    val deposit = depositRepository.findById(depositId).orElseThrow { IllegalArgumentException("DEPOSIT_NOT_FOUND") }
+    requireSameHospital(hospitalId, deposit.hospitalId)
+    if (deposit.status == "refunded") throw IllegalArgumentException("DEPOSIT_ALREADY_REFUNDED")
+    val reason = dto.reason.trim()
+    if (reason.isEmpty()) throw IllegalArgumentException("REFUND_REASON_REQUIRED")
+    val available =
+      DepositMath.available(deposit.amountInr, deposit.appliedAmountInr, deposit.refundedAmountInr)
+    DepositMath.validateRefund(dto.amountInr, available)
+    deposit.refundedAmountInr = deposit.refundedAmountInr.add(dto.amountInr)
+    val remaining = DepositMath.available(deposit.amountInr, deposit.appliedAmountInr, deposit.refundedAmountInr)
+    deposit.status =
+      when {
+        remaining.signum() > 0 -> deposit.status
+        deposit.appliedAmountInr.signum() > 0 -> "applied"
+        else -> "refunded"
+      }
     return DepositView.from(depositRepository.save(deposit))
   }
 

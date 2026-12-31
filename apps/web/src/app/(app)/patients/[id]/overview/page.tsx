@@ -19,6 +19,15 @@ import { useApi } from '../../../../../lib/use-api'
 import { useShellStore } from '@/lib/shell-store'
 import { Can } from '@/components/can'
 import { formatInr as formatInrValue, formatIndianDate, formatIndianDateTime } from '@/lib/format-inr'
+import {
+  formatAddressState,
+  formatCaregiverContacts,
+  formatEmergencyContact,
+  formatIdentifierType,
+  formatLanguage,
+  humanizeStatus,
+  maskIdentifier,
+} from '../../patient-display'
 
 interface Patient360Demographics {
   id: string
@@ -28,10 +37,16 @@ interface Patient360Demographics {
   dateOfBirth: string
   gender: string
   phone?: string | null
-  qid?: string | null
   email?: string | null
   nationality?: string | null
   city?: string | null
+  emergencyContactName?: string | null
+  emergencyContactPhone?: string | null
+  emergencyContactRelation?: string | null
+  languagePreference?: string | null
+  identifiers?: Array<{ id?: string; idType?: string | null; idValue?: string | null }>
+  contactPoints?: Array<{ id?: string | null; type?: string | null; value?: string | null; purpose?: string | null; isPrimary?: boolean | null }>
+  addresses?: Array<{ id?: string | null; city?: string | null; stateProvince?: string | null; isPrimary?: boolean | null }>
   allergies: Allergy360[]
   notes: PatientNote360[]
   medicalHistory: MedicalHistoryEntry360[]
@@ -673,9 +688,17 @@ export default function Patient360OverviewPage() {
     (data.charges ?? []).reduce((sum, c) => sum + (c.totalInr ?? 0), 0)
 
   const age = patient?.dateOfBirth ? computeAge(patient.dateOfBirth) : ''
-  const genderDisplay = patient?.gender
-    ? patient.gender.charAt(0).toUpperCase() + patient.gender.slice(1)
-    : ''
+  const genderDisplay = patient?.gender ? humanizeStatus(patient.gender) : ''
+  const aadhaarIdentifier = patient?.identifiers?.find((identifier) =>
+    (identifier.idType ?? '').toUpperCase().includes('AADHAAR'),
+  )
+  const primaryIdentifier = patient?.identifiers?.find((identifier) =>
+    ['ABHA', 'ABHA_NUMBER', 'ABHA_ADDRESS', 'PMJAY'].includes((identifier.idType ?? '').toUpperCase()),
+  )
+  const emergencyContact = patient ? formatEmergencyContact(patient) : null
+  const caregiverContacts = formatCaregiverContacts(patient?.contactPoints)
+  const stateName = formatAddressState(patient?.addresses)
+  const languageName = formatLanguage(patient?.languagePreference)
 
   return (
     <div style={{ padding: 24 }}>
@@ -722,7 +745,7 @@ export default function Patient360OverviewPage() {
         <div style={{ marginBottom: 12 }}>
           <StatusIndicator
             tone={data.triage.esiLevel <= 2 ? 'critical' : data.triage.esiLevel === 3 ? 'warning' : 'success'}
-            label={`ED triage ESI ${data.triage.esiLevel}${data.triage.triageCategory ? ` · ${data.triage.triageCategory}` : ''}${data.triage.presentingComplaint ? ` · ${data.triage.presentingComplaint}` : ''} · ${data.triage.status}`}
+            label={`ED triage ESI ${data.triage.esiLevel}${data.triage.triageCategory ? ` · ${humanizeStatus(data.triage.triageCategory)}` : ''}${data.triage.presentingComplaint ? ` · ${data.triage.presentingComplaint}` : ''} · ${humanizeStatus(data.triage.status)}`}
           />
         </div>
       ) : null}
@@ -743,10 +766,28 @@ export default function Patient360OverviewPage() {
           </div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px 24px' }}>
             <DemographicField label={t('MRN')} value={patient?.mrn} />
-            <DemographicField label={t('QID')} value={patient?.qid} />
+            {aadhaarIdentifier?.idValue ? (
+              <DemographicField
+                label={t('Aadhaar')}
+                value={maskIdentifier(aadhaarIdentifier.idType ?? 'AADHAAR', aadhaarIdentifier.idValue)}
+              />
+            ) : null}
+            {primaryIdentifier?.idValue ? (
+              <DemographicField
+                label={formatIdentifierType(primaryIdentifier.idType)}
+                value={maskIdentifier(primaryIdentifier.idType, primaryIdentifier.idValue)}
+              />
+            ) : null}
             <DemographicField label={t('Phone')} value={patient?.phone} />
             <DemographicField label={t('Email')} value={patient?.email} />
             <DemographicField label={t('City')} value={patient?.city} />
+            <DemographicField label={t('State')} value={stateName} />
+            <DemographicField label={t('Language')} value={languageName} />
+            <DemographicField label={t('Emergency contact')} value={emergencyContact} />
+            <DemographicField
+              label={t('Caregiver contact')}
+              value={caregiverContacts.length ? caregiverContacts.join(' · ') : null}
+            />
           </div>
         </ContentPanel>
 
@@ -792,7 +833,7 @@ export default function Patient360OverviewPage() {
                       <td style={tableCellStyle}>{enc.type}</td>
                       <td style={tableCellStyle}>
                         <Badge variant={encounterStatusVariants[enc.status] ?? 'neutral'} size="sm">
-                          {enc.status}
+                          {humanizeStatus(enc.status)}
                         </Badge>
                       </td>
                       <td style={{ ...tableCellStyle, maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
@@ -847,7 +888,7 @@ export default function Patient360OverviewPage() {
                     }}
                   >
                     <Badge variant={allergyVariants[a.severity] ?? 'neutral'} size="sm">
-                      {a.severity}
+                      {humanizeStatus(a.severity)}
                     </Badge>
                     <span style={{ fontSize: 13, fontWeight: 600 }}>{a.allergen}</span>
                     {a.reaction ? (
@@ -915,16 +956,16 @@ export default function Patient360OverviewPage() {
                     <tr key={lo.id}>
                       <td style={tableCellStyle}>{lo.orderNumber}</td>
                       <td style={tableCellStyle}>
-                        <Badge variant="neutral" size="sm">{lo.priority ?? '—'}</Badge>
+                        <Badge variant="neutral" size="sm">{humanizeStatus(lo.priority)}</Badge>
                       </td>
                       <td style={tableCellStyle}>
                         <Badge variant={labResultVariants[lo.status] ?? 'neutral'} size="sm">
-                          {lo.status}
+                          {humanizeStatus(lo.status)}
                         </Badge>
                       </td>
                       <td style={tableCellStyle}>
                         <Badge variant={labResultVariants[lo.resultStatus ?? ''] ?? 'neutral'} size="sm">
-                          {lo.resultStatus ?? '—'}
+                          {humanizeStatus(lo.resultStatus)}
                         </Badge>
                       </td>
                       <td style={tableCellStyle}>{formatDateTime(lo.orderedAt)}</td>
@@ -960,7 +1001,7 @@ export default function Patient360OverviewPage() {
                         <td style={tableCellStyle}>{m.quantity}</td>
                         <td style={tableCellStyle}>
                           <Badge variant={medStatusVariants[m.status] ?? 'neutral'} size="sm">
-                            {m.status}
+                            {humanizeStatus(m.status)}
                           </Badge>
                         </td>
                         <td style={tableCellStyle}>{formatInr(m.totalPrice)}</td>
@@ -1004,13 +1045,13 @@ export default function Patient360OverviewPage() {
                         </td>
                         <td style={tableCellStyle}>
                           <Badge variant={taskStatusVariants[t.status] ?? 'neutral'} size="sm">
-                            {t.status}
+                            {humanizeStatus(t.status)}
                           </Badge>
                         </td>
                         <td style={tableCellStyle}>
                           {t.priority ? (
                             <Badge variant={taskPriorityVariants[t.priority] ?? 'neutral'} size="sm">
-                              {t.priority}
+                              {humanizeStatus(t.priority)}
                             </Badge>
                           ) : (
                             <span style={mutedText}>—</span>
@@ -1053,7 +1094,7 @@ export default function Patient360OverviewPage() {
                         <td style={tableCellStyle}>{formatInr(c.totalInr)}</td>
                         <td style={tableCellStyle}>
                           <Badge variant={chargeStatusVariants[c.status] ?? 'neutral'} size="sm">
-                            {c.status}
+                            {humanizeStatus(c.status)}
                           </Badge>
                         </td>
                         <td style={tableCellStyle}>{formatDate(c.postedAt)}</td>
@@ -1097,7 +1138,7 @@ export default function Patient360OverviewPage() {
                         </td>
                         <td style={tableCellStyle}>
                           <Badge variant={invoiceStatusVariants[inv.status] ?? 'neutral'} size="sm">
-                            {inv.status}
+                            {humanizeStatus(inv.status)}
                           </Badge>
                         </td>
                         <td style={tableCellStyle}>{formatDate(inv.issuedAt)}</td>
@@ -1130,10 +1171,10 @@ export default function Patient360OverviewPage() {
                     {data.appointments.map((appt) => (
                       <tr key={appt.id}>
                         <td style={tableCellStyle}>{formatDateTime(appt.scheduledStart)}</td>
-                        <td style={tableCellStyle}>{appt.type ?? '—'}</td>
+                        <td style={tableCellStyle}>{humanizeStatus(appt.type)}</td>
                         <td style={tableCellStyle}>
                           <Badge variant={encounterStatusVariants[appt.status ?? ''] ?? 'neutral'} size="sm">
-                            {appt.status ?? '—'}
+                            {humanizeStatus(appt.status)}
                           </Badge>
                         </td>
                         <td style={tableCellStyle}>
@@ -1171,16 +1212,16 @@ export default function Patient360OverviewPage() {
                     {data.visits.map((v) => (
                       <tr key={v.id ?? v.visitNumber}>
                         <td style={tableCellStyle}>{v.visitNumber}</td>
-                        <td style={tableCellStyle}>{v.visitType}</td>
+                        <td style={tableCellStyle}>{humanizeStatus(v.visitType)}</td>
                         <td style={tableCellStyle}>
                           <Badge variant={encounterStatusVariants[v.status] ?? 'neutral'} size="sm">
-                            {v.status}
+                            {humanizeStatus(v.status)}
                           </Badge>
                         </td>
                         <td style={tableCellStyle}>
-                          <Badge variant="neutral" size="sm">{v.priority}</Badge>
+                          <Badge variant="neutral" size="sm">{humanizeStatus(v.priority)}</Badge>
                         </td>
-                        <td style={tableCellStyle}>{v.source}</td>
+                        <td style={tableCellStyle}>{humanizeStatus(v.source)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -1260,7 +1301,7 @@ export default function Patient360OverviewPage() {
                       <tr key={doc.id ?? doc.name}>
                         <td style={tableCellStyle}>{doc.name}</td>
                         <td style={tableCellStyle}>
-                          <Badge variant="neutral" size="sm">{doc.category}</Badge>
+                          <Badge variant="neutral" size="sm">{humanizeStatus(doc.category)}</Badge>
                         </td>
                         <td style={tableCellStyle}>{doc.contentType}</td>
                         <td style={tableCellStyle}>{formatBytes(doc.sizeBytes)}</td>
@@ -1300,7 +1341,7 @@ export default function Patient360OverviewPage() {
                         <td style={tableCellStyle}>{consent.purpose}</td>
                         <td style={tableCellStyle}>
                           <Badge variant={consentStatusVariants[consent.status] ?? 'neutral'} size="sm">
-                            {consent.status}
+                            {humanizeStatus(consent.status)}
                           </Badge>
                         </td>
                         <td style={tableCellStyle}>{consent.scope ?? '—'}</td>

@@ -464,6 +464,9 @@ class StatutoryComplianceService(
           <tr><th>Gestational weeks</th><td>${r.gestationalWeeks?.toString() ?: ""}</td></tr>
           <tr><th>Prior scan</th><td>${if (r.priorScan) "Yes" else "No"}</td></tr>
           <tr><th>Procedure date / time</th><td>${StatutoryFormats.formatInstant(r.performedAt)}</td></tr>
+          <tr><th>Radiology order / study</th><td>${StatutoryFormats.escape(
+          r.radiologyOrderId?.toString() ?: "",
+        )} ${StatutoryFormats.escape(r.studyId?.toString() ?: "")}</td></tr>
           <tr><th>Declared by</th><td>${StatutoryFormats.escape(r.declaredBy ?: "")}</td></tr>
           <tr><th>Audit status</th><td>${StatutoryFormats.escape(r.auditStatus)}</td></tr>
         </table>

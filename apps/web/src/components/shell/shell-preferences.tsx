@@ -1,9 +1,16 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Button, t } from '@squamed/ui';
+import { Button, t, useOptionalTheme } from '@squamed/ui';
+import type { SquamedThemeMode } from '@squamed/design-system';
 import { AccessibilityToolbar } from '@/components/ux/accessibility-toolbar';
 import { LanguageSwitcher } from '@/components/ux/language-switcher';
+
+const THEME_MODES: Array<{ mode: SquamedThemeMode; label: string }> = [
+  { mode: 'clinical', label: 'Clinical' },
+  { mode: 'enterprise', label: 'Enterprise' },
+  { mode: 'command', label: 'Dark' },
+];
 
 export interface ShellPreferencesProps {
   apiFetch?: <T>(path: string, options?: RequestInit) => Promise<T>;
@@ -14,6 +21,7 @@ export interface ShellPreferencesProps {
 export function ShellPreferences({ apiFetch, userId }: ShellPreferencesProps) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
+  const theme = useOptionalTheme();
 
   useEffect(() => {
     if (!open) return;
@@ -57,6 +65,22 @@ export function ShellPreferences({ apiFetch, userId }: ShellPreferencesProps) {
           }}
         >
           <AccessibilityToolbar apiFetch={apiFetch} />
+          {theme ? (
+            <div role="group" aria-label={t('Theme')} style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+              <span style={{ fontSize: 13 }}>{t('Theme')}</span>
+              {THEME_MODES.map(({ mode, label }) => (
+                <Button
+                  key={mode}
+                  size="sm"
+                  variant={theme.mode === mode ? 'primary' : 'secondary'}
+                  aria-pressed={theme.mode === mode}
+                  onClick={() => theme.setMode(mode)}
+                >
+                  {t(label)}
+                </Button>
+              ))}
+            </div>
+          ) : null}
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
             <span style={{ fontSize: 13 }}>{t('Language')}</span>
             <LanguageSwitcher apiFetch={apiFetch} userId={userId} />

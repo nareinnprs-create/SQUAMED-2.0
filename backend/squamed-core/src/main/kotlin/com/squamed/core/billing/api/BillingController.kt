@@ -191,6 +191,15 @@ class BillingController(
     @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ApiResponse<DepositView> = ApiResponse.ok(billingService.applyDeposit(id, dto.invoiceId, principal.hospitalId))
 
+  @PostMapping("/deposits/{id}/refund")
+  @RequiresPermission("billing:collect:payment")
+  @Transactional
+  fun refundDeposit(
+    @PathVariable id: UUID,
+    @RequestBody dto: DepositRefundDto,
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<DepositView> = ApiResponse.ok(billingService.refundDeposit(id, dto, principal.hospitalId))
+
   // 03.03 tax profile + credit notes.
   @PostMapping("/tax-profile")
   @RequiresPermission("billing:write:invoice")

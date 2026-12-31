@@ -27,7 +27,7 @@ export function Topbar({
 
   return (
     <header
-      className={cn(className)}
+      className={cn('sq-topbar', className)}
       style={{
         position: 'relative',
         display: 'flex',
@@ -71,7 +71,7 @@ export function Topbar({
         </button>
       ) : null}
       {leftSlot ? (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>{leftSlot}</div>
+        <div className="sq-topbar-left" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>{leftSlot}</div>
       ) : null}
       {title ? (
         <div
@@ -89,6 +89,7 @@ export function Topbar({
       ) : null}
       {centerSlot ? (
         <div
+          className="sq-topbar-center"
           style={{
             position: 'absolute',
             left: '50%',
@@ -103,7 +104,7 @@ export function Topbar({
         </div>
       ) : null}
       {rightSlot ? (
-        <div style={{ marginInlineStart: 'auto', display: 'flex', alignItems: 'center', gap: 8 }}>{rightSlot}</div>
+        <div className="sq-topbar-right" style={{ marginInlineStart: 'auto', display: 'flex', alignItems: 'center', gap: 8 }}>{rightSlot}</div>
       ) : null}
     </header>
   );

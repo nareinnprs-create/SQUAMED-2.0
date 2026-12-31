@@ -15,6 +15,18 @@ interface RoleRepository : JpaRepository<Role, UUID> {
 interface UserRoleRepository : JpaRepository<UserRole, UUID> {
   fun findByUserId(userId: UUID): List<UserRole>
 
+  @Query(
+    "select ur from UserRole ur " +
+      "join fetch ur.role r " +
+      "left join fetch r.permissions " +
+      "where ur.userId = :userId " +
+      "and (ur.validFrom is null or ur.validFrom <= current_timestamp) " +
+      "and (ur.validUntil is null or ur.validUntil >= current_timestamp)",
+  )
+  fun findActiveRolesForUser(
+    @Param("userId") userId: UUID,
+  ): List<UserRole>
+
   /** Escalation targets: users holding a role inside a hospital (00.11 SLA config `escalateToRole`). */
   @Query("select ur.userId from UserRole ur where ur.hospitalId = :hospitalId and ur.role.name = :roleName")
   fun findUserIdsByHospitalIdAndRoleName(

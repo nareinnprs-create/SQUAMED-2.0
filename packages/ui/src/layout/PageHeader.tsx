@@ -24,7 +24,7 @@ export function PageHeader({ title, description, actions, breadcrumb, className,
       }}
     >
       {breadcrumb ? <div>{breadcrumb}</div> : null}
-      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '16px' }}>
+      <div className="sq-page-header-row" style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '16px' }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', minWidth: 0 }}>
           <h1 style={{ margin: 0, fontSize: '20px', lineHeight: '28px', fontWeight: 600, color: 'var(--sq-fg)' }}>
             {title}
@@ -35,7 +35,7 @@ export function PageHeader({ title, description, actions, breadcrumb, className,
             </p>
           ) : null}
         </div>
-        {actions ? <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>{actions}</div> : null}
+        {actions ? <div className="sq-page-header-actions" style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>{actions}</div> : null}
       </div>
     </div>
   );

@@ -22,6 +22,7 @@ import {
 import type { BadgeVariant } from '@squamed/ui';
 import { Can } from '@/components/can';
 import { humanizeLabel } from '@/lib/labels';
+import { PageSkeleton } from '@/components/ux/page-skeleton';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 import { EmergencyDepthPanel } from './emergency-depth-panel';
 import { IndiaEmergencyProtocolsPanel } from './IndiaEmergencyProtocolsPanel';
@@ -133,16 +134,17 @@ export function EmergencyWorkspace({ apiFetch, apiFetchRaw }: { apiFetch: ApiFet
   const [names, setNames] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
+    setLoading(true);
     try {
-      // Each panel degrades on its own: one refused endpoint must not blank the whole department.
       const [dash, regs, eds, bayList, mc] = await Promise.all([
-        apiFetch<EdDashboard>('/ops/ed/dashboard').catch(() => null),
-        apiFetch<Registration[]>('/emergency/registrations').catch(() => [] as Registration[]),
-        apiFetch<EdEncounter[]>('/ops/ed/encounters').catch(() => [] as EdEncounter[]),
-        apiFetch<Bay[]>('/ops/ed/bays').catch(() => [] as Bay[]),
-        apiFetch<MassCasualty[]>('/ops/ed/mass-casualty').catch(() => [] as MassCasualty[]),
+        apiFetch<EdDashboard>('/ops/ed/dashboard'),
+        apiFetch<Registration[]>('/emergency/registrations'),
+        apiFetch<EdEncounter[]>('/ops/ed/encounters'),
+        apiFetch<Bay[]>('/ops/ed/bays'),
+        apiFetch<MassCasualty[]>('/ops/ed/mass-casualty'),
       ]);
       setDashboard(dash ?? null);
       setRegistrations(regs ?? []);
@@ -152,6 +154,8 @@ export function EmergencyWorkspace({ apiFetch, apiFetchRaw }: { apiFetch: ApiFet
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to load the emergency board');
+    } finally {
+      setLoading(false);
     }
   }, [apiFetch]);
 
@@ -291,6 +295,7 @@ export function EmergencyWorkspace({ apiFetch, apiFetchRaw }: { apiFetch: ApiFet
       });
       // Triage opens the ED encounter the board and bay allocation work on. A failure here is not
       // fatal to the triage itself, so it is reported without undoing the assessment.
+      let encounterError: string | null = null;
       await apiFetch('/ops/ed/encounters', {
         method: 'POST',
         body: JSON.stringify({
@@ -298,10 +303,13 @@ export function EmergencyWorkspace({ apiFetch, apiFetchRaw }: { apiFetch: ApiFet
           triageLevel: Number(esi),
           chiefComplaint: triageTarget.presentingComplaint || acuity || 'Emergency presentation',
         }),
-      }).catch(() => null);
+      }).catch((e: Error) => {
+        encounterError = e.message || 'Triage saved, but opening the ED encounter failed';
+      });
       setTriageTarget(null);
       setNotice(`Triaged ESI ${esi}`);
       await load();
+      if (encounterError) setError(encounterError);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to save the triage assessment');
     } finally {
@@ -510,6 +518,14 @@ export function EmergencyWorkspace({ apiFetch, apiFetchRaw }: { apiFetch: ApiFet
   const openRegistrations = registrations.filter((r) => r.status !== 'discharged' && r.status !== 'admitted');
   const availableBays = bays.filter((b) => b.status.toUpperCase() === 'AVAILABLE');
 
+  if (loading && registrations.length === 0 && bays.length === 0 && !dashboard) {
+    return (
+      <div style={{ padding: 24 }}>
+        <PageSkeleton />
+      </div>
+    );
+  }
+
   return (
     <div style={{ padding: 24 }}>
       <PageHeader
@@ -527,7 +543,14 @@ export function EmergencyWorkspace({ apiFetch, apiFetchRaw }: { apiFetch: ApiFet
         }
       />
 
-      {error ? <StatusIndicator tone="critical" label={error} /> : null}
+      {error ? (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <StatusIndicator tone="critical" label={error} />
+          <Button size="sm" variant="outline" onClick={() => void load()}>
+            {t('Retry')}
+          </Button>
+        </div>
+      ) : null}
       {notice ? <StatusIndicator tone="success" label={notice} /> : null}
 
       {activeMassCasualty ? (
@@ -599,7 +622,7 @@ export function EmergencyWorkspace({ apiFetch, apiFetchRaw }: { apiFetch: ApiFet
             <TableBody>
               {openRegistrations.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={7}>No patients in the department.</TableCell>
+                  <TableCell colSpan={7}>No patients in the department yet.</TableCell>
                 </TableRow>
               ) : null}
               {openRegistrations.map((r) => (
@@ -677,7 +700,7 @@ export function EmergencyWorkspace({ apiFetch, apiFetchRaw }: { apiFetch: ApiFet
             <TableBody>
               {encounters.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={6}>No ED encounters.</TableCell>
+                  <TableCell colSpan={6}>No ED encounters yet.</TableCell>
                 </TableRow>
               ) : null}
               {encounters.map((e) => (
@@ -721,7 +744,7 @@ export function EmergencyWorkspace({ apiFetch, apiFetchRaw }: { apiFetch: ApiFet
             </Can>
           </div>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
-            {bays.length === 0 ? <span style={{ fontSize: 13, color: 'var(--sq-fg-muted)' }}>No bays configured.</span> : null}
+            {bays.length === 0 ? <span style={{ fontSize: 13, color: 'var(--sq-fg-muted)' }}>No bays configured yet.</span> : null}
             {bays.map((b) => (
               <div key={b.id} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                 <Badge variant={bayTone(b.status)}>

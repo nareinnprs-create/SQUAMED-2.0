@@ -21,6 +21,8 @@ import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 import { DataTable } from '@/components/data-table';
 import { Can } from '@/components/can';
 import { formatInr, localDate } from '@/lib/format-inr';
+import { statusLabel } from '@/lib/labels';
+import { PageSkeleton } from '@/components/ux/page-skeleton';
 
 type Row = Record<string, unknown>;
 
@@ -42,6 +44,13 @@ function fullName(patient: PatientSummary | null): string {
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+function humanizeRowValue(key: string, value: unknown): unknown {
+  if (typeof value !== 'string') return value;
+  if (!/(status|type|priority|urgency|severity)$/i.test(key)) return value;
+  if (!/^[A-Za-z][A-Za-z0-9_-]*$/.test(value)) return value;
+  return statusLabel(value);
+}
+
 function withoutIds(rows: Row[]): Row[] {
   return rows.map((row) => {
     const out: Row = {};
@@ -60,7 +69,7 @@ function withoutIds(rows: Row[]): Row[] {
         );
         continue;
       }
-      out[key] = value;
+      out[key] = humanizeRowValue(key, value);
     }
     return out;
   });
@@ -92,6 +101,7 @@ export function InsuranceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
   const [schemeFilter, setSchemeFilter] = useState('ALL');
   const [packageCode, setPackageCode] = useState('');
 
+  const [loading, setLoading] = useState(true);
   const [payer, setPayer] = useState({
     code: '',
     name: '',
@@ -190,6 +200,7 @@ export function InsuranceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
   });
 
   const load = useCallback(async () => {
+    setLoading(true);
     try {
       const [
         payerList,
@@ -211,24 +222,24 @@ export function InsuranceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
         portalSubmissionList,
         worklistRow,
       ] = await Promise.all([
-        apiFetch<Row[]>('/insurance/payers').catch(() => [] as Row[]),
-        apiFetch<Row[]>('/insurance/policies').catch(() => [] as Row[]),
-        apiFetch<Row[]>('/insurance/preauth').catch(() => [] as Row[]),
-        apiFetch<Row[]>('/claims').catch(() => [] as Row[]),
-        apiFetch<Row[]>('/billing/packages').catch(() => [] as Row[]),
-        apiFetch<Row[]>('/billing/invoices').catch(() => [] as Row[]),
-        apiFetch<Row[]>('/insurance/schemes').catch(() => [] as Row[]),
-        apiFetch<Row[]>('/claims/scrub/worklist').catch(() => [] as Row[]),
-        apiFetch<Row[]>('/insurance/denials/worklist').catch(() => [] as Row[]),
-        apiFetch<Row[]>('/insurance/ar-follow-ups').catch(() => [] as Row[]),
-        apiFetch<Row[]>('/insurance/remittances').catch(() => [] as Row[]),
-        apiFetch<Row[]>('/insurance/settlements/reconcile').catch(() => [] as Row[]),
-        apiFetch<Row[]>('/insurance/admissions').catch(() => [] as Row[]),
-        apiFetch<Row[]>('/insurance/desk-staff').catch(() => [] as Row[]),
-        apiFetch<Row[]>('/insurance/scheme-rules').catch(() => [] as Row[]),
-        apiFetch<Row>('/insurance/portal/status').catch(() => null),
-        apiFetch<Row[]>('/insurance/portal/submissions').catch(() => [] as Row[]),
-        apiFetch<Row>('/insurance/worklist').catch(() => null),
+        apiFetch<Row[]>('/insurance/payers'),
+        apiFetch<Row[]>('/insurance/policies'),
+        apiFetch<Row[]>('/insurance/preauth'),
+        apiFetch<Row[]>('/claims'),
+        apiFetch<Row[]>('/billing/packages'),
+        apiFetch<Row[]>('/billing/invoices'),
+        apiFetch<Row[]>('/insurance/schemes'),
+        apiFetch<Row[]>('/claims/scrub/worklist'),
+        apiFetch<Row[]>('/insurance/denials/worklist'),
+        apiFetch<Row[]>('/insurance/ar-follow-ups'),
+        apiFetch<Row[]>('/insurance/remittances'),
+        apiFetch<Row[]>('/insurance/settlements/reconcile'),
+        apiFetch<Row[]>('/insurance/admissions'),
+        apiFetch<Row[]>('/insurance/desk-staff'),
+        apiFetch<Row[]>('/insurance/scheme-rules'),
+        apiFetch<Row>('/insurance/portal/status'),
+        apiFetch<Row[]>('/insurance/portal/submissions'),
+        apiFetch<Row>('/insurance/worklist'),
       ]);
       setPayers(asRows(payerList));
       setPolicies(asRows(policyList));
@@ -253,6 +264,8 @@ export function InsuranceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to load insurance');
+    } finally {
+      setLoading(false);
     }
   }, [apiFetch]);
 
@@ -303,10 +316,11 @@ export function InsuranceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
     const patientId = found?.patientId ? String(found.patientId) : '';
     if (!patientId) return;
     try {
-      const context = await apiFetch<Row>(`/encounters/patient-context/${encodeURIComponent(patientId)}`).catch(() => null);
+      const context = await apiFetch<Row>(`/encounters/patient-context/${encodeURIComponent(patientId)}`);
       if (context?.openEncounterId) setOpenEncounterId(String(context.openEncounterId));
-    } catch {
+    } catch (e) {
       setOpenEncounterId(null);
+      setError(e instanceof Error ? e.message : 'Failed to load patient encounter context');
     }
   }
 
@@ -574,7 +588,7 @@ export function InsuranceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
         { method: 'POST', body: '{}' },
       );
       setAdmissionPacket(result ?? null);
-      setNotice(`Admission claim packet ${String(result?.status ?? 'SUBMITTED')}`);
+      setNotice(`Admission claim packet ${statusLabel(String(result?.status ?? 'SUBMITTED'))}`);
       await load();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to submit admission claim packet');
@@ -665,12 +679,12 @@ export function InsuranceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
     return `${String(row.policyNumber ?? row.id)}${payerName ? ` — ${String(payerName)}` : ''}`;
   };
   const invoiceLabel = (row: Row) =>
-    `${String(row.invoiceNumber ?? row.id)} — ${formatInr(row.totalInr as number | undefined)} (due ${formatInr(row.amountDueInr as number | undefined)}, ${String(row.status ?? '')})`;
-  const claimLabel = (row: Row) => `${String(row.claimNumber ?? 'Claim')} - ${String(row.status ?? '')}`;
+    `${String(row.invoiceNumber ?? row.id)} — ${formatInr(row.totalInr as number | undefined)} (due ${formatInr(row.amountDueInr as number | undefined)}, ${statusLabel(String(row.status ?? ''))})`;
+  const claimLabel = (row: Row) => `${String(row.claimNumber ?? 'Claim')} - ${statusLabel(String(row.status ?? ''))}`;
   const preauthLabel = (row: Row) => {
     const policy = policies.find((p) => String(p.id) === String(row.policyId));
     const base = policy ? policyLabel(policy) : 'Pre-authorisation';
-    return `${base} - ${String(row.status ?? '')} - ${formatInr(row.requestedAmount as number | undefined)}`;
+    return `${base} - ${statusLabel(String(row.status ?? ''))} - ${formatInr(row.requestedAmount as number | undefined)}`;
   };
 
   const policyInvoices = useMemo(() => {
@@ -679,6 +693,14 @@ export function InsuranceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
     if (!patientId) return invoices;
     return invoices.filter((invoice) => String(invoice.patientId) === patientId);
   }, [invoices, policies, claimForm.policyId]);
+
+  if (loading && payers.length === 0 && policies.length === 0 && claims.length === 0) {
+    return (
+      <div style={{ padding: 24 }}>
+        <PageSkeleton />
+      </div>
+    );
+  }
 
   return (
     <div style={{ padding: 24 }}>
@@ -692,7 +714,14 @@ export function InsuranceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
         }
       />
 
-      {error ? <StatusIndicator tone="critical" label={error} /> : null}
+      {error ? (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <StatusIndicator tone="critical" label={error} />
+          <Button size="sm" variant="outline" onClick={() => void load()}>
+            {t('Retry')}
+          </Button>
+        </div>
+      ) : null}
       {notice ? <StatusIndicator tone="success" label={notice} /> : null}
       {worklist?.counts ? (
         <div style={{ marginTop: 8 }}>
@@ -1050,7 +1079,7 @@ export function InsuranceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
                     })
                     .map((row) => (
                       <option key={String(row.id)} value={String(row.id)}>
-                        {String(row.patientName ?? '')} — {String(row.admissionType ?? '')} ({String(row.status ?? '')}) {String(row.mrn ?? '')}
+                        {String(row.patientName ?? '')} — {statusLabel(String(row.admissionType ?? ''))} ({statusLabel(String(row.status ?? ''))}) {String(row.mrn ?? '')}
                       </option>
                     ))}
                 </Select>
@@ -1159,7 +1188,7 @@ export function InsuranceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
                     })
                     .map((row) => (
                       <option key={String(row.id)} value={String(row.id)}>
-                        {String(row.patientName ?? '')} — {String(row.admissionType ?? '')} ({String(row.status ?? '')})
+                        {String(row.patientName ?? '')} — {statusLabel(String(row.admissionType ?? ''))} ({statusLabel(String(row.status ?? ''))})
                       </option>
                     ))}
                 </Select>
@@ -1236,7 +1265,7 @@ export function InsuranceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
                       ? 'warning'
                       : 'information'
                 }
-                label={`Admission claim packet ${String(admissionPacket.packetNumber ?? '')} - ${String(admissionPacket.status ?? '')}${
+                label={`Admission claim packet ${String(admissionPacket.packetNumber ?? '')} - ${statusLabel(String(admissionPacket.status ?? ''))}${
                   admissionPacket.submittedAt ? ` (submitted ${String(admissionPacket.submittedAt)})` : ''
                 } - insurer ${formatInr(Number(admissionPacket.insurerShare ?? 0))}, patient ${formatInr(Number(admissionPacket.patientShare ?? 0))}`}
               />
@@ -1268,7 +1297,7 @@ export function InsuranceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: 
             <div style={{ marginTop: 8 }}>
               <StatusIndicator
                 tone={risk.band === 'high' ? 'critical' : risk.band === 'medium' ? 'warning' : 'success'}
-                label={`Denial risk ${risk.score}/100 (${risk.band})${risk.reasons.length ? `: ${risk.reasons.join('; ')}` : ''}`}
+                label={`Denial risk ${risk.score}/100 (${statusLabel(risk.band)})${risk.reasons.length ? `: ${risk.reasons.join('; ')}` : ''}`}
               />
             </div>
           ) : null}

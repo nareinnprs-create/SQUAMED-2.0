@@ -1,5 +1,7 @@
 'use client';
 
+import { statusLabel } from '@/lib/labels';
+
 import { useCallback, useEffect, useState } from 'react';
 import {
   Badge,
@@ -112,9 +114,9 @@ export function PharmacyIndiaPanel({ apiFetch, tab }: { apiFetch: ApiFetch; tab:
     try {
       if (tab === 'OPD retail sale' || tab === 'OPD counter') {
         const [s, r, sh] = await Promise.all([
-          apiFetch<Row[]>('/pharmacy/opd-sales').catch(() => []),
-          apiFetch<Row[]>('/pharmacy/opd-sales/returns').catch(() => []),
-          apiFetch<Row[]>('/pharmacy/opd-shifts').catch(() => []),
+          apiFetch<Row[]>('/pharmacy/opd-sales'),
+          apiFetch<Row[]>('/pharmacy/opd-sales/returns'),
+          apiFetch<Row[]>('/pharmacy/opd-shifts'),
         ]);
         setSales(asArray(s));
         setReturns(asArray(r));
@@ -122,11 +124,11 @@ export function PharmacyIndiaPanel({ apiFetch, tab }: { apiFetch: ApiFetch; tab:
       }
       if (tab === 'Regulatory') {
         const [l, c, rc, ct, v] = await Promise.all([
-          apiFetch<Row[]>('/pharmacy/regulatory/licences').catch(() => []),
-          apiFetch<Row>('/pharmacy/regulatory/licences/compliance').catch(() => null),
-          apiFetch<Row[]>('/pharmacy/regulatory/recalls').catch(() => []),
-          apiFetch<Row[]>('/pharmacy/regulatory/credit-terms').catch(() => []),
-          apiFetch<Row[]>('/ops/procurement/vendors').catch(() => []),
+          apiFetch<Row[]>('/pharmacy/regulatory/licences'),
+          apiFetch<Row>('/pharmacy/regulatory/licences/compliance'),
+          apiFetch<Row[]>('/pharmacy/regulatory/recalls'),
+          apiFetch<Row[]>('/pharmacy/regulatory/credit-terms'),
+          apiFetch<Row[]>('/ops/procurement/vendors'),
         ]);
         setLicences(asArray(l));
         setCompliance(c && typeof c === 'object' && !Array.isArray(c) ? (c as Row) : null);
@@ -135,7 +137,7 @@ export function PharmacyIndiaPanel({ apiFetch, tab }: { apiFetch: ApiFetch; tab:
         setVendors(asArray(v));
       }
       if (tab === 'Ward bins') {
-        const st = await apiFetch<Row>('/pharmacy/stock/statement').catch(() => null);
+        const st = await apiFetch<Row>('/pharmacy/stock/statement');
         setStatement(st && typeof st === 'object' && !Array.isArray(st) ? (st as Row) : null);
       }
       if (tab === 'Substitution approvals') {
@@ -403,7 +405,7 @@ export function PharmacyIndiaPanel({ apiFetch, tab }: { apiFetch: ApiFetch; tab:
                   <TableCell>{s.patientName ?? (s.patientId ? String(s.patientId).slice(0, 8) : '-')}</TableCell>
                   <TableCell>{formatInr(s.totalAmount)}</TableCell>
                   <TableCell>{s.paymentMethod}</TableCell>
-                  <TableCell><Badge variant={s.status === 'COMPLETED' ? 'success' : s.status === 'RETURNED' ? 'critical' : 'warning'}>{s.status}</Badge></TableCell>
+                  <TableCell><Badge variant={s.status === 'COMPLETED' ? 'success' : s.status === 'RETURNED' ? 'critical' : 'warning'}>{statusLabel(s.status)}</Badge></TableCell>
                   <TableCell>
                     <a href={`/pharmacy/print/opd-receipt/${s.id}`} target="_blank" rel="noreferrer" style={{ fontSize: 13 }}>
                       Print
@@ -512,7 +514,7 @@ export function PharmacyIndiaPanel({ apiFetch, tab }: { apiFetch: ApiFetch; tab:
                   <TableCell>{sh.counterName}</TableCell>
                   <TableCell>{formatInr(sh.cashCollected)} / {formatInr(sh.cardCollected)} / {formatInr(sh.upiCollected)}</TableCell>
                   <TableCell>{formatInr(sh.refunds)}</TableCell>
-                  <TableCell><Badge variant={sh.status === 'OPEN' ? 'information' : 'neutral'}>{sh.status}</Badge></TableCell>
+                  <TableCell><Badge variant={sh.status === 'OPEN' ? 'information' : 'neutral'}>{statusLabel(sh.status)}</Badge></TableCell>
                   <TableCell>{sh.billingHandoffRef ?? '-'}</TableCell>
                   <TableCell>
                     <Can anyOf="pharmacy:write:opd_sale">
@@ -645,7 +647,7 @@ export function PharmacyIndiaPanel({ apiFetch, tab }: { apiFetch: ApiFetch; tab:
                   <TableCell>{l.licenceType}</TableCell>
                   <TableCell>{[l.premisesAddress, l.pharmacistName, l.pharmacistRegNo].filter(Boolean).join(' / ') || '-'}</TableCell>
                   <TableCell>{l.validFrom} to {l.validTo}</TableCell>
-                  <TableCell><Badge variant={l.validNow ? 'success' : 'critical'}>{l.validNow ? 'VALID' : l.status}</Badge></TableCell>
+                  <TableCell><Badge variant={l.validNow ? 'success' : 'critical'}>{statusLabel(l.validNow ? 'VALID' : l.status)}</Badge></TableCell>
                   <TableCell>
                     <Can anyOf="pharmacy:manage:regulatory">
                       <Button
@@ -734,7 +736,7 @@ export function PharmacyIndiaPanel({ apiFetch, tab }: { apiFetch: ApiFetch; tab:
                   <TableCell>{r.drugName} ({r.batchNumber ?? '-'})</TableCell>
                   <TableCell>{r.recallType}</TableCell>
                   <TableCell>{r.quantity} / {formatInr(r.creditNoteValue)}</TableCell>
-                  <TableCell><Badge variant={r.status === 'COMPLETED' ? 'success' : r.status === 'DISPATCHED' ? 'information' : 'warning'}>{r.status}</Badge></TableCell>
+                  <TableCell><Badge variant={r.status === 'COMPLETED' ? 'success' : r.status === 'DISPATCHED' ? 'information' : 'warning'}>{statusLabel(r.status)}</Badge></TableCell>
                   <TableCell>
                     <Can anyOf="pharmacy:manage:regulatory">
                       <div style={{ display: 'flex', gap: 6 }}>
@@ -979,7 +981,7 @@ export function PharmacyIndiaPanel({ apiFetch, tab }: { apiFetch: ApiFetch; tab:
                   <TableCell>{a.fromDrugName}</TableCell>
                   <TableCell>{a.toDrugName}</TableCell>
                   <TableCell><Badge variant={a.isJanAushadhi ? 'success' : 'neutral'}>{a.isJanAushadhi ? 'JAN AUSHADHI' : 'GENERIC'}</Badge></TableCell>
-                  <TableCell><Badge variant={a.status === 'APPROVED' ? 'success' : a.status === 'REJECTED' ? 'critical' : 'warning'}>{a.status}</Badge></TableCell>
+                  <TableCell><Badge variant={a.status === 'APPROVED' ? 'success' : a.status === 'REJECTED' ? 'critical' : 'warning'}>{statusLabel(a.status)}</Badge></TableCell>
                   <TableCell>
                     <Can anyOf="pharmacy:approve:substitution">
                       {a.status === 'PENDING' ? (

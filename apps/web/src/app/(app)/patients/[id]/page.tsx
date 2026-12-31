@@ -21,6 +21,15 @@ import { useApi } from '../../../../lib/use-api';
 import { useShellStore } from '@/lib/shell-store';
 import { Can } from '@/components/can';
 import { PatientCardModal } from '../PatientCardModal';
+import {
+  formatAddressState,
+  formatCaregiverContacts,
+  formatEmergencyContact,
+  formatIdentifierType,
+  formatLanguage,
+  humanizeStatus,
+  maskIdentifier,
+} from '../patient-display';
 
 interface Allergy {
   id: string;
@@ -75,10 +84,13 @@ interface PatientDetail {
   dateOfBirth: string;
   gender: string;
   phone?: string | null;
-  qid?: string | null;
   email?: string | null;
   nationality?: string | null;
   city?: string | null;
+  emergencyContactName?: string | null;
+  emergencyContactPhone?: string | null;
+  emergencyContactRelation?: string | null;
+  languagePreference?: string | null;
   isUnknown?: boolean;
   photoUrl?: string | null;
   allergies: Allergy[];
@@ -86,6 +98,8 @@ interface PatientDetail {
   conditions?: MedicalHistoryEntry[];
   medicalHistory?: MedicalHistoryEntry[];
   identifiers?: PatientIdentifier[];
+  contactPoints?: Array<{ id?: string | null; type?: string | null; value?: string | null; purpose?: string | null; isPrimary?: boolean | null }>;
+  addresses?: Array<{ id?: string | null; city?: string | null; stateProvince?: string | null; isPrimary?: boolean | null }>;
   relationships?: PatientRelationship[];
 }
 
@@ -371,6 +385,13 @@ export default function PatientDetailPage() {
 
   const fullName = patient ? `${patient.firstName} ${patient.lastName}` : 'Patient';
   const medicalHistory = patient?.conditions ?? patient?.medicalHistory ?? [];
+  const primaryIdentifier = patient?.identifiers?.find((identifier) =>
+    ['ABHA', 'ABHA_NUMBER', 'PMJAY'].includes(identifier.idType?.toUpperCase() ?? ''),
+  );
+  const emergencyContact = patient ? formatEmergencyContact(patient) : null;
+  const caregiverContacts = formatCaregiverContacts(patient?.contactPoints);
+  const stateName = formatAddressState(patient?.addresses);
+  const languageName = formatLanguage(patient?.languagePreference);
 
   function patientName(patientId: string): string {
     const entry = patientOptions.find((p) => p.id === patientId);
@@ -440,19 +461,26 @@ export default function PatientDetailPage() {
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px 24px', marginTop: 12 }}>
             <Field label={t('Name')} value={fullName} />
             <Field label="Date of birth" value={patient?.dateOfBirth} />
-            <Field label={t('Gender')} value={patient?.gender} />
+            <Field label={t('Gender')} value={patient?.gender ? humanizeStatus(patient.gender) : undefined} />
             <Field
               label="ABHA / National ID"
               value={
-                patient?.identifiers?.find((identifier) =>
-                  ['ABHA', 'ABHA_NUMBER', 'PMJAY'].includes(identifier.idType?.toUpperCase() ?? ''),
-                )?.idValue ?? patient?.qid
+                primaryIdentifier
+                  ? maskIdentifier(primaryIdentifier.idType, primaryIdentifier.idValue)
+                  : undefined
               }
             />
             <Field label={t('Phone')} value={patient?.phone} />
             <Field label={t('Email')} value={patient?.email} />
             <Field label="Nationality" value={patient?.nationality} />
             <Field label={t('City')} value={patient?.city} />
+            <Field label={t('State')} value={stateName} />
+            <Field label={t('Language')} value={languageName} />
+            <Field label={t('Emergency contact')} value={emergencyContact} />
+            <Field
+              label={t('Caregiver contact')}
+              value={caregiverContacts.length ? caregiverContacts.join(' · ') : null}
+            />
           </div>
         </ContentPanel>
 
@@ -491,8 +519,10 @@ export default function PatientDetailPage() {
                   wrap
                   style={{ paddingBottom: 8, borderBottom: '1px solid var(--sq-border)' }}
                 >
-                  <Badge variant="neutral">{identifier.idType}</Badge>
-                  <span style={{ fontSize: 14, fontFamily: 'monospace' }}>{identifier.idValue}</span>
+                  <Badge variant="neutral">{formatIdentifierType(identifier.idType)}</Badge>
+                  <span style={{ fontSize: 14, fontFamily: 'monospace' }}>
+                    {maskIdentifier(identifier.idType, identifier.idValue)}
+                  </span>
                   <Can anyOf="patient:write:patient">
                     <Button variant="ghost" size="sm" onClick={() => void deleteIdentifier(identifier.id)}>
                       {t('Remove')}
@@ -534,12 +564,14 @@ export default function PatientDetailPage() {
                   style={{ paddingBottom: 8, borderBottom: '1px solid var(--sq-border)' }}
                 >
                   <Badge variant={relationship.isPrimaryGuardian ? 'success' : 'neutral'}>
-                    {relationship.isPrimaryGuardian ? 'primary guardian' : relationship.relationshipType}
+                    {relationship.isPrimaryGuardian ? t('Primary guardian') : humanizeStatus(relationship.relationshipType)}
                   </Badge>
                   <span style={{ fontSize: 14 }}>
                     {patientName(relationship.reverse ? relationship.patientId : relationship.relatedPatientId)}
                   </span>
-                  <span style={{ fontSize: 13, color: 'var(--sq-fg-muted)' }}>{relationship.relationshipType}</span>
+                  <span style={{ fontSize: 13, color: 'var(--sq-fg-muted)' }}>
+                    {humanizeStatus(relationship.relationshipType)}
+                  </span>
                   <Can anyOf="patient:write:patient">
                     <Button variant="ghost" size="sm" onClick={() => void deleteRelationship(relationship.id)}>
                       {t('Remove')}
@@ -840,7 +872,7 @@ export default function PatientDetailPage() {
           >
             {identifierTypes.map((type) => (
               <option key={type} value={type}>
-                {type}
+                {formatIdentifierType(type)}
               </option>
             ))}
           </Select>
@@ -897,7 +929,7 @@ export default function PatientDetailPage() {
           >
             {relationshipTypes.map((type) => (
               <option key={type} value={type}>
-                {type}
+                {humanizeStatus(type)}
               </option>
             ))}
           </Select>

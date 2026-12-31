@@ -1,5 +1,7 @@
 'use client';
 
+import { statusLabel } from '@/lib/labels';
+
 import { useCallback, useEffect, useState } from 'react';
 import {
   Badge,
@@ -57,11 +59,11 @@ export function IpdOperationsPanel({ apiFetch }: { apiFetch: ApiFetch }) {
   const load = useCallback(async () => {
     try {
       const [board, active, hk, res, clr] = await Promise.all([
-        apiFetch<Row[]>('/beds/board').catch(() => []),
-        apiFetch<Row[]>('/admissions?status=admitted').catch(() => []),
-        apiFetch<Row[]>('/ipd/housekeeping').catch(() => []),
-        apiFetch<Row[]>('/ipd/reservations').catch(() => []),
-        apiFetch<Row[]>('/ipd/discharge-clearance').catch(() => []),
+        apiFetch<Row[]>('/beds/board'),
+        apiFetch<Row[]>('/admissions?status=admitted'),
+        apiFetch<Row[]>('/ipd/housekeeping'),
+        apiFetch<Row[]>('/ipd/reservations'),
+        apiFetch<Row[]>('/ipd/discharge-clearance'),
       ]);
       setBeds(asArray(board));
       setAdmissions(asArray(active));
@@ -81,7 +83,7 @@ export function IpdOperationsPanel({ apiFetch }: { apiFetch: ApiFetch }) {
     if (tab !== 'Ward stock') return;
     void apiFetch<Row[]>('/beds/wards')
       .then((rows) => setWards(asArray(rows)))
-      .catch(() => setWards([]));
+      .catch((e: Error) => { setWards([]); setError(e.message || 'Failed to load wards'); });
   }, [apiFetch, tab]);
 
   useEffect(() => {
@@ -89,7 +91,7 @@ export function IpdOperationsPanel({ apiFetch }: { apiFetch: ApiFetch }) {
     const query = stockWardId ? `?wardId=${encodeURIComponent(stockWardId)}` : '';
     void apiFetch<Row[]>(`/ipd/ward-stock${query}`)
       .then((rows) => setStockItems(asArray(rows)))
-      .catch(() => setStockItems([]));
+      .catch((e: Error) => { setStockItems([]); setError(e.message || 'Failed to load ward stock'); });
   }, [apiFetch, stockWardId, tab]);
 
   async function run(action: () => Promise<unknown>, message: string) {
@@ -185,7 +187,7 @@ export function IpdOperationsPanel({ apiFetch }: { apiFetch: ApiFetch }) {
                 <TableRow key={job.id}>
                   <TableCell>{beds.find((b) => b.bedId === job.bedId)?.label ?? String(job.bedId).slice(0, 8)}</TableCell>
                   <TableCell>
-                    <Badge variant={job.status === 'READY' ? 'success' : job.status === 'CLEANING' ? 'information' : 'warning'}>{job.status}</Badge>
+                    <Badge variant={job.status === 'READY' ? 'success' : job.status === 'CLEANING' ? 'information' : 'warning'}>{statusLabel(job.status)}</Badge>
                   </TableCell>
                   <TableCell>{job.priority}</TableCell>
                   <TableCell>{job.requestedAt ? new Date(job.requestedAt).toLocaleString() : '-'}</TableCell>
@@ -281,7 +283,7 @@ export function IpdOperationsPanel({ apiFetch }: { apiFetch: ApiFetch }) {
                   <TableCell>{beds.find((b) => b.bedId === row.bedId)?.label ?? String(row.bedId).slice(0, 8)}</TableCell>
                   <TableCell>{String(row.patientId).slice(0, 8)}</TableCell>
                   <TableCell>
-                    <Badge variant={row.status === 'ACTIVE' ? 'warning' : row.status === 'FULFILLED' ? 'success' : 'neutral'}>{row.status}</Badge>
+                    <Badge variant={row.status === 'ACTIVE' ? 'warning' : row.status === 'FULFILLED' ? 'success' : 'neutral'}>{statusLabel(row.status)}</Badge>
                   </TableCell>
                   <TableCell>{row.reservedUntil ? new Date(row.reservedUntil).toLocaleString() : '-'}</TableCell>
                   <TableCell>{row.reason ?? '-'}</TableCell>
@@ -335,7 +337,7 @@ export function IpdOperationsPanel({ apiFetch }: { apiFetch: ApiFetch }) {
             <div key={row.id} style={{ border: '1px solid var(--sq-border)', borderRadius: 8, padding: 12 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
                 <strong>Admission {String(row.admissionId).slice(0, 8)}</strong>
-                <Badge variant={row.status === 'CLEARED' ? 'success' : 'warning'}>{row.status}</Badge>
+                <Badge variant={row.status === 'CLEARED' ? 'success' : 'warning'}>{statusLabel(row.status)}</Badge>
               </div>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                 {(['pharmacy', 'billing', 'nursing', 'diet', 'records', 'admin'] as const).map((item) => {

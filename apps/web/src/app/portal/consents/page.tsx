@@ -18,6 +18,7 @@ import {
   useI18n,
 } from '@squamed/ui';
 import { useApi } from '@/lib/use-api';
+import { humanizeStatus } from '../portal-display';
 
 interface ChannelOptIn {
   channel: string | null;
@@ -59,6 +60,7 @@ export default function PortalConsents() {
   const [consents, setConsents] = useState<Consent[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
   const [purpose, setPurpose] = useState('communications');
   const [scope, setScope] = useState('appointment and result notifications');
@@ -72,11 +74,14 @@ export default function PortalConsents() {
 
   const load = useCallback(async () => {
     try {
+      setLoading(true);
       const rows = await apiFetch<Consent[]>('/portal/consents');
       setConsents(Array.isArray(rows) ? rows : []);
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : t('Could not load your consents'));
+    } finally {
+      setLoading(false);
     }
   }, [apiFetch, t]);
 
@@ -134,6 +139,7 @@ export default function PortalConsents() {
       />
       {error && <StatusIndicator tone="critical" label={error} />}
       {notice && <StatusIndicator tone="success" label={notice} />}
+      {loading && <StatusIndicator tone="information" label={t('Loading...')} />}
 
       <ContentPanel bordered>
         <h2 style={{ margin: '0 0 12px', fontSize: 17 }}>{t('Record a consent')}</h2>
@@ -193,17 +199,17 @@ export default function PortalConsents() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {consents.length === 0 && (
+            {!loading && consents.length === 0 && (
               <TableRow>
                 <TableCell colSpan={7}>{t('No consents recorded yet.')}</TableCell>
               </TableRow>
             )}
             {consents.map((consent) => (
               <TableRow key={consent.id}>
-                <TableCell>{consent.purpose}</TableCell>
+                <TableCell>{t(humanizeStatus(consent.purpose))}</TableCell>
                 <TableCell>
                   <Badge variant={statusVariant(consent.status)} size="sm">
-                    {consent.status}
+                    {t(humanizeStatus(consent.status))}
                   </Badge>
                 </TableCell>
                 <TableCell>{consent.scope ?? '-'}</TableCell>

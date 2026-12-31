@@ -36,6 +36,14 @@ class SchemeRule(
   var isActive: Boolean = true,
   @Column(name = "notes", length = 400)
   var notes: String? = null,
+  @Column(name = "co_pay_pct", nullable = false, precision = 5, scale = 2)
+  var coPayPct: BigDecimal = BigDecimal.ZERO,
+  @Column(name = "deductible_qar", nullable = false, precision = 12, scale = 2)
+  var deductibleInr: BigDecimal = BigDecimal.ZERO,
+  @Column(name = "sub_limit_qar", precision = 12, scale = 2)
+  var subLimitInr: BigDecimal? = null,
+  @Column(name = "room_rent_cap_qar", precision = 12, scale = 2)
+  var roomRentCapInr: BigDecimal? = null,
 ) : BaseEntity()
 
 // V272: government scheme portal submission log (sandbox fallback when env is not configured).

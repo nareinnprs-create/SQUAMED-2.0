@@ -24,6 +24,7 @@ import {
 import type { OrderEntryPayload, OrderEntryType } from '@squamed/ui';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 import { Can } from '@/components/can';
+import { statusLabel } from '@/lib/labels';
 
 export const ORDER_TYPES: OrderEntryType[] = ['lab', 'imaging', 'procedure', 'medication', 'referral'];
 
@@ -253,14 +254,14 @@ export function PlaceOrderForm({ apiFetch, encounters, patientMrn, onPlaced, onC
       <Select label={t('Encounter')} value={encounterId} onChange={(e) => setEncounterId(e.target.value)}>
         {usable.map((encounter) => (
           <option key={encounter.encounterId} value={encounter.encounterId ?? ''}>
-            {formatDateTime(encounter.date)} — {encounter.type} ({encounter.status})
+            {formatDateTime(encounter.date)} — {statusLabel(encounter.type)} ({statusLabel(encounter.status)})
           </option>
         ))}
       </Select>
       <Select label={t('Order type')} value={type} onChange={(e) => setType(e.target.value as OrderEntryType)}>
         {ORDER_TYPES.map((entry) => (
           <option key={entry} value={entry}>
-            {entry}
+            {statusLabel(entry)}
           </option>
         ))}
       </Select>
@@ -360,7 +361,20 @@ export function OrdersWorkspace({ apiFetch }: OrdersWorkspaceProps) {
       />
 
       {notice ? <StatusIndicator tone="success" label={notice} /> : null}
-      {error ? <StatusIndicator tone="critical" label={error} /> : null}
+      {error ? (
+        <Stack direction="row" gap={8} align="center" wrap>
+          <StatusIndicator tone="critical" label={error} />
+          {selectedPatient ? (
+            <Button size="sm" variant="outline" onClick={() => void loadPatientOrders(selectedPatient)}>
+              Retry
+            </Button>
+          ) : query.trim() ? (
+            <Button size="sm" variant="outline" onClick={() => void searchPatients()}>
+              Retry
+            </Button>
+          ) : null}
+        </Stack>
+      ) : null}
 
       <div style={{ height: 16 }} />
 
@@ -432,7 +446,7 @@ export function OrdersWorkspace({ apiFetch }: OrdersWorkspaceProps) {
                 <option value="all">{t('All')}</option>
                 {ORDER_TYPES.map((entry) => (
                   <option key={entry} value={entry}>
-                    {entry}
+                    {statusLabel(entry)}
                   </option>
                 ))}
               </Select>
@@ -441,7 +455,7 @@ export function OrdersWorkspace({ apiFetch }: OrdersWorkspaceProps) {
               <Select label={t('Status')} value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
                 {statusList.map((entry) => (
                   <option key={entry} value={entry}>
-                    {entry}
+                    {entry === 'all' ? t('All') : statusLabel(entry)}
                   </option>
                 ))}
               </Select>
@@ -471,7 +485,9 @@ export function OrdersWorkspace({ apiFetch }: OrdersWorkspaceProps) {
                 <TableBody>
                   {filtered.length === 0 ? (
                     <TableRow>
-                      <TableCell>No orders match the current filters.</TableCell>
+                      <TableCell>
+                        {items.length === 0 ? 'No orders yet for this patient.' : 'No orders match the current filters.'}
+                      </TableCell>
                     </TableRow>
                   ) : (
                     filtered.map((item, index) => (
@@ -486,18 +502,18 @@ export function OrdersWorkspace({ apiFetch }: OrdersWorkspaceProps) {
                           ) : null}
                         </TableCell>
                         <TableCell>
-                          <Badge variant={orderTypeVariant(item.order.orderType)}>{item.order.orderType}</Badge>
+                          <Badge variant={orderTypeVariant(item.order.orderType)}>{statusLabel(item.order.orderType)}</Badge>
                         </TableCell>
                         <TableCell>
-                          <Badge variant={orderStatusVariant(item.order.status)}>{item.order.status}</Badge>
+                          <Badge variant={orderStatusVariant(item.order.status)}>{statusLabel(item.order.status)}</Badge>
                         </TableCell>
                         <TableCell>
                           <Badge size="sm" variant={priorityVariant(item.order.priority)}>
-                            {item.order.priority ?? 'routine'}
+                            {statusLabel(item.order.priority ?? 'routine')}
                           </Badge>
                         </TableCell>
                         <TableCell>
-                          {formatDateTime(item.encounterDate)} · {item.encounterStatus}
+                          {formatDateTime(item.encounterDate)} · {statusLabel(item.encounterStatus)}
                         </TableCell>
                         <TableCell>{formatDateTime(item.order.orderedAt)}</TableCell>
                       </TableRow>

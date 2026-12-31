@@ -1,7 +1,6 @@
 package com.squamed.core.interop.api
 
 import com.squamed.core.common.api.ApiResponse
-import com.squamed.core.identity.security.RequiresPermission
 import org.springframework.http.MediaType
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody

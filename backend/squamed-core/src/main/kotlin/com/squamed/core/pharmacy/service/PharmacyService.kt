@@ -417,12 +417,18 @@ class PharmacyService(
     }
     val billingHospitalId = hospitalId ?: stock?.hospitalId
     val rxNumber = dto.prescriptionNumber?.trim()?.ifEmpty { null }
-    if (rxNumber != null && billingHospitalId != null) {
-      val sold =
-        opdSaleRepository
-          .findByHospitalIdAndPrescriptionNumberIgnoreCase(billingHospitalId, rxNumber)
-          .any { it.status != "RETURNED" }
-      if (sold) throw IllegalArgumentException("PRESCRIPTION_ALREADY_SOLD")
+    if (billingHospitalId != null) {
+      val soldByNumber =
+        rxNumber != null &&
+          opdSaleRepository
+            .findByHospitalIdAndPrescriptionNumberIgnoreCase(billingHospitalId, rxNumber)
+            .any { it.status != "RETURNED" }
+      val soldByPrescriptionId =
+        dto.prescriptionId != null &&
+          opdSaleRepository
+            .findByHospitalIdAndPrescriptionId(billingHospitalId, dto.prescriptionId)
+            .any { it.status != "RETURNED" }
+      if (soldByNumber || soldByPrescriptionId) throw IllegalArgumentException("PRESCRIPTION_ALREADY_SOLD")
     }
     val unitPrice = (dto.unitPrice ?: stock?.unitPrice ?: BigDecimal.ZERO).setScale(2, RoundingMode.HALF_UP)
     val dispensation =
@@ -594,6 +600,19 @@ class PharmacyService(
     }
     reason?.let {
       dispensation.notes = listOfNotNull(dispensation.notes, it).joinToString(" | ")
+    }
+    if (restockQuantity > 0 && dispensation.chargeId != null) {
+      val reversalAmount =
+        dispensation.unitPrice
+          .multiply(BigDecimal.valueOf(restockQuantity.toLong()))
+          .setScale(2, RoundingMode.HALF_UP)
+      billingLinkService.reverseCharge(
+        chargeId = dispensation.chargeId,
+        amountInr = reversalAmount,
+        reason = reason ?: "Dispensation return",
+        actorId = null,
+        hospitalId = dispensation.hospitalId,
+      )
     }
     if (restockQuantity > 0) {
       // 02.06: restock the dispensed batch (stock_id) when known, not an arbitrary tenant row.

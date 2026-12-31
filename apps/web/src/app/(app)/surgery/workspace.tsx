@@ -23,6 +23,7 @@ import type { BadgeVariant } from '@squamed/ui';
 import { useOptionalAuth } from '@squamed/auth';
 import { Can } from '@/components/can';
 import { humanizeLabel } from '@/lib/labels';
+import { PageSkeleton } from '@/components/ux/page-skeleton';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 
 interface OtRoom {
@@ -183,18 +184,22 @@ export function SurgeryWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
+    setLoading(true);
     try {
       const [roomList, scheduleList] = await Promise.all([
-        apiFetch<OtRoom[]>('/surgery/ot-rooms').catch(() => [] as OtRoom[]),
-        apiFetch<Schedule[]>('/surgery/schedules').catch(() => [] as Schedule[]),
+        apiFetch<OtRoom[]>('/surgery/ot-rooms'),
+        apiFetch<Schedule[]>('/surgery/schedules'),
       ]);
       setRooms(roomList ?? []);
       setSchedules(scheduleList ?? []);
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to load the theatre list');
+    } finally {
+      setLoading(false);
     }
   }, [apiFetch]);
 
@@ -368,10 +373,10 @@ export function SurgeryWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
     const base = `/surgery/schedules/${schedule.id}`;
     try {
       const [teamList, instrumentList, implantList, allocationView] = await Promise.all([
-        apiFetch<TeamMember[]>(`${base}/team`).catch(() => [] as TeamMember[]),
-        apiFetch<Instrument[]>(`${base}/instruments`).catch(() => [] as Instrument[]),
-        apiFetch<Implant[]>(`${base}/implants`).catch(() => [] as Implant[]),
-        apiFetch<Allocation | null>(`${base}/ot-allocation`).catch(() => null),
+        apiFetch<TeamMember[]>(`${base}/team`),
+        apiFetch<Instrument[]>(`${base}/instruments`),
+        apiFetch<Implant[]>(`${base}/implants`),
+        apiFetch<Allocation | null>(`${base}/ot-allocation`),
       ]);
       const alloc = allocationView && allocationView.otRoomId ? allocationView : null;
       setTeam(teamList ?? []);
@@ -397,7 +402,7 @@ export function SurgeryWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
         method: 'POST',
         body: JSON.stringify({ staffName: teamForm.staffName.trim(), role: teamForm.role }),
       });
-      setTeam((await apiFetch<TeamMember[]>(`/surgery/schedules/${detailTarget.id}/team`).catch(() => team)) ?? team);
+      setTeam((await apiFetch<TeamMember[]>(`/surgery/schedules/${detailTarget.id}/team`)) ?? team);
       setTeamForm((current) => ({ ...current, staffName: '' }));
       setNotice('Team member added');
     } catch (e) {
@@ -420,7 +425,7 @@ export function SurgeryWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
         }),
       });
       setInstruments(
-        (await apiFetch<Instrument[]>(`/surgery/schedules/${detailTarget.id}/instruments`).catch(() => instruments)) ?? instruments,
+        (await apiFetch<Instrument[]>(`/surgery/schedules/${detailTarget.id}/instruments`)) ?? instruments,
       );
       setInstrumentForm((current) => ({ ...current, instrumentName: '', setName: '' }));
       setNotice('Instrument recorded');
@@ -441,7 +446,7 @@ export function SurgeryWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
         body: JSON.stringify({ status }),
       });
       setInstruments(
-        (await apiFetch<Instrument[]>(`/surgery/schedules/${detailTarget.id}/instruments`).catch(() => instruments)) ?? instruments,
+        (await apiFetch<Instrument[]>(`/surgery/schedules/${detailTarget.id}/instruments`)) ?? instruments,
       );
       setNotice(`Instrument ${humanizeLabel(status).toLowerCase()}`);
     } catch (e) {
@@ -467,7 +472,7 @@ export function SurgeryWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
           notes: implantForm.notes || undefined,
         }),
       });
-      setImplants((await apiFetch<Implant[]>(`/surgery/schedules/${detailTarget.id}/implants`).catch(() => implants)) ?? implants);
+      setImplants((await apiFetch<Implant[]>(`/surgery/schedules/${detailTarget.id}/implants`)) ?? implants);
       setImplantForm({ implantName: '', catalogNumber: '', lotNumber: '', expiryDate: '', quantity: '1', notes: '' });
       setNotice('Implant recorded');
     } catch (e) {
@@ -710,6 +715,14 @@ export function SurgeryWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
       ]
     : [];
 
+  if (loading && rooms.length === 0 && schedules.length === 0) {
+    return (
+      <div style={{ padding: 24 }}>
+        <PageSkeleton />
+      </div>
+    );
+  }
+
   return (
     <div style={{ padding: 24 }}>
       <PageHeader
@@ -734,14 +747,21 @@ export function SurgeryWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
         }
       />
 
-      {error ? <StatusIndicator tone="critical" label={error} /> : null}
+      {error ? (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <StatusIndicator tone="critical" label={error} />
+          <Button size="sm" variant="outline" onClick={() => void load()}>
+            {t('Retry')}
+          </Button>
+        </div>
+      ) : null}
       {notice ? <StatusIndicator tone="success" label={notice} /> : null}
 
       <Stack gap={16}>
         <ContentPanel>
           <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>{t('Theatres')}</h2>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            {rooms.length === 0 ? <span style={{ fontSize: 13, color: 'var(--sq-fg-muted)' }}>{t('No theatres configured.')}</span> : null}
+            {rooms.length === 0 ? <span style={{ fontSize: 13, color: 'var(--sq-fg-muted)' }}>{t('No theatres configured yet.')}</span> : null}
             {rooms.map((room) => (
               <Badge key={room.id} variant={roomTone(room.status)}>
                 {room.name} · {humanizeLabel(room.status)}
@@ -765,7 +785,7 @@ export function SurgeryWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
             <TableBody>
               {schedules.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={5}>{t('No cases booked.')}</TableCell>
+                  <TableCell colSpan={5}>{t('No cases booked yet.')}</TableCell>
                 </TableRow>
               ) : null}
               {schedules.map((schedule) => (

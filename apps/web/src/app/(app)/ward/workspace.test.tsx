@@ -67,6 +67,24 @@ function fixtures(path: string, options?: RequestInit): unknown {
 }
 
 describe('WardWorkspace', () => {
+  it('shows an error with retry when the ward fails to load, then recovers', async () => {
+    let fail = true;
+    const fixture = fixtureApi((path, options) => {
+      if (path === '/beds/board' && fail) throw new Error('WARD_DOWN');
+      return fixtures(path, options);
+    });
+    const mounted = mount(<WardWorkspace apiFetch={fixture.apiFetch} />);
+    await flush();
+    await flush();
+    expect(textIncludes(mounted.container, 'WARD_DOWN')).toBe(true);
+    fail = false;
+    await clickButton(mounted.container, 'Retry');
+    await flush();
+    await flush();
+    expect(textIncludes(mounted.container, 'B-01')).toBe(true);
+    mounted.unmount();
+  });
+
   it('shows the bed board with the occupant and the admission', async () => {
     const fixture = fixtureApi(fixtures);
     const mounted = mount(<WardWorkspace apiFetch={fixture.apiFetch} />);
@@ -76,6 +94,8 @@ describe('WardWorkspace', () => {
     expect(textIncludes(mounted.container, 'B-01')).toBe(true);
     expect(textIncludes(mounted.container, 'B-02')).toBe(true);
     expect(textIncludes(mounted.container, 'Pneumonia')).toBe(true);
+    expect(textIncludes(mounted.container, 'Occupied')).toBe(true);
+    expect(textIncludes(mounted.container, 'Available')).toBe(true);
     mounted.unmount();
   });
 
@@ -110,7 +130,7 @@ describe('WardWorkspace', () => {
 
     const submit = fixture.calls.find((call) => call.path === '/admissions/a1/claim-packet/submit');
     expect(submit?.options?.method).toBe('POST');
-    expect(textIncludes(document.body, 'SUBMITTED')).toBe(true);
+    expect(textIncludes(document.body, 'Submitted')).toBe(true);
     mounted.unmount();
   });
 });

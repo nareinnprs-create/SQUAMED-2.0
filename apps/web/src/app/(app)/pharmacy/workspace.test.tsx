@@ -38,6 +38,47 @@ function fixtures(path: string): unknown {
 }
 
 describe('PharmacyWorkspace', () => {
+  it('humanizes stock expiry status and retries after a stock load error', async () => {
+    let fail = true;
+    const api = fixtureApi((path) => {
+      if (path.startsWith('/pharmacy/stock/expiry-alerts')) return { windowDays: 30, expired: [], nearExpiry: [] };
+      if (path.startsWith('/pharmacy/stock')) {
+        if (fail) throw new Error('STOCK_DOWN');
+        return [
+          {
+            id: 's1',
+            drugId: 'd1',
+            drugName: 'Paracetamol',
+            drugCode: 'PARA-500',
+            batchNumber: 'B1',
+            expiryDate: '2027-01-01',
+            daysToExpiry: 200,
+            expiryStatus: 'NEAR_EXPIRY',
+            quantityOnHand: 20,
+            reorderLevel: 5,
+            unitPrice: 2,
+            location: 'Main',
+            schedule: 'OTC',
+            isActive: true,
+          },
+        ];
+      }
+      return fixtures(path);
+    });
+    const mounted = mount(<PharmacyWorkspace apiFetch={api.apiFetch} />);
+    await clickButton(mounted.container, 'Stock');
+    await flush();
+    await flush();
+    expect(textIncludes(mounted.container, 'STOCK_DOWN')).toBe(true);
+    fail = false;
+    await clickButton(mounted.container, 'Retry');
+    await flush();
+    await flush();
+    expect(textIncludes(mounted.container, 'Near Expiry')).toBe(true);
+    expect(textIncludes(mounted.container, 'NEAR_EXPIRY')).toBe(false);
+    mounted.unmount();
+  });
+
   it('shows stock batches and opens the adjust form', async () => {
     const api = fixtureApi(fixtures);
     const mounted = mount(<PharmacyWorkspace apiFetch={api.apiFetch} />);

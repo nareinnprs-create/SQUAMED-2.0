@@ -1,5 +1,7 @@
 'use client';
 
+import { statusLabel } from '@/lib/labels';
+
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Badge,
@@ -103,8 +105,8 @@ export function IndiaEmergencyProtocolsPanel({ apiFetch }: { apiFetch: ApiFetch 
   const load = useCallback(async () => {
     try {
       const [templates, apps] = await Promise.all([
-        apiFetch<unknown>('/emergency/india/protocols').catch(() => []),
-        apiFetch<unknown>('/emergency/india/applications').catch(() => []),
+        apiFetch<unknown>('/emergency/india/protocols'),
+        apiFetch<unknown>('/emergency/india/applications'),
       ]);
       setProtocols(asList<IndiaProtocolTemplate>(templates));
       setApplications(asList<IndiaProtocolApplication>(apps));
@@ -299,7 +301,7 @@ export function IndiaEmergencyProtocolsPanel({ apiFetch }: { apiFetch: ApiFetch 
                           app.status === 'COMPLETED' ? 'success' : app.status === 'CANCELLED' ? 'neutral' : 'warning'
                         }
                       >
-                        {app.status}
+                        {statusLabel(app.status)}
                       </Badge>
                     </TableCell>
                     <TableCell>

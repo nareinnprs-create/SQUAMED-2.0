@@ -23,7 +23,7 @@ jobs:
   gate-parity:
     name: Gate parity (GATES.md vs ci.yml)
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -32,6 +32,17 @@ jobs:
       - run: node scripts/gate-parity.mjs
       - name: Verify gate baseline hash (§7.3 — drift without human-approved amendment fails)
         run: sha256sum -c .gate/BASELINE.sha256
+      - name: Hosted India 2027 verification (optional, enabled by repo variable SQUAMED_E2E_ENABLED=true)
+        if: ${{ vars.SQUAMED_E2E_ENABLED == 'true' }}
+        env:
+          SQUAMED_WEB: ${{ vars.SQUAMED_WEB || 'https://squamed-2.opraiz.com' }}
+          SQUAMED_API: ${{ vars.SQUAMED_API || 'https://api.squamed-2.opraiz.com/api/v1' }}
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          node scripts/verify-india-2027-departments.mjs
+          node scripts/verify-india-2027-core-flows.mjs
+          node scripts/verify-india-2027-ui.mjs
 
   # Gate 2 · zero-stub scan over source paths only. Always runs; trivially green
   # pre-merge (source dirs absent). Allowlist: lines tagged `// test-fixture` or

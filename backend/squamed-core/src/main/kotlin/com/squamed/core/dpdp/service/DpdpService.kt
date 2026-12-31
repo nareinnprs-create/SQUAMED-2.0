@@ -100,6 +100,10 @@ class DpdpService(
   private val admissionRepository: AdmissionRepository,
   private val consentRepository: ConsentRepository,
   private val objectMapper: com.fasterxml.jackson.databind.ObjectMapper,
+  private val patientIdentifierRepository: com.squamed.core.patient.repository.PatientIdentifierRepository,
+  private val addressRepository: com.squamed.core.patient.repository.AddressRepository,
+  private val contactPointRepository: com.squamed.core.patient.repository.ContactPointRepository,
+  private val abhaLinkRepository: com.squamed.core.abdm.repository.AbhaLinkRepository,
 ) {
   @Transactional
   fun raise(
@@ -164,18 +168,33 @@ class DpdpService(
         }
 
         "ERASURE" -> {
-          patient.firstName = "ERASED"
-          patient.middleName = null
-          patient.lastName = patient.mrn
-          patient.phone = null
-          patient.email = null
-          patient.addressLine1 = null
-          patient.addressLine2 = null
-          patient.recordsStatus = "ERASED"
+          val anonymised = DpdpErasure.applyTo(patient)
           patient.updatedBy = actorId
           patientRepository.save(patient)
+          val identifiers = patientIdentifierRepository.findByPatientId(request.patientId)
+          if (identifiers.isNotEmpty()) patientIdentifierRepository.deleteAll(identifiers)
+          val addresses = addressRepository.findByPatientId(request.patientId)
+          if (addresses.isNotEmpty()) addressRepository.deleteAll(addresses)
+          val contacts = contactPointRepository.findByPatientId(request.patientId)
+          if (contacts.isNotEmpty()) contactPointRepository.deleteAll(contacts)
+          val abhaLinks = abhaLinkRepository.findAllForHospital(null, request.patientId)
+          abhaLinks.forEach { link ->
+            link.abhaNumber = null
+            link.abhaAddress = null
+            link.displayName = null
+            link.status = "UNLINKED"
+            link.updatedBy = actorId
+          }
+          if (abhaLinks.isNotEmpty()) abhaLinkRepository.saveAll(abhaLinks)
           mapOf(
-            "anonymised" to listOf("name", "phone", "email", "address"),
+            "anonymised" to anonymised,
+            "deleted" to
+              mapOf(
+                "identifiers" to identifiers.size,
+                "addresses" to addresses.size,
+                "contactPoints" to contacts.size,
+              ),
+            "abhaLinksUnlinked" to abhaLinks.size,
             "kept" to listOf("mrn", "gender", "birthYear", "clinical records"),
           )
         }

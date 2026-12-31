@@ -193,6 +193,8 @@ class OpdSale(
   var phone: String? = null,
   @Column(name = "prescription_number", length = 80)
   var prescriptionNumber: String? = null,
+  @Column(name = "prescription_id")
+  var prescriptionId: UUID? = null,
   @Column(name = "prescriber_name", length = 200)
   var prescriberName: String? = null,
   @Column(name = "prescriber_reg_no", length = 80)

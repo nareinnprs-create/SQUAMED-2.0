@@ -183,5 +183,170 @@
     "email": "patient@demo.squamed.local",
     "role": "PATIENT",
     "department": "Patient portal"
+  },
+  {
+    "email": "tpa@demo.squamed.local",
+    "role": "TPA_INSURANCE_DESK",
+    "department": "TPA and insurance desk"
+  },
+  {
+    "email": "mrd@demo.squamed.local",
+    "role": "MRD_OFFICER",
+    "department": "Medical records (MRD)"
+  },
+  {
+    "email": "rmo@demo.squamed.local",
+    "role": "RMO",
+    "department": "Duty doctor / RMO"
+  },
+  {
+    "email": "resident@demo.squamed.local",
+    "role": "RESIDENT_DOCTOR",
+    "department": "Resident doctors"
+  },
+  {
+    "email": "visiting.consultant@demo.squamed.local",
+    "role": "VISITING_CONSULTANT",
+    "department": "Visiting consultants"
+  },
+  {
+    "email": "admission@demo.squamed.local",
+    "role": "ADMISSION_DISCHARGE_DESK",
+    "department": "Admission and discharge desk"
+  },
+  {
+    "email": "pharmacy.assistant@demo.squamed.local",
+    "role": "PHARMACY_ASSISTANT",
+    "department": "Pharmacy assistant"
+  },
+  {
+    "email": "phlebotomist@demo.squamed.local",
+    "role": "PHLEBOTOMIST",
+    "department": "Phlebotomy"
+  },
+  {
+    "email": "ot.technician@demo.squamed.local",
+    "role": "OT_TECHNICIAN",
+    "department": "Operation theatre"
+  },
+  {
+    "email": "biomedical@demo.squamed.local",
+    "role": "BIOMEDICAL_ENGINEER",
+    "department": "Biomedical engineering"
+  },
+  {
+    "email": "security@demo.squamed.local",
+    "role": "SECURITY_OFFICER",
+    "department": "Security"
+  },
+  {
+    "email": "ambulance@demo.squamed.local",
+    "role": "AMBULANCE_EMT",
+    "department": "Ambulance services"
+  },
+  {
+    "email": "housekeeping@demo.squamed.local",
+    "role": "HOUSEKEEPING_SUPERVISOR",
+    "department": "Housekeeping"
+  },
+  {
+    "email": "dpo@demo.squamed.local",
+    "role": "DPO",
+    "department": "Data protection office"
+  },
+  {
+    "email": "nabh@demo.squamed.local",
+    "role": "NABH_COORDINATOR",
+    "department": "NABH coordination"
+  },
+  {
+    "email": "infection.control@demo.squamed.local",
+    "role": "INFECTION_CONTROL_NURSE",
+    "department": "Infection control"
+  },
+  {
+    "email": "transplant@demo.squamed.local",
+    "role": "TRANSPLANT_COORDINATOR",
+    "department": "Transplant coordination"
+  },
+  {
+    "email": "bloodbank@demo.squamed.local",
+    "role": "BLOOD_BANK_TECHNICIAN",
+    "department": "Blood bank"
+  },
+  {
+    "email": "frontdesk@demo.squamed.local",
+    "role": "FRONT_DESK",
+    "department": "Front desk"
+  },
+  {
+    "email": "emergency@demo.squamed.local",
+    "role": "EMERGENCY_PHYSICIAN",
+    "department": "Emergency"
+  },
+  {
+    "email": "emergency.nurse@demo.squamed.local",
+    "role": "EMERGENCY_NURSE",
+    "department": "Emergency nursing"
+  },
+  {
+    "email": "icu@demo.squamed.local",
+    "role": "ICU_PHYSICIAN",
+    "department": "Critical care"
+  },
+  {
+    "email": "icu.nurse@demo.squamed.local",
+    "role": "ICU_NURSE",
+    "department": "Critical care nursing"
+  },
+  {
+    "email": "ward.nurse@demo.squamed.local",
+    "role": "WARD_NURSE",
+    "department": "Ward nursing"
+  },
+  {
+    "email": "ot.nurse@demo.squamed.local",
+    "role": "OT_NURSE",
+    "department": "Operation theatre"
+  },
+  {
+    "email": "paediatrician@demo.squamed.local",
+    "role": "PAEDIATRICIAN",
+    "department": "Paediatrics"
+  },
+  {
+    "email": "obstetrician@demo.squamed.local",
+    "role": "OBSTETRICIAN",
+    "department": "Obstetrics & gynaecology"
+  },
+  {
+    "email": "neonatologist@demo.squamed.local",
+    "role": "NEONATOLOGIST",
+    "department": "Neonatology"
+  },
+  {
+    "email": "oncologist@demo.squamed.local",
+    "role": "ONCOLOGIST",
+    "department": "Oncology"
+  },
+  {
+    "email": "nephrologist@demo.squamed.local",
+    "role": "NEPHROLOGIST",
+    "department": "Nephrology"
+  },
+  {
+    "email": "dietitian@demo.squamed.local",
+    "role": "DIETITIAN",
+    "department": "Clinical nutrition"
+  },
+  {
+    "email": "dialysis.tech@demo.squamed.local",
+    "role": "DIALYSIS_TECHNICIAN",
+    "department": "Dialysis"
+  },
+  {
+    "email": "quality.head@demo.squamed.local",
+    "role": "QUALITY_HEAD",
+    "department": "Quality and safety"
   }
 ]

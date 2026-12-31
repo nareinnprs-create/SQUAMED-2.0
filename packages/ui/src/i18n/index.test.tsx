@@ -51,6 +51,42 @@ describe('i18n catalogs', () => {
     }
   });
 
+  it('translates primary nav, department home, worklists and kiosk phrases in hi and ta', () => {
+    for (const locale of ['hi', 'ta'] as const) {
+      setLocale(locale);
+      for (const phrase of [
+        'Worklists',
+        'Reception',
+        'Surgery',
+        'Role Cockpits',
+        'Priority actions',
+        "Today's queues",
+        'Doctor OPD',
+        'Open Doctor OPD',
+        'All modules',
+        'Doctor Home',
+        'Clinical Home',
+        'Nursing Station',
+        'Front Office',
+        'Admin Operations',
+        'Hospital Home',
+        'My worklists',
+        'Billing counter',
+        'Pharmacy queue',
+        'Laboratory worklist',
+        'Radiology worklist',
+        'Self-service kiosk',
+        'Payment method',
+        'Cash',
+        'Card',
+        'UPI payment is not available at this kiosk yet. Please check in and pay at the reception counter.',
+        'Your details are used only for this check-in and are not stored on this kiosk.',
+      ]) {
+        expect(t(phrase), `${locale}: ${phrase}`).not.toBe(phrase);
+      }
+    }
+  });
+
   it('keeps module-level locale in sync with the provider', () => {
     expect(getLocale()).toBe('en');
     render(

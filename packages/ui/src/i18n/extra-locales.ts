@@ -888,6 +888,118 @@ Object.assign(extraPhrases.ml, {
   'Thank you for choosing our hospital.': 'ഞങ്ങളുടെ ആശുപത്രി തിരഞ്ഞെടുത്തതിന് നന്ദി.',
 });
 
+// RPT-021: primary nav, home, worklists and kiosk phrases across extra locales.
+Object.assign(extraPhrases.mr, {
+  Worklists: 'कार्यसूची', Reception: 'रिसेप्शन', Surgery: 'शस्त्रक्रिया', 'Role Cockpits': 'भूमिका कॉकपिट',
+  'Priority actions': 'प्राधान्य कृती', "Today's queues": 'आजच्या रांगा', 'Doctor OPD': 'डॉक्टर ओपीडी',
+  'Open Doctor OPD': 'डॉक्टर ओपीडी उघडा', 'All modules': 'सर्व मॉड्यूल', 'Doctor Home': 'डॉक्टर होम',
+  'Clinical Home': 'क्लिनिकल होम', 'Nursing Station': 'नर्सिंग स्टेशन', 'Front Office': 'फ्रंट ऑफिस',
+  'Admin Operations': 'प्रशासन संचालन', 'Hospital Home': 'रुग्णालय होम', 'My worklists': 'माझ्या कार्यसूची',
+  'Billing counter': 'बिलिंग काउंटर', 'Pharmacy queue': 'फार्मसी रांग', 'Laboratory worklist': 'प्रयोगशाळा कार्यसूची',
+  'Radiology worklist': 'रेडिओलॉजी कार्यसूची', 'Self-service kiosk': 'स्वयं-सेवा कियोस्क', 'Check-in': 'चेक-इन',
+  'Get token': 'टोकन मिळवा', 'Print slip': 'पावती छापा', 'Payment method': 'पेमेंट पद्धत', Cash: 'रोख', Card: 'कार्ड', UPI: 'UPI',
+  'Loading kiosk...': 'कियोस्क लोड होत आहे...',
+});
+Object.assign(extraPhrases.bn, {
+  Worklists: 'কর্মতালিকা', Reception: 'রিসেপশন', Surgery: 'সার্জারি', 'Role Cockpits': 'ভূমিকা ককপিট',
+  'Priority actions': 'অগ্রাধিকার কাজ', "Today's queues": 'আজকের সারি', 'Doctor OPD': 'ডাক্তার ওপিডি',
+  'Open Doctor OPD': 'ডাক্তার ওপিডি খুলুন', 'All modules': 'সব মডিউল', 'Doctor Home': 'ডাক্তার হোম',
+  'Clinical Home': 'ক্লিনিক্যাল হোম', 'Nursing Station': 'নার্সিং স্টেশন', 'Front Office': 'ফ্রন্ট অফিস',
+  'Admin Operations': 'প্রশাসন পরিচালনা', 'Hospital Home': 'হাসপাতাল হোম', 'My worklists': 'আমার কর্মতালিকা',
+  'Billing counter': 'বিলিং কাউন্টার', 'Pharmacy queue': 'ফার্মেসি সারি', 'Laboratory worklist': 'ল্যাবরেটরি কর্মতালিকা',
+  'Radiology worklist': 'রেডিওলজি কর্মতালিকা', 'Self-service kiosk': 'স্ব-সেবা কিয়স্ক', 'Check-in': 'চেক-ইন',
+  'Get token': 'টোকেন নিন', 'Print slip': 'স্লিপ প্রিন্ট করুন', 'Payment method': 'পেমেন্ট পদ্ধতি', Cash: 'নগদ', Card: 'কার্ড', UPI: 'UPI',
+  'Loading kiosk...': 'কিয়স্ক লোড হচ্ছে...',
+});
+Object.assign(extraPhrases.te, {
+  Worklists: 'పని జాబితాలు', Reception: 'రిసెప్షన్', Surgery: 'శస్త్రచికిత్స', 'Role Cockpits': 'పాత్ర కాక్పిట్లు',
+  'Priority actions': 'ప్రాధాన్య చర్యలు', "Today's queues": 'నేటి క్యూలు', 'Doctor OPD': 'డాక్టర్ ఓపిడి',
+  'Open Doctor OPD': 'డాక్టర్ ఓపిడి తెరవండి', 'All modules': 'అన్ని మాడ్యూల్స్', 'Doctor Home': 'డాక్టర్ హోమ్',
+  'Clinical Home': 'క్లినికల్ హోమ్', 'Nursing Station': 'నర్సింగ్ స్టేషన్', 'Front Office': 'ఫ్రంట్ ఆఫీస్',
+  'Admin Operations': 'అడ్మిన్ కార్యకలాపాలు', 'Hospital Home': 'ఆసుపత్రి హోమ్', 'My worklists': 'నా పని జాబితాలు',
+  'Billing counter': 'బిల్లింగ్ కౌంటర్', 'Pharmacy queue': 'ఫార్మసీ క్యూ', 'Laboratory worklist': 'ప్రయోగశాల పని జాబితా',
+  'Radiology worklist': 'రేడియాలజీ పని జాబితా', 'Self-service kiosk': 'స్వీయ-సేవ కియోస్క్', 'Check-in': 'చెక్-ఇన్',
+  'Get token': 'టోకెన్ పొందండి', 'Print slip': 'స్లిప్ ప్రింట్ చేయండి', 'Payment method': 'చెల్లింపు విధానం', Cash: 'నగదు', Card: 'కార్డ్', UPI: 'UPI',
+  'Loading kiosk...': 'కియోస్క్ లోడ్ అవుతోంది...',
+});
+Object.assign(extraPhrases.kn, {
+  Worklists: 'ಕಾರ್ಯಪಟ್ಟಿಗಳು', Reception: 'ಸ್ವಾಗತ', Surgery: 'ಶಸ್ತ್ರಚಿಕಿತ್ಸೆ', 'Role Cockpits': 'ಪಾತ್ರ ಕಾಕ್‌ಪಿಟ್‌ಗಳು',
+  'Priority actions': 'ಆದ್ಯತೆಯ ಕ್ರಿಯೆಗಳು', "Today's queues": 'ಇಂದಿನ ಸರತಿಗಳು', 'Doctor OPD': 'ವೈದ್ಯರ ಓಪಿಡಿ',
+  'Open Doctor OPD': 'ವೈದ್ಯರ ಓಪಿಡಿ ತೆರೆಯಿರಿ', 'All modules': 'ಎಲ್ಲಾ ಮಾಡ್ಯೂಲ್‌ಗಳು', 'Doctor Home': 'ವೈದ್ಯರ ಹೋಮ್',
+  'Clinical Home': 'ಕ್ಲಿನಿಕಲ್ ಹೋಮ್', 'Nursing Station': 'ನರ್ಸಿಂಗ್ ಸ್ಟೇಷನ್', 'Front Office': 'ಫ್ರಂಟ್ ಆಫೀಸ್',
+  'Admin Operations': 'ಆಡಳಿತ ಕಾರ್ಯಾಚರಣೆಗಳು', 'Hospital Home': 'ಆಸ್ಪತ್ರೆ ಹೋಮ್', 'My worklists': 'ನನ್ನ ಕಾರ್ಯಪಟ್ಟಿಗಳು',
+  'Billing counter': 'ಬಿಲ್ಲಿಂಗ್ ಕೌಂಟರ್', 'Pharmacy queue': 'ಔಷಧಾಲಯ ಸರತಿ', 'Laboratory worklist': 'ಪ್ರಯೋಗಾಲಯ ಕಾರ್ಯಪಟ್ಟಿ',
+  'Radiology worklist': 'ರೇಡಿಯಾಲಜಿ ಕಾರ್ಯಪಟ್ಟಿ', 'Self-service kiosk': 'ಸ್ವಯಂ-ಸೇವಾ ಕಿಯೋಸ್ಕ್', 'Check-in': 'ಚೆಕ್-ಇನ್',
+  'Get token': 'ಟೋಕನ್ ಪಡೆಯಿರಿ', 'Print slip': 'ಸ್ಲಿಪ್ ಮುದ್ರಿಸಿ', 'Payment method': 'ಪಾವತಿ ವಿಧಾನ', Cash: 'ನಗದು', Card: 'ಕಾರ್ಡ್', UPI: 'UPI',
+  'Loading kiosk...': 'ಕಿಯೋಸ್ಕ್ ಲೋಡ್ ಆಗುತ್ತಿದೆ...',
+});
+Object.assign(extraPhrases.ml, {
+  Worklists: 'ജോലിപ്പട്ടികകൾ', Reception: 'സ്വീകരണം', Surgery: 'ശസ്ത്രക്രിയ', 'Role Cockpits': 'റോൾ കോക്ക്പിറ്റുകൾ',
+  'Priority actions': 'മുൻഗണനാ നടപടികൾ', "Today's queues": 'ഇന്നത്തെ ക്യൂകൾ', 'Doctor OPD': 'ഡോക്ടർ ഒപിഡി',
+  'Open Doctor OPD': 'ഡോക്ടർ ഒപിഡി തുറക്കുക', 'All modules': 'എല്ലാ മോഡുലുകളും', 'Doctor Home': 'ഡോക്ടർ ഹോം',
+  'Clinical Home': 'ക്ലിനിക്കൽ ഹോം', 'Nursing Station': 'നഴ്സിംഗ് സ്റ്റേഷൻ', 'Front Office': 'ഫ്രണ്ട് ഓഫീസ്',
+  'Admin Operations': 'അഡ്മിൻ പ്രവർത്തനങ്ങൾ', 'Hospital Home': 'ആശുപത്രി ഹോം', 'My worklists': 'എന്റെ ജോലിപ്പട്ടികകൾ',
+  'Billing counter': 'ബില്ലിംഗ് കൗണ്ടർ', 'Pharmacy queue': 'ഫാർമസി ക്യൂ', 'Laboratory worklist': 'ലബോറട്ടറി ജോലിപ്പട്ടിക',
+  'Radiology worklist': 'റേഡിയോളജി ജോലിപ്പട്ടിക', 'Self-service kiosk': 'സ്വയം സേവന കിയോസ്ക്', 'Check-in': 'ചെക്ക്-ഇൻ',
+  'Get token': 'ടോക്കൺ നേടുക', 'Print slip': 'സ്ലിപ്പ് പ്രിന്റ് ചെയ്യുക', 'Payment method': 'പേയ്മെന്റ് രീതി', Cash: 'പണം', Card: 'കാർഡ്', UPI: 'UPI',
+  'Loading kiosk...': 'കിയോസ്ക് ലോഡ് ചെയ്യുന്നു...',
+});
+Object.assign(extraPhrases.gu, {
+  Worklists: 'કાર્યસૂચિ', Reception: 'રિસેપ્શન', Surgery: 'સર્જરી', 'Role Cockpits': 'ભૂમિકા કોકપિટ',
+  'Priority actions': 'પ્રાથમિકતા ક્રિયાઓ', "Today's queues": 'આજની કતારો', 'Doctor OPD': 'ડૉક્ટર ઓપીડી',
+  'Open Doctor OPD': 'ડૉક્ટર ઓપીડી ખોલો', 'All modules': 'બધા મોડ્યુલ', 'Doctor Home': 'ડૉક્ટર હોમ',
+  'Clinical Home': 'ક્લિનિકલ હોમ', 'Nursing Station': 'નર્સિંગ સ્ટેશન', 'Front Office': 'ફ્રન્ટ ઓફિસ',
+  'Admin Operations': 'એડમિન કામગીરી', 'Hospital Home': 'હોસ્પિટલ હોમ', 'My worklists': 'મારી કાર્યસૂચિ',
+  'Billing counter': 'બિલિંગ કાઉન્ટર', 'Pharmacy queue': 'ફાર્મસી કતાર', 'Laboratory worklist': 'લેબોરેટરી કાર્યસૂચિ',
+  'Radiology worklist': 'રેડિયોલોજી કાર્યસૂચિ', 'Self-service kiosk': 'સ્વ-સેવા કિઓસ્ક', 'Check-in': 'ચેક-ઇન',
+  'Get token': 'ટોકન મેળવો', 'Print slip': 'સ્લિપ છાપો', 'Payment method': 'ચુકવણી પદ્ધતિ', Cash: 'રોકડ', Card: 'કાર્ડ', UPI: 'UPI',
+  'Loading kiosk...': 'કિઓસ્ક લોડ થઈ રહ્યું છે...',
+});
+Object.assign(extraPhrases.pa, {
+  Worklists: 'ਕਾਰਜ ਸੂਚੀਆਂ', Reception: 'ਰਿਸੈਪਸ਼ਨ', Surgery: 'ਸਰਜਰੀ', 'Role Cockpits': 'ਭੂਮਿਕਾ ਕਾਕਪਿਟ',
+  'Priority actions': 'ਤਰਜੀਹੀ ਕਾਰਵਾਈਆਂ', "Today's queues": 'ਅੱਜ ਦੀਆਂ ਕਤਾਰਾਂ', 'Doctor OPD': 'ਡਾਕਟਰ ਓਪੀਡੀ',
+  'Open Doctor OPD': 'ਡਾਕਟਰ ਓਪੀਡੀ ਖੋਲ੍ਹੋ', 'All modules': 'ਸਾਰੇ ਮੌਡਿਊਲ', 'Doctor Home': 'ਡਾਕਟਰ ਹੋਮ',
+  'Clinical Home': 'ਕਲੀਨਿਕਲ ਹੋਮ', 'Nursing Station': 'ਨਰਸਿੰਗ ਸਟੇਸ਼ਨ', 'Front Office': 'ਫਰੰਟ ਆਫਿਸ',
+  'Admin Operations': 'ਪ੍ਰਸ਼ਾਸਨ ਸੰਚਾਲਨ', 'Hospital Home': 'ਹਸਪਤਾਲ ਹੋਮ', 'My worklists': 'ਮੇਰੀਆਂ ਕਾਰਜ ਸੂਚੀਆਂ',
+  'Billing counter': 'ਬਿਲਿੰਗ ਕਾਊਂਟਰ', 'Pharmacy queue': 'ਫਾਰਮੇਸੀ ਕਤਾਰ', 'Laboratory worklist': 'ਲੈਬਾਰਟਰੀ ਕਾਰਜ ਸੂਚੀ',
+  'Radiology worklist': 'ਰੇਡੀਓਲੋਜੀ ਕਾਰਜ ਸੂਚੀ', 'Self-service kiosk': 'ਸਵੈ-ਸੇਵਾ ਕਿਓਸਕ', 'Check-in': 'ਚੈੱਕ-ਇਨ',
+  'Get token': 'ਟੋਕਨ ਲਓ', 'Print slip': 'ਪਰਚੀ ਛਾਪੋ', 'Payment method': 'ਭੁਗਤਾਨ ਢੰਗ', Cash: 'ਨਕਦ', Card: 'ਕਾਰਡ', UPI: 'UPI',
+  'Loading kiosk...': 'ਕਿਓਸਕ ਲੋਡ ਹੋ ਰਿਹਾ ਹੈ...',
+});
+Object.assign(extraPhrases.or, {
+  Worklists: 'କାର୍ଯ୍ୟସୂଚୀ', Reception: 'ରିସେପ୍ସନ', Surgery: 'ଶଲ୍ୟଚିକିତ୍ସା', 'Role Cockpits': 'ଭୂମିକା କକପିଟ୍',
+  'Priority actions': 'ପ୍ରାଥମିକତା କାର୍ଯ୍ୟ', "Today's queues": 'ଆଜିର ଧାଡ଼ି', 'Doctor OPD': 'ଡାକ୍ତର ଓପିଡି',
+  'Open Doctor OPD': 'ଡାକ୍ତର ଓପିଡି ଖୋଲନ୍ତୁ', 'All modules': 'ସମସ୍ତ ମଡ୍ୟୁଲ', 'Doctor Home': 'ଡାକ୍ତର ହୋମ୍',
+  'Clinical Home': 'କ୍ଲିନିକାଲ୍ ହୋମ୍', 'Nursing Station': 'ନର୍ସିଂ ଷ୍ଟେସନ', 'Front Office': 'ଫ୍ରଣ୍ଟ ଅଫିସ୍',
+  'Admin Operations': 'ପ୍ରଶାସନ କାର୍ଯ୍ୟ', 'Hospital Home': 'ହସ୍ପିଟାଲ୍ ହୋମ୍', 'My worklists': 'ମୋର କାର୍ଯ୍ୟସୂଚୀ',
+  'Billing counter': 'ବିଲିଂ କାଉଣ୍ଟର', 'Pharmacy queue': 'ଫାର୍ମାସି ଧାଡ଼ି', 'Laboratory worklist': 'ଲାବୋରେଟୋରୀ କାର୍ଯ୍ୟସୂଚୀ',
+  'Radiology worklist': 'ରେଡିଓଲୋଜି କାର୍ଯ୍ୟସୂଚୀ', 'Self-service kiosk': 'ସ୍ୱ-ସେବା କିଓସ୍କ', 'Check-in': 'ଚେକ୍-ଇନ୍',
+  'Get token': 'ଟୋକେନ ନିଅନ୍ତୁ', 'Print slip': 'ସ୍ଲିପ୍ ପ୍ରିଣ୍ଟ କରନ୍ତୁ', 'Payment method': 'ଦେୟ ପଦ୍ଧତି', Cash: 'ନଗଦ', Card: 'କାର୍ଡ', UPI: 'UPI',
+  'Loading kiosk...': 'କିଓସ୍କ ଲୋଡ୍ ହେଉଛି...',
+});
+Object.assign(extraPhrases.as, {
+  Worklists: 'কাৰ্যতালিকা', Reception: 'ৰিচেপচন', Surgery: 'শল্য চিকিৎসা', 'Role Cockpits': 'ভূমিকা ককপিট',
+  'Priority actions': 'অগ্ৰাধিকাৰ কাৰ্য', "Today's queues": 'আজিৰ শাৰী', 'Doctor OPD': 'ডাক্তৰ ওপিডি',
+  'Open Doctor OPD': 'ডাক্তৰ ওপিডি খোলক', 'All modules': 'সকলো মডিউল', 'Doctor Home': 'ডাক্তৰ হোম',
+  'Clinical Home': 'ক্লিনিকেল হোম', 'Nursing Station': 'নাৰ্চিং ষ্টেচন', 'Front Office': 'ফ্ৰণ্ট অফিচ',
+  'Admin Operations': 'প্ৰশাসন পৰিচালনা', 'Hospital Home': 'চিকিৎসালয় হোম', 'My worklists': 'মোৰ কাৰ্যতালিকা',
+  'Billing counter': 'বিলিং কাউণ্টাৰ', 'Pharmacy queue': 'ফাৰ্মাছি শাৰী', 'Laboratory worklist': 'লেবৰেটৰী কাৰ্যতালিকা',
+  'Radiology worklist': 'ৰেডিঅলজি কাৰ্যতালিকা', 'Self-service kiosk': 'স্ব-সেৱা কিয়স্ক', 'Check-in': 'চেক-ইন',
+  'Get token': 'টোকেন লওক', 'Print slip': 'স্লিপ প্ৰিন্ট কৰক', 'Payment method': 'পেমেন্ট পদ্ধতি', Cash: 'নগদ', Card: 'কাৰ্ড', UPI: 'UPI',
+  'Loading kiosk...': 'কিয়স্ক লোড হৈ আছে...',
+});
+Object.assign(extraPhrases.ur, {
+  Worklists: 'کام کی فہرستیں', Reception: 'استقبالیہ', Surgery: 'سرجری', 'Role Cockpits': 'کردار کاک پٹ',
+  'Priority actions': 'ترجیحی اقدامات', "Today's queues": 'آج کی قطاریں', 'Doctor OPD': 'ڈاکٹر او پی ڈی',
+  'Open Doctor OPD': 'ڈاکٹر او پی ڈی کھولیں', 'All modules': 'تمام ماڈیولز', 'Doctor Home': 'ڈاکٹر ہوم',
+  'Clinical Home': 'کلینیکل ہوم', 'Nursing Station': 'نرسنگ اسٹیشن', 'Front Office': 'فرنٹ آفس',
+  'Admin Operations': 'انتظامی کارروائیاں', 'Hospital Home': 'ہسپتال ہوم', 'My worklists': 'میری فہرستیں',
+  'Billing counter': 'بلنگ کاؤنٹر', 'Pharmacy queue': 'فارمیسی قطار', 'Laboratory worklist': 'لیبارٹری فہرست',
+  'Radiology worklist': 'ریڈیالوجی فہرست', 'Self-service kiosk': 'خود خدمت کیوسک', 'Check-in': 'چیک ان',
+  'Get token': 'ٹوکن لیں', 'Print slip': 'پرچی پرنٹ کریں', 'Payment method': 'ادائیگی کا طریقہ', Cash: 'نقد', Card: 'کارڈ', UPI: 'UPI',
+  'Loading kiosk...': 'کیوسک لوڈ ہو رہا ہے...',
+});
+
 Object.assign(extraPhrases.gu, {
   Patients: 'દર્દીઓ', 'Reception & Triage': 'રિસેપ્શન અને ટ્રાયજ', Registration: 'નોંધણી', Queue: 'કતાર',
   Billing: 'બિલિંગ', Pharmacy: 'ફાર્મસી', Ward: 'વોર્ડ', Nursing: 'નર્સિંગ', Discharge: 'ડિસ્ચાર્જ',

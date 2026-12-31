@@ -10,6 +10,7 @@ import jakarta.servlet.http.HttpServletRequest
 import jakarta.validation.Valid
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
+import org.springframework.security.access.prepost.PreAuthorize
 import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PostMapping
@@ -92,6 +93,7 @@ class AuthController(
   }
 
   @PostMapping("/logout")
+  @PreAuthorize("isAuthenticated()")
   fun logout(
     @Valid @RequestBody dto: LogoutDto,
   ): ApiResponse<Unit> {
@@ -100,6 +102,7 @@ class AuthController(
   }
 
   @PostMapping("/mfa/setup")
+  @PreAuthorize("isAuthenticated()")
   fun setupMfa(
     @Valid @RequestBody dto: SetupMfaDto,
     @AuthenticationPrincipal principal: SquamedPrincipal,
@@ -109,6 +112,7 @@ class AuthController(
   }
 
   @GetMapping("/mfa/setup")
+  @PreAuthorize("isAuthenticated()")
   fun beginMfaSetup(
     @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ApiResponse<MfaService.MfaSetupResponse> {
@@ -138,11 +142,13 @@ class AuthController(
   }
 
   @GetMapping("/mfa/recovery-codes")
+  @PreAuthorize("isAuthenticated()")
   fun recoveryCodes(
     @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ApiResponse<MfaRecoveryCodesView> = ApiResponse.ok(MfaRecoveryCodesView(remaining = recoveryCodeService.remaining(principal.userId)))
 
   @PostMapping("/mfa/recovery-codes")
+  @PreAuthorize("isAuthenticated()")
   fun regenerateRecoveryCodes(
     @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ApiResponse<MfaRecoveryCodesView> {
@@ -151,6 +157,7 @@ class AuthController(
   }
 
   @GetMapping("/me")
+  @PreAuthorize("isAuthenticated()")
   fun me(
     @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ApiResponse<AuthService.UserSummary> {

@@ -6,7 +6,7 @@
 **API Worker:** pending final deploy (prior deployed worker `ffbc93c3-eafc-4bc8-8065-7e60da392fa8`; container update pending)  
 **Web Worker:** pending final deploy (prior deployed `008388c9-7869-49aa-8e62-e385ead59d10`)  
 **Migrations:** V446, V447 added (hosted pending container update; local fresh DB 404 migrations to v447)  
-**Code commit:** recorded in progress log / tracker section 21  
+**Code commit:** `6cc1f9a1` (pushed to `main`)  
 **Approval:** User approved continuing all residual gaps with maximum agents; external closure remains held.
 
 ## 1. Executive summary
@@ -87,7 +87,13 @@ Six parallel agents plus central integration closed the buildable RPT-020 residu
 - **External closure still HELD:** Apollo SOP/clinical/UAT, live credentials/certification (ABDM/NHCX/PM-JAY/TPA/GST-IRP/DLT/WhatsApp/payment/LIS/PACS/RIS/ERP/devices/eSign/video/eSanjeevani), India-region hosting/DR, independent VAPT/DPDP audit, migration/dual-run, training/hypercare/reference site.
 - **Not Apollo-ready / not production-complete for an Indian multispecialty hospital yet.**
 
-## 5. Artifacts
+## 5. Deploy retry commands (when network recovers)
+
+- API: `docker build -f Dockerfile.api -t squamed-api:latest .` then `npx wrangler deploy -c wrangler.api.jsonc` (requires CLOUDFLARE_API_TOKEN).
+- Web: `cd apps/web && npx wrangler deploy` (OpenNext build already present; or run `scripts` build helper).
+- After deploy: `node scripts/reset-demo.mjs --timeout 900`, then run departments/core-flows/concurrency/UI/axe/usability scripts.
+
+## 6. Artifacts
 
 - Progress log: `docs/planning/2027-india-hospital-progress-log-2026-12-26.md`
 - Prior reports: RPT-007..RPT-020
@@ -96,3 +102,5 @@ Six parallel agents plus central integration closed the buildable RPT-020 residu
 - Backend: security/audit/scope (`identity/service/DepartmentScopeService.kt`, `audit/service/SensitiveReadAudit.kt`), billing/statutory depth (`billing/service/DepositMath.kt`, `PackageBillingRules`, `SchemeSettlementCalculator`, `UpiIntentBuilder`, `PcpndtFormFRules`, etc.)
 - Frontend: shell/theme/toast/responsive/loading/error, translations, kiosk, patient display, portal polish, core workspace loading/error/status retrofit
 - Verification: `scripts/verify-india-2027-departments.mjs`, `scripts/verify-india-2027-core-flows.mjs`, `scripts/verify-india-2027-concurrency.mjs`, `scripts/verify-india-2027-ui.mjs`
+
+

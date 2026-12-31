@@ -768,7 +768,7 @@ Squamed 2.0 currently has breadth and working slices (verified satellite pharmac
 ## 21. Delivery update - 2027-01-01 RPT-021 residual-gap closure
 
 **Approval:** all residual gaps approved with maximum agents; external closure held.  
-**Versions:** API/Web final deploy pending Cloudflare network retries (prior API container V445, prior Web `008388c9-7869-49aa-8e62-e385ead59d10`); local migrations V001-V447 (404), backend build green.
+**Versions:** code commit `6cc1f9a1`; API/Web final deploy pending Cloudflare network retries (prior API container V445, prior Web `008388c9-7869-49aa-8e62-e385ead59d10`); local migrations V001-V447 (404), backend build green.
 
 | Delivered slice | Tracker IDs touched | Evidence | Status |
 |---|---|---|---|
@@ -786,3 +786,4 @@ Squamed 2.0 currently has breadth and working slices (verified satellite pharmac
 **Verification:** backend bootJar green (13m10s; 4m04s incremental); local 404 migrations to v447; A2 targeted tests 20/20; packages/ui 96/96 + i18n 42/42; auth 3/3; web tsc 0; web full 686/688 (2 build-contention timeouts, targeted 5/5); hosted core flows 29/29 + concurrency 7/7 (prior deploy). Final hosted deploy/verification pending Cloudflare registry/upload network recovery.
 
 **Honest status:** RPT-021 buildable residual gaps implemented in code and locally built; hosted final deploy not yet confirmed due Cloudflare upload failures. Remaining depth: RLS/all-service scope, backend Aadhaar read masking, kiosk UPI/OTP backend contract, full legacy workspace retrofit, print/statutory runtime translations, external closure. Not Apollo-ready.
+

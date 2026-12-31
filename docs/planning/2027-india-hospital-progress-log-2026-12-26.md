@@ -402,3 +402,12 @@
 ### Update 2027-01-01 00:55 +08:00 - RPT-021 code/report drafted; deploy retries running
 - Duplicate refund endpoint fixed; backend incremental build 4m04s success; local boot reached Tomcat (Kafka/Redis absent locally expected).
 - RPT-021 report and tracker section 21 drafted; API image/deploy and web deploy retry loops running against flaky Cloudflare upload endpoints.
+
+### Update 2027-01-01 01:20 +08:00 - RPT-021 code committed; final deploy attempts running
+- Code + RPT-021 report + tracker section 21 committed and pushed: `6cc1f9a1`.
+- Local verification: backend build green, 404 migrations to v447, A2 20/20 tests, UI 96/96 + i18n 42/42, auth 3/3, web tsc 0, web full 686/688 (2 build-contention timeouts, targeted 5/5), local boot reached Tomcat (Kafka/Redis absent locally expected).
+- Hosted final deploy still blocked by Cloudflare upload/registry network failures; final API/web deploy attempts running.
+
+### Final update 2027-01-01 01:30 +08:00 - RPT-021 code complete; hosted deploy blocked by Cloudflare network
+- Code commit `6cc1f9a1` pushed to main. Local build/migrations/tests green; hosted final deploy could not complete because Cloudflare registry/API upload endpoints repeatedly failed/hung (failed to copy layer, fetch failed, DNS/connect timeout). Hosted remains on prior API container (V445) / web `008388c9`.
+- RPT-021 report + tracker section 21 committed with honest deploy-blocked status; retry commands documented.

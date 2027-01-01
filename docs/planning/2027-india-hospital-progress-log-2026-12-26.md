@@ -431,3 +431,31 @@
 - Fresh local Postgres: 407 migrations applied to v450 successfully (includes V448 kiosk/Aadhaar, V449 RLS/scope, V450 content translations).
 - Full apps/web vitest: 203 files, 694/694 PASS.
 - API docker build + deploy retry loop and web build/deploy running.
+
+### Update 2027-01-02 00:40 +08:00 - GitHub Actions Cloudflare deploy workflow created; RPT-022 code committed
+- Local Cloudflare uploads kept failing/hanging; added workflow `.github/workflows/deploy-cloudflare.yml` (workflow_dispatch) with CLOUDFLARE_API_TOKEN repo secret; builds backend bootJar + API image + wrangler deploy, and web OpenNext build + wrangler deploy on GitHub runners.
+- RPT-022 code committed/pushed `bf878f4f`; cancelled RPT-021-only run and started run `53166804754` on bf878f4f; waiting for deploy result.
+
+### Update 2027-01-02 00:45 +08:00 - GitHub Actions deploy: API succeeded, web fixed workflow rerun
+- Run 53166804754: API build+deploy SUCCESS (bootJar 2m42s, image build 38s, wrangler deploy 3m38s). Web job failed at shared package build because design-system was not built before ui.
+- Updated deploy-cloudflare.yml to build packages/design-system first; committed ac04511f; triggered run 53167896461.
+
+### Update 2027-01-02 01:00 +08:00 - GitHub Actions deploy SUCCESS (API + Web)
+- Run 53167896461 success: API Worker `59261136-2290-4291-b228-e1f1585547d3`; Web Worker `5f88ef6a-3450-4633-a393-990ddf388dbf`.
+- Hosted reset + new-seat check running; then core-flow/concurrency/departments/UI/audits.
+
+### Update 2027-01-02 01:10 +08:00 - V446 demo seat status fix; redeploy triggered
+- Local API diagnostic: V446 users seeded status 'active' lowercase; UserStatus enum expects 'ACTIVE' -> login 500. Fixed V446 source + added V451 repair migration; committed 424e32fe; triggered workflow run 53170344575.
+- Hosted core flows 29/29 + concurrency 7/7 passed on deployed API 59261136 (RLS/scope did not break core flows).
+
+### Update 2027-01-02 01:45 +08:00 - Final deploy + hosted verification pass
+- API Worker `ac3802a6-2e52-4c92-be3e-a036c5bd7653`; Web Worker `02074d04-0687-4807-9a37-c1d501e21127` (GitHub Actions run 53170344575; V451 fixes new demo seats).
+- Hosted reset clean; new seats (frontdesk/emergency/quality.head/dietitian) login 200.
+- Department E2E 156/156 PASS (70 demo seats + doctor-opd + redirects); core-flow E2E 29/29 PASS; concurrency 7/7 PASS; axe 0; usability 0 (clean run pending UI).
+- UI sweep/axe/usability final clean rerun running.
+
+### Final update 2027-01-02 02:00 +08:00 - RPT-022 complete and hosted-verified
+- Final deploy: API `ac3802a6-2e52-4c92-be3e-a036c5bd7653`, Web `02074d04-0687-4807-9a37-c1d501e21127` (GitHub Actions run 53170344575 success; code `bf878f4f` + fix `424e32fe`).
+- Hosted verification: reset V001-V451 clean; 70 demo seats login 200; department E2E 156/156; core-flow 29/29; concurrency 7/7; UI 145/145; axe 0; usability 0; wave12 E2E 102/102.
+- Local: backend bootJar green (9m31s), 408 migrations to v451, web 694/694, ui i18n 53/53, tsc 0.
+- Report RPT-022 + tracker section 22 updated; docs committed/pushed. External closure held; not Apollo-ready.

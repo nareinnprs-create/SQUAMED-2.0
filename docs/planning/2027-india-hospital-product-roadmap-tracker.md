@@ -787,3 +787,25 @@ Squamed 2.0 currently has breadth and working slices (verified satellite pharmac
 
 **Honest status:** RPT-021 buildable residual gaps implemented in code and locally built; hosted final deploy not yet confirmed due Cloudflare upload failures. Remaining depth: RLS/all-service scope, backend Aadhaar read masking, kiosk UPI/OTP backend contract, full legacy workspace retrofit, print/statutory runtime translations, external closure. Not Apollo-ready.
 
+---
+
+## 22. Delivery update - 2027-01-02 RPT-022 final residual closure
+
+**Approval:** all remaining residual gaps/skipped approved; external closure held.  
+**Code commit:** `bf878f4f` + fix `424e32fe`; deployment via GitHub Actions `deploy-cloudflare.yml` run `53170344575`; API `ac3802a6-2e52-4c92-be3e-a036c5bd7653`, Web `02074d04-0687-4807-9a37-c1d501e21127`; migrations V001-V451 (408 local).
+
+| Delivered slice | Tracker IDs touched | Evidence | Status |
+|---|---|---|---|
+| Patient Aadhaar read masking | GAP-04, REG-02 | `PatientDtos`, `PatientCardService`, `PatientIdentifierMaskTest` | Implemented |
+| Kiosk UPI payment + phone OTP request/verify | PAT-01, REG-05, FND-11 | V448, `KioskOtpService/Gate/Controller`, `KioskExtrasService`, tests | Implemented slice; real SMS provider held |
+| Department/location scope across scheduling/encounter/lab/radiology/IPD/insurance/pharmacy | GAP-04, FND-01 | `DepartmentScopeService` guards, tests 11/11 | Implemented slice |
+| Postgres RLS + tenant context/data source wiring | GAP-04 | V449 policies on 6 sensitive tables, `TenantContext*`/`TenantAwareDataSource`, verified on temp PG16 non-superuser | Implemented; production role must be non-superuser |
+| Runtime print/statutory/consent translations + V450 content seed | REG-06, REG-15, MISS-08 | `ContentI18nService.translate`, PrintService/ConsentService/Statutory* wiring, V450 254 phrases/508 hi-ta, tests | Implemented slice |
+| Frontend i18n coverage expansion | FND-11, QSR-10 | hi/ta 32.8% -> 39.6% (980/2477 keys), 167 new keys + 10 locales, tests 53/53 | Implemented slice |
+| Legacy workspace UX retrofit (12 hubs) | QSR-10, MISS-02 | patients list, worklists, handoffs, approvals, master-data, HR, finance, procurement, inventory/search engines, role-cockpits, audit; 44 tests | Implemented slice |
+| GitHub Actions Cloudflare deploy workflow | QSR-11, FND-09 | `.github/workflows/deploy-cloudflare.yml`, repo secret, run 53170344575 success | Implemented |
+
+**Verification:** backend bootJar green (9m31s); local 408 migrations to v451; full web vitest 203 files 694/694; UI i18n 53/53; tsc 0; targeted backend tests pass. Hosted final deploy API `ac3802a6-2e52-4c92-be3e-a036c5bd7653` / Web `02074d04-0687-4807-9a37-c1d501e21127`; reset V001-V451 clean; department E2E 156/156; core-flow 29/29; concurrency 7/7; UI 145/145; axe 0; usability 0; wave12 E2E 102/102.
+
+**Honest status:** all buildable residual gaps from RPT-021 closed in code and hosted-verified; remaining external closure (Apollo UAT, live credentials/certification, India hosting/DR, VAPT/DPDP audit, migration/dual-run, training/hypercare) held. Not Apollo-ready.
+

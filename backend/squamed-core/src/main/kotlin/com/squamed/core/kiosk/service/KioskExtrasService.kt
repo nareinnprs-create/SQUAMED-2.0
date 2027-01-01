@@ -15,6 +15,7 @@ import com.squamed.core.kiosk.repository.KioskPaymentReceiptRepository
 import com.squamed.core.kiosk.repository.KioskReportCollectionRepository
 import com.squamed.core.laboratory.repository.LabReportRepository
 import com.squamed.core.patient.domain.PatientRecord
+import com.squamed.core.providerops.service.UpiIntentBuilder
 import com.squamed.core.radiology.repository.RadiologyReportRepository
 import com.squamed.core.receptionqueue.service.KioskService
 import org.springframework.stereotype.Service
@@ -74,7 +75,7 @@ class KioskExtrasService(
   private val numbering: com.squamed.core.common.numbering.DocumentNumbering,
 ) {
   companion object {
-    private val PAY_METHODS = setOf("CASH", "CARD")
+    private val PAY_METHODS = setOf("CASH", "CARD", "UPI")
     private val REPORT_TYPES = setOf("LAB", "RAD")
   }
 
@@ -83,8 +84,9 @@ class KioskExtrasService(
     hospitalId: UUID,
     identifierType: String,
     identifier: String,
+    verificationToken: String? = null,
   ): KioskPaymentLookupView {
-    val patient = kioskService.lookupPatient(identifierType, identifier, hospitalId)
+    val patient = kioskService.lookupPatient(identifierType, identifier, hospitalId, verificationToken)
     val patientId = checkNotNull(patient.id)
     val invoices =
       invoiceRepository
@@ -113,8 +115,10 @@ class KioskExtrasService(
     method: String,
     locale: String,
     actorId: UUID?,
+    verificationToken: String? = null,
+    reference: String? = null,
   ): Map<String, Any?> {
-    val patient = kioskService.lookupPatient(identifierType, identifier, hospitalId)
+    val patient = kioskService.lookupPatient(identifierType, identifier, hospitalId, verificationToken)
     val patientId = checkNotNull(patient.id)
     val invoice = invoiceRepository.findByIdAndHospitalId(invoiceId, hospitalId) ?: throw IllegalArgumentException("KIOSK_INVOICE_NOT_FOUND")
     // A kiosk must never reveal another patient's invoice: same error as a missing invoice.
@@ -124,7 +128,17 @@ class KioskExtrasService(
     if (amountInr > due) throw IllegalArgumentException("KIOSK_AMOUNT_EXCEEDS_DUE")
     val payMethod = method.trim().uppercase()
     if (payMethod !in PAY_METHODS) throw IllegalArgumentException("KIOSK_PAYMENT_METHOD_INVALID")
-    val payment = billingService.recordPayment(invoiceId, PaymentCreateDto(payMethod, amountInr), actorId, hospitalId)
+    // Sandbox UPI: no live PSP call; the reference is client-supplied (UTR) or generated locally.
+    val paymentReference =
+      reference?.trim()?.ifEmpty { null }
+        ?: if (payMethod == "UPI") "UPI-${UUID.randomUUID().toString().take(8).uppercase()}" else null
+    val payment =
+      billingService.recordPayment(
+        invoiceId,
+        PaymentCreateDto(method = payMethod, amountInr = amountInr, reference = paymentReference),
+        actorId,
+        hospitalId,
+      )
     val receiptNumber = String.format("KP-%06d", numbering.next(hospitalId, "KIOSK_PAYMENT"))
     receiptRepository.save(
       KioskPaymentReceipt(
@@ -135,13 +149,31 @@ class KioskExtrasService(
         amountInr = amountInr.setScale(2, RoundingMode.HALF_UP),
         method = payMethod,
         receiptNumber = receiptNumber,
+        paymentReference = paymentReference,
+        paymentStatus = payment.status,
       ).also { it.createdBy = actorId },
     )
+    val upiIntent =
+      if (payMethod == "UPI") {
+        UpiIntentBuilder.build(
+          vpa = UpiIntentBuilder.SANDBOX_VPA,
+          payeeName = "Squamed Kiosk",
+          amountInr = amountInr,
+          note = invoice.invoiceNumber,
+          ref = paymentReference,
+        )
+      } else {
+        null
+      }
     return mapOf(
       "receiptNumber" to receiptNumber,
       "invoiceId" to invoiceId,
+      "paymentId" to payment.id,
       "amountInr" to amountInr.setScale(2, RoundingMode.HALF_UP),
       "method" to payMethod,
+      "paymentReference" to paymentReference,
+      "paymentStatus" to payment.status,
+      "upiIntent" to upiIntent,
       "remainingDueInr" to (due - amountInr).setScale(2, RoundingMode.HALF_UP),
       "message" to text(locale, "payment"),
     )
@@ -152,8 +184,9 @@ class KioskExtrasService(
     hospitalId: UUID,
     identifierType: String,
     identifier: String,
+    verificationToken: String? = null,
   ): Map<String, Any?> {
-    val patient = kioskService.lookupPatient(identifierType, identifier, hospitalId)
+    val patient = kioskService.lookupPatient(identifierType, identifier, hospitalId, verificationToken)
     val patientId = checkNotNull(patient.id)
     val lab =
       labReportRepository.findForPatient(hospitalId, patientId).map {
@@ -194,8 +227,9 @@ class KioskExtrasService(
     reportId: UUID,
     locale: String,
     actorId: UUID?,
+    verificationToken: String? = null,
   ): Map<String, Any?> {
-    val patient = kioskService.lookupPatient(identifierType, identifier, hospitalId)
+    val patient = kioskService.lookupPatient(identifierType, identifier, hospitalId, verificationToken)
     val patientId = checkNotNull(patient.id)
     val type = reportType.trim().uppercase()
     if (type !in REPORT_TYPES) throw IllegalArgumentException("KIOSK_REPORT_TYPE_INVALID")

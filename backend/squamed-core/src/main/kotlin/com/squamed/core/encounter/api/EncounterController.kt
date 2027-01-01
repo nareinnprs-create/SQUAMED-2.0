@@ -54,7 +54,10 @@ class EncounterController(
   fun getEncounterDetail(
     @PathVariable id: UUID,
     @AuthenticationPrincipal principal: SquamedPrincipal,
-  ): ApiResponse<EncounterDetailView> = ApiResponse.ok(encounterService.getEncounterDetail(id, principal.hospitalId))
+  ): ApiResponse<EncounterDetailView> {
+    encounterService.requireEncounterAccess(id, principal.hospitalId, principal.userId)
+    return ApiResponse.ok(encounterService.getEncounterDetail(id, principal.hospitalId))
+  }
 
   // V164: open encounter, active visit/token and ED triage in one read for the consultation screen.
   @GetMapping("/patient-context/{patientId}")
@@ -80,7 +83,10 @@ class EncounterController(
     @PathVariable id: UUID,
     @RequestBody dto: VitalSignRequestDto,
     @AuthenticationPrincipal principal: SquamedPrincipal,
-  ): ApiResponse<VitalSignView> = ApiResponse.ok(encounterService.recordVitals(id, dto, principal.hospitalId))
+  ): ApiResponse<VitalSignView> {
+    encounterService.requireEncounterAccess(id, principal.hospitalId, principal.userId)
+    return ApiResponse.ok(encounterService.recordVitals(id, dto, principal.hospitalId))
+  }
 
   @GetMapping("/patients/{patientId}/vitals")
   @RequiresPermission("encounter:read:encounter")
@@ -106,7 +112,10 @@ class EncounterController(
   fun listNotes(
     @PathVariable id: UUID,
     @AuthenticationPrincipal principal: SquamedPrincipal,
-  ): ApiResponse<List<ClinicalNoteView>> = ApiResponse.ok(encounterService.listNotes(id, principal.hospitalId))
+  ): ApiResponse<List<ClinicalNoteView>> {
+    encounterService.requireEncounterAccess(id, principal.hospitalId, principal.userId)
+    return ApiResponse.ok(encounterService.listNotes(id, principal.hospitalId))
+  }
 
   @PostMapping("/notes/{noteId}/sign")
   @RequiresPermission("clinical:write:note")
@@ -157,7 +166,10 @@ class EncounterController(
   fun listProcedures(
     @PathVariable id: UUID,
     @AuthenticationPrincipal principal: SquamedPrincipal,
-  ): ApiResponse<List<ProcedureView>> = ApiResponse.ok(encounterService.listProcedures(id, principal.hospitalId))
+  ): ApiResponse<List<ProcedureView>> {
+    encounterService.requireEncounterAccess(id, principal.hospitalId, principal.userId)
+    return ApiResponse.ok(encounterService.listProcedures(id, principal.hospitalId))
+  }
 
   // 01.04 referrals: activates the existing clinical:manage:referral (V13).
   @PostMapping("/{id}/referrals")
@@ -176,7 +188,10 @@ class EncounterController(
   fun listReferrals(
     @PathVariable id: UUID,
     @AuthenticationPrincipal principal: SquamedPrincipal,
-  ): ApiResponse<List<ReferralView>> = ApiResponse.ok(encounterService.listReferrals(id, principal.hospitalId))
+  ): ApiResponse<List<ReferralView>> {
+    encounterService.requireEncounterAccess(id, principal.hospitalId, principal.userId)
+    return ApiResponse.ok(encounterService.listReferrals(id, principal.hospitalId))
+  }
 
   // 01.04 follow-up: booking rights stay with reception/admin (V54 contract); doctors deep-link.
   @PostMapping("/{id}/follow-up")
@@ -204,7 +219,10 @@ class EncounterController(
   fun prescriptionPrint(
     @PathVariable id: UUID,
     @AuthenticationPrincipal principal: SquamedPrincipal,
-  ): ApiResponse<PrescriptionPrintView> = ApiResponse.ok(encounterService.prescriptionPrint(id, principal.hospitalId))
+  ): ApiResponse<PrescriptionPrintView> {
+    encounterService.requireEncounterAccess(id, principal.hospitalId, principal.userId)
+    return ApiResponse.ok(encounterService.prescriptionPrint(id, principal.hospitalId))
+  }
 
   @PostMapping("/{id}/diagnoses")
   @ResponseStatus(HttpStatus.CREATED)
@@ -222,7 +240,10 @@ class EncounterController(
   fun listDiagnoses(
     @PathVariable id: UUID,
     @AuthenticationPrincipal principal: SquamedPrincipal,
-  ): ApiResponse<List<DiagnosisView>> = ApiResponse.ok(encounterService.listDiagnoses(id, principal.hospitalId))
+  ): ApiResponse<List<DiagnosisView>> {
+    encounterService.requireEncounterAccess(id, principal.hospitalId, principal.userId)
+    return ApiResponse.ok(encounterService.listDiagnoses(id, principal.hospitalId))
+  }
 
   @DeleteMapping("/{id}/diagnoses/{diagnosisId}")
   @RequiresPermission("clinical:write:diagnosis")
@@ -253,7 +274,10 @@ class EncounterController(
   fun listOrders(
     @PathVariable id: UUID,
     @AuthenticationPrincipal principal: SquamedPrincipal,
-  ): ApiResponse<List<OrderView>> = ApiResponse.ok(encounterService.listOrders(id, principal.hospitalId))
+  ): ApiResponse<List<OrderView>> {
+    encounterService.requireEncounterAccess(id, principal.hospitalId, principal.userId)
+    return ApiResponse.ok(encounterService.listOrders(id, principal.hospitalId))
+  }
 
   @PostMapping("/{id}/prescriptions")
   @ResponseStatus(HttpStatus.CREATED)
@@ -271,5 +295,8 @@ class EncounterController(
   fun listPrescriptions(
     @PathVariable id: UUID,
     @AuthenticationPrincipal principal: SquamedPrincipal,
-  ): ApiResponse<List<PrescriptionView>> = ApiResponse.ok(encounterService.listPrescriptions(id, principal.hospitalId))
+  ): ApiResponse<List<PrescriptionView>> {
+    encounterService.requireEncounterAccess(id, principal.hospitalId, principal.userId)
+    return ApiResponse.ok(encounterService.listPrescriptions(id, principal.hospitalId))
+  }
 }

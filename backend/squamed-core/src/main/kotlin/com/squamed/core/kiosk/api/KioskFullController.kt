@@ -20,6 +20,7 @@ data class KioskIdentifierRequest(
   val identifierType: String,
   val identifier: String,
   val locale: String = "en",
+  val verificationToken: String? = null,
 )
 
 data class KioskPayRequest(
@@ -27,8 +28,12 @@ data class KioskPayRequest(
   val identifier: String,
   val invoiceId: UUID,
   val amountInr: BigDecimal,
+  /** CASH | CARD | UPI (sandbox: no live PSP call). */
   val method: String,
   val locale: String = "en",
+  val verificationToken: String? = null,
+  /** Optional UPI UTR / payment reference; generated for UPI when absent. */
+  val reference: String? = null,
 )
 
 data class KioskCollectRequest(
@@ -37,6 +42,7 @@ data class KioskCollectRequest(
   val reportType: String,
   val reportId: UUID,
   val locale: String = "en",
+  val verificationToken: String? = null,
 )
 
 data class KioskCampusRequest(
@@ -81,7 +87,10 @@ class KioskFullController(
   fun paymentLookup(
     @RequestBody dto: KioskIdentifierRequest,
     @AuthenticationPrincipal principal: SquamedPrincipal,
-  ): ApiResponse<KioskPaymentLookupView> = ApiResponse.ok(service.paymentLookup(hospitalId(principal), dto.identifierType, dto.identifier))
+  ): ApiResponse<KioskPaymentLookupView> =
+    ApiResponse.ok(
+      service.paymentLookup(hospitalId(principal), dto.identifierType, dto.identifier, dto.verificationToken),
+    )
 
   @PostMapping("/payment/pay")
   @RequiresPermission("kiosk:write:kiosk")
@@ -99,6 +108,8 @@ class KioskFullController(
         dto.method,
         dto.locale,
         principal.userId,
+        dto.verificationToken,
+        dto.reference,
       ),
     )
 
@@ -107,7 +118,10 @@ class KioskFullController(
   fun reportLookup(
     @RequestBody dto: KioskIdentifierRequest,
     @AuthenticationPrincipal principal: SquamedPrincipal,
-  ): ApiResponse<Any> = ApiResponse.ok(service.reportLookup(hospitalId(principal), dto.identifierType, dto.identifier))
+  ): ApiResponse<Any> =
+    ApiResponse.ok(
+      service.reportLookup(hospitalId(principal), dto.identifierType, dto.identifier, dto.verificationToken),
+    )
 
   @PostMapping("/reports/collect")
   @RequiresPermission("kiosk:write:kiosk")
@@ -124,6 +138,7 @@ class KioskFullController(
         dto.reportId,
         dto.locale,
         principal.userId,
+        dto.verificationToken,
       ),
     )
 

@@ -45,7 +45,7 @@ class BedController(
   @Transactional(readOnly = true)
   fun board(
     @AuthenticationPrincipal principal: SquamedPrincipal,
-  ): ApiResponse<List<BedBoardRowView>> = ApiResponse.ok(admissionService.bedBoard(principal.hospitalId))
+  ): ApiResponse<List<BedBoardRowView>> = ApiResponse.ok(admissionService.bedBoard(principal.hospitalId, principal.userId))
 
   @PostMapping("/{id}/cleaning")
   @RequiresPermission("ipd:write:admission")
@@ -53,7 +53,7 @@ class BedController(
   fun markCleaning(
     @PathVariable id: UUID,
     @AuthenticationPrincipal principal: SquamedPrincipal,
-  ): ApiResponse<BedBoardRowView> = ApiResponse.ok(admissionService.markBed(id, "cleaning", principal.hospitalId))
+  ): ApiResponse<BedBoardRowView> = ApiResponse.ok(admissionService.markBed(id, "cleaning", principal.hospitalId, principal.userId))
 
   @PostMapping("/{id}/available")
   @RequiresPermission("ipd:write:admission")
@@ -61,7 +61,7 @@ class BedController(
   fun markAvailable(
     @PathVariable id: UUID,
     @AuthenticationPrincipal principal: SquamedPrincipal,
-  ): ApiResponse<BedBoardRowView> = ApiResponse.ok(admissionService.markBed(id, "available", principal.hospitalId))
+  ): ApiResponse<BedBoardRowView> = ApiResponse.ok(admissionService.markBed(id, "available", principal.hospitalId, principal.userId))
 
   // 04.08 dietary-lite: per-meal kitchen manifest of active diet orders.
   @GetMapping("/dietary/manifest")

@@ -33,7 +33,7 @@ class PharmacyController(
     @RequestParam(name = "search", required = false) search: String?,
     @RequestParam(name = "active", required = false) active: Boolean?,
     @AuthenticationPrincipal principal: SquamedPrincipal,
-  ): ApiResponse<List<PharmacyStockView>> = ApiResponse.ok(pharmacyService.listStock(search, active, principal.hospitalId))
+  ): ApiResponse<List<PharmacyStockView>> = ApiResponse.ok(pharmacyService.listStock(search, active, principal.hospitalId, principal.userId))
 
   @PostMapping("/stock")
   @ResponseStatus(HttpStatus.CREATED)
@@ -51,7 +51,7 @@ class PharmacyController(
     @PathVariable id: UUID,
     @RequestBody dto: StockUpdateDto,
     @AuthenticationPrincipal principal: SquamedPrincipal,
-  ): ApiResponse<PharmacyStockView> = ApiResponse.ok(pharmacyService.updateStock(id, dto, principal.hospitalId))
+  ): ApiResponse<PharmacyStockView> = ApiResponse.ok(pharmacyService.updateStock(id, dto, principal.hospitalId, principal.userId))
 
   @PostMapping("/dispensations")
   @ResponseStatus(HttpStatus.CREATED)
@@ -69,7 +69,7 @@ class PharmacyController(
     @RequestParam(name = "patientId", required = false) patientId: UUID?,
     @RequestParam(name = "status", required = false) status: String?,
     @AuthenticationPrincipal principal: SquamedPrincipal,
-  ): ApiResponse<List<DispensationView>> = ApiResponse.ok(pharmacyService.listDispensations(patientId, status, principal.hospitalId))
+  ): ApiResponse<List<DispensationView>> = ApiResponse.ok(pharmacyService.listDispensations(patientId, status, principal.hospitalId, principal.userId))
 
   @PostMapping("/dispensations/{id}/verify")
   @RequiresPermission("pharmacy:dispense:prescription")
@@ -119,7 +119,7 @@ class PharmacyController(
   @Transactional(readOnly = true)
   fun listIndents(
     @AuthenticationPrincipal principal: SquamedPrincipal,
-  ): ApiResponse<List<IndentView>> = ApiResponse.ok(pharmacyService.listIndents(principal.hospitalId))
+  ): ApiResponse<List<IndentView>> = ApiResponse.ok(pharmacyService.listIndents(principal.hospitalId, principal.userId))
 
   @PostMapping("/indents")
   @ResponseStatus(HttpStatus.CREATED)
@@ -163,14 +163,14 @@ class PharmacyController(
   fun listLedger(
     @RequestParam(name = "stockId", required = false) stockId: UUID?,
     @AuthenticationPrincipal principal: SquamedPrincipal,
-  ): ApiResponse<List<StockLedgerView>> = ApiResponse.ok(pharmacyService.listLedger(stockId, principal.hospitalId))
+  ): ApiResponse<List<StockLedgerView>> = ApiResponse.ok(pharmacyService.listLedger(stockId, principal.hospitalId, principal.userId))
 
   @GetMapping("/stock/alerts")
   @RequiresPermission("pharmacy:read:stock")
   @Transactional(readOnly = true)
   fun listAlerts(
     @AuthenticationPrincipal principal: SquamedPrincipal,
-  ): ApiResponse<List<PharmacyStockView>> = ApiResponse.ok(pharmacyService.listAlerts(principal.hospitalId))
+  ): ApiResponse<List<PharmacyStockView>> = ApiResponse.ok(pharmacyService.listAlerts(principal.hospitalId, principal.userId))
 
   @GetMapping("/stock/expiry-alerts")
   @RequiresPermission("pharmacy:read:stock")
@@ -178,7 +178,7 @@ class PharmacyController(
   fun expiryAlerts(
     @RequestParam(name = "days", defaultValue = "30") days: Long,
     @AuthenticationPrincipal principal: SquamedPrincipal,
-  ): ApiResponse<ExpiryAlertsView> = ApiResponse.ok(pharmacyService.expiryAlerts(principal.hospitalId, days))
+  ): ApiResponse<ExpiryAlertsView> = ApiResponse.ok(pharmacyService.expiryAlerts(principal.hospitalId, days, principal.userId))
 
   @PostMapping("/stock/{id}/adjust")
   @RequiresPermission("pharmacy:write:stock")

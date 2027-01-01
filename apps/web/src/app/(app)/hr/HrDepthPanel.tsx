@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Badge, Button, ContentPanel, Input, Select, Stack, StatusIndicator, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@squamed/ui';
 import { Can } from '@/components/can';
+import { statusLabel } from '@/lib/labels';
 
 type ApiFetch = <T>(path: string, options?: RequestInit) => Promise<T>;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -177,7 +178,7 @@ export function HrDepthPanel({
                     {row.periodStart} to {row.periodEnd}
                   </TableCell>
                   <TableCell>
-                    <Badge variant={row.status === 'PAID' ? 'success' : row.status === 'APPROVED' ? 'information' : 'warning'}>{row.status}</Badge>
+                    <Badge variant={row.status === 'PAID' ? 'success' : row.status === 'APPROVED' ? 'information' : 'warning'}>{statusLabel(row.status)}</Badge>
                   </TableCell>
                   <TableCell>{row.totalGross}</TableCell>
                   <TableCell>{row.totalDeductions}</TableCell>
@@ -493,7 +494,7 @@ export function HrDepthPanel({
                     {row.grantedOn ?? '-'} / {row.expiresOn ?? '-'}
                   </TableCell>
                   <TableCell>
-                    <Badge variant={row.status === 'ACTIVE' ? 'success' : row.status === 'REVOKED' ? 'critical' : 'warning'}>{row.status}</Badge>
+                    <Badge variant={row.status === 'ACTIVE' ? 'success' : row.status === 'REVOKED' ? 'critical' : 'warning'}>{statusLabel(row.status)}</Badge>
                   </TableCell>
                   <TableCell>
                     <Can anyOf="hr:write:hr">
@@ -616,7 +617,7 @@ export function HrDepthPanel({
                     {row.assignedOn} / {row.dueOn ?? '-'}
                   </TableCell>
                   <TableCell>
-                    <Badge variant={row.status === 'COMPLETED' ? 'success' : row.status === 'OVERDUE' ? 'critical' : 'warning'}>{row.status}</Badge>
+                    <Badge variant={row.status === 'COMPLETED' ? 'success' : row.status === 'OVERDUE' ? 'critical' : 'warning'}>{statusLabel(row.status)}</Badge>
                   </TableCell>
                   <TableCell>
                     {row.completedOn ?? '-'} {row.score != null ? `(${row.score})` : ''}
@@ -722,7 +723,7 @@ export function HrDepthPanel({
                   </TableCell>
                   <TableCell>{row.overallScore ?? '-'}</TableCell>
                   <TableCell>
-                    <Badge variant={row.status === 'ACKNOWLEDGED' ? 'success' : row.status === 'REVIEWED' ? 'information' : 'warning'}>{row.status}</Badge>
+                    <Badge variant={row.status === 'ACKNOWLEDGED' ? 'success' : row.status === 'REVIEWED' ? 'information' : 'warning'}>{statusLabel(row.status)}</Badge>
                   </TableCell>
                   <TableCell>
                     <Can anyOf="hr:write:hr">
@@ -812,7 +813,7 @@ export function HrDepthPanel({
                         <TableCell>{row.gross}</TableCell>
                         <TableCell>{row.totalDeductions}</TableCell>
                         <TableCell>{row.netPay}</TableCell>
-                        <TableCell>{row.status}</TableCell>
+                        <TableCell>{statusLabel(row.status)}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
@@ -874,7 +875,7 @@ export function HrDepthPanel({
                     <TableCell>{row.fromDate}</TableCell>
                     <TableCell>{row.toDate}</TableCell>
                     <TableCell>
-                      <Badge variant={row.status === 'APPROVED' ? 'success' : row.status === 'REJECTED' ? 'critical' : 'warning'}>{row.status}</Badge>
+                      <Badge variant={row.status === 'APPROVED' ? 'success' : row.status === 'REJECTED' ? 'critical' : 'warning'}>{statusLabel(row.status)}</Badge>
                     </TableCell>
                   </TableRow>
                 ))}
@@ -899,7 +900,7 @@ export function HrDepthPanel({
                     <TableCell>{row.programTitle ?? String(row.programId).slice(0, 8)}</TableCell>
                     <TableCell>{row.dueOn ?? '-'}</TableCell>
                     <TableCell>
-                      <Badge variant={row.status === 'COMPLETED' ? 'success' : row.status === 'OVERDUE' ? 'critical' : 'warning'}>{row.status}</Badge>
+                      <Badge variant={row.status === 'COMPLETED' ? 'success' : row.status === 'OVERDUE' ? 'critical' : 'warning'}>{statusLabel(row.status)}</Badge>
                     </TableCell>
                     <TableCell>
                       <Can anyOf="hr:write:self">
@@ -935,7 +936,7 @@ export function HrDepthPanel({
                     <TableCell>{row.periodLabel}</TableCell>
                     <TableCell>{row.overallScore ?? '-'}</TableCell>
                     <TableCell>
-                      <Badge variant={row.status === 'ACKNOWLEDGED' ? 'success' : 'warning'}>{row.status}</Badge>
+                      <Badge variant={row.status === 'ACKNOWLEDGED' ? 'success' : 'warning'}>{statusLabel(row.status)}</Badge>
                     </TableCell>
                     <TableCell>
                       <Can anyOf="hr:write:self">

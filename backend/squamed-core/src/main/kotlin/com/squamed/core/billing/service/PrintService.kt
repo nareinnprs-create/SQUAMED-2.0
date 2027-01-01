@@ -8,6 +8,7 @@ import com.squamed.core.billing.repository.InvoiceLineRepository
 import com.squamed.core.billing.repository.InvoiceRepository
 import com.squamed.core.billing.repository.PaymentRepository
 import com.squamed.core.billing.repository.TaxLineRepository
+import com.squamed.core.contenti18n.service.ContentI18nService
 import com.squamed.core.hospitalconfig.repository.HospitalRepository
 import com.squamed.core.patient.repository.PatientRecordRepository
 import org.springframework.stereotype.Service
@@ -30,6 +31,7 @@ class PrintService(
   private val hospitalRepository: HospitalRepository,
   private val patientRepository: PatientRecordRepository,
   private val creditService: CreditService,
+  private val contentI18nService: ContentI18nService,
 ) {
   private val dtFormatter = DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm").withZone(ZoneId.systemDefault())
 
@@ -47,8 +49,9 @@ class PrintService(
     title: String,
     body: String,
     thermal: Boolean,
+    lang: String = "en",
   ): String =
-    "<!doctype html><html><head><meta charset=\"utf-8\"><title>${esc(title)}</title><style>" +
+    "<!doctype html><html lang=\"${esc(lang)}\"><head><meta charset=\"utf-8\"><title>${esc(title)}</title><style>" +
       (
         if (thermal) {
           "@page{size:80mm auto;margin:3mm}body{font-family:'Courier New',monospace;font-size:11px;width:74mm;margin:0}" +
@@ -93,7 +96,14 @@ class PrintService(
     hospitalId: UUID,
     invoiceId: UUID,
     format: String?,
+    locale: String? = null,
   ): Map<String, Any?> {
+    val lang = ContentI18nService.requestLocale(locale)
+
+    fun tr(
+      key: String,
+      source: String,
+    ): String = contentI18nService.translate(hospitalId, lang, key, source)
     val invoice = invoiceRepository.findById(invoiceId).orElseThrow { IllegalArgumentException("INVOICE_NOT_FOUND") }
     if (invoice.hospitalId != hospitalId) throw IllegalArgumentException("INVOICE_NOT_FOUND")
     val lines = invoiceLineRepository.findByInvoiceId(invoiceId)
@@ -123,44 +133,74 @@ class PrintService(
       }
     val html =
       page(
-        "Invoice ${invoice.invoiceNumber}",
+        "${tr("print.invoice.title", "Invoice")} ${invoice.invoiceNumber}",
         "<div class=\"center\"><h1>${esc(hospital["name"])}</h1><div>${esc(hospital["address"])}</div>" +
           "<div>${esc(hospital["phone"] ?: "")} ${esc(hospital["email"] ?: "")}</div>" +
           (hospital["gstin"]?.let { "<div>GSTIN: ${esc(it)}</div>" } ?: "") +
           "</div><div class=\"line\"></div>" +
-          "<h2>${if (invoice.invoiceType == "IP") "Final Bill" else "Invoice"} ${esc(invoice.invoiceNumber)}</h2>" +
-          "<div>Patient: <b>${esc(patient["name"])}</b> (MRN ${esc(patient["mrn"] ?: "-")})</div>" +
-          (buyerGstin?.let { "<div>Buyer GSTIN: ${esc(it)}</div>" } ?: "") +
-          (patientAddress?.let { "<div>Buyer Address: ${esc(it)}</div>" } ?: "") +
-          (placeOfSupply?.let { "<div>Place of Supply: ${esc(it)}</div>" } ?: "") +
-          "<div>Date: ${esc(dtFormatter.format(invoice.issuedAt))} | Status: ${esc(invoice.status)} | Payer: ${esc(invoice.payerClass)}</div>" +
-          "<table><thead><tr><th>Item</th><th>HSN/SAC</th><th class=\"right\">Qty</th><th class=\"right\">Rate</th>" +
-          "<th class=\"right\">Amount</th></tr></thead><tbody>$lineRows</tbody></table>" +
+          "<h2>${if (invoice.invoiceType == "IP") {
+            tr(
+              "print.invoice.final_bill",
+              "Final Bill",
+            )
+          } else {
+            tr("print.invoice.title", "Invoice")
+          }} ${esc(invoice.invoiceNumber)}</h2>" +
+          "<div>${tr("print.invoice.patient", "Patient")}: <b>${esc(patient["name"])}</b> (MRN ${esc(patient["mrn"] ?: "-")})</div>" +
+          (buyerGstin?.let { "<div>${tr("print.invoice.buyer_gstin", "Buyer GSTIN")}: ${esc(it)}</div>" } ?: "") +
+          (patientAddress?.let { "<div>${tr("print.invoice.buyer_address", "Buyer Address")}: ${esc(it)}</div>" } ?: "") +
+          (placeOfSupply?.let { "<div>${tr("print.invoice.place_of_supply", "Place of Supply")}: ${esc(it)}</div>" } ?: "") +
+          "<div>${tr(
+            "print.invoice.date",
+            "Date",
+          )}: ${esc(
+            dtFormatter.format(invoice.issuedAt),
+          )} | ${tr("print.invoice.status", "Status")}: ${esc(invoice.status)} | ${tr("print.invoice.payer", "Payer")}: ${esc(invoice.payerClass)}</div>" +
+          "<table><thead><tr><th>${tr(
+            "print.invoice.item",
+            "Item",
+          )}</th><th>${tr(
+            "print.invoice.hsn_sac",
+            "HSN/SAC",
+          )}</th><th class=\"right\">${tr("print.invoice.qty", "Qty")}</th><th class=\"right\">${tr("print.invoice.rate", "Rate")}</th>" +
+          "<th class=\"right\">${tr("print.invoice.amount", "Amount")}</th></tr></thead><tbody>$lineRows</tbody></table>" +
           "<div class=\"line\"></div>" +
           "<table><tbody>" +
-          "<tr><td>Subtotal</td><td class=\"right\">${money(invoice.subtotalInr)}</td></tr>" +
-          "<tr><td>Discount${invoice.discountReason?.let { " (${esc(it)})" } ?: ""}</td><td class=\"right\">${money(invoice.discountInr)}</td></tr>" +
-          "<tr><td>CGST</td><td class=\"right\">${money(cgstTotal)}</td></tr>" +
-          "<tr><td>SGST</td><td class=\"right\">${money(sgstTotal)}</td></tr>" +
-          "<tr><td>Tax (GST)</td><td class=\"right\">${money(invoice.taxInr)}</td></tr>" +
-          "<tr><td><b>Total</b></td><td class=\"right\"><b>${money(invoice.totalInr)}</b></td></tr>" +
-          "<tr><td>Amount in words</td><td class=\"right\">${esc(amountInWords)}</td></tr>" +
-          "<tr><td>Paid</td><td class=\"right\">${money(invoice.amountPaidInr)}</td></tr>" +
-          "<tr><td><b>Balance due</b></td><td class=\"right\"><b>${money(invoice.amountDueInr)}</b></td></tr>" +
+          "<tr><td>${tr("print.invoice.subtotal", "Subtotal")}</td><td class=\"right\">${money(invoice.subtotalInr)}</td></tr>" +
+          "<tr><td>${tr(
+            "print.invoice.discount",
+            "Discount",
+          )}${invoice.discountReason?.let { " (${esc(it)})" } ?: ""}</td><td class=\"right\">${money(invoice.discountInr)}</td></tr>" +
+          "<tr><td>${tr("print.invoice.cgst", "CGST")}</td><td class=\"right\">${money(cgstTotal)}</td></tr>" +
+          "<tr><td>${tr("print.invoice.sgst", "SGST")}</td><td class=\"right\">${money(sgstTotal)}</td></tr>" +
+          "<tr><td>${tr("print.invoice.tax_gst", "Tax (GST)")}</td><td class=\"right\">${money(invoice.taxInr)}</td></tr>" +
+          "<tr><td><b>${tr("print.invoice.total", "Total")}</b></td><td class=\"right\"><b>${money(invoice.totalInr)}</b></td></tr>" +
+          "<tr><td>${tr("print.invoice.amount_in_words", "Amount in words")}</td><td class=\"right\">${esc(amountInWords)}</td></tr>" +
+          "<tr><td>${tr("print.invoice.paid", "Paid")}</td><td class=\"right\">${money(invoice.amountPaidInr)}</td></tr>" +
+          "<tr><td><b>${tr("print.invoice.balance_due", "Balance due")}</b></td><td class=\"right\"><b>${money(invoice.amountDueInr)}</b></td></tr>" +
           "</tbody></table>" +
           (
             if (paymentRows.isNotEmpty()) {
-              "<h2>Payments</h2><table><thead><tr><th>Method</th><th>Reference</th>" +
-                "<th class=\"right\">Amount</th></tr></thead><tbody>$paymentRows</tbody></table>"
+              "<h2>${tr(
+                "print.invoice.payments",
+                "Payments",
+              )}</h2><table><thead><tr><th>${tr("print.invoice.method", "Method")}</th><th>${tr("print.invoice.reference", "Reference")}</th>" +
+                "<th class=\"right\">${tr("print.invoice.amount", "Amount")}</th></tr></thead><tbody>$paymentRows</tbody></table>"
             } else {
               ""
             }
           ) +
           (
             if (taxLines.isNotEmpty()) {
-              "<h2>Tax summary</h2><table><thead><tr><th>HSN/SAC</th><th>Category</th>" +
-                "<th class=\"right\">Taxable</th><th class=\"right\">Rate %</th><th class=\"right\">CGST</th>" +
-                "<th class=\"right\">SGST</th><th class=\"right\">Tax</th></tr></thead><tbody>" +
+              "<h2>${tr(
+                "print.invoice.tax_summary",
+                "Tax summary",
+              )}</h2><table><thead><tr><th>${tr("print.invoice.hsn_sac", "HSN/SAC")}</th><th>${tr("print.invoice.category", "Category")}</th>" +
+                "<th class=\"right\">${tr(
+                  "print.invoice.taxable",
+                  "Taxable",
+                )}</th><th class=\"right\">${tr("print.invoice.rate_pct", "Rate %")}</th><th class=\"right\">${tr("print.invoice.cgst", "CGST")}</th>" +
+                "<th class=\"right\">${tr("print.invoice.sgst", "SGST")}</th><th class=\"right\">${tr("print.invoice.tax", "Tax")}</th></tr></thead><tbody>" +
                 taxLines.joinToString("") { t ->
                   val cgst = t.taxInr.divide(BigDecimal("2"), 2, RoundingMode.HALF_UP)
                   val sgst = t.taxInr.subtract(cgst)
@@ -178,7 +218,13 @@ class PrintService(
           ) +
           (
             if (creditNotes.isNotEmpty()) {
-              "<h2>Credit notes</h2><table><thead><tr><th>Note</th><th>Reason</th><th class=\"right\">Amount</th></tr></thead><tbody>" +
+              "<h2>${tr(
+                "print.invoice.credit_notes",
+                "Credit notes",
+              )}</h2><table><thead><tr><th>${tr(
+                "print.invoice.note",
+                "Note",
+              )}</th><th>${tr("print.invoice.reason", "Reason")}</th><th class=\"right\">${tr("print.invoice.amount", "Amount")}</th></tr></thead><tbody>" +
                 creditNotes.joinToString("") { c ->
                   "<tr><td>${esc(c.noteNumber)}</td><td>${esc(c.reason)}</td><td class=\"right\">${money(c.amountInr)}</td></tr>"
                 } + "</tbody></table>"
@@ -186,8 +232,16 @@ class PrintService(
               ""
             }
           ) +
-          "<div class=\"line\"></div><div class=\"center\">Computer-generated ${if (thermal) "thermal receipt" else "final bill"}. Thank you.</div>",
+          "<div class=\"line\"></div><div class=\"center\">${if (thermal) {
+            tr(
+              "print.invoice.computer_generated_thermal",
+              "Computer-generated thermal receipt. Thank you.",
+            )
+          } else {
+            tr("print.invoice.computer_generated_final", "Computer-generated final bill. Thank you.")
+          }}</div>",
         thermal,
+        lang,
       )
     val thermalText =
       buildString {
@@ -195,26 +249,35 @@ class PrintService(
         if (!hospital["address"].toString().isBlank()) appendLine(hospital["address"])
         if (hospital["gstin"] != null) appendLine("GSTIN: ${hospital["gstin"]}")
         appendLine("-".repeat(32))
-        appendLine("${if (invoice.invoiceType == "IP") "FINAL BILL" else "INVOICE"} ${invoice.invoiceNumber}")
-        appendLine("Patient: ${patient["name"]} (${patient["mrn"] ?: "-"})")
-        appendLine("Date: ${dtFormatter.format(invoice.issuedAt)}")
+        appendLine(
+          "${if (invoice.invoiceType == "IP") {
+            tr(
+              "print.invoice.final_bill",
+              "Final Bill",
+            ).uppercase()
+          } else {
+            tr("print.invoice.title", "Invoice").uppercase()
+          }} ${invoice.invoiceNumber}",
+        )
+        appendLine("${tr("print.invoice.patient", "Patient")}: ${patient["name"]} (${patient["mrn"] ?: "-"})")
+        appendLine("${tr("print.invoice.date", "Date")}: ${dtFormatter.format(invoice.issuedAt)}")
         appendLine("-".repeat(32))
         lines.forEach { line ->
           appendLine("${line.description.take(22)}")
           appendLine("  ${line.quantity} x ${money(line.unitPriceInr)} = ${money(line.totalInr)}")
         }
         appendLine("-".repeat(32))
-        appendLine("Subtotal: ${money(invoice.subtotalInr)}")
-        appendLine("Discount: ${money(invoice.discountInr)}")
-        appendLine("CGST: ${money(cgstTotal)}")
-        appendLine("SGST: ${money(sgstTotal)}")
-        appendLine("Tax: ${money(invoice.taxInr)}")
-        appendLine("TOTAL: ${money(invoice.totalInr)}")
-        appendLine("In words: $amountInWords")
-        appendLine("Paid: ${money(invoice.amountPaidInr)}")
-        appendLine("Due: ${money(invoice.amountDueInr)}")
+        appendLine("${tr("print.invoice.subtotal", "Subtotal")}: ${money(invoice.subtotalInr)}")
+        appendLine("${tr("print.invoice.discount", "Discount")}: ${money(invoice.discountInr)}")
+        appendLine("${tr("print.invoice.cgst", "CGST")}: ${money(cgstTotal)}")
+        appendLine("${tr("print.invoice.sgst", "SGST")}: ${money(sgstTotal)}")
+        appendLine("${tr("print.invoice.tax", "Tax")}: ${money(invoice.taxInr)}")
+        appendLine("${tr("print.invoice.total", "Total").uppercase()}: ${money(invoice.totalInr)}")
+        appendLine("${tr("print.invoice.amount_in_words", "Amount in words")}: $amountInWords")
+        appendLine("${tr("print.invoice.paid", "Paid")}: ${money(invoice.amountPaidInr)}")
+        appendLine("${tr("print.invoice.balance_due", "Balance due")}: ${money(invoice.amountDueInr)}")
         appendLine("-".repeat(32))
-        appendLine("Thank you. Get well soon!")
+        appendLine(tr("print.invoice.thermal_footer", "Thank you. Get well soon!"))
       }
     return mapOf(
       "format" to if (thermal) "thermal" else "a4",
@@ -285,7 +348,14 @@ class PrintService(
     hospitalId: UUID,
     paymentId: UUID,
     format: String?,
+    locale: String? = null,
   ): Map<String, Any?> {
+    val lang = ContentI18nService.requestLocale(locale)
+
+    fun tr(
+      key: String,
+      source: String,
+    ): String = contentI18nService.translate(hospitalId, lang, key, source)
     val payment = paymentRepository.findById(paymentId).orElseThrow { IllegalArgumentException("PAYMENT_NOT_FOUND") }
     val invoice = invoiceRepository.findById(payment.invoiceId).orElseThrow { IllegalArgumentException("INVOICE_NOT_FOUND") }
     if (invoice.hospitalId != hospitalId) throw IllegalArgumentException("PAYMENT_NOT_FOUND")
@@ -295,41 +365,45 @@ class PrintService(
     val receiptNo = "RCPT-${payment.id.toString().take(8).uppercase()}"
     val html =
       page(
-        "Payment receipt $receiptNo",
+        "${tr("print.receipt.title", "Payment Receipt")} $receiptNo",
         "<div class=\"center\"><h1>${esc(hospital["name"])}</h1><div>${esc(hospital["address"])}</div>" +
           (hospital["gstin"]?.let { "<div>GSTIN: ${esc(it)}</div>" } ?: "") + "</div><div class=\"line\"></div>" +
-          "<h2>Payment Receipt $receiptNo</h2>" +
-          "<div>Patient: <b>${esc(patient["name"])}</b> (MRN ${esc(patient["mrn"] ?: "-")})</div>" +
-          "<div>Invoice: ${esc(invoice.invoiceNumber)} | Date: ${esc(dtFormatter.format(payment.receivedAt))}</div>" +
+          "<h2>${tr("print.receipt.title", "Payment Receipt")} $receiptNo</h2>" +
+          "<div>${tr("print.invoice.patient", "Patient")}: <b>${esc(patient["name"])}</b> (MRN ${esc(patient["mrn"] ?: "-")})</div>" +
+          "<div>${tr(
+            "print.invoice.title",
+            "Invoice",
+          )}: ${esc(invoice.invoiceNumber)} | ${tr("print.invoice.date", "Date")}: ${esc(dtFormatter.format(payment.receivedAt))}</div>" +
           "<table><tbody>" +
-          "<tr><td>Amount received</td><td class=\"right\"><b>${money(payment.amountInr)}</b></td></tr>" +
-          "<tr><td>Method</td><td class=\"right\">${esc(payment.method.uppercase())}</td></tr>" +
-          "<tr><td>Reference</td><td class=\"right\">${esc(payment.reference ?: "-")}</td></tr>" +
-          "<tr><td>Counter</td><td class=\"right\">${esc(payment.counterName ?: payment.counterCode ?: "-")}</td></tr>" +
-          "<tr><td>Invoice total</td><td class=\"right\">${money(invoice.totalInr)}</td></tr>" +
-          "<tr><td>Paid to date</td><td class=\"right\">${money(invoice.amountPaidInr)}</td></tr>" +
-          "<tr><td>Balance due</td><td class=\"right\">${money(invoice.amountDueInr)}</td></tr>" +
-          "</tbody></table><div class=\"line\"></div><div class=\"center\">Thank you.</div>",
+          "<tr><td>${tr("print.receipt.amount_received", "Amount received")}</td><td class=\"right\"><b>${money(payment.amountInr)}</b></td></tr>" +
+          "<tr><td>${tr("print.invoice.method", "Method")}</td><td class=\"right\">${esc(payment.method.uppercase())}</td></tr>" +
+          "<tr><td>${tr("print.invoice.reference", "Reference")}</td><td class=\"right\">${esc(payment.reference ?: "-")}</td></tr>" +
+          "<tr><td>${tr("print.receipt.counter", "Counter")}</td><td class=\"right\">${esc(payment.counterName ?: payment.counterCode ?: "-")}</td></tr>" +
+          "<tr><td>${tr("print.receipt.invoice_total", "Invoice total")}</td><td class=\"right\">${money(invoice.totalInr)}</td></tr>" +
+          "<tr><td>${tr("print.receipt.paid_to_date", "Paid to date")}</td><td class=\"right\">${money(invoice.amountPaidInr)}</td></tr>" +
+          "<tr><td>${tr("print.invoice.balance_due", "Balance due")}</td><td class=\"right\">${money(invoice.amountDueInr)}</td></tr>" +
+          "</tbody></table><div class=\"line\"></div><div class=\"center\">${tr("print.receipt.thank_you", "Thank you.")}</div>",
         thermal,
+        lang,
       )
     val thermalText =
       buildString {
         appendLine(hospital["name"])
         if (!hospital["address"].toString().isBlank()) appendLine(hospital["address"])
         appendLine("-".repeat(32))
-        appendLine("PAYMENT RECEIPT")
-        appendLine("Receipt: $receiptNo")
-        appendLine("Patient: ${patient["name"]} (${patient["mrn"] ?: "-"})")
-        appendLine("Invoice: ${invoice.invoiceNumber}")
-        appendLine("Date: ${dtFormatter.format(payment.receivedAt)}")
+        appendLine(tr("print.receipt.title", "Payment Receipt").uppercase())
+        appendLine("${tr("print.receipt.receipt", "Receipt")}: $receiptNo")
+        appendLine("${tr("print.invoice.patient", "Patient")}: ${patient["name"]} (${patient["mrn"] ?: "-"})")
+        appendLine("${tr("print.invoice.title", "Invoice")}: ${invoice.invoiceNumber}")
+        appendLine("${tr("print.invoice.date", "Date")}: ${dtFormatter.format(payment.receivedAt)}")
         appendLine("-".repeat(32))
-        appendLine("Amount: ${money(payment.amountInr)}")
-        appendLine("Method: ${payment.method.uppercase()}")
-        appendLine("Ref: ${payment.reference ?: "-"}")
-        appendLine("Counter: ${payment.counterName ?: payment.counterCode ?: "-"}")
+        appendLine("${tr("print.receipt.thermal_amount", "Amount")}: ${money(payment.amountInr)}")
+        appendLine("${tr("print.invoice.method", "Method")}: ${payment.method.uppercase()}")
+        appendLine("${tr("print.receipt.thermal_ref", "Ref")}: ${payment.reference ?: "-"}")
+        appendLine("${tr("print.receipt.counter", "Counter")}: ${payment.counterName ?: payment.counterCode ?: "-"}")
         appendLine("-".repeat(32))
-        appendLine("Balance due: ${money(invoice.amountDueInr)}")
-        appendLine("Thank you.")
+        appendLine("${tr("print.invoice.balance_due", "Balance due")}: ${money(invoice.amountDueInr)}")
+        appendLine(tr("print.receipt.thank_you", "Thank you."))
       }
     return mapOf(
       "format" to if (thermal) "thermal" else "a4",
@@ -369,7 +443,14 @@ class PrintService(
     from: Instant?,
     to: Instant?,
     format: String?,
+    locale: String? = null,
   ): Map<String, Any?> {
+    val lang = ContentI18nService.requestLocale(locale)
+
+    fun tr(
+      key: String,
+      source: String,
+    ): String = contentI18nService.translate(hospitalId, lang, key, source)
     val ledger = creditService.statementRows(hospitalId, patientId, from, to)
     val hospital = hospitalHeader(hospitalId)
     val thermal = format?.trim()?.lowercase() == "thermal"
@@ -394,35 +475,45 @@ class PrintService(
       }
     val html =
       page(
-        "Patient statement",
+        tr("print.statement.title", "Patient statement"),
         "<div class=\"center\"><h1>${esc(hospital["name"])}</h1><div>${esc(hospital["address"])}</div></div><div class=\"line\"></div>" +
-          "<h2>Patient Credit Statement</h2>" +
-          "<div>Patient: <b>${esc(ledger.patientName ?: "Patient")}</b> (MRN ${esc(ledger.mrn ?: "-")})</div>" +
-          "<div>Generated: ${esc(dtFormatter.format(Instant.now()))}</div>" +
-          "<table><thead><tr><th>Date</th><th>Particulars</th><th class=\"right\">Debit</th>" +
-          "<th class=\"right\">Credit</th><th class=\"right\">Balance</th></tr></thead><tbody>$entryRows</tbody></table>" +
+          "<h2>${tr("print.statement.heading", "Patient Credit Statement")}</h2>" +
+          "<div>${tr(
+            "print.invoice.patient",
+            "Patient",
+          )}: <b>${esc(ledger.patientName ?: tr("print.invoice.patient", "Patient"))}</b> (MRN ${esc(ledger.mrn ?: "-")})</div>" +
+          "<div>${tr("print.statement.generated", "Generated")}: ${esc(dtFormatter.format(Instant.now()))}</div>" +
+          "<table><thead><tr><th>${tr(
+            "print.invoice.date",
+            "Date",
+          )}</th><th>${tr("print.statement.particulars", "Particulars")}</th><th class=\"right\">${tr("print.statement.debit", "Debit")}</th>" +
+          "<th class=\"right\">${tr(
+            "print.statement.credit",
+            "Credit",
+          )}</th><th class=\"right\">${tr("print.statement.balance", "Balance")}</th></tr></thead><tbody>$entryRows</tbody></table>" +
           "<div class=\"line\"></div><table><tbody>" +
-          "<tr><td>Total debited</td><td class=\"right\">${money(ledger.totalDebitedInr)}</td></tr>" +
-          "<tr><td>Total credited</td><td class=\"right\">${money(ledger.totalCreditedInr)}</td></tr>" +
-          "<tr><td><b>Outstanding</b></td><td class=\"right\"><b>${money(ledger.outstandingInr)}</b></td></tr>" +
-          "<tr><td>Advance/credit balance</td><td class=\"right\">${money(ledger.advanceInr)}</td></tr>" +
+          "<tr><td>${tr("print.statement.total_debited", "Total debited")}</td><td class=\"right\">${money(ledger.totalDebitedInr)}</td></tr>" +
+          "<tr><td>${tr("print.statement.total_credited", "Total credited")}</td><td class=\"right\">${money(ledger.totalCreditedInr)}</td></tr>" +
+          "<tr><td><b>${tr("print.statement.outstanding", "Outstanding")}</b></td><td class=\"right\"><b>${money(ledger.outstandingInr)}</b></td></tr>" +
+          "<tr><td>${tr("print.statement.advance", "Advance/credit balance")}</td><td class=\"right\">${money(ledger.advanceInr)}</td></tr>" +
           "</tbody></table>",
         thermal,
+        lang,
       )
     val thermalText =
       buildString {
         appendLine(hospital["name"])
         appendLine("-".repeat(32))
-        appendLine("PATIENT STATEMENT")
-        appendLine("${ledger.patientName ?: "Patient"} (${ledger.mrn ?: "-"})")
+        appendLine(tr("print.statement.heading", "Patient Credit Statement").uppercase())
+        appendLine("${ledger.patientName ?: tr("print.invoice.patient", "Patient")} (${ledger.mrn ?: "-"})")
         appendLine("-".repeat(32))
         ledger.entries.forEach { entry ->
           appendLine("${entry.occurredAt?.let { dtFormatter.format(it).take(10) } ?: "-"} ${entry.entryType.take(1)} ${money(entry.amountInr)}")
           appendLine("  ${entry.description.take(30)}")
         }
         appendLine("-".repeat(32))
-        appendLine("Outstanding: ${money(ledger.outstandingInr)}")
-        appendLine("Advance: ${money(ledger.advanceInr)}")
+        appendLine("${tr("print.statement.outstanding", "Outstanding")}: ${money(ledger.outstandingInr)}")
+        appendLine("${tr("print.statement.advance", "Advance")}: ${money(ledger.advanceInr)}")
       }
     return mapOf(
       "format" to if (thermal) "thermal" else "a4",

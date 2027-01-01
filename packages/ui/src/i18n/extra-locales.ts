@@ -1027,3 +1027,55 @@ Object.assign(extraPhrases.gu, {
   'Take medicines exactly as prescribed.': 'ડૉક્ટરે કહ્યા મુજબ જ દવા લો.',
   'Thank you for choosing our hospital.': 'અમારી હોસ્પિટલ પસંદ કરવા બદલ આભાર.',
 });
+
+// RPT-022: shared core form/consent labels across the extra Indian locales.
+Object.assign(extraPhrases.mr, {
+  'Patient ID': 'रुग्ण आयडी', Retry: 'पुन्हा प्रयत्न करा', Bill: 'बिल', Test: 'चाचणी', Barcode: 'बारकोड',
+  'Witness name': 'साक्षीदाराचे नाव', 'Signed at': 'स्वाक्षरी वेळ', 'New consent': 'नवीन संमती',
+  'Pending consents': 'प्रलंबित संमती', 'Save consent': 'संमती जतन करा', 'Visit date': 'भेट तारीख', Case: 'प्रकरण',
+});
+Object.assign(extraPhrases.bn, {
+  'Patient ID': 'রোগীর আইডি', Retry: 'আবার চেষ্টা করুন', Bill: 'বিল', Test: 'পরীক্ষা', Barcode: 'বারকোড',
+  'Witness name': 'সাক্ষীর নাম', 'Signed at': 'স্বাক্ষরের সময়', 'New consent': 'নতুন সম্মতি',
+  'Pending consents': 'অপেক্ষমাণ সম্মতি', 'Save consent': 'সম্মতি সংরক্ষণ করুন', 'Visit date': 'ভিজিটের তারিখ', Case: 'মামলা',
+});
+Object.assign(extraPhrases.te, {
+  'Patient ID': 'రోగి ఐడి', Retry: 'మళ్లీ ప్రయత్నించండి', Bill: 'బిల్లు', Test: 'పరీక్ష', Barcode: 'బార్‌కోడ్',
+  'Witness name': 'సాక్షి పేరు', 'Signed at': 'సంతకం సమయం', 'New consent': 'కొత్త సమ్మతి',
+  'Pending consents': 'పెండింగ్ సమ్మతులు', 'Save consent': 'సమ్మతిని సేవ్ చేయండి', 'Visit date': 'సందర్శన తేదీ', Case: 'కేసు',
+});
+Object.assign(extraPhrases.kn, {
+  'Patient ID': 'ರೋಗಿ ಐಡಿ', Retry: 'ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ', Bill: 'ಬಿಲ್', Test: 'ಪರೀಕ್ಷೆ', Barcode: 'ಬಾರ್‌ಕೋಡ್',
+  'Witness name': 'ಸಾಕ್ಷಿಯ ಹೆಸರು', 'Signed at': 'ಸಹಿ ಸಮಯ', 'New consent': 'ಹೊಸ ಸಮ್ಮತಿ',
+  'Pending consents': 'ಬಾಕಿ ಸಮ್ಮತಿಗಳು', 'Save consent': 'ಸಮ್ಮತಿ ಉಳಿಸಿ', 'Visit date': 'ಭೇಟಿ ದಿನಾಂಕ', Case: 'ಪ್ರಕರಣ',
+});
+Object.assign(extraPhrases.ml, {
+  'Patient ID': 'രോഗി ഐഡി', Retry: 'വീണ്ടും ശ്രമിക്കുക', Bill: 'ബിൽ', Test: 'പരിശോധന', Barcode: 'ബാർകോഡ്',
+  'Witness name': 'സാക്ഷിയുടെ പേര്', 'Signed at': 'ഒപ്പിട്ട സമയം', 'New consent': 'പുതിയ സമ്മതം',
+  'Pending consents': 'കാത്തിരിക്കുന്ന സമ്മതങ്ങൾ', 'Save consent': 'സമ്മതം സേവ് ചെയ്യുക', 'Visit date': 'സന്ദർശന തീയതി', Case: 'കേസ്',
+});
+Object.assign(extraPhrases.gu, {
+  'Patient ID': 'દર્દી આઈડી', Retry: 'ફરી પ્રયાસ કરો', Bill: 'બિલ', Test: 'પરીક્ષણ', Barcode: 'બારકોડ',
+  'Witness name': 'સાક્ષીનું નામ', 'Signed at': 'સહી સમય', 'New consent': 'નવી સંમતિ',
+  'Pending consents': 'બાકી સંમતિઓ', 'Save consent': 'સંમતિ સાચવો', 'Visit date': 'મુલાકાત તારીખ', Case: 'કેસ',
+});
+Object.assign(extraPhrases.pa, {
+  'Patient ID': 'ਮਰੀਜ਼ ਆਈਡੀ', Retry: 'ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ', Bill: 'ਬਿਲ', Test: 'ਜਾਂਚ', Barcode: 'ਬਾਰਕੋਡ',
+  'Witness name': 'ਗਵਾਹ ਦਾ ਨਾਮ', 'Signed at': 'ਦਸਤਖਤ ਸਮਾਂ', 'New consent': 'ਨਵੀਂ ਸਹਿਮਤੀ',
+  'Pending consents': 'ਬਕਾਇਆ ਸਹਿਮਤੀਆਂ', 'Save consent': 'ਸਹਿਮਤੀ ਸੰਭਾਲੋ', 'Visit date': 'ਮੁਲਾਕਾਤ ਤਾਰੀਖ', Case: 'ਕੇਸ',
+});
+Object.assign(extraPhrases.or, {
+  'Patient ID': 'ରୋଗୀ ଆଇଡି', Retry: 'ପୁନଃଚେଷ୍ଟା କରନ୍ତୁ', Bill: 'ବିଲ୍', Test: 'ପରୀକ୍ଷା', Barcode: 'ବାରକୋଡ୍',
+  'Witness name': 'ସାକ୍ଷୀଙ୍କ ନାମ', 'Signed at': 'ସ୍ୱାକ୍ଷର ସମୟ', 'New consent': 'ନୂଆ ସମ୍ମତି',
+  'Pending consents': 'ବକେୟା ସମ୍ମତି', 'Save consent': 'ସମ୍ମତି ସଞ୍ଚୟ କରନ୍ତୁ', 'Visit date': 'ଭେଟିଙ୍ଗ୍ ତାରିଖ', Case: 'ମାମଲା',
+});
+Object.assign(extraPhrases.as, {
+  'Patient ID': 'ৰোগী আইডি', Retry: 'পুনৰ চেষ্টা কৰক', Bill: 'বিল', Test: 'পৰীক্ষা', Barcode: "বাৰক'ড",
+  'Witness name': 'সাক্ষীৰ নাম', 'Signed at': 'স্বাক্ষৰ সময়', 'New consent': 'নতুন সন্মতি',
+  'Pending consents': 'বাকী সন্মতি', 'Save consent': 'সন্মতি সংৰক্ষণ কৰক', 'Visit date': 'সাক্ষাৎকাৰ তাৰিখ', Case: 'গোচৰ',
+});
+Object.assign(extraPhrases.ur, {
+  'Patient ID': 'مریض آئی ڈی', Retry: 'دوبارہ کوشش کریں', Bill: 'بل', Test: 'ٹیسٹ', Barcode: 'بارکوڈ',
+  'Witness name': 'گواہ کا نام', 'Signed at': 'دستخط کا وقت', 'New consent': 'نئی رضامندی',
+  'Pending consents': 'زیر التواء رضامندیاں', 'Save consent': 'رضامندی محفوظ کریں', 'Visit date': 'ملاقات کی تاریخ', Case: 'کیس',
+});

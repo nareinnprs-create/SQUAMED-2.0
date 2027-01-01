@@ -41,7 +41,7 @@ class RadiologyController(
   fun mwl(
     @RequestParam(name = "modality") modality: String,
     @AuthenticationPrincipal principal: SquamedPrincipal,
-  ): ApiResponse<List<MwlRowView>> = ApiResponse.ok(radiologyService.mwl(principal.hospitalId, modality))
+  ): ApiResponse<List<MwlRowView>> = ApiResponse.ok(radiologyService.mwl(principal.hospitalId, modality, principal.userId))
 
   // Radiologist worklist.
   @GetMapping("/worklist")
@@ -50,7 +50,7 @@ class RadiologyController(
   fun worklist(
     @RequestParam(name = "status", required = false) status: String?,
     @AuthenticationPrincipal principal: SquamedPrincipal,
-  ): ApiResponse<List<RadOrderView>> = ApiResponse.ok(radiologyService.worklist(principal.hospitalId, status))
+  ): ApiResponse<List<RadOrderView>> = ApiResponse.ok(radiologyService.worklist(principal.hospitalId, status, principal.userId))
 
   @PostMapping("/orders/{id}/study:complete")
   @RequiresPermission("radiology:order:study")

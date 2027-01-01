@@ -1,5 +1,6 @@
 package com.squamed.core.statutory.service
 
+import com.squamed.core.contenti18n.service.ContentI18nService
 import com.squamed.core.hospitalconfig.repository.HospitalRepository
 import com.squamed.core.insurance.repository.ClaimRepository
 import com.squamed.core.laboratory.repository.CriticalResultRepository
@@ -56,6 +57,7 @@ class StatutoryService(
   private val claimRepository: ClaimRepository,
   private val patientRecordRepository: PatientRecordRepository,
   private val hospitalRepository: HospitalRepository,
+  private val contentI18nService: ContentI18nService,
 ) {
   // --- MLC -------------------------------------------------------------------
   @Transactional
@@ -332,33 +334,42 @@ class StatutoryService(
   fun mlcIntimationHtml(
     id: UUID,
     hospitalId: UUID,
+    locale: String? = null,
   ): String {
+    val lang = ContentI18nService.requestLocale(locale)
+
+    fun tr(
+      key: String,
+      source: String,
+    ): String = contentI18nService.translate(hospitalId, lang, key, source)
     val mlc = mlcRepository.findByIdAndHospitalId(id, hospitalId) ?: throw IllegalArgumentException("MLC_NOT_FOUND")
     val patient = patientRecordRepository.findById(mlc.patientId).orElse(null)
     return htmlDocument(
-      title = "MLC Intimation to Police",
+      title = tr("statutory.mlc_intimation.title", "MLC Intimation to Police"),
+      lang = lang,
       body =
         """
-        <h1>Medico-Legal Case Intimation to Police</h1>
+        <h1>${tr("statutory.mlc_intimation.heading", "Medico-Legal Case Intimation to Police")}</h1>
         <p class="muted">${escape(hospitalName(hospitalId))}</p>
         <table>
-          <tr><th>MLC case number</th><td>${escape(mlc.caseNumber)}</td></tr>
-          <tr><th>Patient</th><td>${escape(patientName(patient))}</td></tr>
-          <tr><th>MRN</th><td>${escape(patient?.mrn ?: mlc.patientId.toString())}</td></tr>
-          <tr><th>Police station</th><td>${escape(mlc.policeStation ?: "")}</td></tr>
-          <tr><th>FIR number</th><td>${escape(mlc.firNumber ?: "")}</td></tr>
-          <tr><th>Brought by</th><td>${escape(mlc.broughtBy ?: "")}</td></tr>
-          <tr><th>Injury type</th><td>${escape(mlc.injuryType ?: "")}</td></tr>
-          <tr><th>Police informed at</th><td>${formatInstant(mlc.informedPoliceAt)}</td></tr>
-          <tr><th>Status</th><td>${escape(mlc.status.uppercase())}</td></tr>
-          <tr><th>Notes</th><td>${escape(mlc.notes ?: "")}</td></tr>
+          <tr><th>${tr("statutory.field.mlc_case_number", "MLC case number")}</th><td>${escape(mlc.caseNumber)}</td></tr>
+          <tr><th>${tr("statutory.field.patient", "Patient")}</th><td>${escape(patientName(patient))}</td></tr>
+          <tr><th>${tr("statutory.field.mrn", "MRN")}</th><td>${escape(patient?.mrn ?: mlc.patientId.toString())}</td></tr>
+          <tr><th>${tr("statutory.field.police_station", "Police station")}</th><td>${escape(mlc.policeStation ?: "")}</td></tr>
+          <tr><th>${tr("statutory.field.fir_number", "FIR number")}</th><td>${escape(mlc.firNumber ?: "")}</td></tr>
+          <tr><th>${tr("statutory.field.brought_by", "Brought by")}</th><td>${escape(mlc.broughtBy ?: "")}</td></tr>
+          <tr><th>${tr("statutory.field.injury_type", "Injury type")}</th><td>${escape(mlc.injuryType ?: "")}</td></tr>
+          <tr><th>${tr("statutory.field.police_informed_at", "Police informed at")}</th><td>${formatInstant(mlc.informedPoliceAt)}</td></tr>
+          <tr><th>${tr("statutory.field.status", "Status")}</th><td>${escape(mlc.status.uppercase())}</td></tr>
+          <tr><th>${tr("statutory.field.notes", "Notes")}</th><td>${escape(mlc.notes ?: "")}</td></tr>
         </table>
-        <p>This is to intimate that the above medico-legal case has been registered at ${escape(
-          hospitalName(hospitalId),
-        )} and is being treated/observed as per hospital protocol.</p>
+        <p>${tr(
+          "statutory.mlc_intimation.body",
+          "This is to intimate that the above medico-legal case has been registered at",
+        )} ${escape(hospitalName(hospitalId))} ${tr("statutory.mlc_intimation.body_suffix", "and is being treated/observed as per hospital protocol.")}</p>
         <div class="sign">
-          <div>Date: ${formatInstant(Instant.now())}</div>
-          <div>Medical Officer / Authorised Signatory</div>
+          <div>${tr("statutory.field.date", "Date")}: ${formatInstant(Instant.now())}</div>
+          <div>${tr("statutory.signatory.medical_officer", "Medical Officer / Authorised Signatory")}</div>
         </div>
         """.trimIndent(),
     )
@@ -368,29 +379,40 @@ class StatutoryService(
   fun birthCertificateHtml(
     id: UUID,
     hospitalId: UUID,
+    locale: String? = null,
   ): String {
+    val lang = ContentI18nService.requestLocale(locale)
+
+    fun tr(
+      key: String,
+      source: String,
+    ): String = contentI18nService.translate(hospitalId, lang, key, source)
     val birth = birthRepository.findByIdAndHospitalId(id, hospitalId) ?: throw IllegalArgumentException("BIRTH_NOT_FOUND")
     val mother = patientRecordRepository.findById(birth.motherPatientId).orElse(null)
     return htmlDocument(
-      title = "Birth Register Certificate",
+      title = tr("statutory.birth_certificate.title", "Birth Register Certificate"),
+      lang = lang,
       body =
         """
-        <h1>Birth Register Extract</h1>
+        <h1>${tr("statutory.birth_certificate.heading", "Birth Register Extract")}</h1>
         <p class="muted">${escape(hospitalName(hospitalId))}</p>
         <table>
-          <tr><th>Registration number</th><td>${escape(birth.registrationNumber)}</td></tr>
-          <tr><th>Baby sex</th><td>${escape(birth.babySex.uppercase())}</td></tr>
-          <tr><th>Date and time of birth</th><td>${formatInstant(birth.birthAt)}</td></tr>
-          <tr><th>Weight (grams)</th><td>${birth.weightGrams?.toString() ?: ""}</td></tr>
-          <tr><th>Delivery type</th><td>${escape(birth.deliveryType ?: "")}</td></tr>
-          <tr><th>Mother</th><td>${escape(patientName(mother))}</td></tr>
-          <tr><th>Mother MRN</th><td>${escape(mother?.mrn ?: birth.motherPatientId.toString())}</td></tr>
-          <tr><th>Informant</th><td>${escape(birth.informant ?: "")}</td></tr>
+          <tr><th>${tr("statutory.field.registration_number", "Registration number")}</th><td>${escape(birth.registrationNumber)}</td></tr>
+          <tr><th>${tr("statutory.field.baby_sex", "Baby sex")}</th><td>${escape(birth.babySex.uppercase())}</td></tr>
+          <tr><th>${tr("statutory.field.birth_datetime", "Date and time of birth")}</th><td>${formatInstant(birth.birthAt)}</td></tr>
+          <tr><th>${tr("statutory.field.weight_grams", "Weight (grams)")}</th><td>${birth.weightGrams?.toString() ?: ""}</td></tr>
+          <tr><th>${tr("statutory.field.delivery_type", "Delivery type")}</th><td>${escape(birth.deliveryType ?: "")}</td></tr>
+          <tr><th>${tr("statutory.field.mother", "Mother")}</th><td>${escape(patientName(mother))}</td></tr>
+          <tr><th>${tr("statutory.field.mother_mrn", "Mother MRN")}</th><td>${escape(mother?.mrn ?: birth.motherPatientId.toString())}</td></tr>
+          <tr><th>${tr("statutory.field.informant", "Informant")}</th><td>${escape(birth.informant ?: "")}</td></tr>
         </table>
-        <p>Certified extract from the hospital birth register maintained under the Registration of Births and Deaths Act.</p>
+        <p>${tr(
+          "statutory.birth_certificate.body",
+          "Certified extract from the hospital birth register maintained under the Registration of Births and Deaths Act.",
+        )}</p>
         <div class="sign">
-          <div>Date: ${formatInstant(Instant.now())}</div>
-          <div>Medical Superintendent / Authorised Signatory</div>
+          <div>${tr("statutory.field.date", "Date")}: ${formatInstant(Instant.now())}</div>
+          <div>${tr("statutory.signatory.superintendent", "Medical Superintendent / Authorised Signatory")}</div>
         </div>
         """.trimIndent(),
     )
@@ -400,29 +422,40 @@ class StatutoryService(
   fun deathCertificateHtml(
     id: UUID,
     hospitalId: UUID,
+    locale: String? = null,
   ): String {
+    val lang = ContentI18nService.requestLocale(locale)
+
+    fun tr(
+      key: String,
+      source: String,
+    ): String = contentI18nService.translate(hospitalId, lang, key, source)
     val death = deathRepository.findByIdAndHospitalId(id, hospitalId) ?: throw IllegalArgumentException("DEATH_NOT_FOUND")
     val patient = patientRecordRepository.findById(death.patientId).orElse(null)
     return htmlDocument(
-      title = "Death Register Certificate",
+      title = tr("statutory.death_certificate.title", "Death Register Certificate"),
+      lang = lang,
       body =
         """
-        <h1>Death Register Extract</h1>
+        <h1>${tr("statutory.death_certificate.heading", "Death Register Extract")}</h1>
         <p class="muted">${escape(hospitalName(hospitalId))}</p>
         <table>
-          <tr><th>Registration number</th><td>${escape(death.registrationNumber)}</td></tr>
-          <tr><th>Deceased</th><td>${escape(patientName(patient))}</td></tr>
-          <tr><th>MRN</th><td>${escape(patient?.mrn ?: death.patientId.toString())}</td></tr>
-          <tr><th>Date and time of death</th><td>${formatInstant(death.deathAt)}</td></tr>
-          <tr><th>Immediate cause</th><td>${escape(death.immediateCause)}</td></tr>
-          <tr><th>Antecedent cause</th><td>${escape(death.antecedentCause ?: "")}</td></tr>
-          <tr><th>Manner</th><td>${escape(death.manner ?: "")}</td></tr>
-          <tr><th>Informant</th><td>${escape(death.informant ?: "")}</td></tr>
+          <tr><th>${tr("statutory.field.registration_number", "Registration number")}</th><td>${escape(death.registrationNumber)}</td></tr>
+          <tr><th>${tr("statutory.field.deceased", "Deceased")}</th><td>${escape(patientName(patient))}</td></tr>
+          <tr><th>${tr("statutory.field.mrn", "MRN")}</th><td>${escape(patient?.mrn ?: death.patientId.toString())}</td></tr>
+          <tr><th>${tr("statutory.field.death_datetime", "Date and time of death")}</th><td>${formatInstant(death.deathAt)}</td></tr>
+          <tr><th>${tr("statutory.field.immediate_cause", "Immediate cause")}</th><td>${escape(death.immediateCause)}</td></tr>
+          <tr><th>${tr("statutory.field.antecedent_cause", "Antecedent cause")}</th><td>${escape(death.antecedentCause ?: "")}</td></tr>
+          <tr><th>${tr("statutory.field.manner", "Manner")}</th><td>${escape(death.manner ?: "")}</td></tr>
+          <tr><th>${tr("statutory.field.informant", "Informant")}</th><td>${escape(death.informant ?: "")}</td></tr>
         </table>
-        <p>Certified extract from the hospital death register maintained under the Registration of Births and Deaths Act.</p>
+        <p>${tr(
+          "statutory.death_certificate.body",
+          "Certified extract from the hospital death register maintained under the Registration of Births and Deaths Act.",
+        )}</p>
         <div class="sign">
-          <div>Date: ${formatInstant(Instant.now())}</div>
-          <div>Medical Superintendent / Authorised Signatory</div>
+          <div>${tr("statutory.field.date", "Date")}: ${formatInstant(Instant.now())}</div>
+          <div>${tr("statutory.signatory.superintendent", "Medical Superintendent / Authorised Signatory")}</div>
         </div>
         """.trimIndent(),
     )
@@ -626,10 +659,11 @@ class StatutoryService(
   private fun htmlDocument(
     title: String,
     body: String,
+    lang: String = "en",
   ): String =
     """
     <!doctype html>
-    <html lang="en">
+    <html lang="${escape(lang)}">
     <head>
       <meta charset="utf-8" />
       <title>${escape(title)}</title>

@@ -3,10 +3,12 @@ package com.squamed.core.radiology.service
 import com.squamed.core.billing.service.ChargeCaptureService
 import com.squamed.core.common.tenant.TenantResolver
 import com.squamed.core.common.tenant.requireSameHospital
+import com.squamed.core.encounter.repository.EncounterRepository
 import com.squamed.core.events.DomainEvent
 import com.squamed.core.events.DomainEventPublisher
 import com.squamed.core.identity.security.JwtService
 import com.squamed.core.identity.security.SquamedPrincipal
+import com.squamed.core.identity.service.DepartmentScopeService
 import com.squamed.core.patient.repository.PatientRecordRepository
 import com.squamed.core.radiology.api.CriticalAckDto
 import com.squamed.core.radiology.api.CriticalFindingAckView
@@ -69,6 +71,8 @@ class RadiologyService(
   @Value("\${squamed.radiology.ohif-url:}") private val ohifUrl: String,
   private val handoffService: com.squamed.core.handoff.service.HandoffService,
   private val chargeCaptureService: ChargeCaptureService,
+  private val departmentScopeService: DepartmentScopeService,
+  private val encounterRepository: EncounterRepository,
 ) {
   private val accessionDate = DateTimeFormatter.ofPattern("yyyyMMdd")
 
@@ -86,6 +90,11 @@ class RadiologyService(
     val modality = dto.modality.trim().uppercase()
     if (modality.isEmpty()) throw IllegalArgumentException("RADIOLOGY_MODALITY_REQUIRED")
     if (dto.bodyPart.isBlank()) throw IllegalArgumentException("RADIOLOGY_BODY_PART_REQUIRED")
+    dto.encounterId?.let { encounterId ->
+      encounterRepository.findById(encounterId).ifPresent { encounter ->
+        departmentScopeService.requireDepartmentAccess(principal.userId, encounter.departmentId, encounter.hospitalId)
+      }
+    }
     val saved =
       radOrderRepository.save(
         RadOrder(
@@ -147,10 +156,13 @@ class RadiologyService(
   fun mwl(
     hospitalId: UUID?,
     modality: String,
-  ): List<MwlRowView> =
-    radOrderRepository
+    actorId: UUID? = null,
+  ): List<MwlRowView> {
+    val allowed = actorId?.let { departmentScopeService.allowedDepartmentIds(it, hospitalId) }
+    return radOrderRepository
       .findMwlRows(hospitalId, modality.trim().uppercase())
       .filter { it.status == "ordered" || it.status == "scheduled" || it.status == "in_progress" }
+      .filter { order -> allowed == null || orderDepartmentId(order)?.let { it in allowed } ?: true }
       .map { order ->
         val patient = patientRecordRepository.findById(order.patientId).orElse(null)
         MwlRowView(
@@ -169,15 +181,19 @@ class RadiologyService(
           orderedAt = order.orderedAt,
         )
       }
+  }
 
   // Radiologist worklist: every order with its study + report state.
   @Transactional(readOnly = true)
   fun worklist(
     hospitalId: UUID?,
     status: String?,
-  ): List<RadOrderView> =
-    radOrderRepository
+    actorId: UUID? = null,
+  ): List<RadOrderView> {
+    val allowed = actorId?.let { departmentScopeService.allowedDepartmentIds(it, hospitalId) }
+    return radOrderRepository
       .findAllForHospital(hospitalId, status)
+      .filter { order -> allowed == null || orderDepartmentId(order)?.let { it in allowed } ?: true }
       .sortedByDescending { it.orderedAt }
       .map { order ->
         RadOrderView.from(
@@ -186,6 +202,25 @@ class RadiologyService(
           reportRepository.findByOrderIdOrderByReportVersionDesc(order.id!!),
         )
       }
+  }
+
+  private fun orderDepartmentId(order: RadOrder): UUID? = order.encounterId?.let { encounterRepository.findById(it).orElse(null)?.departmentId }
+
+  private fun requireOrderAccess(
+    order: RadOrder,
+    principal: SquamedPrincipal,
+  ) {
+    requireSameHospital(principal.hospitalId, order.hospitalId)
+    departmentScopeService.requireDepartmentAccess(principal.userId, orderDepartmentId(order), order.hospitalId)
+  }
+
+  private fun requireReportOrderAccess(
+    orderId: UUID,
+    principal: SquamedPrincipal,
+  ) {
+    val order = radOrderRepository.findById(orderId).orElseThrow { IllegalArgumentException("RAD_ORDER_NOT_FOUND") }
+    requireOrderAccess(order, principal)
+  }
 
   /** 08.07: what a StudyInstanceUID points at, for a connector that holds only the UID. */
   @Transactional
@@ -203,6 +238,7 @@ class RadiologyService(
     principal: SquamedPrincipal,
   ): RadOrderView {
     val order = radOrderRepository.findById(orderId).orElseThrow { IllegalArgumentException("RAD_ORDER_NOT_FOUND") }
+    requireOrderAccess(order, principal)
     if (order.status == "completed" || order.status == "reported" || order.status == "signed") {
       throw IllegalArgumentException("RAD_ORDER_ALREADY_COMPLETED")
     }
@@ -302,6 +338,7 @@ class RadiologyService(
     principal: SquamedPrincipal,
   ): RadiologyReportView {
     val order = radOrderRepository.findById(orderId).orElseThrow { IllegalArgumentException("RAD_ORDER_NOT_FOUND") }
+    requireOrderAccess(order, principal)
     val study = studyRepository.findByOrderId(orderId) ?: throw IllegalArgumentException("RAD_STUDY_NOT_COMPLETED")
     if (reportRepository.findByOrderIdOrderByReportVersionDesc(orderId).any { it.status == "draft" }) {
       throw IllegalArgumentException("RAD_REPORT_DRAFT_EXISTS")
@@ -333,6 +370,7 @@ class RadiologyService(
     principal: SquamedPrincipal,
   ): RadiologyReportView {
     val report = reportRepository.findById(reportId).orElseThrow { IllegalArgumentException("RAD_REPORT_NOT_FOUND") }
+    requireReportOrderAccess(report.orderId, principal)
     if (report.status != "draft") throw IllegalArgumentException("RAD_REPORT_ALREADY_SIGNED")
     if (dto.findings.isBlank()) throw IllegalArgumentException("REPORT_FINDINGS_REQUIRED")
     if (dto.impression.isBlank()) throw IllegalArgumentException("REPORT_IMPRESSION_REQUIRED")
@@ -350,6 +388,7 @@ class RadiologyService(
     principal: SquamedPrincipal,
   ): RadiologyReportView {
     val report = reportRepository.findById(reportId).orElseThrow { IllegalArgumentException("RAD_REPORT_NOT_FOUND") }
+    requireReportOrderAccess(report.orderId, principal)
     if (report.status != "draft") throw IllegalArgumentException("RAD_REPORT_ALREADY_SIGNED")
     val now = Instant.now()
     report.status = "signed"
@@ -372,6 +411,7 @@ class RadiologyService(
     principal: SquamedPrincipal,
   ): RadiologyReportView {
     val original = reportRepository.findById(reportId).orElseThrow { IllegalArgumentException("RAD_REPORT_NOT_FOUND") }
+    requireReportOrderAccess(original.orderId, principal)
     if (original.status != "signed") throw IllegalArgumentException("RAD_REPORT_NOT_SIGNED")
     if (dto.reason.isBlank()) throw IllegalArgumentException("AMENDMENT_REASON_REQUIRED")
     if (dto.findings.isBlank()) throw IllegalArgumentException("REPORT_FINDINGS_REQUIRED")
@@ -433,7 +473,7 @@ class RadiologyService(
     principal: SquamedPrincipal,
   ): RadOrderView {
     val order = radOrderRepository.findById(orderId).orElseThrow { IllegalArgumentException("RAD_ORDER_NOT_FOUND") }
-    requireSameHospital(principal.hospitalId, order.hospitalId)
+    requireOrderAccess(order, principal)
     val next = dto.status.trim().lowercase()
     if (next !in setOf("ordered", "scheduled", "in_progress")) throw IllegalArgumentException("RAD_ORDER_STATUS_INVALID")
     if (order.status in setOf("completed", "reported", "signed")) throw IllegalArgumentException("RAD_ORDER_ALREADY_COMPLETED")
@@ -455,7 +495,7 @@ class RadiologyService(
     principal: SquamedPrincipal,
   ): CriticalFindingView {
     val report = reportRepository.findById(reportId).orElseThrow { IllegalArgumentException("RAD_REPORT_NOT_FOUND") }
-    requireSameHospital(principal.hospitalId, report.hospitalId)
+    requireReportOrderAccess(report.orderId, principal)
     if (report.status != "signed") throw IllegalArgumentException("RAD_REPORT_NOT_SIGNED")
     if (dto.severity !in setOf("critical", "urgent")) throw IllegalArgumentException("CRITICAL_SEVERITY_INVALID")
     if (dto.finding.isBlank()) throw IllegalArgumentException("CRITICAL_FINDING_REQUIRED")
@@ -642,6 +682,7 @@ class RadiologyService(
     principal: SquamedPrincipal,
   ): StudyViewerTokenView {
     val study = studyRepository.findById(studyId).orElseThrow { IllegalArgumentException("RAD_STUDY_NOT_FOUND") }
+    requireReportOrderAccess(study.orderId, principal)
     return StudyViewerTokenView(
       token = jwtService.generateStudyViewerToken(study.id!!, study.studyInstanceUid, principal.userId, study.hospitalId),
       expiresInSeconds = 300,

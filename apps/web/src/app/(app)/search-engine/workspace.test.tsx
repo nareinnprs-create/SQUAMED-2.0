@@ -158,4 +158,31 @@ describe('SearchEngineWorkspace', () => {
     expect(JSON.parse(String(call?.options?.body))).toMatchObject({ status: 'INACTIVE' });
     mounted.unmount();
   });
+
+  it('shows a loading skeleton, retries after errors and humanizes statuses', async () => {
+    let fail = true;
+    const api = fixtureApi((path, options) => {
+      if (path === '/search-engine/index' && (options?.method ?? 'GET') === 'GET' && fail) {
+        throw new Error('SEARCH_DOWN');
+      }
+      return fixtures(path, options);
+    });
+    const mounted = mount(<SearchEngineWorkspace apiFetch={api.apiFetch} />);
+    expect(mounted.container.querySelector('[aria-busy="true"]')).toBeTruthy();
+    await flush();
+    await flush();
+    expect(textIncludes(mounted.container, 'SEARCH_DOWN')).toBe(true);
+    fail = false;
+    await clickButton(mounted.container, 'Retry');
+    await flush();
+    await flush();
+    expect(textIncludes(mounted.container, 'Asha Rao')).toBe(true);
+    expect(textIncludes(mounted.container, 'Active')).toBe(true);
+    expect(textIncludes(mounted.container, 'ACTIVE')).toBe(false);
+    await clickButton(mounted.container, 'Freshness');
+    await flush();
+    expect(textIncludes(mounted.container, 'Stale')).toBe(true);
+    expect(textIncludes(mounted.container, 'STALE')).toBe(false);
+    mounted.unmount();
+  });
 });

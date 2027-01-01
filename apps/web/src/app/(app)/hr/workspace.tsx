@@ -5,6 +5,8 @@ import { Button, ContentPanel, Input, PageHeader, Select, Stack, StatusIndicator
   t,
 } from '@squamed/ui';
 import { Can } from '@/components/can';
+import { PageSkeleton } from '@/components/ux/page-skeleton';
+import { statusLabel } from '@/lib/labels';
 import { HrDepthPanel } from './HrDepthPanel';
 import { HrIndiaPanel } from './HrIndiaPanel';
 
@@ -54,6 +56,13 @@ const TABS: Array<{ id: Tab; label: string }> = [
   { id: 'self', label: 'My self-service' },
 ];
 
+function tracked<T>(failures: string[], promise: Promise<T>, fallback: T): Promise<T> {
+  return promise.catch((e) => {
+    failures.push(e instanceof Error ? e.message : 'Request failed');
+    return fallback;
+  });
+}
+
 function localDate(date: Date): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 }
@@ -85,6 +94,7 @@ export function HrWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Request
   const [wards, setWards] = useState<Array<{ id: string; name: string; code?: string | null }>>([]);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
 
   const [scheduleFilter, setScheduleFilter] = useState({ from: dayOffset(-7), to: dayOffset(7), employeeId: '', department: '' });
@@ -102,13 +112,15 @@ export function HrWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Request
   const employeeName = useCallback(
     (id: unknown) => {
       const employee = employees.find((e) => String(e.id) === String(id));
-      return employee ? `${String(employee.name ?? '')} (${String(employee.code ?? '')})` : String(id ?? '');
+      return employee ? `${String(employee.name ?? '')} (${String(employee.code ?? '')})` : String(id ?? '').slice(0, 8);
     },
     [employees],
   );
 
   const load = useCallback(async () => {
     setBusy(true);
+    setLoading(true);
+    const failures: string[] = [];
     try {
       const scheduleQuery = new URLSearchParams();
       if (scheduleFilter.from) scheduleQuery.set('from', scheduleFilter.from);
@@ -116,14 +128,14 @@ export function HrWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Request
       if (scheduleFilter.employeeId) scheduleQuery.set('employeeId', scheduleFilter.employeeId);
       if (scheduleFilter.department) scheduleQuery.set('department', scheduleFilter.department);
       const [emp, ros, sch, att, lv, bal, cred, alrt] = await Promise.all([
-        apiFetch<Row[]>('/hr/employees').catch(() => [] as Row[]),
-        apiFetch<Row[]>('/hr/rosters').catch(() => [] as Row[]),
-        apiFetch<Row[]>(`/hr/shifts?${scheduleQuery.toString()}`).catch(() => [] as Row[]),
-        apiFetch<Row[]>(`/hr/attendance?date=${encodeURIComponent(attendanceDate)}`).catch(() => [] as Row[]),
-        apiFetch<Row[]>('/hr/leave').catch(() => [] as Row[]),
-        apiFetch<Row[]>(`/hr/leave/balances?year=${encodeURIComponent(balanceYear)}`).catch(() => [] as Row[]),
-        apiFetch<Row[]>('/hr/credentials').catch(() => [] as Row[]),
-        apiFetch<Row[]>('/hr/credentials/alerts?days=30').catch(() => [] as Row[]),
+        tracked(failures, apiFetch<Row[]>('/hr/employees'), [] as Row[]),
+        tracked(failures, apiFetch<Row[]>('/hr/rosters'), [] as Row[]),
+        tracked(failures, apiFetch<Row[]>(`/hr/shifts?${scheduleQuery.toString()}`), [] as Row[]),
+        tracked(failures, apiFetch<Row[]>(`/hr/attendance?date=${encodeURIComponent(attendanceDate)}`), [] as Row[]),
+        tracked(failures, apiFetch<Row[]>('/hr/leave'), [] as Row[]),
+        tracked(failures, apiFetch<Row[]>(`/hr/leave/balances?year=${encodeURIComponent(balanceYear)}`), [] as Row[]),
+        tracked(failures, apiFetch<Row[]>('/hr/credentials'), [] as Row[]),
+        tracked(failures, apiFetch<Row[]>('/hr/credentials/alerts?days=30'), [] as Row[]),
       ]);
       setEmployees(emp ?? []);
       setRosters(ros ?? []);
@@ -133,12 +145,13 @@ export function HrWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Request
       setBalances(bal ?? []);
       setCredentials(cred ?? []);
       setAlerts(alrt ?? []);
-      setError(null);
+      setError(failures[0] ?? null);
       setSelectedRosterId((current) => current || (ros && ros.length > 0 ? String(ros[0].id ?? '') : ''));
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to load workforce data');
     } finally {
       setBusy(false);
+      setLoading(false);
     }
   }, [apiFetch, attendanceDate, balanceYear, scheduleFilter]);
 
@@ -188,6 +201,14 @@ export function HrWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Request
     </>
   );
 
+  if (loading && employees.length === 0 && rosters.length === 0) {
+    return (
+      <div style={{ padding: 24 }}>
+        <PageSkeleton />
+      </div>
+    );
+  }
+
   return (
     <div style={{ padding: 24 }}>
       <PageHeader
@@ -200,7 +221,14 @@ export function HrWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Request
         }
       />
 
-      {error ? <StatusIndicator tone="critical" label={error} /> : null}
+      {error ? (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <StatusIndicator tone="critical" label={error} />
+          <Button size="sm" variant="outline" onClick={() => void load()}>
+            {t('Retry')}
+          </Button>
+        </div>
+      ) : null}
       {notice ? <StatusIndicator tone="success" label={notice} /> : null}
 
       <Stack gap={16}>
@@ -252,7 +280,7 @@ export function HrWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Request
                     <option value="">Select roster</option>
                     {rosters.map((roster) => (
                       <option key={String(roster.id)} value={String(roster.id)}>
-                        Week {String(roster.weekStart)} — {String(roster.status)}
+                        Week {String(roster.weekStart)} — {statusLabel(String(roster.status ?? ''))}
                       </option>
                     ))}
                   </Select>
@@ -281,9 +309,9 @@ export function HrWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Request
                   </div>
                   <div style={{ width: 140 }}>
                     <Select label={t('Shift')} value={shiftForm.shiftCode} onChange={(e) => setShiftForm({ ...shiftForm, shiftCode: e.target.value })}>
-                      <option value="EARLY">EARLY</option>
-                      <option value="LATE">LATE</option>
-                      <option value="NIGHT">NIGHT</option>
+                      <option value="EARLY">{statusLabel('EARLY')}</option>
+                      <option value="LATE">{statusLabel('LATE')}</option>
+                      <option value="NIGHT">{statusLabel('NIGHT')}</option>
                     </Select>
                   </div>
                   <div style={{ width: 160 }}>
@@ -323,7 +351,7 @@ export function HrWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Request
                       <TableRow key={String(shift.id ?? index)}>
                         <TableCell>{employeeName(shift.employeeId)}</TableCell>
                         <TableCell>{String(shift.shiftDate ?? '')}</TableCell>
-                        <TableCell>{String(shift.shiftCode ?? '')}</TableCell>
+                        <TableCell>{statusLabel(String(shift.shiftCode ?? ''))}</TableCell>
                         <TableCell>{String(shift.role ?? '')}</TableCell>
                       </TableRow>
                     ))
@@ -381,9 +409,9 @@ export function HrWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Request
                         <TableCell>{String(row.employeeName ?? employeeName(row.employeeId))}</TableCell>
                         <TableCell>{String(row.department ?? '—')}</TableCell>
                         <TableCell>{String(row.shiftDate ?? '')}</TableCell>
-                        <TableCell>{String(row.shiftCode ?? '')}</TableCell>
+                        <TableCell>{statusLabel(String(row.shiftCode ?? ''))}</TableCell>
                         <TableCell>{String(row.role ?? '')}</TableCell>
-                        <TableCell>{String(row.rosterStatus ?? '—')}</TableCell>
+                        <TableCell>{row.rosterStatus ? statusLabel(String(row.rosterStatus)) : '—'}</TableCell>
                       </TableRow>
                     ))
                   )}
@@ -408,10 +436,10 @@ export function HrWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Request
                   </div>
                   <div style={{ width: 150 }}>
                     <Select label={t('Status')} value={attendanceForm.status} onChange={(e) => setAttendanceForm({ ...attendanceForm, status: e.target.value })}>
-                      <option value="PRESENT">PRESENT</option>
-                      <option value="ABSENT">ABSENT</option>
-                      <option value="LEAVE">LEAVE</option>
-                      <option value="HALF_DAY">HALF_DAY</option>
+                      <option value="PRESENT">{statusLabel('PRESENT')}</option>
+                      <option value="ABSENT">{statusLabel('ABSENT')}</option>
+                      <option value="LEAVE">{statusLabel('LEAVE')}</option>
+                      <option value="HALF_DAY">{statusLabel('HALF_DAY')}</option>
                     </Select>
                   </div>
                   <Button
@@ -485,7 +513,7 @@ export function HrWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Request
                         <TableCell>{String(row.workDate ?? '')}</TableCell>
                         <TableCell>{row.checkInAt ? String(row.checkInAt) : '—'}</TableCell>
                         <TableCell>{row.checkOutAt ? String(row.checkOutAt) : '—'}</TableCell>
-                        <TableCell>{String(row.status ?? '')}</TableCell>
+                        <TableCell>{statusLabel(String(row.status ?? ''))}</TableCell>
                       </TableRow>
                     ))
                   )}
@@ -545,10 +573,10 @@ export function HrWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Request
                     leaves.map((row, index) => (
                       <TableRow key={String(row.id ?? index)}>
                         <TableCell>{employeeName(row.employeeId)}</TableCell>
-                        <TableCell>{String(row.leaveType ?? '')}</TableCell>
+                        <TableCell>{statusLabel(String(row.leaveType ?? ''))}</TableCell>
                         <TableCell>{String(row.fromDate ?? '')}</TableCell>
                         <TableCell>{String(row.toDate ?? '')}</TableCell>
-                        <TableCell>{String(row.status ?? '')}</TableCell>
+                        <TableCell>{statusLabel(String(row.status ?? ''))}</TableCell>
                         <TableCell>
                           {row.status === 'PENDING' ? (
                             <Can anyOf="hr:approve:leave">
@@ -653,7 +681,7 @@ export function HrWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Request
                     balances.map((row, index) => (
                       <TableRow key={String(row.id ?? index)}>
                         <TableCell>{String(row.employeeName ?? employeeName(row.employeeId))}</TableCell>
-                        <TableCell>{String(row.leaveType ?? '')}</TableCell>
+                        <TableCell>{statusLabel(String(row.leaveType ?? ''))}</TableCell>
                         <TableCell>{String(row.year ?? '')}</TableCell>
                         <TableCell>{String(row.entitledDays ?? '')}</TableCell>
                         <TableCell>{String(row.usedDays ?? '')}</TableCell>
@@ -724,7 +752,7 @@ export function HrWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Request
                         <TableCell>{String(row.identifier ?? '—')}</TableCell>
                         <TableCell>{String(row.expiresOn ?? '')}</TableCell>
                         <TableCell>{String(row.daysToExpiry ?? '')}</TableCell>
-                        <TableCell>{String(row.status ?? '')}</TableCell>
+                        <TableCell>{statusLabel(String(row.status ?? ''))}</TableCell>
                       </TableRow>
                     ))
                   )}
@@ -754,7 +782,7 @@ export function HrWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Request
                         <TableCell>{String(row.credentialType ?? '')}</TableCell>
                         <TableCell>{String(row.identifier ?? '—')}</TableCell>
                         <TableCell>{String(row.expiresOn ?? '')}</TableCell>
-                        <TableCell>{String(row.status ?? '')}</TableCell>
+                        <TableCell>{statusLabel(String(row.status ?? ''))}</TableCell>
                       </TableRow>
                     ))
                   )}

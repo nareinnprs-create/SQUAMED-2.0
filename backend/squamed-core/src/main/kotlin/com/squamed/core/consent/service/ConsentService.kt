@@ -16,6 +16,7 @@ import com.squamed.core.consent.repository.ConsentChannelOptInRepository
 import com.squamed.core.consent.repository.ConsentHistoryRepository
 import com.squamed.core.consent.repository.ConsentRepository
 import com.squamed.core.consent.repository.ConsentTemplateRepository
+import com.squamed.core.contenti18n.service.ContentI18nService
 import com.squamed.core.events.DomainEvent
 import com.squamed.core.events.DomainEventPublisher
 import com.squamed.core.hospitalconfig.repository.HospitalRepository
@@ -35,6 +36,7 @@ class ConsentService(
   private val historyRepository: ConsentHistoryRepository,
   private val patientRecordRepository: PatientRecordRepository,
   private val hospitalRepository: HospitalRepository,
+  private val contentI18nService: ContentI18nService,
 ) {
   // --- G8: templates ---------------------------------------------------------
   @Transactional
@@ -416,8 +418,16 @@ class ConsentService(
   fun signedCopyHtml(
     id: UUID,
     hospitalId: UUID?,
+    locale: String? = null,
   ): String {
+    val lang = ContentI18nService.requestLocale(locale)
     val consent = resolveConsent(id, hospitalId)
+    val tenantId = hospitalId ?: consent.hospitalId
+
+    fun tr(
+      key: String,
+      source: String,
+    ): String = contentI18nService.translate(tenantId, lang, key, source)
     val patient = patientRecordRepository.findById(consent.patientId).orElse(null)
     val template = consent.templateId?.let { templateRepository.findById(it).orElse(null) }
     val hospitalName = consent.hospitalId?.let { hospitalRepository.findById(it).map { h -> h.name }.orElse("Hospital") } ?: "Hospital"
@@ -428,11 +438,11 @@ class ConsentService(
     val effective = Consent.effectiveStatus(consent.status, consent.expiresAt, consent.withdrawnAt, Instant.now(), consent.revokedAt)
     val patientName =
       patient?.let { listOf(it.title, it.firstName, it.middleName, it.lastName).filterNotNull().filter { p -> p.isNotBlank() }.joinToString(" ") } ?: ""
-    val title = template?.title ?: "Consent record"
+    val title = template?.title ?: tr("consent.record_title", "Consent record")
     val body = (template?.body ?: consent.scope ?: "").replace("\n", "<br/>")
     val signatureBlock =
       when {
-        consent.signatureData.isNullOrBlank() -> "<p>No signature captured.</p>"
+        consent.signatureData.isNullOrBlank() -> "<p>${tr("consent.no_signature", "No signature captured.")}</p>"
 
         consent.signatureData!!.startsWith(
           "data:image",
@@ -448,15 +458,43 @@ class ConsentService(
       }
     val historyRows =
       history.joinToString("") {
-        "<tr><td>${it.versionNo}</td><td>${escape(
-          it.eventType,
-        )}</td><td>${escape(
-          it.status,
-        )}</td><td>${escape(it.witnessName ?: "")}</td><td>${escape(it.signatureHash?.take(16) ?: "")}</td><td>${formatInstant(it.occurredAt)}</td></tr>"
+        "<tr><td>${it.versionNo}</td><td>${escape(it.eventType)}</td><td>${escape(it.status)}</td>" +
+          "<td>${escape(it.witnessName ?: "")}</td><td>${escape(it.signatureHash?.take(16) ?: "")}</td>" +
+          "<td>${formatInstant(it.occurredAt)}</td></tr>"
       }
+    val lblConsentId = tr("consent.consent_id", "Consent ID")
+    val lblPatient = tr("consent.patient", "Patient")
+    val lblTypePurpose = tr("consent.type_purpose", "Consent type / purpose")
+    val lblProcedure = tr("consent.procedure", "Procedure")
+    val lblLanguage = tr("consent.language", "Language")
+    val lblStatus = tr("consent.status", "Status")
+    val lblTemplateVersion = tr("consent.template_version", "Template version")
+    val lblScope = tr("consent.scope", "Scope")
+    val lblExpiresAt = tr("consent.expires_at", "Expires at")
+    val lblPatientSignature = tr("consent.patient_signature", "Patient / representative signature")
+    val lblSignedBy = tr("consent.signed_by", "Signed by")
+    val lblSignedAt = tr("consent.signed_at", "Signed at")
+    val lblSignatureMethod = tr("consent.signature_method", "Signature method")
+    val lblSignatureHash = tr("consent.signature_hash", "Signature hash (SHA-256)")
+    val lblWitness = tr("consent.witness", "Witness")
+    val lblWitnessName = tr("consent.witness_name", "Witness name")
+    val lblRelation = tr("consent.relation", "Relation")
+    val lblIdTypeNumber = tr("consent.id_type_number", "ID type / number")
+    val lblWitnessedAt = tr("consent.witnessed_at", "Witnessed at")
+    val lblWitnessPhotoHash = tr("consent.witness_photo_hash", "Witness photo hash")
+    val lblLifecycleTrail = tr("consent.lifecycle_trail", "Consent lifecycle trail")
+    val lblVersion = tr("consent.version", "Version")
+    val lblEvent = tr("consent.event", "Event")
+    val lblAt = tr("consent.at", "At")
+    val lblPrintedCopy = tr("consent.printed_copy_generated", "Printed copy generated")
+    val lblPrintNumber = tr("consent.print_number", "print #")
+    val lblWitnessSignature = tr("consent.witness_signature", "Witness signature")
+    val lblClinicianSignature = tr("consent.clinician_signature", "Clinician / authorised signatory")
+    val lblStatutoryFormat = tr("consent.statutory_format", "Statutory format")
+    val statutorySuffix = consent.statutoryFormCode?.let { " - $lblStatutoryFormat: ${escape(it)}" } ?: ""
     return """
       <!doctype html>
-      <html lang="en">
+      <html lang="${escape(lang)}">
       <head>
         <meta charset="utf-8" />
         <title>${escape(title)}</title>
@@ -476,46 +514,46 @@ class ConsentService(
       </head>
       <body>
         <h1>${escape(title)}</h1>
-        <p class="muted">${escape(hospitalName)}${consent.statutoryFormCode?.let { " - Statutory format: ${escape(it)}" } ?: ""}</p>
+        <p class="muted">${escape(hospitalName)}$statutorySuffix</p>
         <table>
-          <tr><th>Consent ID</th><td>${escape(consent.id?.toString() ?: "")}</td></tr>
-          <tr><th>Patient</th><td>${escape(patientName)} (MRN ${escape(patient?.mrn ?: "")})</td></tr>
-          <tr><th>Consent type / purpose</th><td>${escape(consent.consentType ?: "general")} / ${escape(consent.purpose)}</td></tr>
-          <tr><th>Procedure</th><td>${escape(consent.procedureName ?: "")} ${escape(consent.procedureCode?.let { "($it)" } ?: "")}</td></tr>
-          <tr><th>Language</th><td>${escape(consent.language)}</td></tr>
-          <tr><th>Status</th><td>${escape(effective)}</td></tr>
-          <tr><th>Template version</th><td>${escape(consent.templateVersion?.toString() ?: "")}</td></tr>
-          <tr><th>Scope</th><td>${escape(consent.scope ?: "")}</td></tr>
-          <tr><th>Expires at</th><td>${formatInstant(consent.expiresAt)}</td></tr>
+          <tr><th>$lblConsentId</th><td>${escape(consent.id?.toString() ?: "")}</td></tr>
+          <tr><th>$lblPatient</th><td>${escape(patientName)} (MRN ${escape(patient?.mrn ?: "")})</td></tr>
+          <tr><th>$lblTypePurpose</th><td>${escape(consent.consentType ?: "general")} / ${escape(consent.purpose)}</td></tr>
+          <tr><th>$lblProcedure</th><td>${escape(consent.procedureName ?: "")} ${escape(consent.procedureCode?.let { "($it)" } ?: "")}</td></tr>
+          <tr><th>$lblLanguage</th><td>${escape(consent.language)}</td></tr>
+          <tr><th>$lblStatus</th><td>${escape(effective)}</td></tr>
+          <tr><th>$lblTemplateVersion</th><td>${escape(consent.templateVersion?.toString() ?: "")}</td></tr>
+          <tr><th>$lblScope</th><td>${escape(consent.scope ?: "")}</td></tr>
+          <tr><th>$lblExpiresAt</th><td>${formatInstant(consent.expiresAt)}</td></tr>
         </table>
         <div class="body-box">$body</div>
-        <h2>Patient / representative signature</h2>
+        <h2>$lblPatientSignature</h2>
         <table>
-          <tr><th>Signed by</th><td>${escape(consent.signedByName ?: "")}</td></tr>
-          <tr><th>Signed at</th><td>${formatInstant(consent.signedAt)}</td></tr>
-          <tr><th>Signature method</th><td>${escape(consent.signatureMethod ?: "")}</td></tr>
-          <tr><th>Signature hash (SHA-256)</th><td>${escape(consent.signatureHash ?: "")}</td></tr>
+          <tr><th>$lblSignedBy</th><td>${escape(consent.signedByName ?: "")}</td></tr>
+          <tr><th>$lblSignedAt</th><td>${formatInstant(consent.signedAt)}</td></tr>
+          <tr><th>$lblSignatureMethod</th><td>${escape(consent.signatureMethod ?: "")}</td></tr>
+          <tr><th>$lblSignatureHash</th><td>${escape(consent.signatureHash ?: "")}</td></tr>
         </table>
         $signatureBlock
-        <h2>Witness</h2>
+        <h2>$lblWitness</h2>
         <table>
-          <tr><th>Witness name</th><td>${escape(consent.witnessName ?: "")}</td></tr>
-          <tr><th>Relation</th><td>${escape(consent.witnessRelation ?: "")}</td></tr>
-          <tr><th>ID type / number</th><td>${escape(consent.witnessIdType ?: "")} / ${escape(consent.witnessIdNumber ?: "")}</td></tr>
-          <tr><th>Witnessed at</th><td>${formatInstant(consent.witnessSignedAt)}</td></tr>
-          <tr><th>Witness photo hash</th><td>${escape(consent.witnessPhotoHash ?: "")}</td></tr>
+          <tr><th>$lblWitnessName</th><td>${escape(consent.witnessName ?: "")}</td></tr>
+          <tr><th>$lblRelation</th><td>${escape(consent.witnessRelation ?: "")}</td></tr>
+          <tr><th>$lblIdTypeNumber</th><td>${escape(consent.witnessIdType ?: "")} / ${escape(consent.witnessIdNumber ?: "")}</td></tr>
+          <tr><th>$lblWitnessedAt</th><td>${formatInstant(consent.witnessSignedAt)}</td></tr>
+          <tr><th>$lblWitnessPhotoHash</th><td>${escape(consent.witnessPhotoHash ?: "")}</td></tr>
         </table>
         $witnessPhoto
-        <h2>Consent lifecycle trail</h2>
+        <h2>$lblLifecycleTrail</h2>
         <table>
-          <tr><th>Version</th><th>Event</th><th>Status</th><th>Witness</th><th>Signature hash</th><th>At</th></tr>
+          <tr><th>$lblVersion</th><th>$lblEvent</th><th>$lblStatus</th><th>$lblWitness</th><th>$lblSignatureHash</th><th>$lblAt</th></tr>
           $historyRows
         </table>
-        <p class="muted">Printed copy generated ${formatInstant(Instant.now())} (print #${consent.printCount}).</p>
+        <p class="muted">$lblPrintedCopy ${formatInstant(Instant.now())} ($lblPrintNumber${consent.printCount}).</p>
         <div class="sign">
-          <div>Patient / representative signature</div>
-          <div>Witness signature</div>
-          <div>Clinician / authorised signatory</div>
+          <div>$lblPatientSignature</div>
+          <div>$lblWitnessSignature</div>
+          <div>$lblClinicianSignature</div>
         </div>
         <script>window.onload = function () { window.print(); };</script>
       </body>

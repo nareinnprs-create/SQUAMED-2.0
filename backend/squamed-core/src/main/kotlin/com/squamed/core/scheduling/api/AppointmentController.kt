@@ -7,6 +7,7 @@ import com.squamed.core.events.DomainEvent
 import com.squamed.core.events.DomainEventPublisher
 import com.squamed.core.identity.security.RequiresPermission
 import com.squamed.core.identity.security.SquamedPrincipal
+import com.squamed.core.identity.service.DepartmentScopeService
 import com.squamed.core.scheduling.domain.Appointment
 import com.squamed.core.scheduling.repository.AppointmentRepository
 import com.squamed.core.scheduling.service.SchedulingService
@@ -35,6 +36,7 @@ class AppointmentController(
   private val eventPublisher: DomainEventPublisher,
   private val tenantResolver: TenantResolver,
   private val schedulingService: SchedulingService,
+  private val departmentScopeService: DepartmentScopeService,
 ) {
   @PostMapping
   @ResponseStatus(HttpStatus.CREATED)
@@ -67,6 +69,7 @@ class AppointmentController(
         )
       return ApiResponse.ok(AppointmentView.from(appointment))
     }
+    departmentScopeService.requireDepartmentAccess(principal.userId, dto.departmentId, principal.hospitalId)
     val start = dto.scheduledStart ?: throw IllegalArgumentException("APPOINTMENT_START_REQUIRED")
     val end = dto.scheduledEnd ?: throw IllegalArgumentException("APPOINTMENT_END_REQUIRED")
     if (!end.isAfter(start)) throw IllegalArgumentException("APPOINTMENT_END_BEFORE_START")
@@ -105,6 +108,7 @@ class AppointmentController(
   ): ApiResponse<AppointmentView> {
     val appointment = appointmentRepository.findById(id).orElseThrow { IllegalArgumentException("APPOINTMENT_NOT_FOUND") }
     requireSameHospital(principal, appointment.hospitalId)
+    departmentScopeService.requireDepartmentAccess(principal.userId, appointment.departmentId, appointment.hospitalId)
     return ApiResponse.ok(AppointmentView.from(appointment))
   }
 
@@ -130,8 +134,15 @@ class AppointmentController(
       } else {
         appointmentRepository.pageFirst(hid, patientId, doctorId, status, pageRequest)
       }
-    val hasNext = rows.size > effectiveLimit
-    val page = if (hasNext) rows.take(effectiveLimit) else rows
+    val allowedDepartments = departmentScopeService.allowedDepartmentIds(principal.userId, principal.hospitalId)
+    val visibleRows =
+      if (allowedDepartments == null) {
+        rows
+      } else {
+        rows.filter { it.departmentId == null || it.departmentId in allowedDepartments }
+      }
+    val hasNext = visibleRows.size > effectiveLimit
+    val page = if (hasNext) visibleRows.take(effectiveLimit) else visibleRows
     val last = page.lastOrNull()
     val nextCursor =
       if (hasNext && last != null) {
@@ -165,6 +176,8 @@ class AppointmentController(
   ): ApiResponse<AppointmentView> {
     val appointment = appointmentRepository.findById(id).orElseThrow { IllegalArgumentException("APPOINTMENT_NOT_FOUND") }
     requireSameHospital(principal, appointment.hospitalId)
+    departmentScopeService.requireDepartmentAccess(principal.userId, appointment.departmentId, appointment.hospitalId)
+    departmentScopeService.requireDepartmentAccess(principal.userId, dto.departmentId, appointment.hospitalId)
     appointment.hospitalId = tenantResolver.pinOrDefault(principal, dto.hospitalId ?: appointment.hospitalId)
     appointment.patientId = dto.patientId ?: appointment.patientId
     appointment.departmentId = dto.departmentId ?: appointment.departmentId
@@ -200,6 +213,7 @@ class AppointmentController(
   ): ApiResponse<AppointmentView> {
     val appointment = appointmentRepository.findById(id).orElseThrow { IllegalArgumentException("APPOINTMENT_NOT_FOUND") }
     requireSameHospital(principal, appointment.hospitalId)
+    departmentScopeService.requireDepartmentAccess(principal.userId, appointment.departmentId, appointment.hospitalId)
     val status = dto.status ?: throw IllegalArgumentException("APPOINTMENT_STATUS_REQUIRED")
     val now = Instant.now()
     when (status) {
@@ -264,6 +278,7 @@ class AppointmentController(
   ): ApiResponse<AppointmentView> {
     val appointment = appointmentRepository.findById(id).orElseThrow { IllegalArgumentException("APPOINTMENT_NOT_FOUND") }
     requireSameHospital(principal, appointment.hospitalId)
+    departmentScopeService.requireDepartmentAccess(principal.userId, appointment.departmentId, appointment.hospitalId)
     val slotId = dto.slotId ?: throw IllegalArgumentException("SCHEDULE_SLOT_REQUIRED")
     val rescheduled = schedulingService.reschedule(principal, appointment, slotId)
     return ApiResponse.ok(AppointmentView.from(rescheduled))

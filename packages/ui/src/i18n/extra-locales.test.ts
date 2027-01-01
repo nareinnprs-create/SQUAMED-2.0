@@ -45,6 +45,16 @@ describe('extra Indian language catalogs', () => {
     },
   );
 
+  it.each(['mr', 'bn', 'te', 'kn', 'ml', 'gu', 'pa', 'or', 'as', 'ur'] as const)(
+    'translates shared core form and consent labels in %s',
+    (locale) => {
+      setLocale(locale);
+      for (const phrase of ['Patient ID', 'Retry', 'Bill', 'Witness name', 'Signed at', 'New consent', 'Save consent']) {
+        expect(t(phrase), `${locale}: ${phrase}`).not.toBe(phrase);
+      }
+    },
+  );
+
   it('falls back to English for untranslated phrases', () => {
     setLocale('mr');
     expect(t('never.added.anywhere')).toBe('never.added.anywhere');

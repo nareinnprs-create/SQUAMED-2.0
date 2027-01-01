@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useOptionalAuth } from '@squamed/auth';
+import { statusLabel } from '@/lib/labels';
 
 function can(permissions: readonly string[] | undefined, required: string): boolean {
   if (!permissions || permissions.length === 0) return true;
@@ -403,7 +404,7 @@ export function ProcurementIndiaPanel({ apiFetch, tab }: { apiFetch: ApiFetch; t
                   <TableCell>{row.supplierGstin ?? '-'}</TableCell>
                   <TableCell>{formatInr(row.taxableValue)}</TableCell>
                   <TableCell>{formatInr(row.totalItc)}</TableCell>
-                  <TableCell><Badge variant={row.status === 'CLAIMED' ? 'success' : row.status === 'REVERSED' ? 'critical' : 'warning'}>{row.status}</Badge></TableCell>
+                  <TableCell><Badge variant={row.status === 'CLAIMED' ? 'success' : row.status === 'REVERSED' ? 'critical' : 'warning'}>{statusLabel(row.status)}</Badge></TableCell>
                   <TableCell>{row.claimPeriod ?? '-'}</TableCell>
                   <TableCell>
                     <Can anyOf="ops:manage:gst_itc">

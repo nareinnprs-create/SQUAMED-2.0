@@ -50,8 +50,8 @@ class InsuranceRcmController(
     @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ApiResponse<Map<String, Any?>> {
     val hospitalId = tenantResolver.pinOrDefault(principal, null)
-    val preauths = insuranceService.preauths(hospitalId)
-    val claims = insuranceService.claims(hospitalId)
+    val preauths = insuranceService.preauths(hospitalId, principal.userId)
+    val claims = insuranceService.claims(hospitalId, principal.userId)
     val denials = service.denialWorklist(hospitalId, null, null)
     val arFollowUps = service.listArFollowUps(hospitalId, null)
     val today = java.time.LocalDate.now()

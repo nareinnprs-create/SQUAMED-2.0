@@ -22,7 +22,9 @@ import { useOptionalAuth } from '@squamed/auth';
 import { Can } from '@/components/can';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 import { DataTable } from '@/components/data-table';
+import { PageSkeleton } from '@/components/ux/page-skeleton';
 import { formatInr, localDate, localMonth } from '@/lib/format-inr';
+import { statusLabel } from '@/lib/labels';
 
 type Row = Record<string, unknown>;
 
@@ -36,6 +38,13 @@ interface JournalLineForm {
 
 function asRows(value: unknown): Row[] {
   return Array.isArray(value) ? (value as Row[]) : [];
+}
+
+function tracked<T>(failures: string[], promise: Promise<T>, fallback: T): Promise<T> {
+  return promise.catch((e) => {
+    failures.push(e instanceof Error ? e.message : 'Request failed');
+    return fallback;
+  });
 }
 
 function downloadFile(name: string, content: string, type: string) {
@@ -76,6 +85,7 @@ export function FinanceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Re
   const [fxRates, setFxRates] = useState<Row[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
 
   const [apForm, setApForm] = useState({
@@ -183,6 +193,8 @@ export function FinanceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Re
   const [irpInvoiceId, setIrpInvoiceId] = useState('');
 
   const load = useCallback(async () => {
+    setLoading(true);
+    const failures: string[] = [];
     try {
       const [
         tb,
@@ -205,34 +217,34 @@ export function FinanceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Re
         complianceRow,
         invoiceList,
       ] = await Promise.all([
-        apiFetch<Row[] | Row>(`/finance/reports/trial-balance?period=${period}`).catch(() => null),
-        apiFetch<Row[] | Row>(`/finance/reports/pnl?period=${period}`).catch(() => null),
-        apiFetch<Row[] | Row>(`/finance/reports/balance-sheet?period=${period}`).catch(() => null),
-        apiFetch<Row[] | Row>('/finance/reports/ar-aging').catch(() => null),
-        apiFetch<Row[]>('/finance/ap/invoices').catch(() => [] as Row[]),
-        apiFetch<Row[]>('/finance/closes').catch(() => [] as Row[]),
-        apiFetch<Row[]>('/finance/gst').catch(() => [] as Row[]),
-        apiFetch<Row[]>(`/finance/journals?period=${encodeURIComponent(period)}`).catch(() => [] as Row[]),
-        apiFetch<Row[]>('/finance/accounts').catch(() => [] as Row[]),
-        apiFetch<Row[]>('/finance/cost-centres').catch(() => [] as Row[]),
-        canReadConsolidation ? apiFetch<Row[]>('/finance/fx-rates').catch(() => [] as Row[]) : Promise.resolve([] as Row[]),
-        apiFetch<Row[]>('/finance/integrations/exports').catch(() => [] as Row[]),
-        apiFetch<Row[]>('/finance/tds').catch(() => [] as Row[]),
-        apiFetch<Row[]>('/billing/eway-bills').catch(() => [] as Row[]),
-        apiFetch<Row[]>('/finance/bank/accounts').catch(() => [] as Row[]),
-        apiFetch<Row[]>('/finance/bank/statement-lines').catch(() => [] as Row[]),
-        apiFetch<Row>('/finance/bank/reconciliation').catch(() => null),
-        apiFetch<Row>(`/finance/compliance/summary?period=${encodeURIComponent(period)}`).catch(() => null),
-        apiFetch<Row[]>('/billing/invoices').catch(() => [] as Row[]),
+        tracked(failures, apiFetch<Row[] | Row>(`/finance/reports/trial-balance?period=${period}`), null),
+        tracked(failures, apiFetch<Row[] | Row>(`/finance/reports/pnl?period=${period}`), null),
+        tracked(failures, apiFetch<Row[] | Row>(`/finance/reports/balance-sheet?period=${period}`), null),
+        tracked(failures, apiFetch<Row[] | Row>('/finance/reports/ar-aging'), null),
+        tracked(failures, apiFetch<Row[]>('/finance/ap/invoices'), [] as Row[]),
+        tracked(failures, apiFetch<Row[]>('/finance/closes'), [] as Row[]),
+        tracked(failures, apiFetch<Row[]>('/finance/gst'), [] as Row[]),
+        tracked(failures, apiFetch<Row[]>(`/finance/journals?period=${encodeURIComponent(period)}`), [] as Row[]),
+        tracked(failures, apiFetch<Row[]>('/finance/accounts'), [] as Row[]),
+        tracked(failures, apiFetch<Row[]>('/finance/cost-centres'), [] as Row[]),
+        canReadConsolidation ? tracked(failures, apiFetch<Row[]>('/finance/fx-rates'), [] as Row[]) : Promise.resolve([] as Row[]),
+        tracked(failures, apiFetch<Row[]>('/finance/integrations/exports'), [] as Row[]),
+        tracked(failures, apiFetch<Row[]>('/finance/tds'), [] as Row[]),
+        tracked(failures, apiFetch<Row[]>('/billing/eway-bills'), [] as Row[]),
+        tracked(failures, apiFetch<Row[]>('/finance/bank/accounts'), [] as Row[]),
+        tracked(failures, apiFetch<Row[]>('/finance/bank/statement-lines'), [] as Row[]),
+        tracked(failures, apiFetch<Row>('/finance/bank/reconciliation'), null),
+        tracked(failures, apiFetch<Row>(`/finance/compliance/summary?period=${encodeURIComponent(period)}`), null),
+        tracked(failures, apiFetch<Row[]>('/billing/invoices'), [] as Row[]),
       ]);
       const [budgetList, assetList, adapterList, portalRow, submissionList, centrePnlRow, payerMarginRow] = await Promise.all([
-        apiFetch<Row[]>(`/finance/budgets?period=${encodeURIComponent(period)}`).catch(() => [] as Row[]),
-        apiFetch<Row[]>('/finance/assets').catch(() => [] as Row[]),
-        apiFetch<Row[]>('/finance/integrations/adapters').catch(() => [] as Row[]),
-        apiFetch<Row>('/finance/compliance/portal-status').catch(() => null),
-        apiFetch<Row[]>('/finance/compliance/submissions').catch(() => [] as Row[]),
-        apiFetch<Row>(`/finance/reports/cost-centre-pnl?period=${encodeURIComponent(period)}`).catch(() => null),
-        apiFetch<Row>(`/finance/reports/payer-margin?period=${encodeURIComponent(period)}`).catch(() => null),
+        tracked(failures, apiFetch<Row[]>(`/finance/budgets?period=${encodeURIComponent(period)}`), [] as Row[]),
+        tracked(failures, apiFetch<Row[]>('/finance/assets'), [] as Row[]),
+        tracked(failures, apiFetch<Row[]>('/finance/integrations/adapters'), [] as Row[]),
+        tracked(failures, apiFetch<Row>('/finance/compliance/portal-status'), null),
+        tracked(failures, apiFetch<Row[]>('/finance/compliance/submissions'), [] as Row[]),
+        tracked(failures, apiFetch<Row>(`/finance/reports/cost-centre-pnl?period=${encodeURIComponent(period)}`), null),
+        tracked(failures, apiFetch<Row>(`/finance/reports/payer-margin?period=${encodeURIComponent(period)}`), null),
       ]);
       setTrialBalance(tb);
       setPnl(p);
@@ -260,9 +272,11 @@ export function FinanceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Re
       setStatutorySubmissions(asRows(submissionList));
       setCostCentrePnl(centrePnlRow && typeof centrePnlRow === 'object' && Object.keys(centrePnlRow as Row).length > 0 ? (centrePnlRow as Row) : null);
       setPayerMargin(payerMarginRow && typeof payerMarginRow === 'object' && Object.keys(payerMarginRow as Row).length > 0 ? (payerMarginRow as Row) : null);
-      setError(null);
+      setError(failures[0] ?? null);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to load finance');
+    } finally {
+      setLoading(false);
     }
   }, [apiFetch, period, canReadConsolidation]);
 
@@ -724,6 +738,14 @@ export function FinanceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Re
   const gstOutward = gstSummary ? asRows(gstSummary.outward) : [];
   const gstInward = gstSummary ? asRows(gstSummary.inward) : [];
 
+  if (loading && !trialBalance && apInvoices.length === 0 && accounts.length === 0) {
+    return (
+      <div style={{ padding: 24 }}>
+        <PageSkeleton />
+      </div>
+    );
+  }
+
   return (
     <div style={{ padding: 24 }}>
       <PageHeader
@@ -752,7 +774,14 @@ export function FinanceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Re
         }
       />
 
-      {error ? <StatusIndicator tone="critical" label={error} /> : null}
+      {error ? (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <StatusIndicator tone="critical" label={error} />
+          <Button size="sm" variant="outline" onClick={() => void load()}>
+            {t('Retry')}
+          </Button>
+        </div>
+      ) : null}
       {notice ? <StatusIndicator tone="success" label={notice} /> : null}
 
       <Stack gap={16}>
@@ -821,7 +850,10 @@ export function FinanceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Re
 
         <ContentPanel>
           <h2 style={{ margin: '0 0 10px', fontSize: 16 }}>AP invoices</h2>
-          <DataTable rows={apInvoices} empty="No payables." />
+          <DataTable
+            rows={apInvoices.map((row) => ({ ...row, status: statusLabel(String(row.status ?? '')) }))}
+            empty="No payables."
+          />
           <Can anyOf="finance:write:finance">
             <div style={{ marginTop: 12 }}>
               <h3 style={{ margin: '0 0 8px', fontSize: 14 }}>Record AP invoice</h3>
@@ -877,7 +909,7 @@ export function FinanceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Re
                     <option value="">Select invoice</option>
                     {openApInvoices.map((row) => (
                       <option key={String(row.id)} value={String(row.id)}>
-                        {String(row.vendorName ?? '')} — {String(row.number ?? '')} ({String(row.status ?? '')})
+                        {String(row.vendorName ?? '')} — {String(row.number ?? '')} ({statusLabel(String(row.status ?? ''))})
                       </option>
                     ))}
                   </Select>
@@ -1275,7 +1307,7 @@ export function FinanceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Re
                     <TableCell>{formatInr(Number(row.totalDebitInr ?? 0))}</TableCell>
                     <TableCell>{formatInr(Number(row.totalCreditInr ?? 0))}</TableCell>
                     <TableCell>
-                      <Badge variant="neutral">{String(row.status ?? '')}</Badge>
+                      <Badge variant="neutral">{statusLabel(String(row.status ?? ''))}</Badge>
                     </TableCell>
                     <TableCell>
                       <Stack direction="row" gap={6} wrap>
@@ -1341,7 +1373,7 @@ export function FinanceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Re
             <div style={{ marginTop: 10 }}>
               <StatusIndicator
                 tone="information"
-                label={`Export ${String(exportDetail.provider ?? '')} ${String(exportDetail.period ?? '')} (${String(exportDetail.status ?? '')}${exportDetail.externalReference ? ` ref ${String(exportDetail.externalReference)}` : ''})`}
+                label={`Export ${String(exportDetail.provider ?? '')} ${String(exportDetail.period ?? '')} (${statusLabel(String(exportDetail.status ?? ''))}${exportDetail.externalReference ? ` ref ${String(exportDetail.externalReference)}` : ''})`}
               />
               <pre style={{ fontSize: 12, overflow: 'auto', maxHeight: 220, padding: 8, border: '1px solid var(--sq-border)', borderRadius: 8 }}>
                 {JSON.stringify(exportDetail.responsePayload ?? exportDetail.payload ?? exportDetail, null, 2)}
@@ -1480,7 +1512,7 @@ export function FinanceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Re
                     <TableCell>{String(row.documentNo ?? '')}</TableCell>
                     <TableCell>{String(row.vehicleNo ?? '')}</TableCell>
                     <TableCell>{formatInr(Number(row.totalValueInr ?? 0))}</TableCell>
-                    <TableCell>{String(row.status ?? '')}</TableCell>
+                    <TableCell>{statusLabel(String(row.status ?? ''))}</TableCell>
                     <TableCell>
                       <Can anyOf="finance:manage:compliance">
                         <Button size="sm" variant="outline" loading={busy} onClick={() => void submitEwayPortal(String(row.id))}>
@@ -1530,7 +1562,10 @@ export function FinanceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Re
             </div>
           ) : null}
           <DataTable rows={bankAccounts} empty="No bank accounts." />
-          <DataTable rows={statementLines} empty="No unmatched statement lines." />
+          <DataTable
+            rows={statementLines.map((row) => ({ ...row, status: statusLabel(String(row.status ?? '')) }))}
+            empty="No unmatched statement lines."
+          />
           <Can anyOf="finance:write:finance">
             <Stack gap={10} style={{ marginTop: 12 }}>
               <h3 style={{ margin: 0, fontSize: 14 }}>Add bank account</h3>
@@ -1582,7 +1617,7 @@ export function FinanceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Re
                     <option value="">Select statement line</option>
                     {statementLines.map((row) => (
                       <option key={String(row.id)} value={String(row.id)}>
-                        {String(row.reference ?? row.id)} — {formatInr(Number(row.amountInr ?? 0))} ({String(row.status ?? '')})
+                        {String(row.reference ?? row.id)} — {formatInr(Number(row.amountInr ?? 0))} ({statusLabel(String(row.status ?? ''))})
                       </option>
                     ))}
                   </Select>
@@ -1642,7 +1677,7 @@ export function FinanceWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o?: Re
               <div style={{ marginTop: 8 }}>
                 <StatusIndicator
                   tone={String(statutoryResult.status ?? '').includes('FAILED') ? 'critical' : 'success'}
-                  label={`${String(statutoryResult.submissionType ?? '')} ${String(statutoryResult.status ?? '')} — ref ${String(statutoryResult.portalReference ?? '—')}`}
+                  label={`${statusLabel(String(statutoryResult.submissionType ?? ''))} ${statusLabel(String(statutoryResult.status ?? ''))} — ref ${String(statutoryResult.portalReference ?? '—')}`}
                 />
               </div>
             ) : null}

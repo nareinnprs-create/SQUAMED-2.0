@@ -24,7 +24,9 @@ import {
   t,
 } from '@squamed/ui';
 import { Can } from '@/components/can';
+import { PageSkeleton } from '@/components/ux/page-skeleton';
 import { GlobalSearchPanel } from '@/components/ux/global-search-panel';
+import { statusLabel } from '@/lib/labels';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 
 const ENTITY_TYPES = ['PATIENT', 'DOCTOR', 'ITEM', 'ORDER', 'CLAIM', 'DRUG', 'BED'];
@@ -101,6 +103,13 @@ const emptySynonymForm = { term: '', synonym: '' };
 const emptyFreshnessForm = { entityType: 'PATIENT', staleCount: '0' };
 const emptySuggestionForm = { prefix: '', suggestion: '', rank: '0' };
 
+function tracked<T>(failures: string[], promise: Promise<T>, fallback: T): Promise<T> {
+  return promise.catch((e) => {
+    failures.push(e instanceof Error ? e.message : 'Request failed');
+    return fallback;
+  });
+}
+
 function statusTone(status: string): 'success' | 'critical' | 'warning' | 'neutral' {
   const upper = status.toUpperCase();
   if (['ACTIVE', 'FRESH', 'SEARCHED'].includes(upper)) return 'success';
@@ -119,6 +128,7 @@ export function SearchEngineWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o
   const [summary, setSummary] = useState<Summary | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
 
   const [indexForm, setIndexForm] = useState(emptyIndexForm);
@@ -129,15 +139,17 @@ export function SearchEngineWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o
   const [suggestionForm, setSuggestionForm] = useState(emptySuggestionForm);
 
   const load = useCallback(async () => {
+    setLoading(true);
+    const failures: string[] = [];
     try {
       const [idx, qry, sav, syn, fre, sug, sum] = await Promise.all([
-        apiFetch<IndexEntry[]>('/search-engine/index').catch(() => [] as IndexEntry[]),
-        apiFetch<QueryLog[]>('/search-engine/queries').catch(() => [] as QueryLog[]),
-        apiFetch<SavedSearch[]>('/search-engine/saved-searches').catch(() => [] as SavedSearch[]),
-        apiFetch<Synonym[]>('/search-engine/synonyms').catch(() => [] as Synonym[]),
-        apiFetch<FreshnessCheck[]>('/search-engine/freshness').catch(() => [] as FreshnessCheck[]),
-        apiFetch<Suggestion[]>('/search-engine/suggestions').catch(() => [] as Suggestion[]),
-        apiFetch<Summary>('/search-engine/summary').catch(() => null),
+        tracked(failures, apiFetch<IndexEntry[]>('/search-engine/index'), [] as IndexEntry[]),
+        tracked(failures, apiFetch<QueryLog[]>('/search-engine/queries'), [] as QueryLog[]),
+        tracked(failures, apiFetch<SavedSearch[]>('/search-engine/saved-searches'), [] as SavedSearch[]),
+        tracked(failures, apiFetch<Synonym[]>('/search-engine/synonyms'), [] as Synonym[]),
+        tracked(failures, apiFetch<FreshnessCheck[]>('/search-engine/freshness'), [] as FreshnessCheck[]),
+        tracked(failures, apiFetch<Suggestion[]>('/search-engine/suggestions'), [] as Suggestion[]),
+        tracked(failures, apiFetch<Summary>('/search-engine/summary'), null),
       ]);
       setIndex(Array.isArray(idx) ? idx : []);
       setQueries(Array.isArray(qry) ? qry : []);
@@ -146,9 +158,11 @@ export function SearchEngineWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o
       setFreshness(Array.isArray(fre) ? fre : []);
       setSuggestions(Array.isArray(sug) ? sug : []);
       setSummary(sum);
-      setError(null);
+      setError(failures[0] ?? null);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to load search engine workspace');
+    } finally {
+      setLoading(false);
     }
   }, [apiFetch]);
 
@@ -259,6 +273,23 @@ export function SearchEngineWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o
       ]
     : [];
 
+  if (
+    loading &&
+    index.length === 0 &&
+    queries.length === 0 &&
+    saved.length === 0 &&
+    synonyms.length === 0 &&
+    freshness.length === 0 &&
+    suggestions.length === 0 &&
+    !summary
+  ) {
+    return (
+      <div style={{ padding: 24 }}>
+        <PageSkeleton />
+      </div>
+    );
+  }
+
   return (
     <div style={{ padding: 24 }}>
       <PageHeader
@@ -271,7 +302,14 @@ export function SearchEngineWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o
         }
       />
 
-      {error ? <StatusIndicator tone="critical" label={error} /> : null}
+      {error ? (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <StatusIndicator tone="critical" label={error} />
+          <Button size="sm" variant="outline" onClick={() => void load()}>
+            {t('Retry')}
+          </Button>
+        </div>
+      ) : null}
       {notice ? <StatusIndicator tone="success" label={notice} /> : null}
 
       <Stack gap={16}>
@@ -319,7 +357,7 @@ export function SearchEngineWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o
                     ) : null}
                     {index.map((row) => (
                       <TableRow key={row.id}>
-                        <TableCell>{row.entityType}</TableCell>
+                        <TableCell>{statusLabel(row.entityType)}</TableCell>
                         <TableCell>
                           {row.title}
                           {row.subtitle ? <div style={{ fontSize: 12, color: 'var(--sq-fg-muted)' }}>{row.subtitle}</div> : null}
@@ -327,7 +365,7 @@ export function SearchEngineWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o
                         <TableCell>{row.entityRef}</TableCell>
                         <TableCell>{row.routePath ?? '-'}</TableCell>
                         <TableCell>
-                          <Badge variant={statusTone(row.status)}>{row.status}</Badge>
+                          <Badge variant={statusTone(row.status)}>{statusLabel(row.status)}</Badge>
                         </TableCell>
                         <TableCell>
                           <Can anyOf="searchengine:manage:index">
@@ -362,7 +400,7 @@ export function SearchEngineWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o
                       <Select label="Entity type" value={indexForm.entityType} onChange={(e) => setIndexForm({ ...indexForm, entityType: e.target.value })}>
                         {ENTITY_TYPES.map((et) => (
                           <option key={et} value={et}>
-                            {et}
+                            {statusLabel(et)}
                           </option>
                         ))}
                       </Select>
@@ -417,10 +455,10 @@ export function SearchEngineWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o
                     {queries.map((row) => (
                       <TableRow key={row.id}>
                         <TableCell>{row.queryText}</TableCell>
-                        <TableCell>{row.entityType ?? '-'}</TableCell>
+                        <TableCell>{row.entityType ? statusLabel(row.entityType) : '-'}</TableCell>
                         <TableCell>{row.resultCount}</TableCell>
                         <TableCell>
-                          <Badge variant={statusTone(row.status)}>{row.status}</Badge>
+                          <Badge variant={statusTone(row.status)}>{statusLabel(row.status)}</Badge>
                         </TableCell>
                         <TableCell>{row.searchedAt ?? '-'}</TableCell>
                       </TableRow>
@@ -438,7 +476,7 @@ export function SearchEngineWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o
                       <option value="">Any</option>
                       {ENTITY_TYPES.map((et) => (
                         <option key={et} value={et}>
-                          {et}
+                          {statusLabel(et)}
                         </option>
                       ))}
                     </Select>
@@ -476,9 +514,9 @@ export function SearchEngineWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o
                       <TableRow key={row.id}>
                         <TableCell>{row.name}</TableCell>
                         <TableCell>{row.queryText}</TableCell>
-                        <TableCell>{row.entityType ?? '-'}</TableCell>
+                        <TableCell>{row.entityType ? statusLabel(row.entityType) : '-'}</TableCell>
                         <TableCell>
-                          <Badge variant={statusTone(row.status)}>{row.status}</Badge>
+                          <Badge variant={statusTone(row.status)}>{statusLabel(row.status)}</Badge>
                         </TableCell>
                         <TableCell>
                           <Can anyOf="searchengine:write:search">
@@ -515,7 +553,7 @@ export function SearchEngineWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o
                       <option value="">Any</option>
                       {ENTITY_TYPES.map((et) => (
                         <option key={et} value={et}>
-                          {et}
+                          {statusLabel(et)}
                         </option>
                       ))}
                     </Select>
@@ -553,7 +591,7 @@ export function SearchEngineWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o
                         <TableCell>{row.term}</TableCell>
                         <TableCell>{row.synonym}</TableCell>
                         <TableCell>
-                          <Badge variant={statusTone(row.status)}>{row.status}</Badge>
+                          <Badge variant={statusTone(row.status)}>{statusLabel(row.status)}</Badge>
                         </TableCell>
                         <TableCell>
                           <Can anyOf="searchengine:write:search">
@@ -617,10 +655,10 @@ export function SearchEngineWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o
                     ) : null}
                     {freshness.map((row) => (
                       <TableRow key={row.id}>
-                        <TableCell>{row.entityType}</TableCell>
+                        <TableCell>{statusLabel(row.entityType)}</TableCell>
                         <TableCell>{row.staleCount}</TableCell>
                         <TableCell>
-                          <Badge variant={statusTone(row.status)}>{row.status}</Badge>
+                          <Badge variant={statusTone(row.status)}>{statusLabel(row.status)}</Badge>
                         </TableCell>
                         <TableCell>{row.checkedAt ?? '-'}</TableCell>
                       </TableRow>
@@ -640,7 +678,7 @@ export function SearchEngineWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o
                     >
                       {ENTITY_TYPES.map((et) => (
                         <option key={et} value={et}>
-                          {et}
+                          {statusLabel(et)}
                         </option>
                       ))}
                     </Select>
@@ -681,7 +719,7 @@ export function SearchEngineWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o
                         <TableCell>{row.suggestion}</TableCell>
                         <TableCell>{row.rank}</TableCell>
                         <TableCell>
-                          <Badge variant={statusTone(row.status)}>{row.status}</Badge>
+                          <Badge variant={statusTone(row.status)}>{statusLabel(row.status)}</Badge>
                         </TableCell>
                         <TableCell>
                           <Can anyOf="searchengine:write:search">

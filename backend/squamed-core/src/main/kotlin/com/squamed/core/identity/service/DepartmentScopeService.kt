@@ -3,6 +3,7 @@ package com.squamed.core.identity.service
 import com.fasterxml.jackson.databind.JsonNode
 import com.squamed.core.hospitalconfig.repository.DepartmentRepository
 import com.squamed.core.identity.repository.UserRoleRepository
+import org.springframework.security.access.AccessDeniedException
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.util.UUID
@@ -19,6 +20,10 @@ data class AccessScope(
   val departmentTokens: Set<String>,
   val locations: Set<String>,
   val isAdmin: Boolean,
+  /** True when the user has an explicit department assignment or scope token (legacy unscoped users are false). */
+  val explicitDepartmentScope: Boolean = false,
+  /** True when the user has explicit location scope JSON (role-default locations are not explicit). */
+  val explicitLocationScope: Boolean = false,
 )
 
 @Service
@@ -52,10 +57,86 @@ class DepartmentScopeService(
       departmentTokens = departmentTokens,
       locations = locations,
       isAdmin = admin,
+      explicitDepartmentScope = departmentIds.isNotEmpty() || departmentTokens.isNotEmpty(),
+      explicitLocationScope = explicitLocations.isNotEmpty(),
     )
   }
 
   fun isAdmin(userId: UUID): Boolean = accessScopeFor(userId).isAdmin
+
+  fun hasDepartmentScope(userId: UUID): Boolean = accessScopeFor(userId).let { !it.isAdmin && it.explicitDepartmentScope }
+
+  fun hasLocationScope(userId: UUID): Boolean = accessScopeFor(userId).let { !it.isAdmin && it.explicitLocationScope }
+
+  /**
+   * Department UUIDs a user may touch. Null means unrestricted (admin or legacy unscoped user).
+   * Token-only scope entries are resolved against the hospital's departments when hospitalId is known.
+   */
+  fun allowedDepartmentIds(
+    userId: UUID,
+    hospitalId: UUID? = null,
+  ): Set<UUID>? {
+    val scope = accessScopeFor(userId)
+    if (scope.isAdmin || !scope.explicitDepartmentScope) return null
+    val allowed = linkedSetOf<UUID>()
+    allowed.addAll(scope.departmentIds)
+    if (scope.departmentTokens.isNotEmpty() && hospitalId != null) {
+      departmentRepository.findByHospitalId(hospitalId).forEach { department ->
+        val code = department.code.trim().uppercase()
+        val name = department.name.trim().uppercase()
+        if (code in scope.departmentTokens || name in scope.departmentTokens) {
+          department.id?.let { allowed.add(it) }
+        }
+      }
+    }
+    return allowed
+  }
+
+  /** Explicit location codes; null means unrestricted (admin or legacy unscoped user). */
+  fun allowedScopedLocations(userId: UUID): Set<String>? {
+    val scope = accessScopeFor(userId)
+    if (scope.isAdmin || !scope.explicitLocationScope) return null
+    return scope.locations
+  }
+
+  fun canAccessDepartmentId(
+    userId: UUID,
+    departmentId: UUID?,
+    hospitalId: UUID? = null,
+  ): Boolean {
+    if (departmentId == null) return true
+    val allowed = allowedDepartmentIds(userId, hospitalId) ?: return true
+    return departmentId in allowed
+  }
+
+  fun requireDepartmentAccess(
+    userId: UUID,
+    departmentId: UUID?,
+    hospitalId: UUID? = null,
+  ) {
+    if (!canAccessDepartmentId(userId, departmentId, hospitalId)) {
+      throw AccessDeniedException("DEPARTMENT_FORBIDDEN")
+    }
+  }
+
+  /** Explicit location scope guard; null/blank locations and unscoped legacy users are allowed. */
+  fun canAccessScopedLocation(
+    userId: UUID,
+    location: String?,
+  ): Boolean {
+    val code = location?.trim()?.uppercase()?.takeIf { it.isNotEmpty() } ?: return true
+    val allowed = allowedScopedLocations(userId) ?: return true
+    return code in allowed
+  }
+
+  fun requireScopedLocationAccess(
+    userId: UUID,
+    location: String?,
+  ) {
+    if (!canAccessScopedLocation(userId, location)) {
+      throw AccessDeniedException("LOCATION_FORBIDDEN")
+    }
+  }
 
   /** Enforces target department membership once the actor has an explicit department/scope assignment. */
   fun canAccessDepartment(

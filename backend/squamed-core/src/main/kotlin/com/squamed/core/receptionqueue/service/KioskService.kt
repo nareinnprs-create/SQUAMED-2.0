@@ -1,6 +1,7 @@
 package com.squamed.core.receptionqueue.service
 
 import com.squamed.core.hospitalconfig.repository.DepartmentRepository
+import com.squamed.core.kiosk.service.KioskOtpGate
 import com.squamed.core.patient.domain.PatientRecord
 import com.squamed.core.patient.repository.PatientIdentifierRepository
 import com.squamed.core.patient.repository.PatientRecordRepository
@@ -26,6 +27,7 @@ class KioskService(
   private val queueEntryRepository: QueueEntryRepository,
   private val departmentRepository: DepartmentRepository,
   private val queueService: QueueService,
+  private val otpGate: KioskOtpGate,
 ) {
   /** Live statuses that mean "already queued today" — re-check-in reuses the entry instead of duplicating it. */
   private val liveStatuses = listOf("waiting", "called", "in-progress", "postponed")
@@ -37,6 +39,7 @@ class KioskService(
   ): KioskSlipDto {
     if (dto.identifierType.equals("qr", ignoreCase = true)) return reentryFromQr(dto.identifier, hospitalId)
     val patient = resolvePatient(dto.identifierType, dto.identifier, hospitalId)
+    otpGate.requireVerified(patient.id ?: throw IllegalStateException("PATIENT_ID_MISSING"), hospitalId, dto.verificationToken)
     val appointment =
       findTodayAppointment(patient, hospitalId) ?: throw IllegalArgumentException("KIOSK_NO_APPOINTMENT")
     if (appointment.status != "arrived") {
@@ -82,6 +85,18 @@ class KioskService(
 
   /** Shared by the full kiosk surfaces (payment, report collection): one unambiguous live patient. */
   fun lookupPatient(
+    identifierType: String,
+    identifier: String,
+    hospitalId: UUID,
+    verificationToken: String? = null,
+  ): PatientRecord {
+    val patient = resolvePatient(identifierType, identifier, hospitalId)
+    otpGate.requireVerified(patient.id ?: throw IllegalStateException("PATIENT_ID_MISSING"), hospitalId, verificationToken)
+    return patient
+  }
+
+  /** OTP request resolves the patient first; the OTP itself is the proof of possession. */
+  fun resolvePatientForOtp(
     identifierType: String,
     identifier: String,
     hospitalId: UUID,

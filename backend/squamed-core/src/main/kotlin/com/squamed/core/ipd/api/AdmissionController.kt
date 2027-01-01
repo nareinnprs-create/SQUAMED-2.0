@@ -81,7 +81,7 @@ class AdmissionController(
     @RequestParam(name = "wardId", required = false) wardId: UUID?,
     // 00.04 tenant sweep: read paths are pinned to the caller's hospital (null = admin).
     @AuthenticationPrincipal principal: SquamedPrincipal,
-  ): ApiResponse<List<AdmissionView>> = ApiResponse.ok(admissionService.listAdmissions(patientId, status, wardId, principal.hospitalId))
+  ): ApiResponse<List<AdmissionView>> = ApiResponse.ok(admissionService.listAdmissions(patientId, status, wardId, principal.hospitalId, principal.userId))
 
   @GetMapping("/{id}")
   @RequiresPermission("ipd:read:admission")
@@ -89,7 +89,7 @@ class AdmissionController(
   fun getAdmission(
     @PathVariable id: UUID,
     @AuthenticationPrincipal principal: SquamedPrincipal,
-  ): ApiResponse<AdmissionView> = ApiResponse.ok(admissionService.getAdmission(id, principal.hospitalId))
+  ): ApiResponse<AdmissionView> = ApiResponse.ok(admissionService.getAdmission(id, principal.hospitalId, principal.userId))
 
   @GetMapping("/{id}/transfers")
   @RequiresPermission("ipd:read:admission")
@@ -97,7 +97,7 @@ class AdmissionController(
   fun listTransfers(
     @PathVariable id: UUID,
     @AuthenticationPrincipal principal: SquamedPrincipal,
-  ): ApiResponse<List<AdmissionTransferView>> = ApiResponse.ok(admissionService.listTransfers(id, principal.hospitalId))
+  ): ApiResponse<List<AdmissionTransferView>> = ApiResponse.ok(admissionService.listTransfers(id, principal.hospitalId, principal.userId))
 
   @PostMapping("/{id}/transfer")
   @RequiresPermission("ipd:write:admission")
@@ -123,7 +123,7 @@ class AdmissionController(
   fun getDischargeSummary(
     @PathVariable id: UUID,
     @AuthenticationPrincipal principal: SquamedPrincipal,
-  ): ApiResponse<DischargeSummaryView> = ApiResponse.ok(admissionService.getDischargeSummary(id, principal.hospitalId))
+  ): ApiResponse<DischargeSummaryView> = ApiResponse.ok(admissionService.getDischargeSummary(id, principal.hospitalId, principal.userId))
 
   @PutMapping("/{id}/discharge-summary")
   @RequiresPermission("ipd:write:admission")
@@ -150,7 +150,7 @@ class AdmissionController(
   fun getChecklist(
     @PathVariable id: UUID,
     @AuthenticationPrincipal principal: SquamedPrincipal,
-  ): ApiResponse<DischargeChecklistView> = ApiResponse.ok(admissionService.getChecklist(id, principal.hospitalId))
+  ): ApiResponse<DischargeChecklistView> = ApiResponse.ok(admissionService.getChecklist(id, principal.hospitalId, principal.userId))
 
   // H1.14: one read assembles the summary draft, the open checklist and the bill draft.
   @GetMapping("/{id}/discharge-packet")
@@ -159,7 +159,10 @@ class AdmissionController(
   fun dischargePacket(
     @PathVariable id: UUID,
     @AuthenticationPrincipal principal: SquamedPrincipal,
-  ): ApiResponse<com.squamed.core.ipd.service.DischargePacketView> = ApiResponse.ok(dischargePacketService.packet(id, principal.hospitalId))
+  ): ApiResponse<com.squamed.core.ipd.service.DischargePacketView> {
+    admissionService.requireAdmissionAccess(id, principal.hospitalId, principal.userId)
+    return ApiResponse.ok(dischargePacketService.packet(id, principal.hospitalId))
+  }
 
   @PostMapping("/{id}/checklist/{item}")
   @RequiresPermission("ipd:write:admission")

@@ -76,4 +76,29 @@ describe('HitlApprovalsWorkspace', () => {
     expect(approveCall).toBeTruthy();
     mounted.unmount();
   });
+
+  it('shows a loading skeleton, surfaces errors with retry and humanizes statuses', async () => {
+    let fail = true;
+    const api = fixtureApi((path, options) => {
+      if (path === '/hitl/requests' && (options?.method ?? 'GET') === 'GET' && fail) {
+        throw new Error('HITL_DOWN');
+      }
+      return fixtures(path, options);
+    });
+    const mounted = mount(<HitlApprovalsWorkspace apiFetch={api.apiFetch} />);
+    expect(mounted.container.querySelector('[aria-busy="true"]')).toBeTruthy();
+    await flush();
+    await flush();
+    expect(textIncludes(mounted.container, 'HITL_DOWN')).toBe(true);
+    fail = false;
+    await clickButton(mounted.container, 'Retry');
+    await flush();
+    await flush();
+    expect(textIncludes(mounted.container, 'Approve patient refund')).toBe(true);
+    expect(textIncludes(mounted.container, 'Pending')).toBe(true);
+    expect(textIncludes(mounted.container, 'PENDING')).toBe(false);
+    expect(textIncludes(mounted.container, 'High')).toBe(true);
+    expect(textIncludes(mounted.container, 'HIGH')).toBe(false);
+    mounted.unmount();
+  });
 });

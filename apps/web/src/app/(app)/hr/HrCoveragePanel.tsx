@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Badge, Button, Input, Select, Stack, StatusIndicator, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@squamed/ui';
 import { Can } from '@/components/can';
+import { statusLabel } from '@/lib/labels';
 import { HrPrintSheet } from './HrPrintSheet';
 import { HrSearchSelect } from './HrSearchSelect';
 import { asArray, cleanBody, dayOffset, staffOptions, type HrApiFetch, type HrRow } from './HrShared';
@@ -412,7 +413,7 @@ export function HrCoveragePanel({ apiFetch, employees }: { apiFetch: HrApiFetch;
                   <TableCell>{row.coveragePct != null ? `${String(row.coveragePct)}%` : '-'}</TableCell>
                   <TableCell>
                     <Badge variant={row.status === 'COVERED' ? 'success' : row.status === 'NO_ROSTER' ? 'warning' : 'critical'}>
-                      {String(row.status ?? '')}
+                      {statusLabel(String(row.status ?? ''))}
                     </Badge>
                   </TableCell>
                 </TableRow>
@@ -448,7 +449,7 @@ export function HrCoveragePanel({ apiFetch, employees }: { apiFetch: HrApiFetch;
                   <td style={{ border: '1px solid #999', padding: 4 }}>{String(row.leave ?? 0)}</td>
                   <td style={{ border: '1px solid #999', padding: 4 }}>{String(row.absent ?? 0)}</td>
                   <td style={{ border: '1px solid #999', padding: 4 }}>{row.coveragePct != null ? `${String(row.coveragePct)}%` : '-'}</td>
-                  <td style={{ border: '1px solid #999', padding: 4 }}>{String(row.status ?? '')}</td>
+                  <td style={{ border: '1px solid #999', padding: 4 }}>{statusLabel(String(row.status ?? ''))}</td>
                 </tr>
               ))}
             </tbody>

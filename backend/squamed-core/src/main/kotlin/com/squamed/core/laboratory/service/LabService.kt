@@ -3,9 +3,11 @@ package com.squamed.core.laboratory.service
 import com.squamed.core.billing.service.ChargeCaptureService
 import com.squamed.core.billing.service.ChargeTestLine
 import com.squamed.core.common.tenant.requireSameHospital
+import com.squamed.core.encounter.repository.EncounterRepository
 import com.squamed.core.events.DomainEvent
 import com.squamed.core.events.DomainEventPublisher
 import com.squamed.core.hospitalconfig.repository.HospitalRepository
+import com.squamed.core.identity.service.DepartmentScopeService
 import com.squamed.core.laboratory.api.AmendResultDto
 import com.squamed.core.laboratory.api.CreateLabOrderDto
 import com.squamed.core.laboratory.api.CreateQcRunDto
@@ -78,6 +80,8 @@ class LabService(
   private val criticalResultCommunicationRepository: CriticalResultCommunicationRepository,
   private val handoffService: com.squamed.core.handoff.service.HandoffService,
   private val chargeCaptureService: ChargeCaptureService,
+  private val departmentScopeService: DepartmentScopeService,
+  private val encounterRepository: EncounterRepository,
 ) {
   /** Delta % change that blocks verification without an explicit override note (02.02 deviation closed in 02.03). */
   private val deltaBlockThresholdPct = 100.0
@@ -194,6 +198,7 @@ class LabService(
     status: String? = null,
     resultStatus: String? = null,
     hospitalId: UUID? = null,
+    actorId: UUID? = null,
   ): List<LabOrderView> {
     var orders =
       if (patientId != null) {
@@ -203,6 +208,8 @@ class LabService(
       }
     if (status != null) orders = orders.filter { it.status.equals(status, ignoreCase = true) }
     if (resultStatus != null) orders = orders.filter { it.resultStatus.equals(resultStatus, ignoreCase = true) }
+    val allowed = actorId?.let { departmentScopeService.allowedDepartmentIds(it, hospitalId) }
+    if (allowed != null) orders = orders.filter { order -> orderDepartmentId(order)?.let { it in allowed } ?: true }
     return orders
       .sortedByDescending { it.orderedAt ?: Instant.EPOCH }
       .map { LabOrderView.from(it) }
@@ -216,12 +223,43 @@ class LabService(
 
   /** Phlebotomy worklist: uncollected orders, priority-ranked (chunk-02 item 1). */
   @Transactional(readOnly = true)
-  fun phlebotomyWorklist(hospitalId: UUID?): List<LabOrderView> =
-    labOrderRepository
+  fun phlebotomyWorklist(
+    hospitalId: UUID?,
+    actorId: UUID? = null,
+  ): List<LabOrderView> {
+    val allowed = actorId?.let { departmentScopeService.allowedDepartmentIds(it, hospitalId) }
+    return labOrderRepository
       .findAllForHospital(hospitalId)
       .filter { it.status == "ordered" }
+      .filter { order -> allowed == null || orderDepartmentId(order)?.let { it in allowed } ?: true }
       .sortedWith(compareBy({ priorityRank(it.priority) }, { it.orderedAt ?: Instant.EPOCH }))
       .map { LabOrderView.from(it) }
+  }
+
+  @Transactional(readOnly = true)
+  fun requireOrderAccess(
+    orderId: UUID,
+    hospitalId: UUID?,
+    actorId: UUID?,
+  ) {
+    val order = findOrder(orderId)
+    requireSameHospital(hospitalId, order.hospitalId)
+    if (actorId == null) return
+    departmentScopeService.requireDepartmentAccess(actorId, orderDepartmentId(order), order.hospitalId)
+  }
+
+  private fun orderDepartmentId(order: LabOrder): UUID? = order.encounterId?.let { encounterRepository.findById(it).orElse(null)?.departmentId }
+
+  @Transactional(readOnly = true)
+  fun requireEncounterDepartmentAccess(
+    encounterId: UUID?,
+    actorId: UUID?,
+  ) {
+    if (encounterId == null || actorId == null) return
+    encounterRepository.findById(encounterId).ifPresent { encounter ->
+      departmentScopeService.requireDepartmentAccess(actorId, encounter.departmentId, encounter.hospitalId)
+    }
+  }
 
   private fun priorityRank(priority: String): Int =
     when (priority) {

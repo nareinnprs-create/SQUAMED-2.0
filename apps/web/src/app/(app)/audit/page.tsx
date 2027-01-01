@@ -19,7 +19,9 @@ import {
 } from '@squamed/ui';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 import { Can } from '@/components/can';
+import { PageSkeleton } from '@/components/ux/page-skeleton';
 import { formatIndianDateTime } from '@/lib/format-inr';
+import { statusLabel } from '@/lib/labels';
 import { useApi } from '../../../lib/use-api';
 
 interface AuditLogView {
@@ -57,16 +59,20 @@ export default function AuditPage() {
   const [verify, setVerify] = useState<AuditVerifyView | null>(null);
   const [limit, setLimit] = useState('50');
   const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
   const load = useCallback(async () => {
+    setLoading(true);
     try {
       const data = await apiFetch<AuditLogView[]>(`/audit/logs?limit=${limit}`);
       setLogs(data ?? []);
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to load audit log');
+    } finally {
+      setLoading(false);
     }
   }, [apiFetch, limit]);
 
@@ -118,6 +124,14 @@ export default function AuditPage() {
     }
   }
 
+  if (loading && logs.length === 0 && !verify && !evidence) {
+    return (
+      <div style={{ padding: 24 }}>
+        <PageSkeleton />
+      </div>
+    );
+  }
+
   return (
     <div style={{ padding: 24 }}>
       <PageHeader
@@ -152,7 +166,14 @@ export default function AuditPage() {
         }
       />
 
-      {error ? <StatusIndicator tone="critical" label={error} /> : null}
+      {error ? (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <StatusIndicator tone="critical" label={error} />
+          <Button size="sm" variant="outline" onClick={() => void load()}>
+            {t('Retry')}
+          </Button>
+        </div>
+      ) : null}
       {notice ? <StatusIndicator tone="success" label={notice} /> : null}
 
       <Stack gap={16}>
@@ -177,7 +198,7 @@ export default function AuditPage() {
                       <TableCell>{String(control.standard ?? '')}</TableCell>
                       <TableCell>
                         <Badge variant={control.status === 'SATISFIED' ? 'success' : control.status === 'PARTIAL' ? 'warning' : 'critical'}>
-                          {String(control.status ?? '')}
+                          {statusLabel(String(control.status ?? ''))}
                         </Badge>
                       </TableCell>
                     </TableRow>
@@ -246,10 +267,10 @@ export default function AuditPage() {
                     <TableCell style={{ fontSize: 12 }}>{log.occurredAt ? formatIndianDateTime(log.occurredAt) : '-'}</TableCell>
                     <TableCell style={{ fontSize: 12 }}>{log.actorEmail ?? log.actorUserId?.slice(0, 8) ?? 'system'}</TableCell>
                     <TableCell>
-                      <Badge variant={log.responseStatus && log.responseStatus >= 400 ? 'critical' : 'information'}>{log.action}</Badge>
+                      <Badge variant={log.responseStatus && log.responseStatus >= 400 ? 'critical' : 'information'}>{statusLabel(log.action)}</Badge>
                     </TableCell>
                     <TableCell style={{ fontSize: 12 }}>
-                      {log.entityType}
+                      {statusLabel(log.entityType)}
                       {log.entityId ? ` · ${log.entityId.slice(0, 8)}` : ''}
                     </TableCell>
                     <TableCell style={{ fontFamily: 'monospace', fontSize: 12 }}>

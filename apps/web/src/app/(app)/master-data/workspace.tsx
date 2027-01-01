@@ -9,6 +9,7 @@ import {
   Modal,
   PageHeader,
   Select,
+  Skeleton,
   Stack,
   StatusIndicator,
   Table,
@@ -387,7 +388,7 @@ function CatalogCreateFields({
         ),
       )}
       {validationError ? <StatusIndicator tone="critical" label={validationError} /> : null}
-      <Button loading={submitting} onClick={() => void submit()}>
+      <Button loading={submitting} disabled={missingRequired(spec, values).length > 0} onClick={() => void submit()}>
         Create entry
       </Button>
     </Stack>
@@ -501,7 +502,14 @@ export function MasterDataWorkspace({ apiFetch, hospitalId }: MasterDataWorkspac
       />
 
       {notice ? <StatusIndicator tone="success" label={notice} /> : null}
-      {error ? <StatusIndicator tone="critical" label={error} /> : null}
+      {error ? (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <StatusIndicator tone="critical" label={error} />
+          <Button size="sm" variant="outline" onClick={() => void load()}>
+            {t('Retry')}
+          </Button>
+        </div>
+      ) : null}
 
       <div style={{ height: 16 }} />
 
@@ -547,7 +555,15 @@ export function MasterDataWorkspace({ apiFetch, hospitalId }: MasterDataWorkspac
 
             <ContentPanel>
               {loading && rows.length === 0 ? (
-                <StatusIndicator tone="information" label={`Loading ${spec.label.toLowerCase()}...`} />
+                <div role="status" aria-busy="true" aria-label={`Loading ${spec.label.toLowerCase()}`} style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: 4 }}>
+                  {[0, 1, 2, 3, 4].map((row) => (
+                    <div key={row} style={{ display: 'flex', gap: 16 }}>
+                      {[0, 1, 2, 3].map((cell) => (
+                        <Skeleton key={cell} width="25%" height={14} radius={4} />
+                      ))}
+                    </div>
+                  ))}
+                </div>
               ) : (
                 <Table>
                   <TableHeader>

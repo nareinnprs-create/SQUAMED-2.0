@@ -4,8 +4,10 @@ import com.squamed.core.billing.api.PaymentCreateDto
 import com.squamed.core.billing.repository.InvoiceLineRepository
 import com.squamed.core.billing.repository.InvoiceRepository
 import com.squamed.core.billing.service.BillingService
+import com.squamed.core.encounter.repository.EncounterRepository
 import com.squamed.core.events.DomainEvent
 import com.squamed.core.events.DomainEventPublisher
+import com.squamed.core.identity.service.DepartmentScopeService
 import com.squamed.core.insurance.domain.Claim
 import com.squamed.core.insurance.domain.ClaimDenial
 import com.squamed.core.insurance.domain.ClaimLine
@@ -123,6 +125,10 @@ class InsuranceService(
   // Cross-domain read of the admission package owned by ipd (IDs/API only, no ipd edits).
   private val jdbcTemplate: org.springframework.jdbc.core.JdbcTemplate,
   private val schemeRuleRepository: com.squamed.core.insurance.repository.SchemeRuleRepository,
+  private val departmentScopeService: DepartmentScopeService,
+  private val encounterRepository: EncounterRepository,
+  private val admissionRepository: com.squamed.core.ipd.repository.AdmissionRepository,
+  private val wardRepository: com.squamed.core.hospitalconfig.repository.WardRepository,
 ) {
   companion object {
     private val PAYER_TYPES =
@@ -203,7 +209,51 @@ class InsuranceService(
     return view(policy)
   }
 
-  fun preauths(hospitalId: UUID): List<PreauthView> = preauthRepository.findByHospitalIdOrderByRequestedAtDesc(hospitalId).map(::view)
+  fun preauths(
+    hospitalId: UUID,
+    actorId: UUID? = null,
+  ): List<PreauthView> =
+    preauthRepository
+      .findByHospitalIdOrderByRequestedAtDesc(hospitalId)
+      .filter { actorId == null || departmentScopeService.canAccessDepartmentId(actorId, preauthDepartmentId(it), hospitalId) }
+      .map(::view)
+
+  private fun encounterDepartmentId(encounterId: UUID?): UUID? = encounterId?.let { encounterRepository.findById(it).orElse(null)?.departmentId }
+
+  private fun admissionDepartmentId(admissionId: UUID?): UUID? {
+    if (admissionId == null) return null
+    val admission = admissionRepository.findById(admissionId).orElse(null) ?: return null
+    admission.encounterId?.let { encounterId ->
+      encounterRepository
+        .findById(encounterId)
+        .orElse(null)
+        ?.departmentId
+        ?.let { return it }
+    }
+    return admission.wardId?.let { wardId -> wardRepository.findById(wardId).orElse(null)?.departmentId }
+  }
+
+  private fun preauthDepartmentId(preauth: Preauth): UUID? = encounterDepartmentId(preauth.encounterId) ?: admissionDepartmentId(preauth.admissionId)
+
+  private fun claimDepartmentId(claim: Claim): UUID? = admissionDepartmentId(claim.admissionId)
+
+  private fun requirePreauthScope(
+    actorId: UUID?,
+    preauth: Preauth,
+  ) {
+    if (actorId != null) {
+      departmentScopeService.requireDepartmentAccess(actorId, preauthDepartmentId(preauth), preauth.hospitalId)
+    }
+  }
+
+  private fun requireClaimScope(
+    actorId: UUID?,
+    claim: Claim,
+  ) {
+    if (actorId != null) {
+      departmentScopeService.requireDepartmentAccess(actorId, claimDepartmentId(claim), claim.hospitalId)
+    }
+  }
 
   @Transactional
   fun requestPreauth(
@@ -215,6 +265,13 @@ class InsuranceService(
     admissionId: UUID? = null,
   ): PreauthView {
     require(requestedAmount.signum() > 0) { "INSURANCE_PREAUTH_AMOUNT_INVALID" }
+    if (actorId != null) {
+      departmentScopeService.requireDepartmentAccess(
+        actorId,
+        encounterDepartmentId(encounterId) ?: admissionDepartmentId(admissionId),
+        hospitalId,
+      )
+    }
     val policy = policyRepository.findByIdAndHospitalId(policyId, hospitalId) ?: throw IllegalArgumentException("INSURANCE_POLICY_NOT_FOUND")
     require(isCovered(policy)) { "INSURANCE_POLICY_NOT_ACTIVE" }
     val remaining = remainingCoverage(policy)
@@ -255,6 +312,7 @@ class InsuranceService(
     actorId: UUID?,
   ): PreauthView {
     val preauth = preauthRepository.findByIdAndHospitalId(preauthId, hospitalId) ?: throw IllegalArgumentException("INSURANCE_PREAUTH_NOT_FOUND")
+    requirePreauthScope(actorId, preauth)
     require(preauth.status == "REQUESTED" || preauth.status == "QUERIED") { "INSURANCE_PREAUTH_ALREADY_DECIDED" }
     val policy = policyRepository.findByIdAndHospitalId(preauth.policyId, hospitalId) ?: throw IllegalArgumentException("INSURANCE_POLICY_NOT_FOUND")
     if (!approve) {
@@ -289,6 +347,7 @@ class InsuranceService(
   ): PreauthView {
     require(!reason.isNullOrBlank()) { "INSURANCE_PREAUTH_REASON_REQUIRED" }
     val preauth = preauthRepository.findByIdAndHospitalId(preauthId, hospitalId) ?: throw IllegalArgumentException("INSURANCE_PREAUTH_NOT_FOUND")
+    requirePreauthScope(actorId, preauth)
     require(preauth.status == "REQUESTED" || preauth.status == "QUERIED") { "INSURANCE_PREAUTH_ALREADY_DECIDED" }
     preauth.status = "QUERIED"
     preauth.reason = reason!!.take(400)
@@ -298,12 +357,24 @@ class InsuranceService(
     return view(preauthRepository.save(preauth))
   }
 
-  fun claims(hospitalId: UUID): List<ClaimView> = claimRepository.findByHospitalIdOrderByCreatedAtDesc(hospitalId).map(::detail)
+  fun claims(
+    hospitalId: UUID,
+    actorId: UUID? = null,
+  ): List<ClaimView> =
+    claimRepository
+      .findByHospitalIdOrderByCreatedAtDesc(hospitalId)
+      .filter { actorId == null || departmentScopeService.canAccessDepartmentId(actorId, claimDepartmentId(it), hospitalId) }
+      .map(::detail)
 
   fun claim(
     hospitalId: UUID,
     claimId: UUID,
-  ): ClaimView = detail(find(claimId, hospitalId))
+    actorId: UUID? = null,
+  ): ClaimView {
+    val claim = find(claimId, hospitalId)
+    requireClaimScope(actorId, claim)
+    return detail(claim)
+  }
 
   // Claim lines are copied from the invoice at assembly time: a later invoice edit must not silently
   // change a claim that was already submitted.
@@ -317,6 +388,13 @@ class InsuranceService(
     admissionId: UUID? = null,
     icdCodesOverride: String? = null,
   ): ClaimView {
+    if (actorId != null) {
+      departmentScopeService.requireDepartmentAccess(
+        actorId,
+        encounterDepartmentId(encounterId) ?: admissionDepartmentId(admissionId),
+        hospitalId,
+      )
+    }
     val policy = policyRepository.findByIdAndHospitalId(policyId, hospitalId) ?: throw IllegalArgumentException("INSURANCE_POLICY_NOT_FOUND")
     require(isCovered(policy)) { "INSURANCE_POLICY_NOT_ACTIVE" }
     val invoice = invoiceRepository.findById(invoiceId).orElseThrow { IllegalArgumentException("INSURANCE_INVOICE_NOT_FOUND") }
@@ -398,6 +476,7 @@ class InsuranceService(
     actorId: UUID?,
   ): ClaimView {
     val claim = find(claimId, hospitalId)
+    requireClaimScope(actorId, claim)
     require(claim.status == "ASSEMBLED") { "INSURANCE_CLAIM_NOT_ASSEMBLED" }
     claim.status = "SUBMITTED"
     claim.submittedAt = Instant.now()
@@ -423,6 +502,7 @@ class InsuranceService(
     val next = status.trim().uppercase()
     require(next in CLAIM_STATUSES) { "INSURANCE_CLAIM_STATUS_INVALID" }
     val claim = find(claimId, hospitalId)
+    requireClaimScope(actorId, claim)
     require(claim.status == "SUBMITTED" || claim.status == "QUERIED" || claim.status == "APPROVED") {
       "INSURANCE_CLAIM_NOT_SUBMITTED"
     }
@@ -502,6 +582,7 @@ class InsuranceService(
   ): ClaimView {
     require(!note.isNullOrBlank()) { "INSURANCE_APPEAL_NOTE_REQUIRED" }
     val claim = find(claimId, hospitalId)
+    requireClaimScope(actorId, claim)
     require(claim.status == "REJECTED" || claim.status == "DENIED" || claim.status == "QUERIED") {
       "INSURANCE_CLAIM_NOT_APPEALABLE"
     }

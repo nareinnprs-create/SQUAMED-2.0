@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Badge, Button, ContentPanel, Input, Select, Stack, StatusIndicator, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@squamed/ui';
 import { Can } from '@/components/can';
+import { statusLabel } from '@/lib/labels';
 
 type ApiFetch = <T>(path: string, options?: RequestInit) => Promise<T>;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -439,7 +440,7 @@ export function ProcurementDepthPanel({ apiFetch, tab }: { apiFetch: ApiFetch; t
                     {row.validFrom} to {row.validTo}
                   </TableCell>
                   <TableCell>
-                    <Badge variant={row.status === 'ACTIVE' ? 'success' : row.status === 'SUSPENDED' ? 'warning' : 'neutral'}>{row.status}</Badge>
+                    <Badge variant={row.status === 'ACTIVE' ? 'success' : row.status === 'SUSPENDED' ? 'warning' : 'neutral'}>{statusLabel(row.status)}</Badge>
                   </TableCell>
                   <TableCell>
                     <Can anyOf="ops:write:procurement">
@@ -517,7 +518,7 @@ export function ProcurementDepthPanel({ apiFetch, tab }: { apiFetch: ApiFetch; t
                   <TableCell>{row.title}</TableCell>
                   <TableCell>{row.submissionDeadline ?? '-'}</TableCell>
                   <TableCell>
-                    <Badge variant={row.status === 'AWARDED' ? 'success' : row.status === 'DRAFT' ? 'neutral' : 'information'}>{row.status}</Badge>
+                    <Badge variant={row.status === 'AWARDED' ? 'success' : row.status === 'DRAFT' ? 'neutral' : 'information'}>{statusLabel(row.status)}</Badge>
                   </TableCell>
                   <TableCell>
                     <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
@@ -739,7 +740,7 @@ export function ProcurementDepthPanel({ apiFetch, tab }: { apiFetch: ApiFetch; t
                   </TableCell>
                   <TableCell>{(row.lines ?? []).map((l: Row) => `${l.itemName} x${l.quantity}`).join(', ')}</TableCell>
                   <TableCell>
-                    <Badge variant={row.status === 'RECEIVED' ? 'success' : row.status === 'CANCELLED' ? 'critical' : 'information'}>{row.status}</Badge>
+                    <Badge variant={row.status === 'RECEIVED' ? 'success' : row.status === 'CANCELLED' ? 'critical' : 'information'}>{statusLabel(row.status)}</Badge>
                   </TableCell>
                   <TableCell>
                     <Can anyOf="ops:write:procurement">
@@ -861,7 +862,7 @@ export function ProcurementDepthPanel({ apiFetch, tab }: { apiFetch: ApiFetch; t
                     {[row.batchNumber, row.location].filter(Boolean).join(' / ') || '-'}
                   </TableCell>
                   <TableCell>
-                    <Badge variant={row.status === 'ACTIVE' ? 'success' : row.status === 'VOID' ? 'critical' : 'information'}>{row.status}</Badge>
+                    <Badge variant={row.status === 'ACTIVE' ? 'success' : row.status === 'VOID' ? 'critical' : 'information'}>{statusLabel(row.status)}</Badge>
                   </TableCell>
                   <TableCell>{row.lastScannedAt ? new Date(row.lastScannedAt).toLocaleString() : '-'}</TableCell>
                   <TableCell>

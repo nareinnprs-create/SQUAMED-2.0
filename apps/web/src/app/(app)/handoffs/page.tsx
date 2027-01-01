@@ -20,6 +20,8 @@ import {
   t,
 } from '@squamed/ui';
 import { Can } from '@/components/can';
+import { PageSkeleton } from '@/components/ux/page-skeleton';
+import { statusLabel } from '@/lib/labels';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 import { useApi } from '@/lib/use-api';
 
@@ -78,6 +80,7 @@ export default function HandoffsPage() {
   const [targetDepartment, setTargetDepartment] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
   const [form, setForm] = useState({
     patientId: '',
@@ -94,6 +97,7 @@ export default function HandoffsPage() {
 
   const load = useCallback(async () => {
     if (!isReady) return;
+    setLoading(true);
     try {
       const params = new URLSearchParams();
       if (status !== 'ALL') params.set('status', status);
@@ -104,6 +108,8 @@ export default function HandoffsPage() {
       setError(null);
     } catch (e) {
       setError(errorText(e, 'Failed to load handoffs'));
+    } finally {
+      setLoading(false);
     }
   }, [apiFetch, isReady, status, targetDepartment]);
 
@@ -160,6 +166,14 @@ export default function HandoffsPage() {
     }
   }
 
+  if (loading && rows.length === 0) {
+    return (
+      <div style={{ padding: 24 }}>
+        <PageSkeleton />
+      </div>
+    );
+  }
+
   return (
     <div style={{ padding: 24 }}>
       <PageHeader
@@ -167,7 +181,14 @@ export default function HandoffsPage() {
         description="Encounter-centric handoff tasks with ownership, acceptance and SLA tracking across ED, IPD, OT, diagnostics, pharmacy and billing."
       />
       <Stack gap="lg">
-        {error ? <StatusIndicator tone="critical" label={error} /> : null}
+        {error ? (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            <StatusIndicator tone="critical" label={error} />
+            <Button size="sm" variant="outline" onClick={() => void load()}>
+              {t('Retry')}
+            </Button>
+          </div>
+        ) : null}
         {notice ? <StatusIndicator tone="success" label={notice} /> : null}
 
         <Can anyOf="workflow:write:handoff">
@@ -212,9 +233,9 @@ export default function HandoffsPage() {
                   onChange={(e) => setForm({ ...form, priority: e.target.value })}
                   aria-label="Priority"
                 >
-                  <option value="ROUTINE">ROUTINE</option>
-                  <option value="URGENT">URGENT</option>
-                  <option value="STAT">STAT</option>
+                  <option value="ROUTINE">{statusLabel('ROUTINE')}</option>
+                  <option value="URGENT">{statusLabel('URGENT')}</option>
+                  <option value="STAT">{statusLabel('STAT')}</option>
                 </Select>
                 <Input
                   type="datetime-local"
@@ -255,7 +276,7 @@ export default function HandoffsPage() {
               <Select value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Status filter">
                 {STATUSES.map((value) => (
                   <option key={value} value={value}>
-                    {value}
+                    {value === 'ALL' ? 'All statuses' : statusLabel(value)}
                   </option>
                 ))}
               </Select>
@@ -305,14 +326,14 @@ export default function HandoffsPage() {
                       </TableCell>
                       <TableCell>
                         <Badge variant={row.priority === 'STAT' ? 'critical' : row.priority === 'URGENT' ? 'warning' : 'neutral'}>
-                          {row.priority}
+                          {statusLabel(row.priority)}
                         </Badge>
                       </TableCell>
                       <TableCell>
-                        <Badge variant={tone(row.status)}>{row.status}</Badge>
+                        <Badge variant={tone(row.status)}>{statusLabel(row.status)}</Badge>
                         {row.rejectionReason ? <div style={{ fontSize: 12 }}>{row.rejectionReason}</div> : null}
                       </TableCell>
-                      <TableCell>{row.overdue ? 'OVERDUE' : row.slaDueAt ?? '-'}</TableCell>
+                      <TableCell>{row.overdue ? statusLabel('OVERDUE') : row.slaDueAt ?? '-'}</TableCell>
                       <TableCell>
                         <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
                           {row.status === 'PENDING' ? (

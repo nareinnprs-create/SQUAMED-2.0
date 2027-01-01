@@ -103,10 +103,13 @@ class LabQualityController(
   fun custodyTrail(
     @PathVariable id: UUID,
     @AuthenticationPrincipal principal: SquamedPrincipal,
-  ): ApiResponse<List<SpecimenCustodyView>> =
-    ApiResponse.ok(
-      labService.custodyTrail(id, tenantResolver.pin(principal, null)),
+  ): ApiResponse<List<SpecimenCustodyView>> {
+    val hospitalId = tenantResolver.pin(principal, null)
+    labService.requireOrderAccess(id, hospitalId, principal.userId)
+    return ApiResponse.ok(
+      labService.custodyTrail(id, hospitalId),
     )
+  }
 
   @PostMapping("/orders/{id}/custody")
   @RequiresPermission("laboratory:write:lab")
@@ -114,14 +117,17 @@ class LabQualityController(
     @PathVariable id: UUID,
     @RequestBody dto: CustodyEventRequest,
     @AuthenticationPrincipal principal: SquamedPrincipal,
-  ): ApiResponse<LabOrderDetailView> =
-    ApiResponse.ok(
+  ): ApiResponse<LabOrderDetailView> {
+    val hospitalId = tenantResolver.pin(principal, null)
+    labService.requireOrderAccess(id, hospitalId, principal.userId)
+    return ApiResponse.ok(
       labService.addCustodyEvent(
         id,
-        tenantResolver.pin(principal, null),
+        hospitalId,
         dto.event,
         dto.note,
         principal.userId,
       ),
     )
+  }
 }

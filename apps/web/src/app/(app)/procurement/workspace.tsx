@@ -20,6 +20,7 @@ import {
   t,
 } from '@squamed/ui';
 import type { BadgeVariant, StatusTone } from '@squamed/ui';
+import { PageSkeleton } from '@/components/ux/page-skeleton';
 import { Can } from '@/components/can';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 import { formatInr, formatIndianDateTime } from '@/lib/format-inr';
@@ -139,6 +140,13 @@ function label(value: string | null | undefined): string {
   return value.replace(/_/g, ' ').toLowerCase().replace(/^\w/, (c) => c.toUpperCase());
 }
 
+function tracked<T>(failures: string[], promise: Promise<T>, fallback: T): Promise<T> {
+  return promise.catch((e) => {
+    failures.push(e instanceof Error ? e.message : 'Request failed');
+    return fallback;
+  });
+}
+
 function formatDate(value: string | null | undefined): string {
   if (!value) return '-';
   const date = new Date(value);
@@ -175,17 +183,20 @@ export function ProcurementWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
   const [drugs, setDrugs] = useState<DrugOption[]>([]);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
 
   const load = useCallback(async () => {
+    setLoading(true);
+    const failures: string[] = [];
     try {
       const [reqs, pos, grns, vends, pays, stocks] = await Promise.all([
-        apiFetch<Requisition[]>('/ops/procurement/requisitions').catch(() => [] as Requisition[]),
-        apiFetch<PurchaseOrder[]>('/ops/procurement/orders').catch(() => [] as PurchaseOrder[]),
-        apiFetch<GoodsReceipt[]>('/ops/procurement/receipts').catch(() => [] as GoodsReceipt[]),
-        apiFetch<Vendor[]>('/ops/procurement/vendors').catch(() => [] as Vendor[]),
-        apiFetch<VendorPayment[]>('/ops/procurement/vendor-payments').catch(() => [] as VendorPayment[]),
-        apiFetch<StockRow[]>('/ops/procurement/stock').catch(() => [] as StockRow[]),
+        tracked(failures, apiFetch<Requisition[]>('/ops/procurement/requisitions'), [] as Requisition[]),
+        tracked(failures, apiFetch<PurchaseOrder[]>('/ops/procurement/orders'), [] as PurchaseOrder[]),
+        tracked(failures, apiFetch<GoodsReceipt[]>('/ops/procurement/receipts'), [] as GoodsReceipt[]),
+        tracked(failures, apiFetch<Vendor[]>('/ops/procurement/vendors'), [] as Vendor[]),
+        tracked(failures, apiFetch<VendorPayment[]>('/ops/procurement/vendor-payments'), [] as VendorPayment[]),
+        tracked(failures, apiFetch<StockRow[]>('/ops/procurement/stock'), [] as StockRow[]),
       ]);
       setRequisitions(reqs ?? []);
       setOrders(pos ?? []);
@@ -193,9 +204,11 @@ export function ProcurementWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
       setVendors(vends ?? []);
       setPayments(pays ?? []);
       setStock(stocks ?? []);
-      setError(null);
+      setError(failures[0] ?? null);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to load procurement data');
+    } finally {
+      setLoading(false);
     }
   }, [apiFetch]);
 
@@ -477,6 +490,14 @@ export function ProcurementWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
     await post(`/ops/procurement/requisitions/${req.id}/status`, { status }, `req-${req.id}-${status}`, `Requisition ${label(status)}`);
   }
 
+  if (loading && requisitions.length === 0 && orders.length === 0 && vendors.length === 0 && stock.length === 0) {
+    return (
+      <div style={{ padding: 24 }}>
+        <PageSkeleton />
+      </div>
+    );
+  }
+
   return (
     <div style={{ padding: 24 }}>
       <PageHeader
@@ -497,7 +518,14 @@ export function ProcurementWorkspace({ apiFetch }: { apiFetch: ApiFetch }) {
       />
 
       {notice ? <StatusIndicator tone={notice.tone} label={notice.label} /> : null}
-      {error ? <StatusIndicator tone="critical" label={error} /> : null}
+      {error ? (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <StatusIndicator tone="critical" label={error} />
+          <Button size="sm" variant="outline" onClick={() => void load()}>
+            {t('Retry')}
+          </Button>
+        </div>
+      ) : null}
 
       <div style={{ height: 16 }} />
 

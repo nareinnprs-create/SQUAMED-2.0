@@ -87,6 +87,30 @@ describe('i18n catalogs', () => {
     }
   });
 
+  it('translates high-frequency form, status, consent and module labels in hi and ta', () => {
+    for (const locale of ['hi', 'ta'] as const) {
+      setLocale(locale);
+      for (const phrase of [
+        'Patient ID',
+        'Retry',
+        'Bill',
+        'Test',
+        'Barcode',
+        'Witness name',
+        'Signed at',
+        'New consent',
+        'Pending consents',
+        'Save consent',
+        'Visit date',
+        'Critical Care',
+        'Clinical Translation Content',
+        'DICOM Viewer & Image Rendering',
+      ]) {
+        expect(t(phrase), `${locale}: ${phrase}`).not.toBe(phrase);
+      }
+    }
+  });
+
   it('keeps module-level locale in sync with the provider', () => {
     expect(getLocale()).toBe('en');
     render(

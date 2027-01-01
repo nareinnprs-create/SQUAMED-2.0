@@ -52,6 +52,7 @@ import com.squamed.core.events.DomainEventPublisher
 import com.squamed.core.hospitalconfig.repository.HospitalRepository
 import com.squamed.core.identity.security.SquamedPermissionEvaluator
 import com.squamed.core.identity.security.SquamedPrincipal
+import com.squamed.core.identity.service.DepartmentScopeService
 import com.squamed.core.medsafety.api.MedSafetyOverrideDto
 import com.squamed.core.medsafety.domain.IndiaDrugRules
 import com.squamed.core.medsafety.service.MedicationSafetyService
@@ -102,6 +103,7 @@ class EncounterService(
   private val triageAssessmentRepository: com.squamed.core.emergency.repository.TriageAssessmentRepository,
   private val hospitalRepository: HospitalRepository,
   private val handoffService: com.squamed.core.handoff.service.HandoffService,
+  private val departmentScopeService: DepartmentScopeService,
 ) {
   @Transactional
   fun startEncounter(
@@ -123,10 +125,14 @@ class EncounterService(
       } else {
         doctorId
       }
+    departmentScopeService.requireDepartmentAccess(principal.userId, departmentId, hospitalId)
     // V164: one open encounter per patient per doctor - re-opening resumes it instead of duplicating.
     val existing =
       encounterRepository.findByPatientId(patientId).firstOrNull {
-        it.status == "in-progress" && it.hospitalId == hospitalId && (ownerDoctorId == null || it.doctorId == ownerDoctorId)
+        it.status == "in-progress" &&
+          it.hospitalId == hospitalId &&
+          (ownerDoctorId == null || it.doctorId == ownerDoctorId) &&
+          departmentScopeService.canAccessDepartmentId(principal.userId, it.departmentId, it.hospitalId)
       }
     if (existing != null) return EncounterView.from(existing)
     // V164: link the encounter to the patient's active visit when the caller did not name one.
@@ -172,7 +178,7 @@ class EncounterService(
     hospitalId: UUID?,
     principal: SquamedPrincipal,
   ): EncounterView {
-    val encounter = findEncounter(encounterId, hospitalId)
+    val encounter = findEncounter(encounterId, hospitalId, principal.userId)
     requireOpenEncounter(encounter)
     requireOwner(encounter, principal)
     encounter.status = "completed"
@@ -215,7 +221,8 @@ class EncounterService(
         .filter {
           it.status == "in-progress" &&
             (hospitalId == null || it.hospitalId == hospitalId) &&
-            (!doctorOnly || it.doctorId == principal.userId)
+            (!doctorOnly || it.doctorId == principal.userId) &&
+            departmentScopeService.canAccessDepartmentId(principal.userId, it.departmentId, it.hospitalId)
         }.maxByOrNull { it.startedAt ?: it.createdAt ?: Instant.EPOCH }
     val activeVisit =
       visitRegistrationRepository
@@ -323,7 +330,7 @@ class EncounterService(
     principal: SquamedPrincipal,
     hospitalId: UUID?,
   ): ClinicalNoteView {
-    val encounter = findEncounter(encounterId, hospitalId)
+    val encounter = findEncounter(encounterId, hospitalId, principal.userId)
     requireOpenEncounter(encounter)
     requireOwner(encounter, principal)
     requireMrn(encounter.patientId, dto.patientMrn)
@@ -355,7 +362,7 @@ class EncounterService(
   ): ClinicalNoteView {
     val note = clinicalNoteRepository.findById(noteId).orElseThrow { IllegalArgumentException("NOTE_NOT_FOUND") }
     // 00.04 tenant sweep (D7): notes carry no hospital_id — verify via the parent encounter.
-    val encounter = findEncounter(note.encounterId, hospitalId)
+    val encounter = findEncounter(note.encounterId, hospitalId, principal.userId)
     requireOpenEncounter(encounter)
     requireOwner(encounter, principal)
     requireMrn(encounter.patientId, dto.patientMrn)
@@ -407,7 +414,7 @@ class EncounterService(
     principal: SquamedPrincipal,
     hospitalId: UUID?,
   ): DiagnosisView {
-    val encounter = findEncounter(encounterId, hospitalId)
+    val encounter = findEncounter(encounterId, hospitalId, principal.userId)
     requireOpenEncounter(encounter)
     requireOwner(encounter, principal)
     requireMrn(encounter.patientId, dto.patientMrn)
@@ -450,7 +457,7 @@ class EncounterService(
     principal: SquamedPrincipal,
     hospitalId: UUID?,
   ) {
-    val encounter = findEncounter(encounterId, hospitalId)
+    val encounter = findEncounter(encounterId, hospitalId, principal.userId)
     requireOpenEncounter(encounter)
     requireOwner(encounter, principal)
     requireMrn(encounter.patientId, patientMrn)
@@ -473,7 +480,7 @@ class EncounterService(
     principal: SquamedPrincipal,
     hospitalId: UUID?,
   ): OrderView {
-    val encounter = findEncounter(encounterId, hospitalId)
+    val encounter = findEncounter(encounterId, hospitalId, principal.userId)
     requireOpenEncounter(encounter)
     requireOwner(encounter, principal)
     requireMrn(encounter.patientId, dto.patientMrn)
@@ -582,7 +589,7 @@ class EncounterService(
     if (order.encounterId == null || (encounterId != null && order.encounterId != encounterId)) {
       throw IllegalArgumentException("ORDER_NOT_FOUND")
     }
-    val encounter = findEncounter(order.encounterId!!, hospitalId)
+    val encounter = findEncounter(order.encounterId!!, hospitalId, principal.userId)
     requireOpenEncounter(encounter)
     requireOwner(encounter, principal)
     requireMrn(encounter.patientId, patientMrn)
@@ -607,7 +614,7 @@ class EncounterService(
     principal: SquamedPrincipal,
     hospitalId: UUID?,
   ): PrescriptionView {
-    val encounter = findEncounter(encounterId, hospitalId)
+    val encounter = findEncounter(encounterId, hospitalId, principal.userId)
     requireOpenEncounter(encounter)
     requireOwner(encounter, principal)
     requireMrn(encounter.patientId, dto.patientMrn)
@@ -763,7 +770,7 @@ class EncounterService(
     principal: SquamedPrincipal,
     hospitalId: UUID?,
   ): EncounterView {
-    val encounter = findEncounter(encounterId, hospitalId)
+    val encounter = findEncounter(encounterId, hospitalId, principal.userId)
     requireOpenEncounter(encounter)
     requireOwner(encounter, principal)
     if (dto.followUpDate != null) encounter.followUpDate = dto.followUpDate
@@ -926,7 +933,7 @@ class EncounterService(
     principal: SquamedPrincipal,
     hospitalId: UUID?,
   ): ProcedureView {
-    val encounter = findEncounter(encounterId, hospitalId)
+    val encounter = findEncounter(encounterId, hospitalId, principal.userId)
     requireOpenEncounter(encounter)
     requireOwner(encounter, principal)
     requireMrn(encounter.patientId, dto.patientMrn)
@@ -975,7 +982,7 @@ class EncounterService(
     principal: SquamedPrincipal,
     hospitalId: UUID?,
   ): ReferralView {
-    val encounter = findEncounter(encounterId, hospitalId)
+    val encounter = findEncounter(encounterId, hospitalId, principal.userId)
     requireOpenEncounter(encounter)
     requireOwner(encounter, principal)
     requireMrn(encounter.patientId, dto.patientMrn)
@@ -1009,7 +1016,7 @@ class EncounterService(
     dto: FollowUpRequestDto,
     principal: SquamedPrincipal,
   ): EncounterView {
-    val encounter = findEncounter(encounterId, principal.hospitalId)
+    val encounter = findEncounter(encounterId, principal.hospitalId, principal.userId)
     val appointment =
       schedulingService.book(
         principal,
@@ -1036,7 +1043,7 @@ class EncounterService(
     hospitalId: UUID?,
   ): ClinicalNoteView {
     val original = clinicalNoteRepository.findById(noteId).orElseThrow { IllegalArgumentException("NOTE_NOT_FOUND") }
-    val encounter = findEncounter(original.encounterId, hospitalId)
+    val encounter = findEncounter(original.encounterId, hospitalId, principal.userId)
     if (!original.isSigned) throw IllegalStateException("NOTE_NOT_SIGNED")
     requireOpenEncounter(encounter)
     requireOwner(encounter, principal)
@@ -1088,12 +1095,25 @@ class EncounterService(
     }
   }
 
+  @Transactional(readOnly = true)
+  fun requireEncounterAccess(
+    encounterId: UUID,
+    hospitalId: UUID?,
+    actorId: UUID?,
+  ) {
+    findEncounter(encounterId, hospitalId, actorId)
+  }
+
   private fun findEncounter(
     id: UUID,
     hospitalId: UUID?,
+    actorId: UUID? = null,
   ): Encounter {
     val encounter = encounterRepository.findById(id).orElseThrow { IllegalArgumentException("ENCOUNTER_NOT_FOUND") }
     requireSameHospital(hospitalId, encounter.hospitalId)
+    if (actorId != null) {
+      departmentScopeService.requireDepartmentAccess(actorId, encounter.departmentId, encounter.hospitalId)
+    }
     return encounter
   }
 }

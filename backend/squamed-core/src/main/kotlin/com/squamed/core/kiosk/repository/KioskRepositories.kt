@@ -3,6 +3,7 @@ package com.squamed.core.kiosk.repository
 import com.squamed.core.kiosk.domain.KioskCampus
 import com.squamed.core.kiosk.domain.KioskMapEdge
 import com.squamed.core.kiosk.domain.KioskMapNode
+import com.squamed.core.kiosk.domain.KioskOtpChallenge
 import com.squamed.core.kiosk.domain.KioskPaymentReceipt
 import com.squamed.core.kiosk.domain.KioskReportCollection
 import org.springframework.data.jpa.repository.JpaRepository
@@ -12,6 +13,18 @@ interface KioskPaymentReceiptRepository : JpaRepository<KioskPaymentReceipt, UUI
   fun findTopByOrderByReceiptNumberDesc(): KioskPaymentReceipt?
 
   fun findByHospitalIdOrderByCreatedAtDesc(hospitalId: UUID): List<KioskPaymentReceipt>
+}
+
+interface KioskOtpChallengeRepository : JpaRepository<KioskOtpChallenge, UUID> {
+  fun findByIdAndHospitalId(
+    id: UUID,
+    hospitalId: UUID,
+  ): KioskOtpChallenge?
+
+  fun findByVerificationTokenHashAndHospitalId(
+    verificationTokenHash: String,
+    hospitalId: UUID,
+  ): KioskOtpChallenge?
 }
 
 interface KioskReportCollectionRepository : JpaRepository<KioskReportCollection, UUID> {

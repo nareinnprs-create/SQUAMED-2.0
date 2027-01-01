@@ -17,6 +17,11 @@ interface ContentI18nPhraseRepository : JpaRepository<ContentI18nPhrase, UUID> {
     phraseKey: String,
   ): ContentI18nPhrase?
 
+  fun findFirstByHospitalIdAndSourceText(
+    hospitalId: UUID,
+    sourceText: String,
+  ): ContentI18nPhrase?
+
   fun findByIdAndHospitalId(
     id: UUID,
     hospitalId: UUID,

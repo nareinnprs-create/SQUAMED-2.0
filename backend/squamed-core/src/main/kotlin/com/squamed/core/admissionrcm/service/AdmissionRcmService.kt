@@ -66,6 +66,7 @@ import com.squamed.core.billing.repository.RateCardRepository
 import com.squamed.core.billing.repository.TariffItemRepository
 import com.squamed.core.billing.service.BillingService
 import com.squamed.core.common.numbering.DocumentNumbering
+import com.squamed.core.common.tenant.TenantContext
 import com.squamed.core.common.tenant.requireSameHospital
 import com.squamed.core.events.DomainEvent
 import com.squamed.core.events.DomainEventPublisher
@@ -74,6 +75,7 @@ import com.squamed.core.identity.domain.UserStatus
 import com.squamed.core.identity.repository.UserAccountRepository
 import com.squamed.core.identity.repository.UserProfileRepository
 import com.squamed.core.identity.security.SquamedPrincipal
+import com.squamed.core.identity.service.DepartmentScopeService
 import com.squamed.core.insurance.repository.InsurancePolicyRepository
 import com.squamed.core.insurance.repository.PayerRepository
 import com.squamed.core.insurance.repository.PreauthRepository
@@ -82,6 +84,7 @@ import com.squamed.core.ipd.repository.AdmissionRepository
 import com.squamed.core.ipd.repository.BedHousekeepingRepository
 import com.squamed.core.ipd.repository.DischargeChecklistRepository
 import com.squamed.core.patient.repository.PatientRecordRepository
+import org.springframework.security.access.AccessDeniedException
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.math.BigDecimal
@@ -126,12 +129,51 @@ class AdmissionRcmService(
   private val bedHousekeepingRepository: BedHousekeepingRepository,
   private val documentNumbering: DocumentNumbering,
   private val eventPublisher: DomainEventPublisher,
+  private val departmentScopeService: DepartmentScopeService,
+  private val wardRepository: com.squamed.core.hospitalconfig.repository.WardRepository,
 ) {
   private fun findAdmission(
     id: UUID,
     hospitalId: UUID?,
   ) = admissionRepository.findById(id).orElseThrow { IllegalArgumentException("ADMISSION_NOT_FOUND") }.also {
     requireSameHospital(hospitalId, it.hospitalId)
+    requireCurrentActorWardAccess(it.wardId)
+  }
+
+  private fun currentActorId(): UUID? = if (TenantContext.isActive()) TenantContext.userId() else null
+
+  private fun canAccessWard(
+    actorId: UUID?,
+    wardId: UUID?,
+  ): Boolean {
+    if (actorId == null || wardId == null) return true
+    val ward = wardRepository.findById(wardId).orElse(null) ?: return true
+    if (!departmentScopeService.canAccessDepartmentId(actorId, ward.departmentId, ward.hospitalId)) return false
+    val scope = departmentScopeService.accessScopeFor(actorId)
+    if (scope.isAdmin || !scope.explicitLocationScope) return true
+    return wardLocationTokens(ward).any { it in scope.locations }
+  }
+
+  private fun requireCurrentActorWardAccess(wardId: UUID?) {
+    val actorId = currentActorId() ?: return
+    if (!canAccessWard(actorId, wardId)) throw AccessDeniedException("LOCATION_FORBIDDEN")
+  }
+
+  private fun wardLocationTokens(ward: com.squamed.core.hospitalconfig.domain.Ward): Set<String> {
+    val tokens = linkedSetOf<String>()
+    listOfNotNull(ward.type, ward.code, ward.name).forEach { raw ->
+      val value = raw.trim().uppercase()
+      if (value.isNotEmpty()) tokens.add(value)
+      if (value.contains("ICU")) tokens.add("ICU")
+      if (value.contains("NICU")) tokens.add("NICU")
+      if (value.contains("EMERGENCY") || value == "ER" || value.contains("CASUALTY")) tokens.add("EMERGENCY")
+      if (value.contains("THEATRE") || value.contains("OPERATION") || value == "OT") tokens.add("OT")
+      if (value.contains("DIALYSIS")) tokens.add("DIALYSIS")
+      if (value.contains("LABOUR") || value.contains("MATERNITY")) tokens.add("LABOUR_ROOM")
+      if (value.contains("ONCOLOGY")) tokens.add("ONCOLOGY_DAYCARE")
+      if (value.contains("WARD") || value.contains("GENERAL")) tokens.add("WARD")
+    }
+    return tokens
   }
 
   private fun normalizePayer(raw: String): String {
@@ -791,13 +833,17 @@ class AdmissionRcmService(
     hospitalId: UUID,
     wardId: UUID?,
   ): List<WardStockItemView> {
+    val actorId = currentActorId()
+    if (actorId != null && wardId != null && !canAccessWard(actorId, wardId)) {
+      throw AccessDeniedException("LOCATION_FORBIDDEN")
+    }
     val rows =
       if (wardId != null) {
         wardStockItemRepository.findByHospitalIdAndWardIdOrderByItemNameAsc(hospitalId, wardId)
       } else {
         wardStockItemRepository.findByHospitalIdOrderByItemNameAsc(hospitalId)
       }
-    return rows.map(WardStockItemView::from)
+    return rows.filter { canAccessWard(actorId, it.wardId) }.map(WardStockItemView::from)
   }
 
   @Transactional
@@ -806,6 +852,7 @@ class AdmissionRcmService(
     dto: WardStockItemDto,
     actorId: UUID,
   ): WardStockItemView {
+    if (!canAccessWard(currentActorId() ?: actorId, dto.wardId)) throw AccessDeniedException("LOCATION_FORBIDDEN")
     val code = dto.itemCode.trim()
     val name = dto.itemName.trim()
     if (code.isEmpty()) throw IllegalArgumentException("WARD_STOCK_CODE_REQUIRED")
@@ -853,6 +900,9 @@ class AdmissionRcmService(
     if (admission.status != "admitted") throw IllegalArgumentException("ADMISSION_NOT_ADMITTED")
     if (dto.quantity <= 0) throw IllegalArgumentException("WARD_STOCK_QUANTITY_INVALID")
     val item = wardStockItemRepository.findByIdAndHospitalId(dto.itemId, admission.hospitalId) ?: throw IllegalArgumentException("WARD_STOCK_ITEM_NOT_FOUND")
+    if (!canAccessWard(currentActorId() ?: actorId, item.wardId ?: admission.wardId)) {
+      throw AccessDeniedException("LOCATION_FORBIDDEN")
+    }
     if (!item.isActive) throw IllegalStateException("WARD_STOCK_ITEM_INACTIVE")
     if (admission.wardId != null && item.wardId != null && item.wardId != admission.wardId) {
       throw IllegalArgumentException("WARD_STOCK_WARD_MISMATCH")

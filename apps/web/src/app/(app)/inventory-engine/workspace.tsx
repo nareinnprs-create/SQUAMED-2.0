@@ -22,6 +22,8 @@ import {
   t,
 } from '@squamed/ui';
 import { Can } from '@/components/can';
+import { PageSkeleton } from '@/components/ux/page-skeleton';
+import { statusLabel } from '@/lib/labels';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 
 const ITEM_STATUSES = ['ACTIVE', 'QUARANTINED', 'EXPIRED'];
@@ -114,6 +116,13 @@ const emptyReorderForm = { itemCode: '', location: '', currentQty: '', reorderLe
 const emptyQuarantineForm = { stockItemId: '', itemCode: '', expiryDate: '', quantity: '' };
 const emptyReconForm = { businessDate: '', stockIssuedValueInr: '', billedValueInr: '' };
 
+function tracked<T>(failures: string[], promise: Promise<T>, fallback: T): Promise<T> {
+  return promise.catch((e) => {
+    failures.push(e instanceof Error ? e.message : 'Request failed');
+    return fallback;
+  });
+}
+
 function statusTone(status: string): 'success' | 'critical' | 'warning' | 'information' | 'neutral' {
   const upper = status.toUpperCase();
   if (['ACTIVE', 'COMPLETED', 'ALLOCATED', 'ORDERED', 'RELEASED', 'RECONCILED'].includes(upper)) return 'success';
@@ -133,6 +142,7 @@ export function InventoryEngineWorkspace({ apiFetch }: { apiFetch: <T>(p: string
   const [summary, setSummary] = useState<Summary | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
 
   const [itemForm, setItemForm] = useState(emptyItemForm);
@@ -143,15 +153,17 @@ export function InventoryEngineWorkspace({ apiFetch }: { apiFetch: <T>(p: string
   const [reconForm, setReconForm] = useState(emptyReconForm);
 
   const load = useCallback(async () => {
+    setLoading(true);
+    const failures: string[] = [];
     try {
       const [it, rn, ln, ro, qr, rc, sum] = await Promise.all([
-        apiFetch<StockItem[]>('/inventory-engine/stock-items').catch(() => [] as StockItem[]),
-        apiFetch<FefoRun[]>('/inventory-engine/fefo-runs').catch(() => [] as FefoRun[]),
-        apiFetch<FefoLine[]>('/inventory-engine/fefo-lines').catch(() => [] as FefoLine[]),
-        apiFetch<ReorderSuggestion[]>('/inventory-engine/reorder-suggestions').catch(() => [] as ReorderSuggestion[]),
-        apiFetch<ExpiryQuarantine[]>('/inventory-engine/expiry-quarantine').catch(() => [] as ExpiryQuarantine[]),
-        apiFetch<StockBillingRecon[]>('/inventory-engine/stock-billing-recon').catch(() => [] as StockBillingRecon[]),
-        apiFetch<Summary>('/inventory-engine/summary').catch(() => null),
+        tracked(failures, apiFetch<StockItem[]>('/inventory-engine/stock-items'), [] as StockItem[]),
+        tracked(failures, apiFetch<FefoRun[]>('/inventory-engine/fefo-runs'), [] as FefoRun[]),
+        tracked(failures, apiFetch<FefoLine[]>('/inventory-engine/fefo-lines'), [] as FefoLine[]),
+        tracked(failures, apiFetch<ReorderSuggestion[]>('/inventory-engine/reorder-suggestions'), [] as ReorderSuggestion[]),
+        tracked(failures, apiFetch<ExpiryQuarantine[]>('/inventory-engine/expiry-quarantine'), [] as ExpiryQuarantine[]),
+        tracked(failures, apiFetch<StockBillingRecon[]>('/inventory-engine/stock-billing-recon'), [] as StockBillingRecon[]),
+        tracked(failures, apiFetch<Summary>('/inventory-engine/summary'), null),
       ]);
       setItems(Array.isArray(it) ? it : []);
       setRuns(Array.isArray(rn) ? rn : []);
@@ -160,9 +172,11 @@ export function InventoryEngineWorkspace({ apiFetch }: { apiFetch: <T>(p: string
       setQuarantine(Array.isArray(qr) ? qr : []);
       setRecons(Array.isArray(rc) ? rc : []);
       setSummary(sum);
-      setError(null);
+      setError(failures[0] ?? null);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to load inventory engine workspace');
+    } finally {
+      setLoading(false);
     }
   }, [apiFetch]);
 
@@ -280,6 +294,23 @@ export function InventoryEngineWorkspace({ apiFetch }: { apiFetch: <T>(p: string
       ]
     : [];
 
+  if (
+    loading &&
+    items.length === 0 &&
+    runs.length === 0 &&
+    lines.length === 0 &&
+    reorders.length === 0 &&
+    quarantine.length === 0 &&
+    recons.length === 0 &&
+    !summary
+  ) {
+    return (
+      <div style={{ padding: 24 }}>
+        <PageSkeleton />
+      </div>
+    );
+  }
+
   return (
     <div style={{ padding: 24 }}>
       <PageHeader
@@ -292,7 +323,14 @@ export function InventoryEngineWorkspace({ apiFetch }: { apiFetch: <T>(p: string
         }
       />
 
-      {error ? <StatusIndicator tone="critical" label={error} /> : null}
+      {error ? (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <StatusIndicator tone="critical" label={error} />
+          <Button size="sm" variant="outline" onClick={() => void load()}>
+            {t('Retry')}
+          </Button>
+        </div>
+      ) : null}
       {notice ? <StatusIndicator tone="success" label={notice} /> : null}
 
       <Stack gap={16}>
@@ -350,7 +388,7 @@ export function InventoryEngineWorkspace({ apiFetch }: { apiFetch: <T>(p: string
                         <TableCell>{row.quantity}</TableCell>
                         <TableCell>{row.reorderLevel}</TableCell>
                         <TableCell>
-                          <Badge variant={statusTone(row.status)}>{row.status}</Badge>
+                          <Badge variant={statusTone(row.status)}>{statusLabel(row.status)}</Badge>
                         </TableCell>
                         <TableCell>
                           <Can anyOf="inventoryengine:write:inventory">
@@ -429,7 +467,7 @@ export function InventoryEngineWorkspace({ apiFetch }: { apiFetch: <T>(p: string
                         <TableCell>{row.requestedQty}</TableCell>
                         <TableCell>{row.allocatedQty}</TableCell>
                         <TableCell>
-                          <Badge variant={statusTone(row.status)}>{row.status}</Badge>
+                          <Badge variant={statusTone(row.status)}>{statusLabel(row.status)}</Badge>
                         </TableCell>
                         <TableCell>{row.ranAt ?? '-'}</TableCell>
                       </TableRow>
@@ -489,7 +527,7 @@ export function InventoryEngineWorkspace({ apiFetch }: { apiFetch: <T>(p: string
                         <TableCell>{row.expiryDate ?? '-'}</TableCell>
                         <TableCell>{row.qty}</TableCell>
                         <TableCell>
-                          <Badge variant={statusTone(row.status)}>{row.status}</Badge>
+                          <Badge variant={statusTone(row.status)}>{statusLabel(row.status)}</Badge>
                         </TableCell>
                       </TableRow>
                     ))}
@@ -547,7 +585,7 @@ export function InventoryEngineWorkspace({ apiFetch }: { apiFetch: <T>(p: string
                         <TableCell>{row.reorderLevel}</TableCell>
                         <TableCell>{row.suggestedQty}</TableCell>
                         <TableCell>
-                          <Badge variant={statusTone(row.status)}>{row.status}</Badge>
+                          <Badge variant={statusTone(row.status)}>{statusLabel(row.status)}</Badge>
                         </TableCell>
                         <TableCell>
                           <Can anyOf="inventoryengine:manage:reorder">
@@ -631,7 +669,7 @@ export function InventoryEngineWorkspace({ apiFetch }: { apiFetch: <T>(p: string
                         <TableCell>{row.expiryDate}</TableCell>
                         <TableCell>{row.quantity}</TableCell>
                         <TableCell>
-                          <Badge variant={statusTone(row.status)}>{row.status}</Badge>
+                          <Badge variant={statusTone(row.status)}>{statusLabel(row.status)}</Badge>
                         </TableCell>
                         <TableCell>{row.actionedAt ?? '-'}</TableCell>
                         <TableCell>
@@ -717,7 +755,7 @@ export function InventoryEngineWorkspace({ apiFetch }: { apiFetch: <T>(p: string
                         <TableCell>{row.billedValueInr}</TableCell>
                         <TableCell>{row.varianceInr}</TableCell>
                         <TableCell>
-                          <Badge variant={statusTone(row.status)}>{row.status}</Badge>
+                          <Badge variant={statusTone(row.status)}>{statusLabel(row.status)}</Badge>
                         </TableCell>
                         <TableCell>{row.reconciledAt ?? '-'}</TableCell>
                         <TableCell>

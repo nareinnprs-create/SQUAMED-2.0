@@ -10,6 +10,7 @@ import com.squamed.core.identity.domain.UserStatus
 import com.squamed.core.identity.repository.UserAccountRepository
 import com.squamed.core.identity.repository.UserProfileRepository
 import com.squamed.core.identity.security.SquamedPrincipal
+import com.squamed.core.identity.service.DepartmentScopeService
 import com.squamed.core.masterdata.domain.Drug
 import com.squamed.core.masterdata.repository.DrugRepository
 import com.squamed.core.medsafety.api.MedSafetyOverrideDto
@@ -81,6 +82,7 @@ class PharmacyService(
   private val substitutionApprovalRepository: SubstitutionApprovalRepository,
   private val billingLinkService: BillingLinkService,
   private val opdSaleRepository: OpdSaleRepository,
+  private val departmentScopeService: DepartmentScopeService,
 ) {
   // 02.06: near-expiry BLOCK window for dispensing (days).
   private val nearExpiryDays = 30L
@@ -129,6 +131,7 @@ class PharmacyService(
   ): PharmacyStockView {
     // 00.04 tenant sweep (D3): hospital-bound users are pinned, not free to pick dto.hospitalId.
     val hospitalId = tenantResolver.pinOrDefault(principal, dto.hospitalId)
+    departmentScopeService.requireScopedLocationAccess(principal.userId, dto.location ?: dto.ward)
     val drugId = dto.drugId
     if (drugId != null) {
       requireActiveDrug(drugId) // 02.06 drug-master activation gate
@@ -181,6 +184,7 @@ class PharmacyService(
     search: String? = null,
     activeOnly: Boolean? = null,
     hospitalId: UUID? = null,
+    actorId: UUID? = null,
   ): List<PharmacyStockView> {
     val stocks =
       when {
@@ -200,20 +204,39 @@ class PharmacyService(
           pharmacyStockRepository.findAllForHospital(hospitalId)
         }
       }
-    return stocks.sortedBy { it.drugName }.map { PharmacyStockView.from(it) }
+    val allowed = actorId?.let { departmentScopeService.allowedScopedLocations(it) }
+    return stocks
+      .filter { stock -> allowed == null || stockLocation(stock)?.let { it in allowed } ?: true }
+      .sortedBy { it.drugName }
+      .map { PharmacyStockView.from(it) }
   }
+
+  private fun stockLocation(stock: PharmacyStock): String? =
+    stock.location
+      ?.trim()
+      ?.uppercase()
+      ?.takeIf { it.isNotEmpty() }
+      ?: stock.ward
+        ?.trim()
+        ?.uppercase()
+        ?.takeIf { it.isNotEmpty() }
 
   @Transactional
   fun updateStock(
     stockId: UUID,
     dto: StockUpdateDto,
     hospitalId: UUID?,
+    actorId: UUID? = null,
   ): PharmacyStockView {
     val stock =
       pharmacyStockRepository
         .findById(stockId)
         .orElseThrow { IllegalArgumentException("STOCK_NOT_FOUND") }
     requireSameHospital(hospitalId, stock.hospitalId) // 00.04 tenant sweep (D8)
+    if (actorId != null) {
+      departmentScopeService.requireScopedLocationAccess(actorId, stockLocation(stock))
+      departmentScopeService.requireScopedLocationAccess(actorId, dto.location ?: dto.ward)
+    }
     if (dto.drugId != null) {
       requireActiveDrug(dto.drugId) // 02.06 drug-master activation gate
     }
@@ -410,6 +433,7 @@ class PharmacyService(
         null
       }
     stock?.let {
+      departmentScopeService.requireScopedLocationAccess(dispensedBy, stockLocation(it))
       requireNotNearExpiry(it)
       if (it.quantityOnHand < dto.quantity) {
         throw IllegalArgumentException("INSUFFICIENT_STOCK")
@@ -645,6 +669,7 @@ class PharmacyService(
     patientId: UUID? = null,
     status: String? = null,
     hospitalId: UUID? = null,
+    actorId: UUID? = null,
   ): List<DispensationView> {
     val dispensations =
       when {
@@ -664,8 +689,13 @@ class PharmacyService(
           dispensationRepository.findAllForHospital(hospitalId)
         }
       }
+    val allowed = actorId?.let { departmentScopeService.allowedScopedLocations(it) }
     return dispensations
-      .sortedByDescending { it.createdAt ?: Instant.EPOCH }
+      .filter { dispensation ->
+        if (allowed == null) return@filter true
+        val location = dispensation.stockId?.let { pharmacyStockRepository.findById(it).orElse(null) }?.let(::stockLocation)
+        location == null || location in allowed
+      }.sortedByDescending { it.createdAt ?: Instant.EPOCH }
       .map { DispensationView.from(it) }
   }
 
@@ -717,7 +747,24 @@ class PharmacyService(
 
   // 02.06 indents: store requisitions; receive adds stock through the ledger.
   @Transactional(readOnly = true)
-  fun listIndents(hospitalId: UUID?): List<IndentView> = indentRepository.findAllForHospital(hospitalId).map { IndentView.from(it) }
+  fun listIndents(
+    hospitalId: UUID?,
+    actorId: UUID? = null,
+  ): List<IndentView> {
+    val allowed = actorId?.let { departmentScopeService.allowedScopedLocations(it) }
+    return indentRepository
+      .findAllForHospital(hospitalId)
+      .filter { indent ->
+        if (allowed == null) return@filter true
+        val location =
+          indent.ward
+            ?.trim()
+            ?.uppercase()
+            ?.takeIf { it.isNotEmpty() }
+            ?: indent.stockId?.let { pharmacyStockRepository.findById(it).orElse(null) }?.let(::stockLocation)
+        location == null || location in allowed
+      }.map { IndentView.from(it) }
+  }
 
   @Transactional
   fun createIndent(
@@ -725,6 +772,7 @@ class PharmacyService(
     principal: SquamedPrincipal,
   ): IndentView {
     val hospitalId = tenantResolver.pinOrDefault(principal, null)
+    departmentScopeService.requireScopedLocationAccess(principal.userId, dto.ward)
     val drug = dto.drugId?.let { requireActiveDrug(it) } // 02.06 drug-master activation gate
     val drugName = drug?.name ?: dto.drugName ?: throw IllegalArgumentException("DRUG_NAME_REQUIRED")
     if (dto.quantityRequested <= 0) throw IllegalArgumentException("QUANTITY_POSITIVE_REQUIRED")
@@ -898,12 +946,24 @@ class PharmacyService(
   fun listLedger(
     stockId: UUID?,
     hospitalId: UUID?,
-  ): List<StockLedgerView> =
-    if (stockId != null) {
-      stockLedgerRepository.findByStockIdOrderByOccurredAtDesc(stockId).map { StockLedgerView.from(it) }
-    } else {
-      stockLedgerRepository.findAllForHospital(hospitalId).map { StockLedgerView.from(it) }
-    }
+    actorId: UUID? = null,
+  ): List<StockLedgerView> {
+    val allowed = actorId?.let { departmentScopeService.allowedScopedLocations(it) }
+    val rows =
+      if (stockId != null) {
+        stockLedgerRepository.findByStockIdOrderByOccurredAtDesc(stockId)
+      } else {
+        stockLedgerRepository.findAllForHospital(hospitalId)
+      }
+    if (allowed == null) return rows.map { StockLedgerView.from(it) }
+    val stockLocations =
+      pharmacyStockRepository.findAllForHospital(hospitalId).associate { it.id to stockLocation(it) }
+    return rows
+      .filter { row ->
+        val location = row.stockId?.let { stockLocations[it] }
+        location == null || location in allowed
+      }.map { StockLedgerView.from(it) }
+  }
 
   // 02.06 wastage: shrink stock with a reason; lands in the ledger as WASTAGE.
   @Transactional
@@ -918,6 +978,7 @@ class PharmacyService(
         .findById(stockId)
         .orElseThrow { IllegalArgumentException("STOCK_NOT_FOUND") }
     requireSameHospital(hospitalId, stock.hospitalId) // 00.04 tenant sweep (D8)
+    departmentScopeService.requireScopedLocationAccess(principal.userId, stockLocation(stock))
     if (dto.quantity <= 0) {
       throw IllegalArgumentException("QUANTITY_POSITIVE_REQUIRED")
     }
@@ -932,22 +993,34 @@ class PharmacyService(
 
   // 02.06 min-level alerts: active stock at or below reorder level, evaluated on read.
   @Transactional(readOnly = true)
-  fun listAlerts(hospitalId: UUID?): List<PharmacyStockView> =
-    pharmacyStockRepository
+  fun listAlerts(
+    hospitalId: UUID?,
+    actorId: UUID? = null,
+  ): List<PharmacyStockView> {
+    val allowed = actorId?.let { departmentScopeService.allowedScopedLocations(it) }
+    return pharmacyStockRepository
       .findAllForHospital(hospitalId)
       .filter { it.isActive && it.quantityOnHand <= it.reorderLevel }
+      .filter { stock -> allowed == null || stockLocation(stock)?.let { it in allowed } ?: true }
       .sortedBy { it.drugName }
       .map { PharmacyStockView.from(it) }
+  }
 
   @Transactional(readOnly = true)
   fun expiryAlerts(
     hospitalId: UUID?,
     days: Long = 30,
+    actorId: UUID? = null,
   ): ExpiryAlertsView {
     val window = days.coerceIn(1, 365)
     val today = LocalDate.now()
     val cutoff = today.plusDays(window)
-    val active = pharmacyStockRepository.findAllForHospital(hospitalId).filter { it.isActive && it.expiryDate != null }
+    val allowed = actorId?.let { departmentScopeService.allowedScopedLocations(it) }
+    val active =
+      pharmacyStockRepository
+        .findAllForHospital(hospitalId)
+        .filter { it.isActive && it.expiryDate != null }
+        .filter { stock -> allowed == null || stockLocation(stock)?.let { it in allowed } ?: true }
     val expired = active.filter { it.expiryDate!!.isBefore(today) }.sortedBy { it.expiryDate }.map { PharmacyStockView.from(it) }
     val nearExpiry =
       active
@@ -966,6 +1039,7 @@ class PharmacyService(
   ): PharmacyStockView {
     val stock = pharmacyStockRepository.findById(stockId).orElseThrow { IllegalArgumentException("STOCK_NOT_FOUND") }
     requireSameHospital(hospitalId, stock.hospitalId)
+    departmentScopeService.requireScopedLocationAccess(principal.userId, stockLocation(stock))
     if (dto.quantityDelta == 0) throw IllegalArgumentException("ADJUSTMENT_NONZERO_REQUIRED")
     if (dto.reason.isBlank()) throw IllegalArgumentException("ADJUSTMENT_REASON_REQUIRED")
     if (dto.quantityDelta < 0 && stock.quantityOnHand < -dto.quantityDelta) {

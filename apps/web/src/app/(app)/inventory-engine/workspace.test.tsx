@@ -164,4 +164,27 @@ describe('InventoryEngineWorkspace', () => {
     expect(JSON.parse(String(call?.options?.body))).toEqual({ status: 'ORDERED' });
     mounted.unmount();
   });
+
+  it('shows a loading skeleton, retries after errors and humanizes statuses', async () => {
+    let fail = true;
+    const api = fixtureApi((path, options) => {
+      if (path === '/inventory-engine/stock-items' && (options?.method ?? 'GET') === 'GET' && fail) {
+        throw new Error('STOCK_DOWN');
+      }
+      return fixtures(path, options);
+    });
+    const mounted = mount(<InventoryEngineWorkspace apiFetch={api.apiFetch} />);
+    expect(mounted.container.querySelector('[aria-busy="true"]')).toBeTruthy();
+    await flush();
+    await flush();
+    expect(textIncludes(mounted.container, 'STOCK_DOWN')).toBe(true);
+    fail = false;
+    await clickButton(mounted.container, 'Retry');
+    await flush();
+    await flush();
+    expect(textIncludes(mounted.container, 'Paracetamol 500mg')).toBe(true);
+    expect(textIncludes(mounted.container, 'Active')).toBe(true);
+    expect(textIncludes(mounted.container, 'ACTIVE')).toBe(false);
+    mounted.unmount();
+  });
 });

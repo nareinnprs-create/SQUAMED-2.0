@@ -411,3 +411,23 @@
 ### Final update 2027-01-01 01:30 +08:00 - RPT-021 code complete; hosted deploy blocked by Cloudflare network
 - Code commit `6cc1f9a1` pushed to main. Local build/migrations/tests green; hosted final deploy could not complete because Cloudflare registry/API upload endpoints repeatedly failed/hung (failed to copy layer, fetch failed, DNS/connect timeout). Hosted remains on prior API container (V445) / web `008388c9`.
 - RPT-021 report + tracker section 21 committed with honest deploy-blocked status; retry commands documented.
+
+### Update 2027-01-01 19:45 +08:00 - RPT-022 residual-gap closure wave launched
+- User approved fixing all remaining residual gaps/skipped. Launched 4 parallel agents:
+  - A: backend patient Aadhaar read masking + kiosk UPI payment + kiosk phone-OTP challenge/verify contract (V448).
+  - B: backend department/location scope enforcement across scheduling/encounter/lab/radiology/ipd/admissionrcm/insurance/pharmacy + RLS scaffold/enforcement (V449).
+  - C: backend print/statutory/consent runtime translation wiring via contenti18n + frontend i18n coverage expansion (V450).
+  - D: frontend legacy workspace retrofit (patients list, worklists, handoffs, approvals, master-data, hr, finance, procurement, inventory/search engines, role-cockpits, audit) loading/error/status/empty states.
+- Final API/web deploy attempts for RPT-021 code running in parallel (network recovered check).
+
+### Update 2027-01-01 20:10 +08:00 - RPT-022 agents A/C/D complete; B code present (agent network error); integration/build started
+- A: patient Aadhaar read masking + kiosk UPI + kiosk OTP contract (V448), targeted tests pass.
+- C: contenti18n runtime translations wired into print/consent/statutory + V450 254 phrases/508 hi-ta translations; frontend hi/ta coverage 32.8% -> 39.6%; targeted tests pass.
+- D: 12 legacy workspaces UX retrofit; 44 targeted tests pass.
+- B agent errored on network but left scope/RLS edits + V449 + TenantAwareDataSource/TenantContext/TenantContextFilter/TenantRlsConfig; web/ui tsc 0; backend ktlintFormat bootJar running.
+
+### Update 2027-01-01 23:35 +08:00 - RPT-022 build/tests/migrations green; deploy/build running
+- Backend ktlintFormat bootJar BUILD SUCCESSFUL (9m31s).
+- Fresh local Postgres: 407 migrations applied to v450 successfully (includes V448 kiosk/Aadhaar, V449 RLS/scope, V450 content translations).
+- Full apps/web vitest: 203 files, 694/694 PASS.
+- API docker build + deploy retry loop and web build/deploy running.

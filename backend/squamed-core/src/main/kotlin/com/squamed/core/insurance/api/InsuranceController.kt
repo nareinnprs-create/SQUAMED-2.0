@@ -143,7 +143,7 @@ class InsuranceController(
   @RequiresPermission("insurance:read:claim")
   fun preauths(
     @AuthenticationPrincipal principal: SquamedPrincipal,
-  ): ApiResponse<List<PreauthView>> = ApiResponse.ok(insuranceService.preauths(tenantResolver.pinOrDefault(principal, null)))
+  ): ApiResponse<List<PreauthView>> = ApiResponse.ok(insuranceService.preauths(tenantResolver.pinOrDefault(principal, null), principal.userId))
 
   @PostMapping("/insurance/preauth")
   @RequiresPermission("insurance:manage:claim")
@@ -200,14 +200,14 @@ class InsuranceController(
   @RequiresPermission("insurance:read:claim")
   fun claims(
     @AuthenticationPrincipal principal: SquamedPrincipal,
-  ): ApiResponse<List<ClaimView>> = ApiResponse.ok(insuranceService.claims(tenantResolver.pinOrDefault(principal, null)))
+  ): ApiResponse<List<ClaimView>> = ApiResponse.ok(insuranceService.claims(tenantResolver.pinOrDefault(principal, null), principal.userId))
 
   @GetMapping("/claims/{id}")
   @RequiresPermission("insurance:read:claim")
   fun claim(
     @PathVariable id: UUID,
     @AuthenticationPrincipal principal: SquamedPrincipal,
-  ): ApiResponse<ClaimView> = ApiResponse.ok(insuranceService.claim(tenantResolver.pinOrDefault(principal, null), id))
+  ): ApiResponse<ClaimView> = ApiResponse.ok(insuranceService.claim(tenantResolver.pinOrDefault(principal, null), id, principal.userId))
 
   @PostMapping("/claims/assemble")
   @RequiresPermission("insurance:manage:claim")

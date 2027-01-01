@@ -23,6 +23,8 @@ import {
   t,
 } from '@squamed/ui';
 import { Can } from '@/components/can';
+import { PageSkeleton } from '@/components/ux/page-skeleton';
+import { statusLabel } from '@/lib/labels';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 
 const PRIORITIES = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'];
@@ -103,6 +105,13 @@ const emptyRuleForm = {
   slaMinutes: '60',
 };
 
+function tracked<T>(failures: string[], promise: Promise<T>, fallback: T): Promise<T> {
+  return promise.catch((e) => {
+    failures.push(e instanceof Error ? e.message : 'Request failed');
+    return fallback;
+  });
+}
+
 function statusTone(status: string): 'success' | 'critical' | 'warning' | 'information' | 'neutral' {
   const upper = status.toUpperCase();
   if (upper === 'APPROVED') return 'success';
@@ -120,6 +129,7 @@ export function HitlApprovalsWorkspace({ apiFetch }: { apiFetch: <T>(p: string, 
   const [summary, setSummary] = useState<Summary | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
   const [escalateTo, setEscalateTo] = useState('');
   const [decisionComment, setDecisionComment] = useState('');
@@ -127,22 +137,26 @@ export function HitlApprovalsWorkspace({ apiFetch }: { apiFetch: <T>(p: string, 
   const [ruleForm, setRuleForm] = useState(emptyRuleForm);
 
   const load = useCallback(async () => {
+    setLoading(true);
+    const failures: string[] = [];
     try {
       const [reqs, rls, dels, logs, sum] = await Promise.all([
-        apiFetch<ApprovalRequest[]>('/hitl/requests').catch(() => [] as ApprovalRequest[]),
-        apiFetch<ApprovalRule[]>('/hitl/rules').catch(() => [] as ApprovalRule[]),
-        apiFetch<ApprovalDelegation[]>('/hitl/delegations').catch(() => [] as ApprovalDelegation[]),
-        apiFetch<ActionLog[]>('/hitl/audit').catch(() => [] as ActionLog[]),
-        apiFetch<Summary>('/hitl/summary').catch(() => null),
+        tracked(failures, apiFetch<ApprovalRequest[]>('/hitl/requests'), [] as ApprovalRequest[]),
+        tracked(failures, apiFetch<ApprovalRule[]>('/hitl/rules'), [] as ApprovalRule[]),
+        tracked(failures, apiFetch<ApprovalDelegation[]>('/hitl/delegations'), [] as ApprovalDelegation[]),
+        tracked(failures, apiFetch<ActionLog[]>('/hitl/audit'), [] as ActionLog[]),
+        tracked(failures, apiFetch<Summary>('/hitl/summary'), null),
       ]);
       setRequests(Array.isArray(reqs) ? reqs : []);
       setRules(Array.isArray(rls) ? rls : []);
       setDelegations(Array.isArray(dels) ? dels : []);
       setAudit(Array.isArray(logs) ? logs : []);
       setSummary(sum);
-      setError(null);
+      setError(failures[0] ?? null);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to load approvals');
+    } finally {
+      setLoading(false);
     }
   }, [apiFetch]);
 
@@ -234,6 +248,14 @@ export function HitlApprovalsWorkspace({ apiFetch }: { apiFetch: <T>(p: string, 
       ]
     : [];
 
+  if (loading && requests.length === 0 && rules.length === 0 && delegations.length === 0 && audit.length === 0 && !summary) {
+    return (
+      <div style={{ padding: 24 }}>
+        <PageSkeleton />
+      </div>
+    );
+  }
+
   return (
     <div style={{ padding: 24 }}>
       <PageHeader
@@ -246,7 +268,14 @@ export function HitlApprovalsWorkspace({ apiFetch }: { apiFetch: <T>(p: string, 
         }
       />
 
-      {error ? <StatusIndicator tone="critical" label={error} /> : null}
+      {error ? (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <StatusIndicator tone="critical" label={error} />
+          <Button size="sm" variant="outline" onClick={() => void load()}>
+            {t('Retry')}
+          </Button>
+        </div>
+      ) : null}
       {notice ? <StatusIndicator tone="success" label={notice} /> : null}
 
       <Stack gap={16}>
@@ -296,12 +325,12 @@ export function HitlApprovalsWorkspace({ apiFetch }: { apiFetch: <T>(p: string, 
                         <TableCell>{row.title}</TableCell>
                         <TableCell>{row.domain}</TableCell>
                         <TableCell>{row.entityType}</TableCell>
-                        <TableCell>{row.priority}</TableCell>
-                        <TableCell>{row.assigneeRole ?? '-'}</TableCell>
+                        <TableCell>{statusLabel(row.priority)}</TableCell>
+                        <TableCell>{row.assigneeRole ? statusLabel(row.assigneeRole) : '-'}</TableCell>
                         <TableCell>{row.dueAt ?? '-'}</TableCell>
                         <TableCell>
-                          <Badge variant={statusTone(row.status)}>{row.status}</Badge>
-                          {row.escalatedAt ? <Badge variant="information">ESCALATED</Badge> : null}
+                          <Badge variant={statusTone(row.status)}>{statusLabel(row.status)}</Badge>
+                          {row.escalatedAt ? <Badge variant="information">{statusLabel('ESCALATED')}</Badge> : null}
                         </TableCell>
                         <TableCell>
                           <Can anyOf="hitlops:write:approval">
@@ -364,7 +393,7 @@ export function HitlApprovalsWorkspace({ apiFetch }: { apiFetch: <T>(p: string, 
                       <Select label="Priority" value={requestForm.priority} onChange={(e) => setRequestForm({ ...requestForm, priority: e.target.value })}>
                         {PRIORITIES.map((p) => (
                           <option key={p} value={p}>
-                            {p}
+                            {statusLabel(p)}
                           </option>
                         ))}
                       </Select>
@@ -415,7 +444,7 @@ export function HitlApprovalsWorkspace({ apiFetch }: { apiFetch: <T>(p: string, 
                         <TableCell>{row.escalationRole ?? '-'}</TableCell>
                         <TableCell>{row.slaMinutes}</TableCell>
                         <TableCell>
-                          <Badge variant={row.active ? 'success' : 'neutral'}>{row.active ? 'ACTIVE' : 'INACTIVE'}</Badge>
+                          <Badge variant={row.active ? 'success' : 'neutral'}>{row.active ? statusLabel('ACTIVE') : statusLabel('INACTIVE')}</Badge>
                         </TableCell>
                         <TableCell>
                           <Can anyOf="hitlops:manage:rule">
@@ -484,7 +513,7 @@ export function HitlApprovalsWorkspace({ apiFetch }: { apiFetch: <T>(p: string, 
                     <TableRow key={row.id}>
                       <TableCell>{row.delegatorUserId ?? '-'}</TableCell>
                       <TableCell>{row.delegateUserId ?? '-'}</TableCell>
-                      <TableCell>{row.roleCode ?? '-'}</TableCell>
+                      <TableCell>{row.roleCode ? statusLabel(row.roleCode) : '-'}</TableCell>
                       <TableCell>{row.startsAt ?? '-'}</TableCell>
                       <TableCell>{row.endsAt ?? '-'}</TableCell>
                       <TableCell>
@@ -518,7 +547,7 @@ export function HitlApprovalsWorkspace({ apiFetch }: { apiFetch: <T>(p: string, 
                   {audit.map((row) => (
                     <TableRow key={row.id}>
                       <TableCell>{row.requestId.slice(0, 8)}</TableCell>
-                      <TableCell>{row.action}</TableCell>
+                      <TableCell>{statusLabel(row.action)}</TableCell>
                       <TableCell>{row.actorId ? row.actorId.slice(0, 8) : '-'}</TableCell>
                       <TableCell>{row.comment ?? '-'}</TableCell>
                       <TableCell>{row.occurredAt ?? '-'}</TableCell>

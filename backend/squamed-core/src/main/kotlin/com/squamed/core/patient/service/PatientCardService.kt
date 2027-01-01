@@ -1,6 +1,7 @@
 package com.squamed.core.patient.service
 
 import com.squamed.core.common.tenant.requireSameHospital
+import com.squamed.core.dpdp.service.AadhaarMask
 import com.squamed.core.hospitalconfig.repository.HospitalRepository
 import com.squamed.core.patient.api.PatientCardHospitalView
 import com.squamed.core.patient.api.PatientCardView
@@ -38,7 +39,10 @@ class PatientCardService(
         .filter { it.isNotBlank() }
         .joinToString(", ")
         .ifEmpty { null }
-    val identifiers = patientIdentifierRepository.findByPatientId(patientId).map { "${it.idType}: ${it.idValue}" }
+    val identifiers =
+      patientIdentifierRepository.findByPatientId(patientId).map {
+        "${it.idType}: ${AadhaarMask.mask(it.idType, it.idValue)}"
+      }
     val name =
       listOfNotNull(patient.title, patient.firstName, patient.middleName, patient.lastName)
         .filter { it.isNotBlank() }

@@ -2,6 +2,7 @@ package com.squamed.core.statutory.service
 
 import com.fasterxml.jackson.databind.ObjectMapper
 import com.squamed.core.audit.repository.AuditLogRepository
+import com.squamed.core.contenti18n.service.ContentI18nService
 import com.squamed.core.hospitalconfig.repository.HospitalRepository
 import com.squamed.core.patient.repository.PatientRecordRepository
 import com.squamed.core.statutory.domain.BirthRegister
@@ -111,6 +112,7 @@ class StatutoryComplianceService(
   private val hospitalRepository: HospitalRepository,
   private val auditLogRepository: AuditLogRepository,
   private val objectMapper: ObjectMapper,
+  private val contentI18nService: ContentI18nService,
   @Value("\${STATUTORY_PORTAL_MODE:sandbox}") private val portalMode: String = "sandbox",
   @Value("\${STATUTORY_PORTAL_URL:}") private val portalBaseUrl: String = "",
 ) {
@@ -439,41 +441,61 @@ class StatutoryComplianceService(
   fun pcpndtFormFHtml(
     id: UUID,
     hospitalId: UUID,
+    locale: String? = null,
   ): String {
+    val lang = ContentI18nService.requestLocale(locale)
+
+    fun tr(
+      key: String,
+      source: String,
+    ): String = contentI18nService.translate(hospitalId, lang, key, source)
     val r = pcpndtRepository.findByIdAndHospitalId(id, hospitalId) ?: throw IllegalArgumentException("PCPNDT_NOT_FOUND")
     val patient = r.patientId?.let { patientRecordRepository.findById(it).orElse(null) }
     val name = r.patientName?.ifBlank { null } ?: StatutoryFormats.patientName(patient)
     return StatutoryFormats.htmlDocument(
-      title = "PCPNDT Form F",
+      title = tr("statutory.form_f.title", "PCPNDT Form F"),
+      lang = lang,
       body =
         """
-        <h1>FORM F - Declaration of Pregnancy / Diagnostic Procedure (PCPNDT Act, 1994)</h1>
+        <h1>${tr("statutory.form_f.heading", "FORM F - Declaration of Pregnancy / Diagnostic Procedure (PCPNDT Act, 1994)")}</h1>
         <p class="muted">${StatutoryFormats.escape(
           hospitalName(hospitalId),
-        )} - Registration: ${StatutoryFormats.escape(r.clinicRegistration ?: r.registrationNumber)}</p>
+        )} - ${tr("statutory.field.registration", "Registration")}: ${StatutoryFormats.escape(r.clinicRegistration ?: r.registrationNumber)}</p>
         <table>
-          <tr><th>Form / registration no.</th><td>${StatutoryFormats.escape(r.formType)} / ${StatutoryFormats.escape(r.registrationNumber)}</td></tr>
-          <tr><th>Patient name</th><td>${StatutoryFormats.escape(name)}</td></tr>
-          <tr><th>Age</th><td>${r.patientAge?.toString() ?: ""}</td></tr>
-          <tr><th>Spouse / father name</th><td>${StatutoryFormats.escape(r.spouseName ?: "")}</td></tr>
-          <tr><th>Address</th><td>${StatutoryFormats.escape(r.address ?: "")}</td></tr>
-          <tr><th>Referred by (name)</th><td>${StatutoryFormats.escape(r.referringDoctor ?: "")}</td></tr>
-          <tr><th>Referred doctor registration</th><td>${StatutoryFormats.escape(r.referredDoctorRegistration ?: "")}</td></tr>
-          <tr><th>Indication for procedure</th><td>${StatutoryFormats.escape(r.indication ?: "")}</td></tr>
-          <tr><th>Procedure</th><td>${StatutoryFormats.escape(r.procedureName)}</td></tr>
-          <tr><th>Gestational weeks</th><td>${r.gestationalWeeks?.toString() ?: ""}</td></tr>
-          <tr><th>Prior scan</th><td>${if (r.priorScan) "Yes" else "No"}</td></tr>
-          <tr><th>Procedure date / time</th><td>${StatutoryFormats.formatInstant(r.performedAt)}</td></tr>
-          <tr><th>Radiology order / study</th><td>${StatutoryFormats.escape(
+          <tr><th>${tr(
+          "statutory.field.form_registration_no",
+          "Form / registration no.",
+        )}</th><td>${StatutoryFormats.escape(r.formType)} / ${StatutoryFormats.escape(r.registrationNumber)}</td></tr>
+          <tr><th>${tr("statutory.field.patient_name", "Patient name")}</th><td>${StatutoryFormats.escape(name)}</td></tr>
+          <tr><th>${tr("statutory.field.age", "Age")}</th><td>${r.patientAge?.toString() ?: ""}</td></tr>
+          <tr><th>${tr("statutory.field.spouse_father_name", "Spouse / father name")}</th><td>${StatutoryFormats.escape(r.spouseName ?: "")}</td></tr>
+          <tr><th>${tr("statutory.field.address", "Address")}</th><td>${StatutoryFormats.escape(r.address ?: "")}</td></tr>
+          <tr><th>${tr("statutory.field.referred_by_name", "Referred by (name)")}</th><td>${StatutoryFormats.escape(r.referringDoctor ?: "")}</td></tr>
+          <tr><th>${tr(
+          "statutory.field.referred_doctor_registration",
+          "Referred doctor registration",
+        )}</th><td>${StatutoryFormats.escape(r.referredDoctorRegistration ?: "")}</td></tr>
+          <tr><th>${tr("statutory.field.indication_for_procedure", "Indication for procedure")}</th><td>${StatutoryFormats.escape(r.indication ?: "")}</td></tr>
+          <tr><th>${tr("statutory.field.procedure", "Procedure")}</th><td>${StatutoryFormats.escape(r.procedureName)}</td></tr>
+          <tr><th>${tr("statutory.field.gestational_weeks", "Gestational weeks")}</th><td>${r.gestationalWeeks?.toString() ?: ""}</td></tr>
+          <tr><th>${tr(
+          "statutory.field.prior_scan",
+          "Prior scan",
+        )}</th><td>${if (r.priorScan) tr("statutory.value.yes", "Yes") else tr("statutory.value.no", "No")}</td></tr>
+          <tr><th>${tr("statutory.field.procedure_datetime", "Procedure date / time")}</th><td>${StatutoryFormats.formatInstant(r.performedAt)}</td></tr>
+          <tr><th>${tr("statutory.field.radiology_order", "Radiology order / study")}</th><td>${StatutoryFormats.escape(
           r.radiologyOrderId?.toString() ?: "",
         )} ${StatutoryFormats.escape(r.studyId?.toString() ?: "")}</td></tr>
-          <tr><th>Declared by</th><td>${StatutoryFormats.escape(r.declaredBy ?: "")}</td></tr>
-          <tr><th>Audit status</th><td>${StatutoryFormats.escape(r.auditStatus)}</td></tr>
+          <tr><th>${tr("statutory.field.declared_by", "Declared by")}</th><td>${StatutoryFormats.escape(r.declaredBy ?: "")}</td></tr>
+          <tr><th>${tr("statutory.field.audit_status", "Audit status")}</th><td>${StatutoryFormats.escape(r.auditStatus)}</td></tr>
         </table>
-        <p class="note">Declaration: The above procedure is not being performed for determination of sex of the foetus. I declare that the provisions of the Pre-conception and Pre-natal Diagnostic Techniques (Prohibition of Sex Selection) Act, 1994 and the Rules made thereunder have been complied with.</p>
+        <p class="note">${tr(
+          "statutory.form_f.declaration",
+          "Declaration: The above procedure is not being performed for determination of sex of the foetus. I declare that the provisions of the Pre-conception and Pre-natal Diagnostic Techniques (Prohibition of Sex Selection) Act, 1994 and the Rules made thereunder have been complied with.",
+        )}</p>
         <div class="sign">
-          <div>Date: ${StatutoryFormats.formatInstant(r.performedAt)}</div>
-          <div>Signature of Registered Medical Practitioner / Sonologist</div>
+          <div>${tr("statutory.field.date", "Date")}: ${StatutoryFormats.formatInstant(r.performedAt)}</div>
+          <div>${tr("statutory.signatory.sonologist", "Signature of Registered Medical Practitioner / Sonologist")}</div>
         </div>
         """.trimIndent(),
     )
@@ -483,45 +505,86 @@ class StatutoryComplianceService(
   fun pcpndtFormIiiHtml(
     id: UUID,
     hospitalId: UUID,
+    locale: String? = null,
   ): String {
+    val lang = ContentI18nService.requestLocale(locale)
+
+    fun tr(
+      key: String,
+      source: String,
+    ): String = contentI18nService.translate(hospitalId, lang, key, source)
     val r = pcpndtRepository.findByIdAndHospitalId(id, hospitalId) ?: throw IllegalArgumentException("PCPNDT_NOT_FOUND")
     val patient = r.patientId?.let { patientRecordRepository.findById(it).orElse(null) }
     val name = r.patientName?.ifBlank { null } ?: StatutoryFormats.patientName(patient)
     return StatutoryFormats.htmlDocument(
-      title = "PCPNDT Form III",
+      title = tr("statutory.form_iii.title", "PCPNDT Form III"),
+      lang = lang,
       body =
         """
-        <h1>FORM III - Declaration under the PCPNDT Act, 1994</h1>
+        <h1>${tr("statutory.form_iii.heading", "FORM III - Declaration under the PCPNDT Act, 1994")}</h1>
         <p class="muted">${StatutoryFormats.escape(hospitalName(hospitalId))}</p>
         <table>
-          <tr><th>Clinic / centre registration</th><td>${StatutoryFormats.escape(r.clinicRegistration ?: r.registrationNumber)}</td></tr>
-          <tr><th>Patient</th><td>${StatutoryFormats.escape(name)}</td></tr>
-          <tr><th>Procedure</th><td>${StatutoryFormats.escape(r.procedureName)}</td></tr>
-          <tr><th>Indication</th><td>${StatutoryFormats.escape(r.indication ?: "")}</td></tr>
-          <tr><th>Referred by</th><td>${StatutoryFormats.escape(
+          <tr><th>${tr(
+          "statutory.field.clinic_registration",
+          "Clinic / centre registration",
+        )}</th><td>${StatutoryFormats.escape(r.clinicRegistration ?: r.registrationNumber)}</td></tr>
+          <tr><th>${tr("statutory.field.patient", "Patient")}</th><td>${StatutoryFormats.escape(name)}</td></tr>
+          <tr><th>${tr("statutory.field.procedure", "Procedure")}</th><td>${StatutoryFormats.escape(r.procedureName)}</td></tr>
+          <tr><th>${tr("statutory.field.indication", "Indication")}</th><td>${StatutoryFormats.escape(r.indication ?: "")}</td></tr>
+          <tr><th>${tr("statutory.field.referred_by", "Referred by")}</th><td>${StatutoryFormats.escape(
           r.referringDoctor ?: "",
-        )} (${StatutoryFormats.escape(r.referredDoctorRegistration ?: "Reg. not recorded")})</td></tr>
-          <tr><th>Date</th><td>${StatutoryFormats.formatInstant(r.performedAt)}</td></tr>
-          <tr><th>Declared by</th><td>${StatutoryFormats.escape(r.declaredBy ?: "")}</td></tr>
+        )} (${StatutoryFormats.escape(r.referredDoctorRegistration ?: tr("statutory.value.reg_not_recorded", "Reg. not recorded"))})</td></tr>
+          <tr><th>${tr("statutory.field.date", "Date")}</th><td>${StatutoryFormats.formatInstant(r.performedAt)}</td></tr>
+          <tr><th>${tr("statutory.field.declared_by", "Declared by")}</th><td>${StatutoryFormats.escape(r.declaredBy ?: "")}</td></tr>
         </table>
-        <p class="note">I, the undersigned, declare that the diagnostic procedure referred to above was conducted solely for the medical indication recorded and not for sex selection or determination. The records required under the Act and Rules are maintained at this facility.</p>
+        <p class="note">${tr(
+          "statutory.form_iii.declaration",
+          "I, the undersigned, declare that the diagnostic procedure referred to above was conducted solely for the medical indication recorded and not for sex selection or determination. The records required under the Act and Rules are maintained at this facility.",
+        )}</p>
         <div class="sign">
-          <div>Date: ${StatutoryFormats.formatInstant(Instant.now())}</div>
-          <div>Registered Medical Practitioner / Centre In-charge</div>
+          <div>${tr("statutory.field.date", "Date")}: ${StatutoryFormats.formatInstant(Instant.now())}</div>
+          <div>${tr("statutory.signatory.centre_incharge", "Registered Medical Practitioner / Centre In-charge")}</div>
         </div>
         """.trimIndent(),
     )
   }
 
   @Transactional(readOnly = true)
-  fun mlcRegisterHtml(hospitalId: UUID): String {
+  fun mlcRegisterHtml(
+    hospitalId: UUID,
+    locale: String? = null,
+  ): String {
+    val lang = ContentI18nService.requestLocale(locale)
+
+    fun tr(
+      key: String,
+      source: String,
+    ): String = contentI18nService.translate(hospitalId, lang, key, source)
     val rows = mlcRepository.findAllForHospital(hospitalId)
     val body =
       buildString {
-        append("<h1>Medico-Legal Case Register</h1>")
+        append("<h1>${tr("statutory.mlc_register.heading", "Medico-Legal Case Register")}</h1>")
         append("<p class=\"muted\">${StatutoryFormats.escape(hospitalName(hospitalId))}</p>")
         append(
-          "<table><tr><th>Case no.</th><th>Patient</th><th>Police station</th><th>FIR</th><th>Injury</th><th>Police informed</th><th>Intimation status</th><th>Status</th></tr>",
+          "<table><tr><th>${tr(
+            "statutory.field.case_no",
+            "Case no.",
+          )}</th><th>${tr(
+            "statutory.field.patient",
+            "Patient",
+          )}</th><th>${tr(
+            "statutory.field.police_station",
+            "Police station",
+          )}</th><th>${tr(
+            "statutory.field.fir",
+            "FIR",
+          )}</th><th>${tr(
+            "statutory.field.injury",
+            "Injury",
+          )}</th><th>${tr(
+            "statutory.field.police_informed",
+            "Police informed",
+          )}</th><th>${tr("statutory.field.intimation_status", "Intimation status")}</th><th>${tr("statutory.field.status", "Status")}</th></tr>",
         )
         rows.forEach { m ->
           val p = patientRecordRepository.findById(m.patientId).orElse(null)
@@ -540,39 +603,69 @@ class StatutoryComplianceService(
         }
         append("</table>")
         append(
-          "<div class=\"sign\"><div>Date: ${StatutoryFormats.formatInstant(Instant.now())}</div><div>Medical Superintendent / Authorised Signatory</div></div>",
+          "<div class=\"sign\"><div>${tr(
+            "statutory.field.date",
+            "Date",
+          )}: ${StatutoryFormats.formatInstant(
+            Instant.now(),
+          )}</div><div>${tr("statutory.signatory.superintendent", "Medical Superintendent / Authorised Signatory")}</div></div>",
         )
       }
-    return StatutoryFormats.htmlDocument("MLC Register", body)
+    return StatutoryFormats.htmlDocument(tr("statutory.mlc_register.title", "MLC Register"), body, lang)
   }
 
   @Transactional(readOnly = true)
   fun municipalBirthHtml(
     id: UUID,
     hospitalId: UUID,
+    locale: String? = null,
   ): String {
+    val lang = ContentI18nService.requestLocale(locale)
+
+    fun tr(
+      key: String,
+      source: String,
+    ): String = contentI18nService.translate(hospitalId, lang, key, source)
     val b = birthRepository.findByIdAndHospitalId(id, hospitalId) ?: throw IllegalArgumentException("BIRTH_NOT_FOUND")
     val mother = patientRecordRepository.findById(b.motherPatientId).orElse(null)
     return StatutoryFormats.htmlDocument(
-      title = "Birth Report to Municipal Registrar",
+      title = tr("statutory.birth_report.title", "Birth Report to Municipal Registrar"),
+      lang = lang,
       body =
         """
-        <h1>Birth Report for Municipal Registration</h1>
-        <p class="muted">${StatutoryFormats.escape(hospitalName(hospitalId))} (Reporting institution under Registration of Births and Deaths Act, 1969)</p>
+        <h1>${tr("statutory.birth_report.heading", "Birth Report for Municipal Registration")}</h1>
+        <p class="muted">${StatutoryFormats.escape(
+          hospitalName(hospitalId),
+        )} (${tr("statutory.birth_report.act", "Reporting institution under Registration of Births and Deaths Act, 1969")})</p>
         <table>
-          <tr><th>Hospital registration no.</th><td>${StatutoryFormats.escape(b.registrationNumber)}</td></tr>
-          <tr><th>Municipal registration no.</th><td>${StatutoryFormats.escape(b.municipalRegistrationNo ?: "")}</td></tr>
-          <tr><th>Child name</th><td>${StatutoryFormats.escape(b.babyName ?: "")}</td></tr>
-          <tr><th>Sex</th><td>${StatutoryFormats.escape(b.babySex.uppercase())}</td></tr>
-          <tr><th>Date and time of birth</th><td>${StatutoryFormats.formatInstant(b.birthAt)}</td></tr>
-          <tr><th>Place of birth</th><td>${StatutoryFormats.escape(b.placeOfBirth ?: hospitalName(hospitalId))}</td></tr>
-          <tr><th>Mother</th><td>${StatutoryFormats.escape(b.motherName ?: StatutoryFormats.patientName(mother))}</td></tr>
-          <tr><th>Father</th><td>${StatutoryFormats.escape(b.fatherName ?: "")}</td></tr>
-          <tr><th>Birth weight (g)</th><td>${b.weightGrams?.toString() ?: ""}</td></tr>
-          <tr><th>Informant</th><td>${StatutoryFormats.escape(b.informant ?: "")}</td></tr>
-          <tr><th>Reporting status</th><td>${StatutoryFormats.escape(b.municipalStatus)} ${StatutoryFormats.formatInstant(b.municipalReportedAt)}</td></tr>
+          <tr><th>${tr(
+          "statutory.field.hospital_registration_no",
+          "Hospital registration no.",
+        )}</th><td>${StatutoryFormats.escape(b.registrationNumber)}</td></tr>
+          <tr><th>${tr(
+          "statutory.field.municipal_registration_no",
+          "Municipal registration no.",
+        )}</th><td>${StatutoryFormats.escape(b.municipalRegistrationNo ?: "")}</td></tr>
+          <tr><th>${tr("statutory.field.child_name", "Child name")}</th><td>${StatutoryFormats.escape(b.babyName ?: "")}</td></tr>
+          <tr><th>${tr("statutory.field.sex", "Sex")}</th><td>${StatutoryFormats.escape(b.babySex.uppercase())}</td></tr>
+          <tr><th>${tr("statutory.field.birth_datetime", "Date and time of birth")}</th><td>${StatutoryFormats.formatInstant(b.birthAt)}</td></tr>
+          <tr><th>${tr(
+          "statutory.field.place_of_birth",
+          "Place of birth",
+        )}</th><td>${StatutoryFormats.escape(b.placeOfBirth ?: hospitalName(hospitalId))}</td></tr>
+          <tr><th>${tr("statutory.field.mother", "Mother")}</th><td>${StatutoryFormats.escape(b.motherName ?: StatutoryFormats.patientName(mother))}</td></tr>
+          <tr><th>${tr("statutory.field.father", "Father")}</th><td>${StatutoryFormats.escape(b.fatherName ?: "")}</td></tr>
+          <tr><th>${tr("statutory.field.birth_weight", "Birth weight (g)")}</th><td>${b.weightGrams?.toString() ?: ""}</td></tr>
+          <tr><th>${tr("statutory.field.informant", "Informant")}</th><td>${StatutoryFormats.escape(b.informant ?: "")}</td></tr>
+          <tr><th>${tr(
+          "statutory.field.reporting_status",
+          "Reporting status",
+        )}</th><td>${StatutoryFormats.escape(b.municipalStatus)} ${StatutoryFormats.formatInstant(b.municipalReportedAt)}</td></tr>
         </table>
-        <div class="sign"><div>Date: ${StatutoryFormats.formatInstant(Instant.now())}</div><div>Medical Superintendent / Registrar</div></div>
+        <div class="sign"><div>${tr(
+          "statutory.field.date",
+          "Date",
+        )}: ${StatutoryFormats.formatInstant(Instant.now())}</div><div>${tr("statutory.signatory.registrar", "Medical Superintendent / Registrar")}</div></div>
         """.trimIndent(),
     )
   }
@@ -581,32 +674,57 @@ class StatutoryComplianceService(
   fun municipalDeathHtml(
     id: UUID,
     hospitalId: UUID,
+    locale: String? = null,
   ): String {
+    val lang = ContentI18nService.requestLocale(locale)
+
+    fun tr(
+      key: String,
+      source: String,
+    ): String = contentI18nService.translate(hospitalId, lang, key, source)
     val d = deathRepository.findByIdAndHospitalId(id, hospitalId) ?: throw IllegalArgumentException("DEATH_NOT_FOUND")
     val patient = patientRecordRepository.findById(d.patientId).orElse(null)
     return StatutoryFormats.htmlDocument(
-      title = "Death Report to Municipal Registrar",
+      title = tr("statutory.death_report.title", "Death Report to Municipal Registrar"),
+      lang = lang,
       body =
         """
-        <h1>Death Report for Municipal Registration</h1>
-        <p class="muted">${StatutoryFormats.escape(hospitalName(hospitalId))} (Reporting institution under Registration of Births and Deaths Act, 1969)</p>
+        <h1>${tr("statutory.death_report.heading", "Death Report for Municipal Registration")}</h1>
+        <p class="muted">${StatutoryFormats.escape(
+          hospitalName(hospitalId),
+        )} (${tr("statutory.birth_report.act", "Reporting institution under Registration of Births and Deaths Act, 1969")})</p>
         <table>
-          <tr><th>Hospital registration no.</th><td>${StatutoryFormats.escape(d.registrationNumber)}</td></tr>
-          <tr><th>Municipal registration no.</th><td>${StatutoryFormats.escape(d.municipalRegistrationNo ?: "")}</td></tr>
-          <tr><th>Deceased</th><td>${StatutoryFormats.escape(
+          <tr><th>${tr(
+          "statutory.field.hospital_registration_no",
+          "Hospital registration no.",
+        )}</th><td>${StatutoryFormats.escape(d.registrationNumber)}</td></tr>
+          <tr><th>${tr(
+          "statutory.field.municipal_registration_no",
+          "Municipal registration no.",
+        )}</th><td>${StatutoryFormats.escape(d.municipalRegistrationNo ?: "")}</td></tr>
+          <tr><th>${tr("statutory.field.deceased", "Deceased")}</th><td>${StatutoryFormats.escape(
           StatutoryFormats.patientName(patient),
         )} (MRN ${StatutoryFormats.escape(patient?.mrn ?: "")})</td></tr>
-          <tr><th>Age</th><td>${StatutoryFormats.escape(d.ageAtDeath ?: "")}</td></tr>
-          <tr><th>Sex</th><td>${StatutoryFormats.escape(d.sex ?: patient?.gender ?: "")}</td></tr>
-          <tr><th>Date and time of death</th><td>${StatutoryFormats.formatInstant(d.deathAt)}</td></tr>
-          <tr><th>Place of death</th><td>${StatutoryFormats.escape(d.placeOfDeath ?: hospitalName(hospitalId))}</td></tr>
-          <tr><th>Immediate cause</th><td>${StatutoryFormats.escape(d.immediateCause)}</td></tr>
-          <tr><th>Antecedent cause</th><td>${StatutoryFormats.escape(d.antecedentCause ?: "")}</td></tr>
-          <tr><th>Manner</th><td>${StatutoryFormats.escape(d.manner ?: "")}</td></tr>
-          <tr><th>Informant</th><td>${StatutoryFormats.escape(d.informant ?: "")}</td></tr>
-          <tr><th>Reporting status</th><td>${StatutoryFormats.escape(d.municipalStatus)} ${StatutoryFormats.formatInstant(d.municipalReportedAt)}</td></tr>
+          <tr><th>${tr("statutory.field.age", "Age")}</th><td>${StatutoryFormats.escape(d.ageAtDeath ?: "")}</td></tr>
+          <tr><th>${tr("statutory.field.sex", "Sex")}</th><td>${StatutoryFormats.escape(d.sex ?: patient?.gender ?: "")}</td></tr>
+          <tr><th>${tr("statutory.field.death_datetime", "Date and time of death")}</th><td>${StatutoryFormats.formatInstant(d.deathAt)}</td></tr>
+          <tr><th>${tr(
+          "statutory.field.place_of_death",
+          "Place of death",
+        )}</th><td>${StatutoryFormats.escape(d.placeOfDeath ?: hospitalName(hospitalId))}</td></tr>
+          <tr><th>${tr("statutory.field.immediate_cause", "Immediate cause")}</th><td>${StatutoryFormats.escape(d.immediateCause)}</td></tr>
+          <tr><th>${tr("statutory.field.antecedent_cause", "Antecedent cause")}</th><td>${StatutoryFormats.escape(d.antecedentCause ?: "")}</td></tr>
+          <tr><th>${tr("statutory.field.manner", "Manner")}</th><td>${StatutoryFormats.escape(d.manner ?: "")}</td></tr>
+          <tr><th>${tr("statutory.field.informant", "Informant")}</th><td>${StatutoryFormats.escape(d.informant ?: "")}</td></tr>
+          <tr><th>${tr(
+          "statutory.field.reporting_status",
+          "Reporting status",
+        )}</th><td>${StatutoryFormats.escape(d.municipalStatus)} ${StatutoryFormats.formatInstant(d.municipalReportedAt)}</td></tr>
         </table>
-        <div class="sign"><div>Date: ${StatutoryFormats.formatInstant(Instant.now())}</div><div>Medical Superintendent / Registrar</div></div>
+        <div class="sign"><div>${tr(
+          "statutory.field.date",
+          "Date",
+        )}: ${StatutoryFormats.formatInstant(Instant.now())}</div><div>${tr("statutory.signatory.registrar", "Medical Superintendent / Registrar")}</div></div>
         """.trimIndent(),
     )
   }
@@ -616,50 +734,110 @@ class StatutoryComplianceService(
     id: UUID,
     hospitalId: UUID,
     formType: String?,
+    locale: String? = null,
   ): String {
+    val lang = ContentI18nService.requestLocale(locale)
+
+    fun tr(
+      key: String,
+      source: String,
+    ): String = contentI18nService.translate(hospitalId, lang, key, source)
     val r = radiationRepository.findByIdAndHospitalId(id, hospitalId) ?: throw IllegalArgumentException("RADIATION_NOT_FOUND")
     val form = formType?.trim()?.uppercase()?.ifEmpty { null } ?: r.formType
     val heading =
       when (form) {
-        "AERB_FORM_B" -> "AERB Form B - Equipment & Quality Assurance Record"
-        "AERB_FORM_C" -> "AERB Form C - Radiation Exposure / Dose Record"
-        else -> "AERB Form A - Radiation Facility & Equipment Register"
+        "AERB_FORM_B" -> tr("statutory.aerb.form_b", "AERB Form B - Equipment & Quality Assurance Record")
+        "AERB_FORM_C" -> tr("statutory.aerb.form_c", "AERB Form C - Radiation Exposure / Dose Record")
+        else -> tr("statutory.aerb.form_a", "AERB Form A - Radiation Facility & Equipment Register")
       }
     return StatutoryFormats.htmlDocument(
       title = form,
+      lang = lang,
       body =
         """
         <h1>$heading</h1>
-        <p class="muted">${StatutoryFormats.escape(hospitalName(hospitalId))} (Atomic Energy (Radiation Protection) Rules compliance)</p>
+        <p class="muted">${StatutoryFormats.escape(
+          hospitalName(hospitalId),
+        )} (${tr("statutory.aerb.compliance", "Atomic Energy (Radiation Protection) Rules compliance")})</p>
         <table>
-          <tr><th>AERB licence / registration no.</th><td>${StatutoryFormats.escape(r.licenseNo ?: r.registrationNumber ?: "")}</td></tr>
-          <tr><th>Equipment</th><td>${StatutoryFormats.escape(r.equipmentName)} (${StatutoryFormats.escape(r.modality)})</td></tr>
-          <tr><th>Equipment serial no.</th><td>${StatutoryFormats.escape(r.equipmentSerial ?: "")}</td></tr>
-          <tr><th>Room / installation</th><td>${StatutoryFormats.escape(r.roomNo ?: "")}</td></tr>
-          <tr><th>Installation date</th><td>${StatutoryFormats.formatDate(r.installationDate)}</td></tr>
-          <tr><th>Shielded room</th><td>${if (r.shieldedRoom) "Yes" else "No"}</td></tr>
-          <tr><th>Operator</th><td>${StatutoryFormats.escape(r.operatorName ?: "")}</td></tr>
-          <tr><th>Last QA / test date</th><td>${StatutoryFormats.formatDate(r.lastQaDate)}</td></tr>
-          <tr><th>Next QA due</th><td>${StatutoryFormats.formatDate(r.nextQaDue)}</td></tr>
-          <tr><th>QA status</th><td>${StatutoryFormats.escape(r.qaStatus ?: "")}</td></tr>
-          <tr><th>Exposure date</th><td>${StatutoryFormats.formatDate(r.exposureDate)}</td></tr>
-          <tr><th>Dose</th><td>${r.doseValue?.toPlainString() ?: ""} ${StatutoryFormats.escape(r.doseUnit ?: "")}</td></tr>
-          <tr><th>Notes</th><td>${StatutoryFormats.escape(r.notes ?: "")}</td></tr>
+          <tr><th>${tr(
+          "statutory.field.aerb_licence_no",
+          "AERB licence / registration no.",
+        )}</th><td>${StatutoryFormats.escape(r.licenseNo ?: r.registrationNumber ?: "")}</td></tr>
+          <tr><th>${tr(
+          "statutory.field.equipment",
+          "Equipment",
+        )}</th><td>${StatutoryFormats.escape(r.equipmentName)} (${StatutoryFormats.escape(r.modality)})</td></tr>
+          <tr><th>${tr("statutory.field.equipment_serial", "Equipment serial no.")}</th><td>${StatutoryFormats.escape(r.equipmentSerial ?: "")}</td></tr>
+          <tr><th>${tr("statutory.field.room_installation", "Room / installation")}</th><td>${StatutoryFormats.escape(r.roomNo ?: "")}</td></tr>
+          <tr><th>${tr("statutory.field.installation_date", "Installation date")}</th><td>${StatutoryFormats.formatDate(r.installationDate)}</td></tr>
+          <tr><th>${tr(
+          "statutory.field.shielded_room",
+          "Shielded room",
+        )}</th><td>${if (r.shieldedRoom) tr("statutory.value.yes", "Yes") else tr("statutory.value.no", "No")}</td></tr>
+          <tr><th>${tr("statutory.field.operator", "Operator")}</th><td>${StatutoryFormats.escape(r.operatorName ?: "")}</td></tr>
+          <tr><th>${tr("statutory.field.last_qa_date", "Last QA / test date")}</th><td>${StatutoryFormats.formatDate(r.lastQaDate)}</td></tr>
+          <tr><th>${tr("statutory.field.next_qa_due", "Next QA due")}</th><td>${StatutoryFormats.formatDate(r.nextQaDue)}</td></tr>
+          <tr><th>${tr("statutory.field.qa_status", "QA status")}</th><td>${StatutoryFormats.escape(r.qaStatus ?: "")}</td></tr>
+          <tr><th>${tr("statutory.field.exposure_date", "Exposure date")}</th><td>${StatutoryFormats.formatDate(r.exposureDate)}</td></tr>
+          <tr><th>${tr("statutory.field.dose", "Dose")}</th><td>${r.doseValue?.toPlainString() ?: ""} ${StatutoryFormats.escape(r.doseUnit ?: "")}</td></tr>
+          <tr><th>${tr("statutory.field.notes", "Notes")}</th><td>${StatutoryFormats.escape(r.notes ?: "")}</td></tr>
         </table>
-        <div class="sign"><div>Date: ${StatutoryFormats.formatInstant(Instant.now())}</div><div>Radiation Safety Officer / Authorised Signatory</div></div>
+        <div class="sign"><div>${tr(
+          "statutory.field.date",
+          "Date",
+        )}: ${StatutoryFormats.formatInstant(
+          Instant.now(),
+        )}</div><div>${tr("statutory.signatory.radiation_safety_officer", "Radiation Safety Officer / Authorised Signatory")}</div></div>
         """.trimIndent(),
     )
   }
 
   @Transactional(readOnly = true)
-  fun ndpsRegisterHtml(hospitalId: UUID): String {
+  fun ndpsRegisterHtml(
+    hospitalId: UUID,
+    locale: String? = null,
+  ): String {
+    val lang = ContentI18nService.requestLocale(locale)
+
+    fun tr(
+      key: String,
+      source: String,
+    ): String = contentI18nService.translate(hospitalId, lang, key, source)
     val rows = ndpsRepository.findByHospitalIdOrderByRecordedAtDesc(hospitalId)
     val body =
       buildString {
-        append("<h1>NDPS Register (Narcotic Drugs &amp; Psychotropic Substances)</h1>")
+        append("<h1>${tr("statutory.ndps_register.heading", "NDPS Register (Narcotic Drugs & Psychotropic Substances)")}</h1>")
         append("<p class=\"muted\">${StatutoryFormats.escape(hospitalName(hospitalId))}</p>")
         append(
-          "<table><tr><th>Date</th><th>Drug</th><th>Batch</th><th>Type</th><th>In</th><th>Out</th><th>Balance</th><th>Patient</th><th>Prescriber</th><th>Witness</th><th>Rx / disposal</th></tr>",
+          "<table><tr><th>${tr(
+            "statutory.field.date",
+            "Date",
+          )}</th><th>${tr(
+            "statutory.field.drug",
+            "Drug",
+          )}</th><th>${tr(
+            "statutory.field.batch",
+            "Batch",
+          )}</th><th>${tr(
+            "statutory.field.type",
+            "Type",
+          )}</th><th>${tr(
+            "statutory.field.in",
+            "In",
+          )}</th><th>${tr(
+            "statutory.field.out",
+            "Out",
+          )}</th><th>${tr(
+            "statutory.field.balance",
+            "Balance",
+          )}</th><th>${tr(
+            "statutory.field.patient",
+            "Patient",
+          )}</th><th>${tr(
+            "statutory.field.prescriber",
+            "Prescriber",
+          )}</th><th>${tr("statutory.field.witness", "Witness")}</th><th>${tr("statutory.field.rx_disposal", "Rx / disposal")}</th></tr>",
         )
         rows.forEach { r ->
           append(
@@ -678,12 +856,12 @@ class StatutoryComplianceService(
           )
         }
         append(
-          "</table><div class=\"sign\"><div>Date: ${StatutoryFormats.formatInstant(
+          "</table><div class=\"sign\"><div>${tr("statutory.field.date", "Date")}: ${StatutoryFormats.formatInstant(
             Instant.now(),
-          )}</div><div>Chief Pharmacist / Medical Superintendent</div></div>",
+          )}</div><div>${tr("statutory.signatory.chief_pharmacist", "Chief Pharmacist / Medical Superintendent")}</div></div>",
         )
       }
-    return StatutoryFormats.htmlDocument("NDPS Register", body)
+    return StatutoryFormats.htmlDocument(tr("statutory.ndps_register.title", "NDPS Register"), body, lang)
   }
 
   @Transactional(readOnly = true)
@@ -703,14 +881,43 @@ class StatutoryComplianceService(
   fun idspWeeklyHtml(
     hospitalId: UUID,
     week: String?,
+    locale: String? = null,
   ): String {
+    val lang = ContentI18nService.requestLocale(locale)
+
+    fun tr(
+      key: String,
+      source: String,
+    ): String = contentI18nService.translate(hospitalId, lang, key, source)
     val (targetWeek, rows) = idspWeeklyRows(hospitalId, week)
     val body =
       buildString {
-        append("<h1>IDSP Weekly Surveillance Report</h1>")
-        append("<p class=\"muted\">${StatutoryFormats.escape(hospitalName(hospitalId))} - Reporting week ${StatutoryFormats.escape(targetWeek)}</p>")
+        append("<h1>${tr("statutory.idsp_weekly.heading", "IDSP Weekly Surveillance Report")}</h1>")
         append(
-          "<table><tr><th>Disease code</th><th>Patient</th><th>Age / sex</th><th>Address</th><th>Notified at</th><th>Facility code</th><th>Portal ref</th><th>Notes</th></tr>",
+          "<p class=\"muted\">${StatutoryFormats.escape(
+            hospitalName(hospitalId),
+          )} - ${tr("statutory.field.reporting_week", "Reporting week")} ${StatutoryFormats.escape(targetWeek)}</p>",
+        )
+        append(
+          "<table><tr><th>${tr(
+            "statutory.field.disease_code",
+            "Disease code",
+          )}</th><th>${tr(
+            "statutory.field.patient",
+            "Patient",
+          )}</th><th>${tr(
+            "statutory.field.age_sex",
+            "Age / sex",
+          )}</th><th>${tr(
+            "statutory.field.address",
+            "Address",
+          )}</th><th>${tr(
+            "statutory.field.notified_at",
+            "Notified at",
+          )}</th><th>${tr(
+            "statutory.field.facility_code",
+            "Facility code",
+          )}</th><th>${tr("statutory.field.portal_ref", "Portal ref")}</th><th>${tr("statutory.field.notes", "Notes")}</th></tr>",
         )
         rows.forEach { r ->
           append(
@@ -721,11 +928,24 @@ class StatutoryComplianceService(
           )
         }
         append(
-          "</table><p class=\"note\">Total notifications in week: ${rows.size}. Report submitted under Integrated Disease Surveillance Programme (IDSP) weekly reporting format.</p>",
+          "</table><p class=\"note\">${tr(
+            "statutory.idsp_weekly.total",
+            "Total notifications in week",
+          )}: ${rows.size}. ${tr(
+            "statutory.idsp_weekly.note",
+            "Report submitted under Integrated Disease Surveillance Programme (IDSP) weekly reporting format.",
+          )}</p>",
         )
-        append("<div class=\"sign\"><div>Date: ${StatutoryFormats.formatInstant(Instant.now())}</div><div>Nodal Officer / Medical Superintendent</div></div>")
+        append(
+          "<div class=\"sign\"><div>${tr(
+            "statutory.field.date",
+            "Date",
+          )}: ${StatutoryFormats.formatInstant(
+            Instant.now(),
+          )}</div><div>${tr("statutory.signatory.nodal_officer", "Nodal Officer / Medical Superintendent")}</div></div>",
+        )
       }
-    return StatutoryFormats.htmlDocument("IDSP Weekly Report $targetWeek", body)
+    return StatutoryFormats.htmlDocument("${tr("statutory.idsp_weekly.title", "IDSP Weekly Report")} $targetWeek", body, lang)
   }
 
   @Transactional(readOnly = true)
@@ -807,23 +1027,59 @@ class StatutoryComplianceService(
   fun bmwAnnualReturnHtml(
     hospitalId: UUID,
     year: Int,
+    locale: String? = null,
   ): String {
+    val lang = ContentI18nService.requestLocale(locale)
+
+    fun tr(
+      key: String,
+      source: String,
+    ): String = contentI18nService.translate(hospitalId, lang, key, source)
     val data = bmwAnnualReturn(hospitalId, year)
     val logs = bmwRepository.findAllForHospital(hospitalId).filter { it.collectedAt.atZone(java.time.ZoneId.of("Asia/Kolkata")).year == year }
     val categorySummary =
       (data["byCategory"] as Map<*, *>).entries.joinToString(", ") { entry -> entry.key.toString() + ": " + entry.value.toString() }
     val body =
       buildString {
-        append("<h1>Bio-Medical Waste Annual Return - $year</h1>")
-        append("<p class=\"muted\">${StatutoryFormats.escape(hospitalName(hospitalId))} (Bio-Medical Waste Management Rules, 2016 - Form IV annual return)</p>")
+        append("<h1>${tr("statutory.bmw_annual.heading", "Bio-Medical Waste Annual Return")} - $year</h1>")
+        append(
+          "<p class=\"muted\">${StatutoryFormats.escape(
+            hospitalName(hospitalId),
+          )} (${tr("statutory.bmw_annual.rules", "Bio-Medical Waste Management Rules, 2016 - Form IV annual return")})</p>",
+        )
         append("<table>")
-        append("<tr><th>Total collections</th><td>${data["totalCollections"]}</td></tr>")
-        append("<tr><th>Total weight (kg)</th><td>${(data["totalWeightKg"] as BigDecimal).toPlainString()}</td></tr>")
-        append("<tr><th>Colour-wise counts</th><td>${StatutoryFormats.escape(categorySummary)}</td></tr>")
-        append("<tr><th>Manifests</th><td>${data["manifests"]} (handed over: ${data["manifestsHandedOver"]})</td></tr>")
+        append("<tr><th>${tr("statutory.field.total_collections", "Total collections")}</th><td>${data["totalCollections"]}</td></tr>")
+        append(
+          "<tr><th>${tr("statutory.field.total_weight_kg", "Total weight (kg)")}</th><td>${(data["totalWeightKg"] as BigDecimal).toPlainString()}</td></tr>",
+        )
+        append("<tr><th>${tr("statutory.field.colour_wise_counts", "Colour-wise counts")}</th><td>${StatutoryFormats.escape(categorySummary)}</td></tr>")
+        append(
+          "<tr><th>${tr(
+            "statutory.field.manifests",
+            "Manifests",
+          )}</th><td>${data["manifests"]} (${tr("statutory.field.handed_over", "handed over")}: ${data["manifestsHandedOver"]})</td></tr>",
+        )
         append("</table>")
         append(
-          "<h2>Collection log</h2><table><tr><th>Date</th><th>Category</th><th>Bin colour</th><th>Weight (kg)</th><th>Manifest</th><th>Handed to</th><th>Department</th></tr>",
+          "<h2>${tr(
+            "statutory.bmw_annual.collection_log",
+            "Collection log",
+          )}</h2><table><tr><th>${tr(
+            "statutory.field.date",
+            "Date",
+          )}</th><th>${tr(
+            "statutory.field.category",
+            "Category",
+          )}</th><th>${tr(
+            "statutory.field.bin_colour",
+            "Bin colour",
+          )}</th><th>${tr(
+            "statutory.field.weight_kg",
+            "Weight (kg)",
+          )}</th><th>${tr(
+            "statutory.field.manifest",
+            "Manifest",
+          )}</th><th>${tr("statutory.field.handed_to", "Handed to")}</th><th>${tr("statutory.field.department", "Department")}</th></tr>",
         )
         logs.forEach { l ->
           append(
@@ -838,12 +1094,12 @@ class StatutoryComplianceService(
           )
         }
         append(
-          "</table><div class=\"sign\"><div>Date: ${StatutoryFormats.formatInstant(
+          "</table><div class=\"sign\"><div>${tr("statutory.field.date", "Date")}: ${StatutoryFormats.formatInstant(
             Instant.now(),
-          )}</div><div>Authorised Signatory / BMW Nodal Officer</div></div>",
+          )}</div><div>${tr("statutory.signatory.bmw_nodal_officer", "Authorised Signatory / BMW Nodal Officer")}</div></div>",
         )
       }
-    return StatutoryFormats.htmlDocument("BMW Annual Return $year", body)
+    return StatutoryFormats.htmlDocument("${tr("statutory.bmw_annual.title", "BMW Annual Return")} $year", body, lang)
   }
 
   @Transactional(readOnly = true)
@@ -1000,7 +1256,16 @@ class StatutoryComplianceService(
   }
 
   @Transactional(readOnly = true)
-  fun inspectionEvidencePackHtml(hospitalId: UUID): String {
+  fun inspectionEvidencePackHtml(
+    hospitalId: UUID,
+    locale: String? = null,
+  ): String {
+    val lang = ContentI18nService.requestLocale(locale)
+
+    fun tr(
+      key: String,
+      source: String,
+    ): String = contentI18nService.translate(hospitalId, lang, key, source)
     val pack = inspectionEvidencePack(hospitalId)
 
     @Suppress("UNCHECKED_CAST")
@@ -1010,16 +1275,29 @@ class StatutoryComplianceService(
     val counts = pack["counts"] as Map<String, Any?>
     val body =
       buildString {
-        append("<h1>Statutory Inspection Evidence Pack</h1>")
+        append("<h1>${tr("statutory.inspection_pack.heading", "Statutory Inspection Evidence Pack")}</h1>")
         append(
           "<p class=\"muted\">${StatutoryFormats.escape(
             pack["hospitalName"] as String? ?: "",
-          )} - generated ${StatutoryFormats.formatInstant(Instant.now())}</p>",
+          )} - ${tr("statutory.inspection_pack.generated", "generated")} ${StatutoryFormats.formatInstant(Instant.now())}</p>",
         )
-        append("<table><tr><th>Ready</th><td>${pack["ready"]}</td></tr><tr><th>Gaps / partial</th><td>${pack["gaps"]}</td></tr>")
+        append(
+          "<table><tr><th>${tr(
+            "statutory.field.ready",
+            "Ready",
+          )}</th><td>${pack["ready"]}</td></tr><tr><th>${tr("statutory.field.gaps_partial", "Gaps / partial")}</th><td>${pack["gaps"]}</td></tr>",
+        )
         counts.forEach { (k, v) -> append("<tr><th>${StatutoryFormats.escape(k)}</th><td>${StatutoryFormats.escape(v.toString())}</td></tr>") }
         append("</table>")
-        append("<h2>Inspection checklist</h2><table><tr><th>Requirement</th><th>Status</th><th>Evidence count</th></tr>")
+        append(
+          "<h2>${tr(
+            "statutory.inspection_pack.checklist",
+            "Inspection checklist",
+          )}</h2><table><tr><th>${tr(
+            "statutory.field.requirement",
+            "Requirement",
+          )}</th><th>${tr("statutory.field.status", "Status")}</th><th>${tr("statutory.field.evidence_count", "Evidence count")}</th></tr>",
+        )
         checklist.forEach {
           append(
             "<tr><td>${StatutoryFormats.escape(
@@ -1028,7 +1306,18 @@ class StatutoryComplianceService(
           )
         }
         append("</table>")
-        append("<h2>Licences</h2><table><tr><th>Type</th><th>Number</th><th>Valid until</th><th>Status</th></tr>")
+        append(
+          "<h2>${tr(
+            "statutory.inspection_pack.licences",
+            "Licences",
+          )}</h2><table><tr><th>${tr(
+            "statutory.field.type",
+            "Type",
+          )}</th><th>${tr(
+            "statutory.field.number",
+            "Number",
+          )}</th><th>${tr("statutory.field.valid_until", "Valid until")}</th><th>${tr("statutory.field.status", "Status")}</th></tr>",
+        )
         (pack["licences"] as? List<*>)?.filterIsInstance<StatutoryLicence>().orEmpty().forEach {
           append(
             "<tr><td>${StatutoryFormats.escape(
@@ -1039,12 +1328,12 @@ class StatutoryComplianceService(
           )
         }
         append(
-          "</table><div class=\"sign\"><div>Date: ${StatutoryFormats.formatInstant(
+          "</table><div class=\"sign\"><div>${tr("statutory.field.date", "Date")}: ${StatutoryFormats.formatInstant(
             Instant.now(),
-          )}</div><div>Medical Superintendent / Compliance Officer</div></div>",
+          )}</div><div>${tr("statutory.signatory.compliance_officer", "Medical Superintendent / Compliance Officer")}</div></div>",
         )
       }
-    return StatutoryFormats.htmlDocument("Statutory Inspection Evidence Pack", body)
+    return StatutoryFormats.htmlDocument(tr("statutory.inspection_pack.title", "Statutory Inspection Evidence Pack"), body, lang)
   }
 
   private fun evaluateAlertsReadOnly(hospitalId: UUID): List<Map<String, Any?>> {

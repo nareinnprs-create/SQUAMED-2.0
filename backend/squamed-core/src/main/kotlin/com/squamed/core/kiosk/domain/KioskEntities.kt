@@ -18,6 +18,8 @@ class KioskPaymentReceipt(
   @Column(name = "amount_qar", nullable = false) var amountInr: BigDecimal,
   @Column(name = "method", nullable = false, length = 30) var method: String,
   @Column(name = "receipt_number", nullable = false, length = 40) var receiptNumber: String,
+  @Column(name = "payment_reference", length = 120) var paymentReference: String? = null,
+  @Column(name = "payment_status", nullable = false, length = 30) var paymentStatus: String = "completed",
 ) : BaseEntity()
 
 @Entity
@@ -50,6 +52,23 @@ class KioskMapNode(
   @Column(name = "floor", length = 20) var floor: String? = null,
   @Column(name = "x") var x: BigDecimal? = null,
   @Column(name = "y") var y: BigDecimal? = null,
+) : BaseEntity()
+
+@Entity
+@Table(name = "otp_challenge", schema = "kiosk")
+class KioskOtpChallenge(
+  @Column(name = "hospital_id", nullable = false) var hospitalId: UUID,
+  @Column(name = "patient_id", nullable = false) var patientId: UUID,
+  @Column(name = "identifier_type", nullable = false, length = 30) var identifierType: String,
+  @Column(name = "otp_hash", nullable = false, length = 128) var otpHash: String,
+  @Column(name = "otp_salt", nullable = false, length = 64) var otpSalt: String,
+  @Column(name = "expires_at", nullable = false) var expiresAt: Instant,
+  @Column(name = "attempts", nullable = false) var attempts: Int = 0,
+  @Column(name = "max_attempts", nullable = false) var maxAttempts: Int = 5,
+  @Column(name = "consumed_at") var consumedAt: Instant? = null,
+  @Column(name = "verified_at") var verifiedAt: Instant? = null,
+  @Column(name = "verification_token_hash", length = 128) var verificationTokenHash: String? = null,
+  @Column(name = "verification_expires_at") var verificationExpiresAt: Instant? = null,
 ) : BaseEntity()
 
 @Entity

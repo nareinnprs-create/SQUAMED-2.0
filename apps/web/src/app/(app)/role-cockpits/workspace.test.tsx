@@ -138,4 +138,30 @@ describe('RoleCockpitsWorkspace', () => {
     });
     mounted.unmount();
   });
+
+  it('shows a loading skeleton, retries after errors and humanizes statuses', async () => {
+    let fail = true;
+    const api = fixtureApi((path, options) => {
+      if (path === '/role-cockpits/definitions' && (options?.method ?? 'GET') === 'GET' && fail) {
+        throw new Error('COCKPIT_DOWN');
+      }
+      return fixtures(path, options);
+    });
+    const mounted = mount(<RoleCockpitsWorkspace apiFetch={api.apiFetch} />);
+    expect(mounted.container.querySelector('[aria-busy="true"]')).toBeTruthy();
+    await flush();
+    await flush();
+    expect(textIncludes(mounted.container, 'COCKPIT_DOWN')).toBe(true);
+    fail = false;
+    await clickButton(mounted.container, 'Retry');
+    await flush();
+    await flush();
+    expect(textIncludes(mounted.container, 'Doctor Cockpit')).toBe(true);
+    const definitionsTable = Array.from(mounted.container.querySelectorAll('table')).find((table) =>
+      table.textContent?.includes('Doctor Cockpit'),
+    );
+    expect(definitionsTable?.textContent).toContain('Active');
+    expect(definitionsTable?.textContent).not.toContain('ACTIVE');
+    mounted.unmount();
+  });
 });

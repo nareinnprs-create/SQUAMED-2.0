@@ -17,6 +17,7 @@ import com.squamed.core.events.DomainEventPublisher
 import com.squamed.core.hospitalconfig.domain.Bed
 import com.squamed.core.hospitalconfig.repository.BedRepository
 import com.squamed.core.identity.security.SquamedPrincipal
+import com.squamed.core.identity.service.DepartmentScopeService
 import com.squamed.core.ipd.api.AdmissionCreateDto
 import com.squamed.core.ipd.api.AdmissionDischargeDto
 import com.squamed.core.ipd.api.AdmissionRequestCompleteDto
@@ -52,6 +53,7 @@ import com.squamed.core.ipd.repository.DischargeSummaryRepository
 import com.squamed.core.patient.repository.PatientRecordRepository
 import com.squamed.core.task.api.TaskCreateDto
 import com.squamed.core.task.service.TaskService
+import org.springframework.security.access.AccessDeniedException
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.math.BigDecimal
@@ -85,6 +87,7 @@ class AdmissionService(
   private val finalBillReconciliationRepository: FinalBillReconciliationRepository,
   private val wardRepository: com.squamed.core.hospitalconfig.repository.WardRepository,
   private val handoffService: com.squamed.core.handoff.service.HandoffService,
+  private val departmentScopeService: DepartmentScopeService,
 ) {
   @Transactional
   fun admit(
@@ -117,6 +120,7 @@ class AdmissionService(
     val treating = dto.treatingConsultantId ?: admitting
 
     val bed = allocateBed(hospitalId, dto.bedId, dto.wardId, isolation, patientId)
+    if (principal != null) requireWardAccess(principal.userId, bed.wardId, hospitalId)
     val roomCategory =
       dto.roomCategory?.trim()?.ifBlank { null }
         ?: bed.roomId?.let { roomRepository.findById(it).orElse(null)?.type }
@@ -177,6 +181,7 @@ class AdmissionService(
     status: String?,
     wardId: UUID?,
     hospitalId: UUID?,
+    actorId: UUID? = null,
   ): List<AdmissionView> {
     val admissions =
       when {
@@ -186,6 +191,7 @@ class AdmissionService(
         else -> admissionRepository.findAllByHospital(hospitalId)
       }
     return admissions
+      .filter { canAccessAdmission(actorId, it) }
       .sortedByDescending { it.admittedAt ?: Instant.EPOCH }
       .map { admissionView(it) }
   }
@@ -194,21 +200,95 @@ class AdmissionService(
   fun getAdmission(
     id: UUID,
     hospitalId: UUID?,
+    actorId: UUID? = null,
   ): AdmissionView {
     val admission = findAdmission(id)
     // 00.04 tenant sweep: the parent admission's hospital gates this read.
     requireSameHospital(hospitalId, admission.hospitalId)
+    requireAdmissionScope(actorId, admission)
     return admissionView(admission)
+  }
+
+  @Transactional(readOnly = true)
+  fun requireAdmissionAccess(
+    admissionId: UUID,
+    hospitalId: UUID?,
+    actorId: UUID?,
+  ) {
+    val admission = findAdmission(admissionId)
+    requireSameHospital(hospitalId, admission.hospitalId)
+    requireAdmissionScope(actorId, admission)
   }
 
   @Transactional(readOnly = true)
   fun listTransfers(
     admissionId: UUID,
     hospitalId: UUID?,
+    actorId: UUID? = null,
   ): List<AdmissionTransferView> {
-    // 00.04 tenant sweep: sub-resources are admission-keyed — one parent check covers them.
-    requireSameHospital(hospitalId, findAdmission(admissionId).hospitalId)
+    // 00.04 tenant sweep: sub-resources are admission-keyed - one parent check covers them.
+    val admission = findAdmission(admissionId)
+    requireSameHospital(hospitalId, admission.hospitalId)
+    requireAdmissionScope(actorId, admission)
     return transferRepository.findByAdmissionIdOrderByTransferredAtDesc(admissionId).map { AdmissionTransferView.from(it) }
+  }
+
+  private fun canAccessAdmission(
+    actorId: UUID?,
+    admission: Admission,
+  ): Boolean {
+    if (actorId == null) return true
+    return canAccessWard(actorId, admission.wardId, admission.hospitalId)
+  }
+
+  private fun requireAdmissionScope(
+    actorId: UUID?,
+    admission: Admission,
+  ) {
+    if (!canAccessAdmission(actorId, admission)) throw AccessDeniedException("DEPARTMENT_FORBIDDEN")
+  }
+
+  private fun canAccessWard(
+    actorId: UUID?,
+    wardId: UUID?,
+    hospitalId: UUID?,
+  ): Boolean {
+    if (actorId == null || wardId == null) return true
+    val ward = wardRepository.findById(wardId).orElse(null) ?: return true
+    if (!departmentScopeService.canAccessDepartmentId(actorId, ward.departmentId, ward.hospitalId)) return false
+    val scope = departmentScopeService.accessScopeFor(actorId)
+    if (scope.isAdmin || !scope.explicitLocationScope) return true
+    return wardLocationTokens(ward).any { it in scope.locations }
+  }
+
+  private fun requireWardAccess(
+    actorId: UUID?,
+    wardId: UUID?,
+    hospitalId: UUID?,
+  ) {
+    if (actorId == null || wardId == null) return
+    val ward = wardRepository.findById(wardId).orElse(null) ?: return
+    departmentScopeService.requireDepartmentAccess(actorId, ward.departmentId, ward.hospitalId)
+    val scope = departmentScopeService.accessScopeFor(actorId)
+    if (scope.isAdmin || !scope.explicitLocationScope) return
+    if (wardLocationTokens(ward).none { it in scope.locations }) throw AccessDeniedException("LOCATION_FORBIDDEN")
+  }
+
+  private fun wardLocationTokens(ward: com.squamed.core.hospitalconfig.domain.Ward): Set<String> {
+    val tokens = linkedSetOf<String>()
+    listOfNotNull(ward.type, ward.code, ward.name).forEach { raw ->
+      val value = raw.trim().uppercase()
+      if (value.isNotEmpty()) tokens.add(value)
+      if (value.contains("ICU")) tokens.add("ICU")
+      if (value.contains("NICU")) tokens.add("NICU")
+      if (value.contains("EMERGENCY") || value == "ER" || value.contains("CASUALTY")) tokens.add("EMERGENCY")
+      if (value.contains("THEATRE") || value.contains("OPERATION") || value == "OT") tokens.add("OT")
+      if (value.contains("DIALYSIS")) tokens.add("DIALYSIS")
+      if (value.contains("LABOUR") || value.contains("MATERNITY")) tokens.add("LABOUR_ROOM")
+      if (value.contains("ONCOLOGY")) tokens.add("ONCOLOGY_DAYCARE")
+      if (value.contains("WARD") || value.contains("GENERAL")) tokens.add("WARD")
+    }
+    return tokens
   }
 
   @Transactional
@@ -218,11 +298,13 @@ class AdmissionService(
     actorId: UUID,
   ): AdmissionView {
     val admission = findAdmission(admissionId)
+    requireAdmissionScope(actorId, admission)
     if (admission.status != "admitted") throw IllegalArgumentException("ADMISSION_NOT_ADMITTED")
     val toBedId = dto.toBedId ?: throw IllegalArgumentException("ADMISSION_TO_BED_REQUIRED")
     val currentBedId = admission.bedId
     if (toBedId == currentBedId) throw IllegalArgumentException("ADMISSION_SAME_BED")
     val toBed = bedRepository.findById(toBedId).orElseThrow { IllegalArgumentException("ADMISSION_BED_NOT_FOUND") }
+    requireWardAccess(actorId, toBed.wardId, admission.hospitalId)
     if (toBed.status != "available") throw IllegalArgumentException("ADMISSION_BED_NOT_AVAILABLE")
     // 04.01: transfers keep the isolation + gender rules.
     if (toBed.isolationType != admission.isolationType) throw IllegalArgumentException("ADMISSION_BED_RULE_VIOLATION")
@@ -320,6 +402,7 @@ class AdmissionService(
     actorId: UUID,
   ): AdmissionView {
     val admission = findAdmission(admissionId)
+    requireAdmissionScope(actorId, admission)
     if (admission.status != "admitted") throw IllegalArgumentException("ADMISSION_NOT_ADMITTED")
     val dischargeType = (dto.dischargeType ?: "routine").trim().lowercase()
     if (dischargeType !in DISCHARGE_TYPES) throw IllegalArgumentException("DISCHARGE_TYPE_INVALID")
@@ -425,6 +508,7 @@ class AdmissionService(
     actorId: UUID,
   ): AdmissionView {
     val admission = findAdmission(admissionId)
+    requireAdmissionScope(actorId, admission)
     if (admission.status != "admitted") throw IllegalArgumentException("ADMISSION_NOT_ADMITTED")
     admission.expectedDischargeAt = dto.expectedDischargeAt
     admission.updatedBy = actorId
@@ -437,8 +521,11 @@ class AdmissionService(
   fun getChecklist(
     admissionId: UUID,
     hospitalId: UUID?,
+    actorId: UUID? = null,
   ): DischargeChecklistView {
-    requireSameHospital(hospitalId, findAdmission(admissionId).hospitalId)
+    val admission = findAdmission(admissionId)
+    requireSameHospital(hospitalId, admission.hospitalId)
+    requireAdmissionScope(actorId, admission)
     return dischargeChecklistRepository.findByAdmissionId(admissionId).map { DischargeChecklistView.from(it) }.orElseGet {
       DischargeChecklistView(admissionId, false, null, false, null, null)
     }
@@ -451,6 +538,7 @@ class AdmissionService(
     actorId: UUID,
   ): DischargeChecklistView {
     val admission = findAdmission(admissionId)
+    requireAdmissionScope(actorId, admission)
     if (admission.status != "admitted") throw IllegalArgumentException("ADMISSION_NOT_ADMITTED")
     val checklist = dischargeChecklistRepository.findByAdmissionId(admissionId).orElseGet { DischargeChecklist(admissionId = admissionId) }
     when (item.lowercase()) {
@@ -544,6 +632,7 @@ class AdmissionService(
     dto: SummarySignDto,
     actorId: UUID,
   ): DischargeSummaryView {
+    requireAdmissionScope(actorId, findAdmission(admissionId))
     // 04.08: the summary cannot finalize before the medication-reconciliation review.
     val checklist = dischargeChecklistRepository.findByAdmissionId(admissionId).orElse(null)
     if (checklist?.medRecDone != true) throw IllegalStateException("DISCHARGE_MEDREC_REQUIRED")
@@ -568,8 +657,13 @@ class AdmissionService(
   // -- 04.01 bed board + housekeeping transitions --
 
   @Transactional(readOnly = true)
-  fun bedBoard(hospitalId: UUID?): List<BedBoardRowView> {
-    val beds = if (hospitalId == null) bedRepository.findAll() else bedRepository.findAll().filter { it.hospitalId == hospitalId }
+  fun bedBoard(
+    hospitalId: UUID?,
+    actorId: UUID? = null,
+  ): List<BedBoardRowView> {
+    val beds =
+      (if (hospitalId == null) bedRepository.findAll() else bedRepository.findAll().filter { it.hospitalId == hospitalId })
+        .filter { canAccessWard(actorId, it.wardId, it.hospitalId) }
     val occupants =
       admissionRepository
         .findAllByHospital(hospitalId)
@@ -608,9 +702,11 @@ class AdmissionService(
     bedId: UUID,
     status: String,
     hospitalId: UUID?,
+    actorId: UUID? = null,
   ): BedBoardRowView {
     val bed = bedRepository.findById(bedId).orElseThrow { IllegalArgumentException("ADMISSION_BED_NOT_FOUND") }
     requireSameHospital(hospitalId, bed.hospitalId)
+    requireWardAccess(actorId, bed.wardId, bed.hospitalId)
     if (status !in setOf("cleaning", "available")) throw IllegalArgumentException("BED_STATUS_INVALID")
     bed.status = status
     val saved = bedRepository.save(bed)
@@ -628,8 +724,11 @@ class AdmissionService(
   fun getDischargeSummary(
     admissionId: UUID,
     hospitalId: UUID?,
+    actorId: UUID? = null,
   ): DischargeSummaryView {
-    requireSameHospital(hospitalId, findAdmission(admissionId).hospitalId)
+    val admission = findAdmission(admissionId)
+    requireSameHospital(hospitalId, admission.hospitalId)
+    requireAdmissionScope(actorId, admission)
     return dischargeSummaryRepository
       .findByAdmissionId(admissionId)
       .map { DischargeSummaryView.from(it) }
@@ -670,6 +769,7 @@ class AdmissionService(
     dto: DischargeSummaryUpsertDto,
     actorId: UUID,
   ): DischargeSummaryView {
+    requireAdmissionScope(actorId, findAdmission(admissionId))
     val summary =
       dischargeSummaryRepository.findByAdmissionId(admissionId).orElseGet {
         DischargeSummary(admissionId = admissionId, preparedAt = Instant.now())

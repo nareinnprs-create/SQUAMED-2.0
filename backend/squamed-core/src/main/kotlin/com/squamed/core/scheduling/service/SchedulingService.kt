@@ -7,6 +7,7 @@ import com.squamed.core.events.DomainEventPublisher
 import com.squamed.core.hospitalconfig.service.ConfigDocumentService
 import com.squamed.core.identity.security.SquamedPermissionEvaluator
 import com.squamed.core.identity.security.SquamedPrincipal
+import com.squamed.core.identity.service.DepartmentScopeService
 import com.squamed.core.scheduling.api.ScheduleTemplateCreateDto
 import com.squamed.core.scheduling.api.ScheduleTemplateUpdateDto
 import com.squamed.core.scheduling.api.WaitlistCreateDto
@@ -43,6 +44,7 @@ class SchedulingService(
   private val permissionEvaluator: SquamedPermissionEvaluator,
   private val eventPublisher: DomainEventPublisher,
   private val notificationEventService: com.squamed.core.notification.service.NotificationEventService,
+  private val departmentScopeService: DepartmentScopeService,
 ) {
   companion object {
     const val OVERRIDE_PERMISSION = "scheduling:override:booking"
@@ -70,6 +72,7 @@ class SchedulingService(
     dto: ScheduleTemplateCreateDto,
   ): ScheduleTemplate {
     val hid = requireHid(principal, dto.hospitalId)
+    departmentScopeService.requireDepartmentAccess(principal.userId, dto.departmentId, hid)
     val doctorId = dto.doctorId ?: throw IllegalArgumentException("SCHEDULE_DOCTOR_REQUIRED")
     val weekday = dto.weekday ?: throw IllegalArgumentException("SCHEDULE_WEEKDAY_REQUIRED")
     val start = dto.startTime ?: throw IllegalArgumentException("SCHEDULE_START_REQUIRED")
@@ -108,6 +111,7 @@ class SchedulingService(
     val template =
       templateRepository.findById(templateId).orElseThrow { IllegalArgumentException("SCHEDULE_TEMPLATE_NOT_FOUND") }
     requireSameHospital(principal, template.hospitalId)
+    departmentScopeService.requireDepartmentAccess(principal.userId, template.departmentId, template.hospitalId)
     dto.slotMinutes?.let {
       require(it > 0) { "SCHEDULE_SLOT_MINUTES_INVALID" }
       template.slotMinutes = it
@@ -129,7 +133,11 @@ class SchedulingService(
   fun templates(
     principal: SquamedPrincipal,
     doctorId: UUID?,
-  ): List<ScheduleTemplate> = templateRepository.findTemplates(principal.hospitalId, doctorId)
+  ): List<ScheduleTemplate> {
+    val rows = templateRepository.findTemplates(principal.hospitalId, doctorId)
+    val allowed = departmentScopeService.allowedDepartmentIds(principal.userId, principal.hospitalId) ?: return rows
+    return rows.filter { it.departmentId == null || it.departmentId in allowed }
+  }
 
   /**
    * Idempotent slot generation for the fromDate..toDate window (clamped to 14 days): expands every active
@@ -151,8 +159,11 @@ class SchedulingService(
       } else {
         toDate
       }
+    val allowedDepartments = departmentScopeService.allowedDepartmentIds(principal.userId, hid)
     val templates =
-      templateRepository.findTemplates(hid, doctorId).filter { it.active }
+      templateRepository
+        .findTemplates(hid, doctorId)
+        .filter { it.active && (allowedDepartments == null || it.departmentId == null || it.departmentId in allowedDepartments) }
     var date = fromDate
     while (!date.isAfter(effectiveTo)) {
       val weekday = date.dayOfWeek.value
@@ -188,7 +199,9 @@ class SchedulingService(
         }
       date = date.plusDays(1)
     }
-    return slotRepository.findByHospitalIdAndDoctorIdAndSlotDateBetweenOrderBySlotDateAscStartTimeAsc(hid, doctorId, fromDate, effectiveTo)
+    val slots = slotRepository.findByHospitalIdAndDoctorIdAndSlotDateBetweenOrderBySlotDateAscStartTimeAsc(hid, doctorId, fromDate, effectiveTo)
+    if (allowedDepartments == null) return slots
+    return slots.filter { it.departmentId == null || it.departmentId in allowedDepartments }
   }
 
   private fun inValidityWindow(
@@ -231,6 +244,7 @@ class SchedulingService(
     val slot =
       slotRepository.findById(slotId).orElseThrow { IllegalArgumentException("SCHEDULE_SLOT_NOT_FOUND") }
     requireSameHospital(principal, slot.hospitalId)
+    departmentScopeService.requireDepartmentAccess(principal.userId, slot.departmentId, slot.hospitalId)
     if (slot.status != "open") throw IllegalArgumentException("SCHEDULE_SLOT_CLOSED")
     if (!slotStart(slot).isAfter(Instant.now())) throw IllegalArgumentException("SCHEDULE_SLOT_IN_PAST")
     val hid = slot.hospitalId ?: throw IllegalStateException("SCHEDULE_SLOT_HOSPITAL_MISSING")
@@ -335,6 +349,7 @@ class SchedulingService(
     if (appointment.status in setOf("cancelled", "no-show")) {
       throw IllegalArgumentException("APPOINTMENT_NOT_RESCHEDULABLE")
     }
+    departmentScopeService.requireDepartmentAccess(principal.userId, appointment.departmentId, appointment.hospitalId)
     val oldSlotId = appointment.slotId
     val appointmentId = appointment.id
     // Re-book through the same guard path: build the booking base from the existing appointment.
@@ -345,6 +360,7 @@ class SchedulingService(
     val slot =
       slotRepository.findById(newSlotId).orElseThrow { IllegalArgumentException("SCHEDULE_SLOT_NOT_FOUND") }
     requireSameHospital(principal, slot.hospitalId)
+    departmentScopeService.requireDepartmentAccess(principal.userId, slot.departmentId, slot.hospitalId)
     if (slot.status != "open") throw IllegalArgumentException("SCHEDULE_SLOT_CLOSED")
     if (!slotStart(slot).isAfter(Instant.now())) throw IllegalArgumentException("SCHEDULE_SLOT_IN_PAST")
     val hid = slot.hospitalId ?: throw IllegalStateException("SCHEDULE_SLOT_HOSPITAL_MISSING")
@@ -384,6 +400,7 @@ class SchedulingService(
     dto: WaitlistCreateDto,
   ): WaitlistEntry {
     val hid = requireHid(principal, dto.hospitalId)
+    departmentScopeService.requireDepartmentAccess(principal.userId, dto.departmentId, hid)
     val patientId = dto.patientId ?: throw IllegalArgumentException("WAITLIST_PATIENT_REQUIRED")
     val priority = dto.priority ?: "routine"
     require(priority in setOf("routine", "urgent", "vip")) { "WAITLIST_PRIORITY_INVALID" }
@@ -404,7 +421,11 @@ class SchedulingService(
   fun waitlist(
     principal: SquamedPrincipal,
     doctorId: UUID?,
-  ): List<WaitlistEntry> = waitlistRepository.findWaiting(principal.hospitalId, doctorId)
+  ): List<WaitlistEntry> {
+    val rows = waitlistRepository.findWaiting(principal.hospitalId, doctorId)
+    val allowed = departmentScopeService.allowedDepartmentIds(principal.userId, principal.hospitalId) ?: return rows
+    return rows.filter { it.departmentId == null || it.departmentId in allowed }
+  }
 
   @Transactional
   fun cancelWaitlistEntry(
@@ -414,6 +435,7 @@ class SchedulingService(
     val entry =
       waitlistRepository.findByHospitalIdAndId(requireHid(principal, null), entryId)
         ?: throw IllegalArgumentException("WAITLIST_ENTRY_NOT_FOUND")
+    departmentScopeService.requireDepartmentAccess(principal.userId, entry.departmentId, entry.hospitalId)
     entry.status = "cancelled"
     return waitlistRepository.save(entry)
   }
@@ -428,6 +450,7 @@ class SchedulingService(
     val entry =
       waitlistRepository.findByHospitalIdAndId(requireHid(principal, null), entryId)
         ?: throw IllegalArgumentException("WAITLIST_ENTRY_NOT_FOUND")
+    departmentScopeService.requireDepartmentAccess(principal.userId, entry.departmentId, entry.hospitalId)
     if (entry.status != "waiting") throw IllegalArgumentException("WAITLIST_ENTRY_NOT_WAITING")
     val slotId = dto.slotId ?: throw IllegalArgumentException("SCHEDULE_SLOT_REQUIRED")
     val appointment =

@@ -30,6 +30,7 @@ import {
 } from './register-payload';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 import { Can } from '@/components/can';
+import { PageSkeleton } from '@/components/ux/page-skeleton';
 import { PatientCardModal } from './PatientCardModal';
 import { formatGender } from './patient-display';
 
@@ -94,11 +95,13 @@ export default function PatientsPage() {
   const [matches, setMatches] = useState<DuplicateMatch[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(0);
   const [cardPatientId, setCardPatientId] = useState<string | null>(null);
 
   const loadPatients = useCallback(
     async (search: string, nextPage = 0) => {
+      setLoading(true);
       try {
         const data = await apiFetch<PatientSummary[]>(
           `/patients?query=${encodeURIComponent(search)}&page=${nextPage}&size=20`,
@@ -108,6 +111,8 @@ export default function PatientsPage() {
         setError(null);
       } catch (e) {
         setError(e instanceof Error ? e.message : 'Failed to load patients');
+      } finally {
+        setLoading(false);
       }
     },
     [apiFetch],
@@ -157,6 +162,14 @@ export default function PatientsPage() {
     }
   }
 
+  if (loading && patients.length === 0) {
+    return (
+      <div style={{ padding: 24 }}>
+        <PageSkeleton />
+      </div>
+    );
+  }
+
   return (
     <div style={{ padding: 24 }}>
       <PageHeader
@@ -177,7 +190,14 @@ export default function PatientsPage() {
       }
       />
 
-      {error ? <StatusIndicator tone="critical" label={error} /> : null}
+      {error ? (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
+          <StatusIndicator tone="critical" label={error} />
+          <Button size="sm" variant="outline" onClick={() => void loadPatients(query, page)}>
+            {t('Retry')}
+          </Button>
+        </div>
+      ) : null}
       {notice ? <StatusIndicator tone={notice.includes('duplicate') ? 'warning' : 'success'} label={notice} /> : null}
 
       <Stack gap={16}>
@@ -189,7 +209,7 @@ export default function PatientsPage() {
               onChange={(e) => setQuery(e.target.value)}
             />
           </div>
-          <Button onClick={() => void loadPatients(query)}>{t('Search')}</Button>
+          <Button loading={loading} onClick={() => void loadPatients(query)}>{t('Search')}</Button>
         </Stack>
 
         <ContentPanel>
@@ -207,7 +227,7 @@ export default function PatientsPage() {
             <TableBody>
               {patients.length === 0 ? (
                 <TableRow>
-                  <TableCell>{t('No patients found.')}</TableCell>
+                  <TableCell colSpan={6}>{t('No patients found.')}</TableCell>
                 </TableRow>
               ) : (
                 patients.map((patient) => (

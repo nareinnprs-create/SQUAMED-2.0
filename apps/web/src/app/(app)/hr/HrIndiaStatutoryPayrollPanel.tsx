@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Badge, Button, Checkbox, Input, Select, Stack, StatusIndicator, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@squamed/ui';
 import { Can } from '@/components/can';
+import { statusLabel } from '@/lib/labels';
 import { asArray, staffOptions, type HrApiFetch, type HrRow } from './HrShared';
 
 const PT_STATES = ['MAHARASHTRA', 'KARNATAKA', 'TAMIL_NADU', 'WEST_BENGAL', 'DELHI', 'DEFAULT'];
@@ -273,7 +274,7 @@ export function HrIndiaStatutoryPayrollPanel({ apiFetch, employees }: { apiFetch
                   <TableCell>{String(row.gratuityProvisionInr ?? '')}</TableCell>
                   <TableCell>{String(row.netPayInr ?? '')}</TableCell>
                   <TableCell>
-                    <Badge variant={row.status === 'FINALIZED' ? 'success' : 'information'}>{String(row.status ?? '')}</Badge>
+                    <Badge variant={row.status === 'FINALIZED' ? 'success' : 'information'}>{statusLabel(String(row.status ?? ''))}</Badge>
                   </TableCell>
                   <TableCell>
                     {row.status === 'DRAFT' ? (
@@ -363,7 +364,7 @@ export function HrIndiaStatutoryPayrollPanel({ apiFetch, employees }: { apiFetch
                   <TableCell>{String(row.totalEmployerInr ?? '')}</TableCell>
                   <TableCell>{String(row.totalTaxInr ?? '')}</TableCell>
                   <TableCell>
-                    <Badge variant={row.status === 'FILED' ? 'success' : 'warning'}>{String(row.status ?? '')}</Badge>
+                    <Badge variant={row.status === 'FILED' ? 'success' : 'warning'}>{statusLabel(String(row.status ?? ''))}</Badge>
                   </TableCell>
                   <TableCell>{String(row.fileReference ?? '-')}</TableCell>
                   <TableCell>

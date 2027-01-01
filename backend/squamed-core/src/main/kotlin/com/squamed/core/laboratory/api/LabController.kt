@@ -34,8 +34,9 @@ class LabController(
   fun createOrder(
     @RequestBody dto: CreateLabOrderDto,
     @AuthenticationPrincipal principal: SquamedPrincipal,
-  ): ApiResponse<LabOrderDetailView> =
-    ApiResponse.ok(
+  ): ApiResponse<LabOrderDetailView> {
+    labService.requireEncounterDepartmentAccess(dto.encounterId, principal.userId)
+    return ApiResponse.ok(
       labService.createOrder(
         patientId = dto.patientId,
         encounterId = dto.encounterId,
@@ -43,6 +44,7 @@ class LabController(
         hospitalId = tenantResolver.pinOrDefault(principal, dto.hospitalId),
       ),
     )
+  }
 
   @GetMapping("/orders")
   @RequiresPermission("laboratory:read:lab")
@@ -53,7 +55,9 @@ class LabController(
     @RequestParam(required = false) resultStatus: String?,
     @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ApiResponse<List<LabOrderView>> =
-    ApiResponse.ok(labService.listOrders(patientId = patientId, status = status, resultStatus = resultStatus, hospitalId = principal.hospitalId))
+    ApiResponse.ok(
+      labService.listOrders(patientId = patientId, status = status, resultStatus = resultStatus, hospitalId = principal.hospitalId, actorId = principal.userId),
+    )
 
   @GetMapping("/orders/{id}")
   @RequiresPermission("laboratory:read:lab")
@@ -61,7 +65,10 @@ class LabController(
   fun getOrder(
     @PathVariable id: UUID,
     @AuthenticationPrincipal principal: SquamedPrincipal,
-  ): ApiResponse<LabOrderDetailView> = ApiResponse.ok(labService.getOrder(id, principal.hospitalId))
+  ): ApiResponse<LabOrderDetailView> {
+    labService.requireOrderAccess(id, principal.hospitalId, principal.userId)
+    return ApiResponse.ok(labService.getOrder(id, principal.hospitalId))
+  }
 
   @GetMapping("/phlebotomy/worklist")
   @RequiresPermission("laboratory:collect:lab")
@@ -71,7 +78,7 @@ class LabController(
     @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ApiResponse<List<LabOrderView>> =
     ApiResponse.ok(
-      labService.phlebotomyWorklist(hospitalId = principal.hospitalId).filter {
+      labService.phlebotomyWorklist(hospitalId = principal.hospitalId, actorId = principal.userId).filter {
         mode.isNullOrBlank() || it.collectionMode.equals(mode.trim(), ignoreCase = true)
       },
     )
@@ -83,21 +90,32 @@ class LabController(
     @PathVariable id: UUID,
     @RequestBody dto: CollectRequestDto,
     @AuthenticationPrincipal principal: SquamedPrincipal,
-  ): ApiResponse<LabOrderDetailView> = ApiResponse.ok(labService.collectSpecimen(id, dto.collectedBy ?: principal.userId))
+  ): ApiResponse<LabOrderDetailView> {
+    labService.requireOrderAccess(id, principal.hospitalId, principal.userId)
+    return ApiResponse.ok(labService.collectSpecimen(id, dto.collectedBy ?: principal.userId))
+  }
 
   @PostMapping("/orders/{id}/receive")
   @RequiresPermission("laboratory:write:lab")
   @Transactional
   fun receiveSpecimen(
     @PathVariable id: UUID,
-  ): ApiResponse<LabOrderDetailView> = ApiResponse.ok(labService.receiveSpecimen(id))
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<LabOrderDetailView> {
+    labService.requireOrderAccess(id, principal.hospitalId, principal.userId)
+    return ApiResponse.ok(labService.receiveSpecimen(id))
+  }
 
   @PostMapping("/orders/{id}/start")
   @RequiresPermission("laboratory:write:lab")
   @Transactional
   fun startProcessing(
     @PathVariable id: UUID,
-  ): ApiResponse<LabOrderDetailView> = ApiResponse.ok(labService.startProcessing(id))
+    @AuthenticationPrincipal principal: SquamedPrincipal,
+  ): ApiResponse<LabOrderDetailView> {
+    labService.requireOrderAccess(id, principal.hospitalId, principal.userId)
+    return ApiResponse.ok(labService.startProcessing(id))
+  }
 
   @PostMapping("/orders/{id}/results")
   @RequiresPermission("laboratory:write:lab")
@@ -106,10 +124,12 @@ class LabController(
     @PathVariable id: UUID,
     @RequestBody dto: EnterResultsDto,
     @AuthenticationPrincipal principal: SquamedPrincipal,
-  ): ApiResponse<LabOrderDetailView> =
-    ApiResponse.ok(
+  ): ApiResponse<LabOrderDetailView> {
+    labService.requireOrderAccess(id, principal.hospitalId, principal.userId)
+    return ApiResponse.ok(
       labService.enterResults(id, dto.results, enteredBy = principal.userId, enteredVia = dto.enteredVia ?: "MANUAL"),
     )
+  }
 
   @PostMapping("/orders/{id}/verify")
   @RequiresPermission("laboratory:verify:lab")
@@ -118,7 +138,10 @@ class LabController(
     @PathVariable id: UUID,
     @RequestBody(required = false) dto: VerifyLabOrderDto?,
     @AuthenticationPrincipal principal: SquamedPrincipal,
-  ): ApiResponse<LabOrderDetailView> = ApiResponse.ok(labService.verifyOrder(id, principal.userId, dto?.overrideNote))
+  ): ApiResponse<LabOrderDetailView> {
+    labService.requireOrderAccess(id, principal.hospitalId, principal.userId)
+    return ApiResponse.ok(labService.verifyOrder(id, principal.userId, dto?.overrideNote))
+  }
 
   @PostMapping("/orders/{id}/release")
   @RequiresPermission("laboratory:verify:lab")
@@ -126,7 +149,10 @@ class LabController(
   fun releaseOrder(
     @PathVariable id: UUID,
     @AuthenticationPrincipal principal: SquamedPrincipal,
-  ): ApiResponse<LabOrderDetailView> = ApiResponse.ok(labService.releaseOrder(id, principal.userId))
+  ): ApiResponse<LabOrderDetailView> {
+    labService.requireOrderAccess(id, principal.hospitalId, principal.userId)
+    return ApiResponse.ok(labService.releaseOrder(id, principal.userId))
+  }
 
   @PostMapping("/orders/{id}/reject")
   @RequiresPermission("laboratory:write:lab")
@@ -135,7 +161,10 @@ class LabController(
     @PathVariable id: UUID,
     @RequestBody dto: RejectRequestDto,
     @AuthenticationPrincipal principal: SquamedPrincipal,
-  ): ApiResponse<LabOrderDetailView> = ApiResponse.ok(labService.rejectOrder(id, dto.reason, rejectedBy = principal.userId, recollect = dto.recollect))
+  ): ApiResponse<LabOrderDetailView> {
+    labService.requireOrderAccess(id, principal.hospitalId, principal.userId)
+    return ApiResponse.ok(labService.rejectOrder(id, dto.reason, rejectedBy = principal.userId, recollect = dto.recollect))
+  }
 
   @GetMapping("/critical-results")
   @RequiresPermission("laboratory:read:lab")
@@ -187,7 +216,10 @@ class LabController(
     @PathVariable id: UUID,
     @RequestParam(required = false, defaultValue = "en") language: String,
     @AuthenticationPrincipal principal: SquamedPrincipal,
-  ): ApiResponse<LabReportView> = ApiResponse.ok(labService.publishReport(id, principal.userId, language))
+  ): ApiResponse<LabReportView> {
+    labService.requireOrderAccess(id, principal.hospitalId, principal.userId)
+    return ApiResponse.ok(labService.publishReport(id, principal.userId, language))
+  }
 
   @GetMapping("/orders/{id}/report")
   @RequiresPermission("laboratory:read:lab")
@@ -196,6 +228,7 @@ class LabController(
     @PathVariable id: UUID,
     @AuthenticationPrincipal principal: SquamedPrincipal,
   ): ResponseEntity<ByteArray> {
+    labService.requireOrderAccess(id, principal.hospitalId, principal.userId)
     val download = labService.getReportBytes(id, principal.hospitalId)
     val filename = "${download.orderNumber}-v${download.reportVersion}.pdf"
     return ResponseEntity
@@ -211,7 +244,10 @@ class LabController(
   fun listReports(
     @PathVariable id: UUID,
     @AuthenticationPrincipal principal: SquamedPrincipal,
-  ): ApiResponse<List<LabReportView>> = ApiResponse.ok(labService.listReports(id, principal.hospitalId))
+  ): ApiResponse<List<LabReportView>> {
+    labService.requireOrderAccess(id, principal.hospitalId, principal.userId)
+    return ApiResponse.ok(labService.listReports(id, principal.hospitalId))
+  }
 
   @PostMapping("/reports/{reportId}/deliver")
   @RequiresPermission("laboratory:verify:lab")
@@ -230,7 +266,10 @@ class LabController(
     @PathVariable testRequestId: UUID,
     @RequestBody dto: AmendResultDto,
     @AuthenticationPrincipal principal: SquamedPrincipal,
-  ): ApiResponse<LabOrderDetailView> = ApiResponse.ok(labService.amendResult(id, testRequestId, dto, principal.userId))
+  ): ApiResponse<LabOrderDetailView> {
+    labService.requireOrderAccess(id, principal.hospitalId, principal.userId)
+    return ApiResponse.ok(labService.amendResult(id, testRequestId, dto, principal.userId))
+  }
 
   @GetMapping("/orders/{id}/amendments")
   @RequiresPermission("laboratory:read:lab")
@@ -238,7 +277,10 @@ class LabController(
   fun listAmendments(
     @PathVariable id: UUID,
     @AuthenticationPrincipal principal: SquamedPrincipal,
-  ): ApiResponse<List<LabResultAmendmentView>> = ApiResponse.ok(labService.listAmendments(id, principal.hospitalId))
+  ): ApiResponse<List<LabResultAmendmentView>> {
+    labService.requireOrderAccess(id, principal.hospitalId, principal.userId)
+    return ApiResponse.ok(labService.listAmendments(id, principal.hospitalId))
+  }
 
   @PostMapping("/reference-ranges")
   @ResponseStatus(HttpStatus.CREATED)

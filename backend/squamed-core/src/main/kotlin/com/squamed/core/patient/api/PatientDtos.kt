@@ -1,5 +1,6 @@
 package com.squamed.core.patient.api
 
+import com.squamed.core.dpdp.service.AadhaarMask
 import com.squamed.core.patient.domain.Address
 import com.squamed.core.patient.domain.Allergy
 import com.squamed.core.patient.domain.ContactPoint
@@ -258,7 +259,7 @@ data class PatientDetailDto(
       qid = entity.qid,
       passportNumber = entity.passportNumber,
       idType = entity.idType,
-      idNumber = entity.idNumber,
+      idNumber = AadhaarMask.mask(entity.idType, entity.idNumber),
       insuranceCompany = entity.insuranceCompany,
       insuranceMemberId = entity.insuranceMemberId,
       insurancePolicyNo = entity.insurancePolicyNo,
@@ -271,7 +272,7 @@ data class PatientDetailDto(
       registrationChannel = entity.registrationChannel,
       recordsStatus = entity.recordsStatus,
       isUnknown = entity.isUnknown,
-      identifiers = identifiers,
+      identifiers = identifiers.map { it.masked() },
       contactPoints = contactPoints,
       addresses = addresses,
       allergies = allergies,
@@ -305,13 +306,16 @@ data class PatientIdentifierDto(
   val issuingAuthority: String? = null,
   val primaryFlag: Boolean? = null,
 ) {
+  /** Read-surface copy: Aadhaar values are masked to the last 4 digits, idType is preserved. */
+  fun masked(): PatientIdentifierDto = copy(idValue = AadhaarMask.mask(idType, idValue))
+
   companion object {
     fun from(entity: PatientIdentifier) =
       PatientIdentifierDto(
         id = entity.id,
         patientId = entity.patientId,
         idType = entity.idType,
-        idValue = entity.idValue,
+        idValue = AadhaarMask.mask(entity.idType, entity.idValue),
         issuingAuthority = entity.issuingAuthority,
         primaryFlag = entity.primaryFlag,
       )

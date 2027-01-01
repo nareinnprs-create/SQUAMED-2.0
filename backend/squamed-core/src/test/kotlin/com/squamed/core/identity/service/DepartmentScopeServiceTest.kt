@@ -10,6 +10,8 @@ import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.util.UUID
@@ -96,5 +98,71 @@ class DepartmentScopeServiceTest {
     every { userRoleRepository.findActiveRolesForUser(userId) } returns listOf(assignment("AMBULANCE_EMT"))
     assertTrue(service.canAccessLocation(userId, "EMERGENCY"))
     assertFalse(service.canAccessLocation(userId, "OT"))
+  }
+
+  @Test
+  fun `department uuid guard allows null and assigned departments only`() {
+    val assigned = UUID.randomUUID()
+    val other = UUID.randomUUID()
+    every { userRoleRepository.findActiveRolesForUser(userId) } returns
+      listOf(assignment("DOCTOR", departmentId = assigned))
+
+    assertEquals(setOf(assigned), service.allowedDepartmentIds(userId, hospitalId))
+    assertTrue(service.canAccessDepartmentId(userId, assigned, hospitalId))
+    assertTrue(service.canAccessDepartmentId(userId, null, hospitalId))
+    assertFalse(service.canAccessDepartmentId(userId, other, hospitalId))
+    assertThrows(org.springframework.security.access.AccessDeniedException::class.java) {
+      service.requireDepartmentAccess(userId, other, hospitalId)
+    }
+  }
+
+  @Test
+  fun `token-only department scope resolves against hospital departments`() {
+    val department =
+      Department(hospitalId = hospitalId, name = "Cardiology", code = "CARDIO", type = "clinical").apply {
+        id = UUID.randomUUID()
+      }
+    every { userRoleRepository.findActiveRolesForUser(userId) } returns
+      listOf(assignment("DOCTOR", scopeJson = """{"departments":["CARDIO"]}"""))
+    every { departmentRepository.findByHospitalId(hospitalId) } returns listOf(department)
+
+    assertEquals(setOf(department.id!!), service.allowedDepartmentIds(userId, hospitalId))
+    assertTrue(service.canAccessDepartmentId(userId, department.id, hospitalId))
+    assertFalse(service.canAccessDepartmentId(userId, UUID.randomUUID(), hospitalId))
+  }
+
+  @Test
+  fun `unscoped legacy user bypasses new department and location filters`() {
+    every { userRoleRepository.findActiveRolesForUser(userId) } returns listOf(assignment("DOCTOR"))
+    assertNull(service.allowedDepartmentIds(userId, hospitalId))
+    assertNull(service.allowedScopedLocations(userId))
+    assertTrue(service.canAccessScopedLocation(userId, "ICU"))
+    assertTrue(service.canAccessScopedLocation(userId, "ANYTHING"))
+    assertFalse(service.hasDepartmentScope(userId))
+    assertFalse(service.hasLocationScope(userId))
+  }
+
+  @Test
+  fun `explicit location scope filters scoped locations but allows null location`() {
+    every { userRoleRepository.findActiveRolesForUser(userId) } returns
+      listOf(assignment("NURSE", scopeJson = """{"locations":["ICU","OT"]}"""))
+
+    assertEquals(setOf("ICU", "OT"), service.allowedScopedLocations(userId))
+    assertTrue(service.canAccessScopedLocation(userId, "icu"))
+    assertTrue(service.canAccessScopedLocation(userId, null))
+    assertFalse(service.canAccessScopedLocation(userId, "MAIN"))
+    assertThrows(org.springframework.security.access.AccessDeniedException::class.java) {
+      service.requireScopedLocationAccess(userId, "MAIN")
+    }
+    assertTrue(service.hasLocationScope(userId))
+  }
+
+  @Test
+  fun `admin bypasses new department and location filters`() {
+    every { userRoleRepository.findActiveRolesForUser(userId) } returns listOf(assignment("SYSTEM_ADMIN"))
+    assertNull(service.allowedDepartmentIds(userId, hospitalId))
+    assertNull(service.allowedScopedLocations(userId))
+    assertTrue(service.canAccessDepartmentId(userId, UUID.randomUUID(), hospitalId))
+    assertTrue(service.canAccessScopedLocation(userId, "ICU"))
   }
 }

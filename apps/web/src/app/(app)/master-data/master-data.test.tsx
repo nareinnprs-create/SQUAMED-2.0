@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   CATALOGS,
   CatalogCreateForm,
+  MasterDataWorkspace,
   buildCatalogQuery,
   buildCreatePayload,
   catalogRowFrom,
@@ -129,16 +130,17 @@ describe('CatalogCreateForm', () => {
     mounted.unmount();
   });
 
-  it('blocks submit when required fields are missing', async () => {
+  it('disables submit when required fields are missing', async () => {
     const fixture = fixtureApi(() => ({ id: 'n1' }));
     const mounted = mount(
       <CatalogCreateForm catalog="procedure-codes" apiFetch={fixture.apiFetch} onCreated={() => {}} onError={() => {}} />,
     );
 
+    const submit = Array.from(mounted.container.querySelectorAll('button')).find((entry) => entry.textContent?.trim() === 'Create entry');
+    expect(submit?.disabled).toBe(true);
     await clickButton(mounted.container, 'Create entry');
 
     expect(fixture.calls).toHaveLength(0);
-    expect(textIncludes(mounted.container, 'Required: Code, Name, System')).toBe(true);
     mounted.unmount();
   });
 
@@ -157,6 +159,32 @@ describe('CatalogCreateForm', () => {
     await flush();
 
     expect(errors).toEqual(['DUPLICATE_CODE']);
+    mounted.unmount();
+  });
+});
+
+describe('MasterDataWorkspace', () => {
+  it('shows a loading skeleton, retries after errors and renders catalog rows', async () => {
+    let fail = true;
+    const api = fixtureApi((path) => {
+      if (path === '/master-data/drugs?size=200&active=true') return [];
+      if (path.startsWith('/master-data/drugs?page=')) {
+        if (fail) throw new Error('CATALOG_DOWN');
+        return [{ id: 'd1', code: 'PARA-500', name: 'Paracetamol', isActive: true }];
+      }
+      return {};
+    });
+    const mounted = mount(<MasterDataWorkspace apiFetch={api.apiFetch} />);
+    expect(mounted.container.querySelector('[aria-busy="true"]')).toBeTruthy();
+    await flush();
+    await flush();
+    expect(textIncludes(mounted.container, 'CATALOG_DOWN')).toBe(true);
+    fail = false;
+    await clickButton(mounted.container, 'Retry');
+    await flush();
+    await flush();
+    expect(textIncludes(mounted.container, 'Paracetamol')).toBe(true);
+    expect(textIncludes(mounted.container, 'Active')).toBe(true);
     mounted.unmount();
   });
 });

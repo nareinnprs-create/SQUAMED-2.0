@@ -35,6 +35,8 @@ import com.squamed.core.events.DomainEvent
 import com.squamed.core.events.DomainEventPublisher
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import org.springframework.web.context.request.RequestContextHolder
+import org.springframework.web.context.request.ServletRequestAttributes
 import java.math.BigDecimal
 import java.time.Instant
 import java.util.UUID
@@ -59,6 +61,63 @@ class ContentI18nService(
     val EXPORT_STATUSES = setOf("QUEUED", "COMPLETED", "FAILED")
     private val LOCALE_PATTERN = Regex("^[A-Za-z]{2,3}([-_][A-Za-z0-9]{2,4})?$")
     private val PHRASE_KEY_PATTERN = Regex("^[A-Za-z0-9._-]{2,160}$")
+
+    /** Resolve locale from explicit value, `locale` query param, or Accept-Language; defaults to en. */
+    fun requestLocale(explicit: String? = null): String {
+      val direct = explicit?.trim()?.takeIf { it.isNotEmpty() }
+      if (direct != null) return normalizeLocaleTag(direct)
+      val request = (RequestContextHolder.getRequestAttributes() as? ServletRequestAttributes)?.request
+      val param = request?.getParameter("locale")?.trim()?.takeIf { it.isNotEmpty() }
+      if (param != null) return normalizeLocaleTag(param)
+      return normalizeLocaleTag(request?.getHeader("Accept-Language"))
+    }
+
+    fun normalizeLocaleTag(raw: String?): String {
+      val primary =
+        raw
+          ?.split(",")
+          ?.map { it.substringBefore(";").trim() }
+          ?.firstOrNull { it.isNotEmpty() && !it.startsWith("*") }
+          ?.substringBefore("-")
+          ?.substringBefore("_")
+          ?.lowercase()
+      return if (primary != null && Regex("^[a-z]{2,3}$").matches(primary)) primary else "en"
+    }
+  }
+
+  /**
+   * Resolve a translated label for print/statutory/consent outputs. Looks up by phrase key, then by
+   * English source text, and falls back to the English source when no published translation exists.
+   */
+  @Transactional(readOnly = true)
+  fun translate(
+    hospitalId: UUID?,
+    localeCode: String?,
+    phraseKey: String,
+    sourceText: String = phraseKey,
+  ): String {
+    val fallback = sourceText.ifBlank { phraseKey }
+    val locale = normalizeLocale(localeCode, required = false) ?: "en"
+    if (hospitalId == null) return fallback
+    val phrase =
+      phraseRepository.findByHospitalIdAndPhraseKey(hospitalId, phraseKey)
+        ?: phraseRepository.findFirstByHospitalIdAndSourceText(hospitalId, fallback)
+        ?: return fallback
+    if (phrase.status != "ACTIVE") return phrase.sourceText.ifBlank { fallback }
+    val baseLocale = locale.substringBefore('-').substringBefore('_')
+    if (baseLocale == "en") return phrase.sourceText.ifBlank { fallback }
+    val translation =
+      translationRepository.findByHospitalIdAndPhraseIdAndLocaleCode(hospitalId, phrase.id!!, locale)
+        ?: if (baseLocale != locale) {
+          translationRepository.findByHospitalIdAndPhraseIdAndLocaleCode(hospitalId, phrase.id!!, baseLocale)
+        } else {
+          null
+        }
+    return if (translation?.status == "PUBLISHED" && translation.translatedText.isNotBlank()) {
+      translation.translatedText
+    } else {
+      phrase.sourceText.ifBlank { fallback }
+    }
   }
 
   // --- Phrases -------------------------------------------------------------

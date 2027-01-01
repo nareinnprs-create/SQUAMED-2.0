@@ -23,7 +23,9 @@ import {
   t,
 } from '@squamed/ui';
 import { Can } from '@/components/can';
+import { PageSkeleton } from '@/components/ux/page-skeleton';
 import { TaskCockpit } from '@/components/ux/task-cockpit';
+import { statusLabel } from '@/lib/labels';
 import { useRealtimeRefresh } from '@/lib/use-realtime-refresh';
 
 interface CockpitDefinition {
@@ -104,6 +106,13 @@ const emptyMetricForm = { cockpitId: '', metricCode: '', label: '', sourceUrl: '
 const emptyPreferenceForm = { userId: '', cockpitId: '' };
 const emptyShortcutForm = { roleCode: '', shortcutCode: '', label: '', routePath: '' };
 
+function tracked<T>(failures: string[], promise: Promise<T>, fallback: T): Promise<T> {
+  return promise.catch((e) => {
+    failures.push(e instanceof Error ? e.message : 'Request failed');
+    return fallback;
+  });
+}
+
 function statusTone(status: string): 'success' | 'neutral' {
   return status.toUpperCase() === 'ACTIVE' ? 'success' : 'neutral';
 }
@@ -119,6 +128,7 @@ export function RoleCockpitsWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o
   const [summary, setSummary] = useState<Summary | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
 
   const [definitionForm, setDefinitionForm] = useState(emptyDefinitionForm);
@@ -129,15 +139,17 @@ export function RoleCockpitsWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o
   const [shortcutForm, setShortcutForm] = useState(emptyShortcutForm);
 
   const load = useCallback(async () => {
+    setLoading(true);
+    const failures: string[] = [];
     try {
       const [def, tsk, que, met, pref, sc, sum] = await Promise.all([
-        apiFetch<CockpitDefinition[]>('/role-cockpits/definitions').catch(() => [] as CockpitDefinition[]),
-        apiFetch<CockpitTask[]>('/role-cockpits/tasks').catch(() => [] as CockpitTask[]),
-        apiFetch<CockpitQueue[]>('/role-cockpits/queues').catch(() => [] as CockpitQueue[]),
-        apiFetch<CockpitMetric[]>('/role-cockpits/metrics').catch(() => [] as CockpitMetric[]),
-        apiFetch<CockpitPreference[]>('/role-cockpits/preferences').catch(() => [] as CockpitPreference[]),
-        apiFetch<RoleShortcut[]>('/role-cockpits/shortcuts').catch(() => [] as RoleShortcut[]),
-        apiFetch<Summary>('/role-cockpits/summary').catch(() => null),
+        tracked(failures, apiFetch<CockpitDefinition[]>('/role-cockpits/definitions'), [] as CockpitDefinition[]),
+        tracked(failures, apiFetch<CockpitTask[]>('/role-cockpits/tasks'), [] as CockpitTask[]),
+        tracked(failures, apiFetch<CockpitQueue[]>('/role-cockpits/queues'), [] as CockpitQueue[]),
+        tracked(failures, apiFetch<CockpitMetric[]>('/role-cockpits/metrics'), [] as CockpitMetric[]),
+        tracked(failures, apiFetch<CockpitPreference[]>('/role-cockpits/preferences'), [] as CockpitPreference[]),
+        tracked(failures, apiFetch<RoleShortcut[]>('/role-cockpits/shortcuts'), [] as RoleShortcut[]),
+        tracked(failures, apiFetch<Summary>('/role-cockpits/summary'), null),
       ]);
       setDefinitions(Array.isArray(def) ? def : []);
       setTasks(Array.isArray(tsk) ? tsk : []);
@@ -146,9 +158,11 @@ export function RoleCockpitsWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o
       setPreferences(Array.isArray(pref) ? pref : []);
       setShortcuts(Array.isArray(sc) ? sc : []);
       setSummary(sum);
-      setError(null);
+      setError(failures[0] ?? null);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to load role cockpits');
+    } finally {
+      setLoading(false);
     }
   }, [apiFetch]);
 
@@ -268,6 +282,23 @@ export function RoleCockpitsWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o
   const activeDefinition = definitions.find((d) => d.status === 'ACTIVE') ?? definitions[0];
   const cockpitIdFor = (id: string | null) => !id || id === activeDefinition?.id;
 
+  if (
+    loading &&
+    definitions.length === 0 &&
+    tasks.length === 0 &&
+    queues.length === 0 &&
+    metrics.length === 0 &&
+    preferences.length === 0 &&
+    shortcuts.length === 0 &&
+    !summary
+  ) {
+    return (
+      <div style={{ padding: 24 }}>
+        <PageSkeleton />
+      </div>
+    );
+  }
+
   return (
     <div style={{ padding: 24 }}>
       <PageHeader
@@ -280,7 +311,14 @@ export function RoleCockpitsWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o
         }
       />
 
-      {error ? <StatusIndicator tone="critical" label={error} /> : null}
+      {error ? (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <StatusIndicator tone="critical" label={error} />
+          <Button size="sm" variant="outline" onClick={() => void load()}>
+            {t('Retry')}
+          </Button>
+        </div>
+      ) : null}
       {notice ? <StatusIndicator tone="success" label={notice} /> : null}
 
       <Stack gap={16}>
@@ -347,7 +385,7 @@ export function RoleCockpitsWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o
                         <TableCell>{row.subtitle ?? '-'}</TableCell>
                         <TableCell>{row.primaryActionLabel ?? '-'}</TableCell>
                         <TableCell>
-                          <Badge variant={statusTone(row.status)}>{row.status}</Badge>
+                          <Badge variant={statusTone(row.status)}>{statusLabel(row.status)}</Badge>
                         </TableCell>
                         <TableCell>
                           <Can anyOf="rolecockpit:manage:definition">
@@ -426,7 +464,7 @@ export function RoleCockpitsWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o
                         <TableCell>{row.routePath}</TableCell>
                         <TableCell>{row.position}</TableCell>
                         <TableCell>
-                          <Badge variant={statusTone(row.status)}>{row.status}</Badge>
+                          <Badge variant={statusTone(row.status)}>{statusLabel(row.status)}</Badge>
                         </TableCell>
                         <TableCell>
                           <Can anyOf="rolecockpit:write:cockpit">
@@ -504,7 +542,7 @@ export function RoleCockpitsWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o
                         <TableCell>{row.label}</TableCell>
                         <TableCell>{row.sourceUrl}</TableCell>
                         <TableCell>
-                          <Badge variant={statusTone(row.status)}>{row.status}</Badge>
+                          <Badge variant={statusTone(row.status)}>{statusLabel(row.status)}</Badge>
                         </TableCell>
                         <TableCell>
                           <Can anyOf="rolecockpit:write:cockpit">
@@ -586,7 +624,7 @@ export function RoleCockpitsWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o
                         <TableCell>{row.label}</TableCell>
                         <TableCell>{row.sourceUrl}</TableCell>
                         <TableCell>
-                          <Badge variant={statusTone(row.status)}>{row.status}</Badge>
+                          <Badge variant={statusTone(row.status)}>{statusLabel(row.status)}</Badge>
                         </TableCell>
                         <TableCell>
                           <Can anyOf="rolecockpit:write:cockpit">
@@ -658,9 +696,13 @@ export function RoleCockpitsWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o
                     {preferences.map((row) => (
                       <TableRow key={row.id}>
                         <TableCell>{row.userId ? row.userId.slice(0, 8) : '-'}</TableCell>
-                        <TableCell>{row.cockpitId ? row.cockpitId.slice(0, 8) : '-'}</TableCell>
                         <TableCell>
-                          <Badge variant={statusTone(row.status)}>{row.status}</Badge>
+                          {row.cockpitId
+                            ? (definitions.find((d) => d.id === row.cockpitId)?.name ?? row.cockpitId.slice(0, 8))
+                            : '-'}
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant={statusTone(row.status)}>{statusLabel(row.status)}</Badge>
                         </TableCell>
                         <TableCell>
                           <Can anyOf="rolecockpit:write:cockpit">
@@ -731,7 +773,7 @@ export function RoleCockpitsWorkspace({ apiFetch }: { apiFetch: <T>(p: string, o
                         <TableCell>{row.label}</TableCell>
                         <TableCell>{row.routePath}</TableCell>
                         <TableCell>
-                          <Badge variant={statusTone(row.status)}>{row.status}</Badge>
+                          <Badge variant={statusTone(row.status)}>{statusLabel(row.status)}</Badge>
                         </TableCell>
                         <TableCell>
                           <Can anyOf="rolecockpit:write:cockpit">

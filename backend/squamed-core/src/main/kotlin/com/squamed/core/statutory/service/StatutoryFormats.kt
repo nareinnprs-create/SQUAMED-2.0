@@ -26,10 +26,11 @@ object StatutoryFormats {
   fun htmlDocument(
     title: String,
     body: String,
+    lang: String = "en",
   ): String =
     """
     <!doctype html>
-    <html lang="en">
+    <html lang="${escape(lang)}">
     <head>
       <meta charset="utf-8" />
       <title>${escape(title)}</title>

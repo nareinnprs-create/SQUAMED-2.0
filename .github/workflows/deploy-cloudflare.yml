@@ -50,6 +50,7 @@ jobs:
         run: npm ci
       - name: Build shared packages
         run: |
+          npm run build --workspace packages/design-system
           npm run build --workspace packages/ui
           npm run build --workspace packages/auth
       - name: Build OpenNext worker

@@ -1,0 +1,67 @@
+name: Deploy Cloudflare
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-cloudflare
+  cancel-in-progress: false
+
+jobs:
+  deploy-api:
+    name: Build and deploy API container
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build backend bootJar
+        working-directory: backend/squamed-core
+        run: |
+          chmod +x gradlew
+          ./gradlew bootJar -x test --no-daemon --console=plain \
+            "-Dorg.gradle.jvmargs=-Xmx2g -XX:MaxMetaspaceSize=512m" \
+            "-Pkotlin.daemon.jvmargs=-Xmx5g -XX:MaxMetaspaceSize=1024m"
+      - name: Build API image
+        run: docker build -f Dockerfile.api -t squamed-api:latest .
+      - name: Deploy API worker and container
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: npx --yes wrangler@4.171.0 deploy -c wrangler.api.jsonc
+
+  deploy-web:
+    name: Build and deploy web worker
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Build shared packages
+        run: |
+          npm run build --workspace packages/ui
+          npm run build --workspace packages/auth
+      - name: Build OpenNext worker
+        working-directory: apps/web
+        env:
+          NEXT_PUBLIC_API_BASE_URL: https://api.squamed-2.opraiz.com/api/v1
+          NEXT_PUBLIC_DEMO_LOGINS: '1'
+          NEXT_PUBLIC_DEMO_BANNER: '1'
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: npx opennextjs-cloudflare build
+      - name: Deploy web worker
+        working-directory: apps/web
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: npx --yes wrangler@4.171.0 deploy

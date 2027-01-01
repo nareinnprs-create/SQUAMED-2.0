@@ -21,7 +21,7 @@ WITH seats(email, first_name, last_name, role_name) AS (
         ('quality.head@demo.squamed.local', 'Madhavi', 'Kulkarni', 'QUALITY_HEAD')
 )
 INSERT INTO identity.user (id, email, phone, password_hash, status, mfa_enabled, failed_login_attempts, auth_provider)
-SELECT gen_random_uuid(), s.email, NULL, crypt('Demo@12345', gen_salt('bf', 10)), 'active', FALSE, 0, 'LOCAL'
+SELECT gen_random_uuid(), s.email, NULL, crypt('Demo@12345', gen_salt('bf', 10)), 'ACTIVE', FALSE, 0, 'LOCAL'
 FROM seats s
 ON CONFLICT (email) DO NOTHING;
 
@@ -78,3 +78,4 @@ WHERE NOT EXISTS (
       AND ur.role_id = r.id
       AND ur.hospital_id = 'd0000000-0000-4000-8000-000000000001'::uuid
 );
+
